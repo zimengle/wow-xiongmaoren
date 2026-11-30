@@ -1,0 +1,144 @@
+
+RurutiaSuiteDB = {
+["profileKeys"] = {
+["我 - 叫"] = "Default",
+},
+["namespaces"] = {
+["ExtraTools"] = {
+["profiles"] = {
+["Default"] = {
+["blizzardUI"] = {
+["infiniteDefaultsV2"] = true,
+["knownRecipeTint"] = true,
+["merchantSearch"] = true,
+["merchantExpansion"] = true,
+},
+["celestialBar"] = {
+["enabled"] = true,
+},
+["featureOwnersV1"] = {
+["BlizzardEnhancements"] = true,
+["PluginEnhancements"] = true,
+["LootTools"] = true,
+["CelestialBar"] = true,
+["LFGTools"] = true,
+},
+},
+},
+},
+["ConsumableBar"] = {
+["profiles"] = {
+["Default"] = {
+["positionLayoutVersion"] = 8,
+["layoutSettingsVersion"] = 2,
+},
+},
+},
+["TopBar"] = {
+["profiles"] = {
+["Default"] = {
+["independentMenuV1"] = true,
+},
+},
+},
+["HunterAspects"] = {
+["profiles"] = {
+["Default"] = {
+["tracking"] = {
+["enabled"] = true,
+["direction"] = "RIGHT",
+["menuDirection"] = "AUTO",
+["slot"] = "LAST",
+["order"] = {
+1494,
+19883,
+19884,
+19885,
+19880,
+19878,
+19882,
+19879,
+},
+["menuPerLine"] = 3,
+["hidden"] = {
+},
+["detached"] = false,
+["y"] = -350,
+["x"] = 0,
+["alignment"] = "CENTER",
+["spacing"] = 1,
+["useAspectStyle"] = true,
+["perLine"] = 9,
+["iconWidth"] = 30,
+["iconHeight"] = 30,
+},
+},
+},
+},
+["ChatBar"] = {
+["profiles"] = {
+["Default"] = {
+["tabChannelSwitchEnabled"] = true,
+},
+},
+},
+["CenterTextGroup"] = {
+["profiles"] = {
+["Default"] = {
+["positionMigrated"] = true,
+},
+},
+},
+["ClassReminders"] = {
+["profiles"] = {
+["Default"] = {
+["pageSwitchesV1"] = true,
+},
+},
+},
+["CombatReminder"] = {
+["profiles"] = {
+["Default"] = {
+["timer"] = {
+["positionVersion"] = 1,
+},
+},
+},
+},
+["ExperienceBar"] = {
+["char"] = {
+["我 - 叫"] = {
+["session"] = {
+["lastXP"] = 12922,
+["startTime"] = 1795881006,
+["playedAt"] = 1795881007,
+["lastXPMax"] = 180800,
+["totalPlayed"] = 443241,
+["levelPlayed"] = 1286,
+},
+},
+},
+},
+["MapEnhancement"] = {
+["profiles"] = {
+["Default"] = {
+["presetVersion"] = 2,
+["revealDefaultVersion"] = 1,
+},
+},
+},
+},
+["global"] = {
+["lastSeenVersion"] = "4.9.6",
+["lastSeenChangelogViews"] = {
+["classic-infinite"] = "4.9.6:cc74a64f594719443e6c",
+},
+},
+["profiles"] = {
+["Default"] = {
+["modules"] = {
+["CelestialBar"] = false,
+},
+},
+},
+}

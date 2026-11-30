@@ -47,7 +47,104 @@ function Adapter:CanSellJunk()
 end
 
 function Adapter:SellJunk()
-    if self:CanSellJunk() then _G.C_MerchantFrame.SellAllJunkItems() end
+    if not self:CanSellJunk() then return nil end
+    _G.C_MerchantFrame.SellAllJunkItems()
+    return "sync"
+end
+
+function Adapter:Print(message)
+    if type(ns.Print) == "function" then ns.Print(message) return end
+    print("|cff00ff00<露露的工具箱>|r " .. tostring(message))
+end
+
+function Adapter:CanAutoRepair()
+    return type(_G.CanMerchantRepair) == "function"
+        and type(_G.GetRepairAllCost) == "function"
+        and type(_G.RepairAllItems) == "function"
+end
+
+function Adapter:IsMerchantOpen()
+    local interaction = _G.C_PlayerInteractionManager
+    local kind = _G.Enum and _G.Enum.PlayerInteractionType
+    if interaction and interaction.IsInteractingWithNpcOfType and kind and kind.Merchant then
+        return interaction.IsInteractingWithNpcOfType(kind.Merchant) and true or false
+    end
+    if _G.MerchantFrame and type(_G.MerchantFrame.IsShown) == "function" then
+        return _G.MerchantFrame:IsShown() and true or false
+    end
+    return true
+end
+
+function Adapter:GetRepairState()
+    if not self:CanAutoRepair() then return false, 0, false, nil, false end
+    local canMerchant = _G.CanMerchantRepair() and true or false
+    local cost, canRepair = _G.GetRepairAllCost()
+    local money = type(_G.GetMoney) == "function" and tonumber(_G.GetMoney()) or nil
+    local canGuild = type(_G.IsInGuild) == "function" and _G.IsInGuild() == true
+        and type(_G.CanGuildBankRepair) == "function" and _G.CanGuildBankRepair() == true
+    return canMerchant, tonumber(cost) or 0, canRepair and true or false, money, canGuild
+end
+
+function Adapter:PerformRepair(useGuildBank)
+    if not self:CanAutoRepair() then return false end
+    _G.RepairAllItems(useGuildBank == true)
+    return true
+end
+
+function Adapter:IsRepairRejectionError(errorType, message)
+    if errorType ~= nil then
+        if errorType == _G.LE_GAME_ERR_GUILD_NOT_ENOUGH_MONEY
+            or errorType == _G.LE_GAME_ERR_GUILD_PERMISSIONS
+            or errorType == _G.LE_GAME_ERR_NOT_ENOUGH_MONEY then
+            return true
+        end
+    end
+    if type(message) == "string" and message ~= "" then
+        if message == _G.ERR_GUILD_NOT_ENOUGH_MONEY or message == _G.ERR_NOT_ENOUGH_MONEY then
+            return true
+        end
+    end
+    return false
+end
+
+function Adapter:FormatMoney(copper)
+    copper = math.max(0, math.floor(tonumber(copper) or 0))
+    local formatter = (_G.C_CurrencyInfo and _G.C_CurrencyInfo.GetCoinTextureString) or _G.GetCoinTextureString
+    if type(formatter) == "function" then
+        local ok, text = pcall(formatter, copper)
+        if ok and type(text) == "string" and text ~= "" then return text end
+    end
+    local gold = math.floor(copper / 10000)
+    local silver = math.floor((copper % 10000) / 100)
+    local bronze = copper % 100
+    if gold > 0 then return ("%d金%d银%d铜"):format(gold, silver, bronze) end
+    if silver > 0 then return ("%d银%d铜"):format(silver, bronze) end
+    return ("%d铜"):format(bronze)
+end
+
+function Adapter:CanControlSystemAutoLoot()
+    local cvarApi = _G.C_CVar
+    local getter = (cvarApi and cvarApi.GetCVarBool) or _G.GetCVarBool
+    local setter = (cvarApi and cvarApi.SetCVar) or _G.SetCVar
+    return type(getter) == "function" and type(setter) == "function"
+end
+
+function Adapter:GetAutoLootState()
+    local cvarApi = _G.C_CVar
+    local getter = (cvarApi and cvarApi.GetCVarBool) or _G.GetCVarBool
+    if type(getter) ~= "function" then return false end
+    local ok, value = pcall(getter, "autoLootDefault")
+    return ok and value == true or false
+end
+
+function Adapter:SetAutoLootState(enabled)
+    local cvarApi = _G.C_CVar
+    local setter = (cvarApi and cvarApi.SetCVar) or _G.SetCVar
+    if type(setter) ~= "function" then return false, self:GetAutoLootState() end
+    local wanted = enabled == true
+    local ok = pcall(setter, "autoLootDefault", wanted and "1" or "0")
+    local current = self:GetAutoLootState()
+    return ok and current == wanted, current
 end
 
 function Adapter:IsAddOnLoaded(name)

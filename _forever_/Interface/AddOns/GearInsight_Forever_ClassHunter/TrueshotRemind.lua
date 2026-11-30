@@ -47,8 +47,9 @@ function T.Msg() return T.DB().msg ~= false end
 
 -- ---------- 会不会 / 身上有没有 ----------
 -- 会强击光环 → 返回本地化技能名（安全按钮按名字施放 = 自动用会的最高一级）；不会 → false。结果记着，技能变了（SPELLS_CHANGED）再查
+-- 11-27：「不会」只记 5 秒（进战场 / 读图那一刻技能书可能还没就绪，记成 false 会整局静默）
 function T.Known(force)
-    if T.kn ~= nil and not force then return T.kn end
+    if T.kn ~= nil and not force and (T.kn or now() - (T.knAt or 0) < 5) then return T.kn end
     local name = false
     for _, id in ipairs(T.IDS) do
         if yes(IsPlayerSpell, id) or yes(IsSpellKnown, id) then
@@ -62,7 +63,7 @@ function T.Known(force)
             if type(got) == "string" then name = got; break end
         end
     end
-    T.kn = name
+    T.kn, T.knAt = name, now()
     return name
 end
 -- 身上有没有强击光环 → 有没有, 到期时刻（没有期限 / 读不到 = nil）。别的猎人给的也算（光环效果一样）
@@ -116,7 +117,10 @@ end
 function T.State()
     if not T.On() or not T.Known() or T.Quiet() then return "off" end
     local has, exp = T.Aura()
-    if has == nil then has, exp = T.lastHas ~= false, T.lastExp else T.lastHas, T.lastExp = has, exp end
+    if has == nil then
+        has, exp = T.lastHas ~= false, T.lastExp
+        if exp and exp <= now() then has = false end   -- 11-27 战场里一直读不到：沿用的到期时刻过了 = 掉了（别卡在「剩 0:00」）
+    else T.lastHas, T.lastExp = has, exp end
     if not has then return "miss" end
     if exp and exp - now() < T.LOW then return "low", exp end
     return "ok", exp

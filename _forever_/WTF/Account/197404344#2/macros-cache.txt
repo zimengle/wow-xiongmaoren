@@ -1,5 +1,5 @@
 VER 3 0000000000000001 "RXPTargeting" "Ability_eyeoftheowl"
-/targetexact 大财主里维加兹
+/targetexact 首席工程师沙克斯·比格维兹
 /tm !7
 /targetlasttarget [dead]
 END

@@ -1,0 +1,191 @@
+
+GearInsightForeverDB = {
+["lvlShareV"] = 3,
+["lvlShare"] = "ask",
+["buffAsk"] = {
+["asked"] = {
+},
+["seen"] = {
+["冰翼流萤 初雪"] = 1795881009,
+},
+["fieldLast"] = 1795881009,
+["dmodeNote"] = true,
+},
+["obs"] = {
+["tpSHAMAN:55GIF2.Shaman.0000000000000000-005000000000000000-5530003315513151"] = {
+["k"] = "tp",
+["c"] = 1,
+["t"] = 1795881008,
+["key"] = "SHAMAN:55",
+["v"] = "GIF2.Shaman.0000000000000000-005000000000000000-5530003315513151",
+},
+},
+["loot"] = {
+},
+["lootSeen"] = {
+},
+["dnav"] = {
+},
+["lootSent"] = 0,
+["chars"] = {
+["64b9c722"] = {
+["race"] = "Tauren",
+["t0"] = 1795881006,
+["fac"] = "Horde",
+["lvl"] = 55,
+["hc"] = 0,
+["cls"] = "SHAMAN",
+["cid"] = "8c5308b5",
+},
+},
+["rareCall"] = {
+},
+["qm"] = {
+["share"] = true,
+["onlyBehind"] = true,
+["autoPlates"] = true,
+["thMates"] = {
+},
+["range"] = 100,
+["platesV3"] = 1,
+},
+["lvlx"] = {
+},
+["lvls"] = {
+},
+["collect"] = true,
+["obsMax"] = {
+["Player-6956-00178AC8"] = {
+["cooking"] = 75,
+["leatherworking"] = 150,
+["skinning"] = 300,
+["firstaid"] = 300,
+},
+},
+["dchat"] = {
+["rec"] = {
+["roles"] = {
+["HEALER"] = true,
+["TANK"] = true,
+},
+["chans"] = {
+},
+},
+["replies"] = {
+},
+["mwAsk"] = {
+},
+["mwField"] = {
+["last"] = 1795881009,
+["mages"] = {
+["冰翼流萤 初雪"] = 1795881009,
+},
+},
+["mw"] = {
+},
+},
+["lvlsSent"] = 0,
+["lootNames"] = {
+},
+["minimap"] = {
+["minimapPos"] = 210,
+["angle"] = 210,
+},
+["bagButtons"] = {
+},
+["lvlCur"] = {
+},
+["deathsSent"] = 0,
+["deaths"] = {
+},
+["cityPlates"] = {
+["off"] = {
+},
+["keep"] = {
+["UnitNameFriendlyPlayerName"] = true,
+["nameplateShowFriendlyPlayers"] = true,
+},
+["qm"] = {
+},
+},
+["layer"] = {
+["officerMax"] = 1,
+["giAuto"] = {
+},
+["order"] = {
+},
+["pub"] = true,
+["on"] = true,
+["askV"] = 1,
+["helperV"] = 2,
+["xmap"] = {
+},
+["orderT"] = {
+},
+["helper"] = true,
+},
+["autoExport"] = {
+["at"] = 1795881015,
+["stats"] = "GIFS1:eyJidWlsZCI6IjEuNjAuMS43MTEzOSIsImNoYXJzIjpbeyJjaWQiOiI4YzUzMDhiNSIsImNscyI6IlNIQU1BTiIsImZhYyI6IkhvcmRlIiwiaGMiOjAsImx2bCI6NTUsInJhY2UiOiJUYXVyZW4iLCJ0MCI6MTc5NTg4MTAwNn1dLCJkZWF0aHMiOltdLCJsdmxzIjpbXSwicmVnaW9uIjoiY24iLCJ1aWQiOiJhZGNlMGM3OWVmOTA0NTBjIiwidiI6MX0",
+["loot"] = "GIFD1:eyJidWlsZCI6IjEuNjAuMS43MTEzOSIsImNscyI6IlNIQU1BTiIsImxvYyI6InpoQ04iLCJsdmwiOjU1LCJvYiI6W3siYyI6MSwiayI6InRwIiwia2V5IjoiU0hBTUFOOjU1IiwidCI6MTc5NTg4MTAwOCwidiI6IkdJRjIuU2hhbWFuLjAwMDAwMDAwMDAwMDAwMDAtMDA1MDAwMDAwMDAwMDAwMDAwLTU1MzAwMDMzMTU1MTMxNTEifV0sInJlY3MiOnt9LCJyZWdpb24iOiJjbiIsInVpZCI6ImFkY2UwYzc5ZWY5MDQ1MGMiLCJ2IjoxfQ",
+},
+["trash"] = {
+["keep"] = {
+},
+},
+["uid"] = "adce0c79ef90450c",
+["leveling"] = {
+["hide"] = {
+},
+},
+["whatsNewSeen"] = "1.5.4",
+["prof"] = {
+["chars"] = {
+["我-"] = {
+["at"] = 1795881012,
+["src"] = "GetProfessions",
+["skills"] = {
+["cooking"] = {
+["m"] = 75,
+["r"] = 5,
+},
+["leatherworking"] = {
+["m"] = 150,
+["r"] = 64,
+},
+["skinning"] = {
+["m"] = 300,
+["r"] = 300,
+},
+["firstaid"] = {
+["m"] = 300,
+["r"] = 278,
+},
+},
+},
+},
+},
+["xpcheck"] = {
+["probe"] = {
+"bag 429959:精神饱满 27m",
+},
+},
+["ui"] = {
+["scTrackBy"] = {
+["我-"] = {
+},
+},
+},
+["bind"] = {
+["64b9c722"] = {
+["at"] = 1795881015,
+["fac"] = "Horde",
+["lvl"] = 55,
+["r"] = "",
+["cls"] = "SHAMAN",
+["gh"] = "64b9c722fda3e608",
+["rg"] = "cn",
+["n"] = "我 叫",
+},
+},
+}

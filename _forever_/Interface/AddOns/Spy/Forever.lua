@@ -1402,6 +1402,9 @@ function Spy:PrintDebug(lines)
 	if Spy.KoSPopupReport then
 		out(Spy:KoSPopupReport())
 	end
+	if Spy.AlertTargetReport then
+		out(Spy:AlertTargetReport())
+	end
 	if Spy.TagsReport then
 		out(Spy:TagsReport())
 		if Spy.NotesReport then out(Spy:NotesReport()) end

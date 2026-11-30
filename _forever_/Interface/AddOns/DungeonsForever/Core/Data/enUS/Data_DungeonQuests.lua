@@ -518,7 +518,7 @@ ns.DungeonQuests = {
         { 4974, "H", 55, 60, "Thrall", "Orgrimmar 31,38", "For The Horde!", false, {4941}, {13966, 13968, 13965}, "Kill Warchief Rend Blackhand in Blackrock Spire and return to Orgrimmar with his head.", "Rend Blackhand is inside the instance.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {12630}, nil, 4949, "Thrall", { xp = 9950, money = 27000, rep = { {76, 200, "Orgrimmar"}, {530, 200, "Darkspear Trolls"}, {68, 200, "Undercity"}, {81, 200, "Thunder Bluff"} } } },
         { 5047, nil, 55, 60, "Pip Quickwit", "Upper Blackrock Spire", nil, true, nil, nil, "Talk with Marevus Darkhammer in Everlook.", "Pip Quickwit emerges from The Beast's corpse after skinning it. Marevus Darkhammer (Everlook, Winterspring 61,38).", {{57,2}, {58,3}, {63,4}, {72,5}}, {12710}, nil, 10637, "Marevus Darkhammer", { xp = 6600 } },
         { 5102, "A", 55, 60, "Marshal Maxwell", "Burning Steppes - Morgan's Vigil 82,68", "General Drakkisath's Demise", false, {5089}, {13966, 13968, 13965}, "Kill General Drakkisath in Blackrock Spire and report back to Marshal Maxwell.", "General Drakkisath is inside the instance.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, nil, nil, 9560, "Marshal Maxwell", { xp = 9950, money = 27000, rep = { {469, 200, "[UNUSED] Brother Milius"} } } },
-        { 5127, nil, 55, 60, "Lorax", "Winterspring 64,74", "The Demon Forge", false, {5126}, {12696, 9224, 12849}, "Find Gularuk in Blackrock Spire; after killing him, thrust the Bloodstained Spear into the corpse to drain its soul and forge the Soulpiercer; then find an unforged Runed Breastplate and bring both to Lorax in Winterspring.", "Blacksmithing quest. Goraluk is inside the dungeon. Requires Blacksmithing 270 to pick up.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {12847, 12806, 12848}, nil, 10918, "Lorax", { xp = 8300 } },
+        { 5127, nil, 55, 60, "Lorax", "Winterspring 64,74", "Lorax's Tale", false, {5126}, {12696, 9224, 12849}, "Find Gularuk in Blackrock Spire; after killing him, thrust the Bloodstained Spear into the corpse to drain its soul and forge the Soulpiercer; then find an unforged Runed Breastplate and bring both to Lorax in Winterspring.", "Blacksmithing quest. Goraluk is inside the dungeon. Can be picked up at ~270 Blacksmithing; no specialization required.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {12847, 12806, 12848}, nil, 10918, "Lorax", { xp = 8300 } },
         { 6569, "H", 55, nil, "Myranda the Hag", "Western Plaguelands 50,77", "Oculus Illusions", false, {6568}, nil, "Collect 20 Black Dragon Whelp eyes in Blackrock Spire, then report back to Myranda the Hag.", "All black dragonkin drop the eyes.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {16786}, nil, 11872, "Myranda the Hag", { xp = 6600 } },
         { 6602, "H", 55, 60, "Rokaro", "Desolace - Shadowprey Village 25,71", "Blood of the Black Dragon Champion", false, {6601}, {16309}, "Kill General Drakkisath in Blackrock Spire and bring his blood to Rokaro.", "The final step of the Onyxia prerequisite chain. General Drakkisath is inside the instance.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {16663}, nil, 10182, "Rokaro", { xp = 9950 } },
         { 6821, nil, 55, nil, "Duke Hydraxis", "Azshara 79,73", "Eye of the Emberseer", false, {6804}, nil, "Bring the Eye of Ebohir to Duke Hydraxis in Azshara.", "Ebohir is inside the instance. This quest chain can no longer be started after patch 3.0.8; characters who already have it are unaffected and can still complete it.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {17322}, nil, 13278, "Duke Hydraxis", { xp = 8300 } },
@@ -880,7 +880,9 @@ ns.DungeonQuestPreExtra = {
     [87346] = { 86798, npc = "拉格罗尔", npcid = 6651, lv = 55 },
     [86798] = { 86797, npc = "拉格罗尔", npcid = 6651, lv = 55 },
     [86797] = { 86777, 86792, 86796, npc = "拉格罗尔", npcid = 6651, lv = 53 },
-    [86777] = { npc = "菲达雷德", lv = 53 },
+    [86777] = { 86752, npc = "菲达雷德", lv = 53 },
+    [86752] = { 86746, npc = "埃卡", npcid = 235903, lv = 53 },
+    [86746] = { npc = "埃卡", npcid = 235903, lv = 53 },
     [86792] = { npc = "拉格罗尔", npcid = 6651, lv = 55 },
     [86796] = { npc = "拉格罗尔", npcid = 6651, lv = 55 },
     [94744] = { 95428, npc = "克罗姆罗什", npcid = 256418, lv = 38 },
@@ -916,6 +918,8 @@ ns.DungeonQuestPreExtra = {
 }
 
 ns.DungeonQuestPreNote = {
+    [86777] = "接取前的隐藏门槛：需先把木喉要塞声望从敌对刷到「中立」，并走完埃卡尔那条前置链（详见上方前置节点）。声望不到中立，护门者拉格罗尔不会给任务。",
+    [86752] = "接取前需把木喉要塞声望从敌对刷到「中立」：杀费伍德森林、冬泉谷、艾萨拉的熊怪与萨特，或进本清怪把声望刷上去。",
     [93404] = "辛德拉线从《奇怪的水晶塔》起共 7 环：链头在野外的水晶塔（物件起始），交神殿的莫丹特·永影；接着《水晶塔碎片》《为晶塔供能》《简短的历史课》《会见魔导师》，再找神殿外的米瑟拉接《荒弃花园》，最后才是上一环《林中传言》。缺任何一环，本任务都不会出现。",
     [2040] = "Note: quest 2041 is not required — this quest can be taken directly.",
 }
@@ -1001,7 +1005,7 @@ ns.DungeonQuestOVMap = {
 }
 
 ns.DungeonQuestRepeat = {
-    [1192] = true, [2951] = true, [2952] = true, [2953] = true,
+    [1192] = true, [2951] = true, [2952] = true, [2953] = true, [4295] = true,
 }
 
 ns.DungeonQuestOptPre = {
@@ -1632,7 +1636,9 @@ function ns.EnsureDungeonQuestExtInfo()
     [87346] = { lv = 55, lvStd = 58, nm = "血喉酋长", npc = "拉格罗尔", npcid = 6651, zone = "Azshara", pre = { 86798 }, goals = { { "i", 236631, 1 } }, obj = "取回血喉粉碎者。", text = "木喉要塞长链第 4 环。", gains = { xp = 5650, rep = { { 576, 100, "木喉要塞" } } } },
     [86798] = { lv = 55, lvStd = 58, nm = "木喉的增援", npc = "拉格罗尔", npcid = 6651, zone = "木喉要塞", pre = { 86797 }, obj = "到木喉要塞增援。", text = "木喉要塞长链第 3 环。", gains = { xp = 560, rep = { { 576, 50, "木喉要塞" } } } },
     [86797] = { lv = 53, lvStd = 56, nm = "向拉格罗尔复命", npc = "拉格罗尔", npcid = 6651, zone = "Azshara", pre = { 86777, 86792, 86796 }, obj = "向护门者拉格罗尔复命。", text = "木喉要塞长链第 2 环：三条前置全做完才能接到。", gains = { xp = 530, rep = { { 576, 25, "木喉要塞" } } } },
-    [86777] = { lv = 53, lvStd = 56, nm = "菲达雷德", zone = "Azshara", obj = "在艾萨拉完成菲达雷德的任务。", text = "木喉要塞长链的三条并行前置之一。" },
+    [86777] = { lv = 53, lvStd = 56, nm = "菲达雷德", zone = "Azshara", obj = "在艾萨拉完成菲达雷德的任务。", pre = { 86752 }, text = "木喉要塞长链的三条并行前置之一。" },
+    [86746] = { lv = 53, lvStd = 56, nm = "雷加斯的威胁", npc = "埃卡", npcid = 235903, zone = "Azshara", obj = "去埃达拉斯废墟为埃卡消灭 5 名雷加斯萨特、5 名雷加斯潜行者和 5 名雷加斯唤魔者。", text = "埃卡在艾萨拉埃达拉斯废墟（42.0,38.8）接取与交付；雷加斯萨特／潜行者／唤魔者各 5 只，都在东北方废墟的营地里。", gains = { xp = 5250, money = 13990, rep = { { 576, 100, "木喉要塞" } } } },
+    [86752] = { lv = 53, lvStd = 56, nm = "向拉格罗尔复命", npc = "埃卡", npcid = 235903, zone = "Azshara", obj = "前往乌索兰，与护门者拉格罗尔交谈。", text = "埃卡（埃达拉斯废墟 42.0,38.8）派你去乌索兰找护门者拉格罗尔（42.4,20.2）；这是把你引到拉格罗尔处的跑腿环。", gains = { xp = 530, rep = { { 576, 100, "木喉要塞" } } } },
     [86792] = { lv = 55, lvStd = 58, nm = "削减兵力", zone = "Azshara", obj = "在艾萨拉削减黑喉兵力。", text = "木喉要塞长链的三条并行前置之一。" },
     [86796] = { lv = 55, lvStd = 58, nm = "萨特，回头见", zone = "Azshara", obj = "在艾萨拉处理萨特。", text = "木喉要塞长链的三条并行前置之一。" },
     [9240] = { lv = 40, lvStd = 50, nm = "祖尔法拉克之槌", npc = "守护者奇尔加", zone = "The Hinterlands", si = true, opt = true, elite = true, rew = { 9240 }, obj = "到辛特兰祖尔祭坛击杀守护者奇尔加，拾取神圣之槌，再带到辛萨罗顶层祭坛使用，把它变成祖尔法拉克之槌。", text = "可选任务，不打也不影响副本主线。祖尔祭坛在辛特兰（48,67），守护者奇尔加 5 分钟刷一次，祭坛顶上一共 2 个精英，一起清掉；拿到神圣之槌后一路清到辛萨罗最顶端（59.7,77.0），找到躺着断齿长老的祭坛，背包右键使用神圣之槌，读条完成就变成祖尔法拉克之槌。" },

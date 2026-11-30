@@ -1,0 +1,9 @@
+
+BugSackDB = {
+["fontSize"] = "GameFontHighlight",
+["auto"] = false,
+["chatframe"] = false,
+["altwipe"] = false,
+}
+BugSackLDBIconDB = {
+}

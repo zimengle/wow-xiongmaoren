@@ -22,7 +22,8 @@ local function AddModuleStatus(page, module)
 end
 
 local function GetFastLootTooltip(module)
-    local text = "自动拾取时提前拾取掉落物品；保留游戏原有的修饰键切换。"
+    local text = "本次自动拾取时更快捡完物品（只管拾取速度，不控制是否开启自动拾取）；"
+        .. "开启时自动接管并关闭 EllesmereUI、北极星的同类快速拾取，保留游戏原有的修饰键切换。"
         .. "背包满、锁定或需要确认的物品仍由原生界面处理。"
     local status = module:GetFastLootStatus()
     if status.reason == "unsupported" then
@@ -34,7 +35,7 @@ local function GetFastLootTooltip(module)
     return text
 end
 
-local function BuildFastLootCheckbox(row, module)
+local function BuildFastLootCheckbox(row, page, module)
     if not module:IsFastLootAvailable() then return end
     row:Checkbox("fastLoot", {
         text = "快速拾取",
@@ -43,13 +44,27 @@ local function BuildFastLootCheckbox(row, module)
         getEnabled = function() return module:IsFastLootAvailable() end,
         getVisible = function() return module:IsFastLootAvailable() end,
         tooltip = function() return GetFastLootTooltip(module) end,
-        onChange = function(_, value) module:SetBoolean(nil, "fastLoot", value) end,
+        onChange = function(_, value)
+            module:SetBoolean(nil, "fastLoot", value)
+            if page then page:Refresh("fast-loot") end
+        end,
     })
+end
+
+local function GetAutoRepairTooltip(module)
+    local text = "打开可修理商人时自动修理装备，默认开启。"
+        .. "当 EllesmereUI、北极星、NDui 或 ElvUI 开启自动修理时，RS 自动避让。"
+    local owner = type(module.GetAutoRepairOwner) == "function" and module:GetAutoRepairOwner() or nil
+    if owner then
+        return text .. "|n|cffffaa00当前已由 " .. tostring(owner.label or owner.id) .. " 接管自动修理，RS 自动避让。|r"
+    end
+    return text
 end
 
 local function BuildQuestAutomation(container, page, module)
     AddModuleStatus(container, module)
-    local convenience = container:Section("便捷功能"):QuadRow()
+    local convenienceSection = container:Section("便捷功能")
+    local convenience = convenienceSection:QuadRow()
     convenience:Checkbox("autoSellJunk", {
         text = "自动出售垃圾",
         value = module:GetProfile().autoSellJunk,
@@ -61,7 +76,70 @@ local function BuildQuestAutomation(container, page, module)
                 or "打开商人时自动出售灰色垃圾，默认开启；需要客户端支持一键出售垃圾。",
         onChange = function(_, value) module:SetBoolean(nil, "autoSellJunk", value) end,
     })
-    BuildFastLootCheckbox(convenience, module)
+    convenience:Checkbox("autoRepair", {
+        text = "自动修理",
+        value = module:GetProfile().autoRepair,
+        getValue = function() return module:GetProfile().autoRepair end,
+        getEnabled = function()
+            return type(module.adapter.CanAutoRepair) == "function" and module.adapter:CanAutoRepair()
+        end,
+        tooltip = function() return GetAutoRepairTooltip(module) end,
+        onChange = function(_, value)
+            module:SetBoolean(nil, "autoRepair", value)
+            page:Refresh("auto-repair")
+        end,
+    })
+    convenience:Checkbox("autoRepairGuild", {
+        text = "公会资金修理",
+        value = module:GetProfile().autoRepairGuild,
+        getValue = function() return module:GetProfile().autoRepairGuild end,
+        getEnabled = function()
+            return type(module.adapter.CanAutoRepair) == "function" and module.adapter:CanAutoRepair()
+                and module:GetProfile().autoRepair == true
+        end,
+        tooltip = "在有权限的公会内优先使用公会银行资金修理，不足部分由个人金币补齐；无权限时自动使用个人金币。",
+        onChange = function(_, value) module:SetBoolean(nil, "autoRepairGuild", value) end,
+    })
+    if type(module.CanControlSystemAutoLoot) == "function" and module:CanControlSystemAutoLoot() then
+        convenience:Checkbox("systemAutoLoot", {
+            text = "自动拾取",
+            value = module:GetSystemAutoLoot(),
+            getValue = function() return module:GetSystemAutoLoot() end,
+            getEnabled = function() return module:CanControlSystemAutoLoot() end,
+            tooltip = function() return module:GetAutoLootTooltip() end,
+            onChange = function(control, value)
+                module:SetSystemAutoLoot(value)
+                if control then control:SetValue(module:GetSystemAutoLoot(), true) end
+                page:Refresh("system-auto-loot")
+            end,
+        })
+    end
+    BuildFastLootCheckbox(convenience, page, module)
+    if type(module.GetActiveExternalAutoLootSources) == "function" or type(module.GetBypassingAutoLootSources) == "function" then
+        local function HasAutoLootConflict()
+            if module:GetSystemAutoLoot() then return false end
+            if type(module.GetActiveExternalAutoLootSources) == "function" then
+                return #module:GetActiveExternalAutoLootSources() > 0
+            end
+            return #module:GetBypassingAutoLootSources() > 0
+        end
+        convenienceSection:Row():Label("autoLootConflictNotice", {
+            text = module:GetAutoLootConflictText(),
+            getText = function() return module:GetAutoLootConflictText() end,
+            getVisible = HasAutoLootConflict,
+            wordWrap = true,
+            labelFill = true,
+        })
+        convenienceSection:ActionRow():Button("disableExternalAutoLoot", {
+            text = "关闭外部拾取",
+            tooltip = "一键关闭已开启的第三方快速拾取（如 EllesmereUI、北极星）。",
+            getVisible = HasAutoLootConflict,
+            onAction = function()
+                module:DisableBypassingAutoLootSources()
+                page:Refresh("auto-loot-conflict")
+            end,
+        })
+    end
     local quest = ns.QuestAutomation
     if quest then
         if not page.dryRun then quest.settingsPage = page end
@@ -833,9 +911,9 @@ function Settings:Register(module, features)
             title = "任务与拾取",
             group = "qol",
             order = 60,
-            description = "自动出售垃圾、快速拾取、任务自动交接与完成语音。",
+            description = "自动出售垃圾、自动修理、自动拾取、快速拾取、任务自动交接与完成语音。",
             searchKeywords = {
-                "任务与拾取", "任务", "拾取", "自动出售垃圾", "快速拾取",
+                "任务与拾取", "任务", "拾取", "自动出售垃圾", "自动修理", "公会资金修理", "修理", "自动拾取", "快速拾取",
                 "任务自动交接", "自动接任务", "自动交任务", "任务完成语音", "播音冷却", "工作完成", "Bingo", "Shift", "体验优化",
             },
             builder = function(page, module)

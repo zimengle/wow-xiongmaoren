@@ -288,7 +288,7 @@ local function EnsureMenu(module)
     else
         menu = module:CreateFrame("Frame", nil, module.trackingMain or module.bar,
             "SecureHandlerBaseTemplate", CloseMenu)
-        menu:SetFrameStrata("HIGH")
+        menu:SetFrameStrata("DIALOG")
         menu:Hide()
         module.trackingMenu = menu
     end
@@ -307,6 +307,7 @@ local function EnsureMain(module, menu)
     module.trackingMain = main
     ns.Compat.RegisterPrimarySecureClicks(main)
     menu:SetParent(main)
+    menu:SetFrameStrata("DIALOG")
     Adapter:SetSecureFrameRef(main, "menu", menu)
     Adapter:WrapSecureScript(main, "OnEnter", MENU_GUARD .. SHOW_MENU)
     Adapter:WrapSecureScript(main, "OnClick", CLICK_MENU)
@@ -541,7 +542,7 @@ function Tracking.RefreshPreview(module)
             main.trackingModule, main.trackingMain, main.trackingPreview = module, true, true
             module.trackingPreviewMain = main
             module.trackingPreviewMenu = module:CreateFrame("Frame", nil, main, nil, Hide)
-            module.trackingPreviewMenu:SetFrameStrata("HIGH")
+            module.trackingPreviewMenu:SetFrameStrata("DIALOG")
             module.trackingPreviewMenu:Hide()
         else
             module:OwnFrame(module.trackingPreviewMain, ClearPreview)

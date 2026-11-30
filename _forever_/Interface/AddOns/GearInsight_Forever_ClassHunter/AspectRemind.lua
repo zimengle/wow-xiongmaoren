@@ -53,8 +53,9 @@ function A.Sound() return A.DB().snd ~= false end
 
 -- ---------- 会不会雄鹰守护 / 身上是哪个守护 ----------
 -- 会 → 本地化技能名（安全按钮按名字施放 = 会的最高一级）；不会（10 级前）→ false = 整个提醒静默
+-- 11-27：「不会」只记 5 秒（进战场 / 读图那一刻技能书可能还没就绪，记成 false 会整局静默）；「会」记到技能变了
 function A.Known(force)
-    if A.kn ~= nil and not force then return A.kn end
+    if A.kn ~= nil and not force and (A.kn or now() - (A.knAt or 0) < 5) then return A.kn end
     local name = false
     for _, id in ipairs(A.HAWK) do
         if yes(IsPlayerSpell, id) or yes(IsSpellKnown, id) then name = call(GetSpellInfo, id) or L("雄鹰守护", "Aspect of the Hawk"); break end
@@ -63,45 +64,62 @@ function A.Known(force)
         local got = call(GetSpellInfo, L("雄鹰守护", "Aspect of the Hawk"))
         if type(got) == "string" then name = got end
     end
-    A.kn = name
+    A.kn, A.knAt = name, now()
     return name
 end
--- → 守护种类（nil 没有 / 0 普通 / 1 猎豹 / 2 豹群）, 图标。读不到（保密）的光环当「有」，不乱报没开
+-- 逐个读不了时按法术 ID 直接问：只信「有」（问不到不等于没有）→ 种类 / nil
+function A.ById()
+    A.via = "id"
+    local get, best = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+    if not get then return nil end
+    for id, k in pairs(KIND) do
+        local ok, a = pcall(get, id)
+        if ok and type(a) == "table" and not (ns.Secret and ns.Secret(a)) and (not best or k > best) then best = k end
+    end
+    return best
+end
+-- → 守护种类（false 没有 / 0 普通 / 1 猎豹 / 2 豹群 / nil 读不到）, 图标
+-- 11-27 用户截图（奥山里没开守护也不出浮标）：战场 / 副本里光环是保密值，原来读不到一律当「开着」→ 整局不提醒。
+--   现在读不到返回 nil，A.State 沿用 A.cur（读得到时记的 / 自己放成功的守护 / 死了清空）
 function A.Aura()
     local best, icon
     local at = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex   -- 11-26：新客户端优先用这个（UnitBuff 可能没有）
     if at then
+        A.via = "idx"
         for i = 1, 40 do
             local ok, a = pcall(at, "player", i, "HELPFUL")
-            if not ok then return 0 end
+            if not ok then return A.ById() end
             if a == nil then break end
-            if type(a) ~= "table" or (ns.Secret and ns.Secret(a)) then return 0 end
+            if type(a) ~= "table" or (ns.Secret and ns.Secret(a)) then return A.ById() end
             local name, sid = clean(a.name), clean(a.spellId)
-            if not name and not sid then return 0 end
+            if not name and not sid then return A.ById() end
             local k = (sid and KIND[sid]) or (name and A.NAMES[name])
             if k and (not best or k > best) then best, icon = k, clean(a.icon) end
         end
-        return best, icon
+        return best or false, icon
     end
-    if not UnitBuff then return 0 end
+    if not UnitBuff then return A.ById() end
+    A.via = "ub"
     for i = 1, 40 do
         local r = { pcall(UnitBuff, "player", i) }
-        if not r[1] then return 0 end
+        if not r[1] then return A.ById() end
         if r[2] == nil then break end
         local name, sid = clean(r[2]), clean(r[11])
-        if name == nil then return 0 end
+        if name == nil then return A.ById() end
         local k = (sid and KIND[sid]) or A.NAMES[name]
         if k and (not best or k > best) then best, icon = k, clean(r[3]) end
     end
-    return best, icon
+    return best or false, icon
 end
 function A.Quiet()
     return yes(UnitIsDeadOrGhost, "player") or yes(UnitOnTaxi, "player") or yes(UnitInVehicle, "player") or yes(IsMounted) or yes(IsResting)
 end
--- → "off" / "none"（没开守护）/ "run"（战斗中还开着猎豹 / 豹群）/ "ok", 种类, 图标
+-- → "off" / "none"（没开守护）/ "run"（战斗中还开着猎豹 / 豹群）/ "ok" / "unk"（读不到、也不知道 → 不报）, 种类, 图标
 function A.State()
     if not A.On() or not A.Known() or A.Quiet() then return "off" end
     local k, icon = A.Aura()
+    if k == nil then k = A.cur else A.cur = k end
+    if k == nil then return "unk" end
     if not k then return "none" end
     if k > 0 and inCombat() and A.RunOn() then return "run", k, icon end
     return "ok", k
@@ -265,14 +283,23 @@ end
 
 local ev = CreateFrame("Frame")
 A.ev = ev
-if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, "UNIT_AURA", "player") else ev:RegisterEvent("UNIT_AURA") end
+for _, e in ipairs({ "UNIT_AURA", "UNIT_SPELLCAST_SUCCEEDED" }) do
+    if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, e, "player") else pcall(ev.RegisterEvent, ev, e) end
+end
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_UPDATE_RESTING", "PLAYER_MOUNT_DISPLAY_CHANGED",
     "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST", "SPELLS_CHANGED" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
-function A.OnEvent(e, unit)
-    if e == "UNIT_AURA" and unit ~= nil and unit ~= "player" then return end
+function A.OnEvent(e, unit, _, spell)
+    if (e == "UNIT_AURA" or e == "UNIT_SPELLCAST_SUCCEEDED") and unit ~= nil and unit ~= "player" then return end
     if e == "SPELLS_CHANGED" or e == "PLAYER_ENTERING_WORLD" then A.kn = nil end
+    -- 光环读不到（战场 / 副本保密）时靠这两件事跟：自己放成功哪个守护 = 现在是它；死了 = 守护全掉
+    if e == "UNIT_SPELLCAST_SUCCEEDED" then
+        local sid = clean(spell)
+        local k = sid and (KIND[sid] or A.NAMES[call(GetSpellInfo, sid) or ""])
+        if k == nil then return end
+        A.cur = k
+    elseif e == "PLAYER_DEAD" then A.cur = false end
     if e == "PLAYER_REGEN_DISABLED" then A.fight = true elseif e == "PLAYER_REGEN_ENABLED" then A.fight = false end
     if e == "PLAYER_REGEN_DISABLED" and sec and not RegisterStateDriver then pcall(sec.Hide, sec) end   -- 没有状态驱动的客户端：这一刻还没锁，手动藏
     A.Check()
@@ -280,7 +307,7 @@ function A.OnEvent(e, unit)
         A.Warn()
     elseif e == "PLAYER_REGEN_ENABLED" then A.Sync() end
 end
-ev:SetScript("OnEvent", function(_, e, unit) pcall(A.OnEvent, e, unit) end)
+ev:SetScript("OnEvent", function(_, e, unit, a2, a3) pcall(A.OnEvent, e, unit, a2, a3) end)
 
 -- ---------- /gi 守护 ----------
 ns.ExtraSlash = ns.ExtraSlash or {}
@@ -290,7 +317,11 @@ local function slash(rest)
     elseif rest:find("on") or rest:find("开") then A.SetOn(true)
     elseif rest:find("reset") or rest:find("重置") then A.ResetPos() end
     local st = A.Check()
+    if rest:find("diag") or rest:find("诊断") then
+        ns.Print("守护诊断 读到=" .. tostring((A.Aura())) .. " 途径=" .. tostring(A.via) .. " 沿用=" .. tostring(A.cur) .. " 会=" .. tostring(A.Known()) .. " 状态=" .. tostring(st))
+    end
     local say = not A.On() and L("已关", "off") or not A.Known() and L("还没学雄鹰守护，不提醒", "Aspect of the Hawk not learned - silent")
+        or st == "unk" and L("这里读不到光环（战场 / 副本），放一次守护或死亡后照常提醒", "Auras unreadable here (battleground / instance) - resumes after you cast an aspect or die")
         or st == "none" and L("没开守护", "no aspect active") or st == "run" and L("战斗中还开着猎豹 / 豹群守护", "Cheetah / Pack still on in combat")
         or st == "ok" and L("守护开着", "an aspect is active") or L("开着（现在骑马 / 休息 / 飞行中，不提醒）", "on (quiet while mounted / resting / on a flight)")
     ns.Print(L("守护提醒：", "Aspect reminder: ") .. say .. L("  |cff9a9a9a/gi 守护 on|off|重置|r", "  |cff9a9a9a/gi aspect on|off|reset|r"))

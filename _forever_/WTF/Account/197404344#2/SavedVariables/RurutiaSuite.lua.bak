@@ -2,20 +2,30 @@
 RurutiaSuiteDB = {
 ["global"] = {
 ["lastSeenChangelogViews"] = {
-["classic-infinite"] = "4.9.2:6c48081143a7a6c8c6a2",
+["classic-infinite"] = "5.0.0:de83501030f37439128d",
 },
-["lastSeenVersion"] = "4.9.2",
+["lastSeenVersion"] = "5.0.0",
 },
 ["namespaces"] = {
-["VersionDisplay"] = {
+["QuestAutomation"] = {
 ["profiles"] = {
 ["Default"] = {
-["text"] = "Rurutia 10.22.1-E Forever 露露緹婭@BiliBili",
+["enabled"] = true,
 },
 },
 },
 ["ExperienceBar"] = {
 ["char"] = {
+["吴彦祖 - 李家沱"] = {
+["session"] = {
+["lastXP"] = 1523,
+["gainedXP"] = 2826,
+["playedAt"] = 1795872214,
+["lastXPMax"] = 2100,
+["totalPlayed"] = 1164,
+["startTime"] = 1795871802,
+},
+},
 ["露露缇娅 - 嗷呜"] = {
 ["session"] = {
 ["lastXP"] = 33,
@@ -36,12 +46,13 @@ RurutiaSuiteDB = {
 },
 ["巴菲特 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 2259,
-["gainedXP"] = 26320,
-["startTime"] = 1795618990,
-["lastXPMax"] = 80800,
-["totalPlayed"] = 156389,
-["playedAt"] = 1795621570,
+["lastXP"] = 78716,
+["gainedXP"] = 9026,
+["startTime"] = 1796030669,
+["playedAt"] = 1796030670,
+["lastXPMax"] = 117500,
+["totalPlayed"] = 215997,
+["levelPlayed"] = 4001,
 },
 },
 ["露露缇娅 - 喵呜"] = {
@@ -78,6 +89,40 @@ RurutiaSuiteDB = {
 },
 },
 },
+["HunterAspects"] = {
+["profiles"] = {
+["Default"] = {
+["tracking"] = {
+["enabled"] = true,
+["direction"] = "RIGHT",
+["slot"] = "LAST",
+["menuDirection"] = "AUTO",
+["order"] = {
+1494,
+19883,
+19884,
+19885,
+19880,
+19878,
+19882,
+19879,
+},
+["menuPerLine"] = 3,
+["hidden"] = {
+},
+["detached"] = false,
+["y"] = -350,
+["x"] = 0,
+["alignment"] = "CENTER",
+["iconHeight"] = 30,
+["useAspectStyle"] = true,
+["perLine"] = 9,
+["iconWidth"] = 30,
+["spacing"] = 1,
+},
+},
+},
+},
 ["ClassReminders"] = {
 ["profiles"] = {
 ["Default"] = {
@@ -108,6 +153,7 @@ RurutiaSuiteDB = {
 ["merchantSearch"] = true,
 ["knownRecipeTint"] = true,
 },
+["ellesmereKeyringInitialized"] = true,
 ["featureOwnersV1"] = {
 ["BlizzardEnhancements"] = true,
 ["PluginEnhancements"] = true,
@@ -127,10 +173,10 @@ RurutiaSuiteDB = {
 },
 },
 },
-["ChatBar"] = {
+["VersionDisplay"] = {
 ["profiles"] = {
 ["Default"] = {
-["tabChannelSwitchEnabled"] = true,
+["text"] = "Rurutia 10.22.1-E Forever 露露緹婭@BiliBili",
 },
 },
 },
@@ -146,8 +192,16 @@ RurutiaSuiteDB = {
 },
 },
 },
+["ChatBar"] = {
+["profiles"] = {
+["Default"] = {
+["tabChannelSwitchEnabled"] = true,
+},
+},
+},
 },
 ["profileKeys"] = {
+["吴彦祖 - 李家沱"] = "Default",
 ["露露缇娅 - 嗷呜"] = "Default",
 ["重庆 - 智能体"] = "Default",
 ["巴菲特 - 李家沱"] = "Default",

@@ -19,6 +19,118 @@ local function SafeCall(provider, method, ...)
     return ok, result
 end
 
+-- 自动修理占用由各 Integration 读取第三方实际开关判定；未接管时返回 nil。
+local function FindAutoRepairProvider(self)
+    local index
+    for index = 1, #self.providers do
+        local provider = self.providers[index]
+        local ok, owned = SafeCall(provider, "IsAutoRepairOwner")
+        if ok and owned == true then
+            return provider
+        end
+    end
+    return nil
+end
+
+function Registry:GetAutoRepairOwner()
+    local provider = FindAutoRepairProvider(self)
+    if not provider then return nil end
+    return {
+        id = provider.id,
+        addon = provider.autoRepairAddon or provider.id,
+        label = provider.autoRepairLabel or provider.autoRepairAddon or provider.id,
+    }
+end
+
+function Registry:ExternalAutoRepairs()
+    return FindAutoRepairProvider(self) ~= nil
+end
+
+local function NormalizeAutoLootSource(provider, raw)
+    if type(raw) ~= "table" then return nil end
+    local state = raw.state
+    if state ~= "on" and state ~= "off" then state = "unknown" end
+    return {
+        id = raw.id or provider.id,
+        addon = raw.addon or provider.fastLootAddon or provider.id,
+        label = raw.label or provider.fastLootLabel or provider.autoRepairLabel or provider.id,
+        state = state,
+        bypassesSystem = raw.bypassesSystem == true,
+        canDisable = raw.canDisable == true,
+        path = raw.path,
+    }
+end
+
+-- 枚举已安装的第三方拾取相关开关及其真实状态；仅在设置页悬停、刷新或关闭自动拾取时按需调用。
+function Registry:GetAutoLootSources()
+    local sources = {}
+    local index
+    for index = 1, #self.providers do
+        local provider = self.providers[index]
+        local ok, raw = SafeCall(provider, "GetAutoLootSource")
+        if ok and raw ~= nil then
+            local entry = NormalizeAutoLootSource(provider, raw)
+            if entry then sources[#sources + 1] = entry end
+        end
+    end
+    return sources
+end
+
+function Registry:GetBypassingAutoLootSources()
+    local bypassing = {}
+    local sources = self:GetAutoLootSources()
+    local index
+    for index = 1, #sources do
+        local source = sources[index]
+        if source.state == "on" and source.bypassesSystem then
+            bypassing[#bypassing + 1] = source
+        end
+    end
+    return bypassing
+end
+
+function Registry:GetActiveExternalAutoLootSources()
+    local active = {}
+    local sources = self:GetAutoLootSources()
+    local index
+    for index = 1, #sources do
+        local source = sources[index]
+        if source.state == "on" and (source.bypassesSystem or source.canDisable) then
+            active[#active + 1] = source
+        end
+    end
+    return active
+end
+
+-- 关闭已开启且支持安全关闭的第三方快速拾取（如 EllesmereUI、北极星）；
+-- 绕过系统的源若无法关闭，则归入 failed 如实提示。
+function Registry:DisableExternalAutoLootSources()
+    local disabled, failed = {}, {}
+    local index
+    for index = 1, #self.providers do
+        local provider = self.providers[index]
+        local ok, raw = SafeCall(provider, "GetAutoLootSource")
+        local source = ok and NormalizeAutoLootSource(provider, raw) or nil
+        if source and source.state == "on" and (source.bypassesSystem or source.canDisable) then
+            if source.canDisable and type(provider.DisableAutoLootSource) == "function" then
+                local callOk, result = SafeCall(provider, "DisableAutoLootSource")
+                local checkOk, afterRaw = SafeCall(provider, "GetAutoLootSource")
+                local after = checkOk and NormalizeAutoLootSource(provider, afterRaw) or nil
+                if callOk and result == true and (not after or after.state ~= "on") then
+                    disabled[#disabled + 1] = source
+                else
+                    failed[#failed + 1] = source
+                end
+            elseif source.bypassesSystem then
+                failed[#failed + 1] = source
+            end
+        end
+    end
+    return { disabled = disabled, failed = failed }
+end
+
+Registry.DisableBypassingAutoLootSources = Registry.DisableExternalAutoLootSources
+
 local function SortProviders(left, right)
     return (tonumber(left.priority) or 100) < (tonumber(right.priority) or 100)
 end

@@ -254,8 +254,8 @@ local function build(p)
             local no = LY.LayerNo(m, z)
             -- 11-24 层码为主（大字，不换层永不变），「第 N 层」名次放后面灰色小字（会随别人的层码出现 / 过期变）
             p.me:SetText(ns.EnSafe(string.format(L("我现在：%s · %s层码 %s|r", "Me: %s - %scode %s|r"), LY.MapName(m), hex(layerRGB(no)), LY.Tail(z))))
-            p.meCode:SetText(no and string.format(L("第 %d 层", "layer %d"), no) or "")
-            p.meHint:SetText("|cff999999" .. L("层码不换层不变；「第几层」是名次，会随别人变", "Code stays until you move; layer No. may shift") .. "|r")
+            p.meCode:SetText("")   -- 11-29 不再写「第 N 层」名次（见 Layer.lua LY.LayerName）
+            p.meHint:SetText("|cff999999" .. L("层码不换层就不变", "Code stays until you move") .. "|r")
         else
             p.me:SetText(ns.EnSafe(string.format(L("我现在：%s · 还没认出在哪层", "Me: %s - layer unknown"), LY.MapName(m))))
             p.meCode:SetText("")

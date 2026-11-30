@@ -8,7 +8,7 @@
 --   ③ 提醒：快到期线 = min(设置分钟 × 60, 满时长 × 1/3)（默认 5 分钟）；只提醒「能给这种 BUFF 的人」（屏幕上方 + 聊天框本地，⛔ 不发言）；
 --      有新人缺 / 新人快到期才说，没补 3 分钟后再说；战斗中攒着脱战说；死了不说；就位确认时我自己缺也说一句
 --   ④ 面板：每种一行（缺几个 / 快到期几个 / 最短剩余 / 谁能给），左键 = /target 第一个该补的人（安全按钮，属性只脱战改），
---      右键菜单「队伍里说缺谁」「密 XX 要」（⛔ 点了才发、不带插件名）；全队灵魂石框显示着就贴在它下面
+--      右键菜单「队伍里说缺谁」（团队里 =「团队里说缺谁」，团长 / 助理多「团队警告说缺谁」）「密 XX 要」（⛔ 点了才发、不带插件名）；全队灵魂石框显示着就贴在它下面
 -- ⛔ 不建 OnUpdate；每个接口 pcall、保密值不碰；战斗中不显示 / 隐藏 / 挪框、不改安全属性
 local _, ns = ...; ns = _G.GearInsightForever or ns
 if not ns or ns.BuffCheck then return end
@@ -29,10 +29,10 @@ local function ask(f, ...)
     return clean(v)
 end
 -- 11-25 用户「名字 + 姓」：《无限》角色名是「名 姓」，UnitName 只回「名」，光名字密不到（「未找到名为…的在线玩家」）
---   → 密语对象用 GetUnitName(unit, true) 的全名（和信标 DC.FullName 同一个办法，去掉「-服务器」）；面板 / 分配表 / 记录的键照旧只用名
+--   → 密语对象用 GetUnitName(unit, true) 的全名（跨服的带「-服务器」）；面板 / 分配表 / 记录的键照旧只用名
 local function fullName(u)
     local n = ask(GetUnitName, u, true)
-    return type(n) == "string" and n:match("^([^%-]+)") or ask(UnitName, u)
+    return type(n) == "string" and n ~= "" and n or ask(UnitName, u)   -- 11-28 不再去掉「-服务器」：跨服的人密不到
 end
 local function inCombat() return ask(InCombatLockdown) and true or false end
 local function mmss(s)
@@ -74,10 +74,9 @@ for _, t in ipairs(B.TYPES) do
     else local v = { t }; for _, id in ipairs(t.ids) do BYID[id] = v end end
 end
 B.BYID = BYID
-local namesDone = false
 local function fillNames()
-    if namesDone then return end
-    namesDone = true
+    if B.named then return end   -- 光环两行（_BuffAura）往 BYID 里加时清掉，再按名字认一遍
+    B.named = true
     for id, v in pairs(BYID) do
         local n
         if C_Spell and C_Spell.GetSpellName then n = ask(C_Spell.GetSpellName, id) end
@@ -228,6 +227,7 @@ local function match(a)
     local v = (a.sid and BYID[a.sid]) or (a.name and BYNAME[a.name])
     return v and v[1], v and v[2]
 end
+B.Match = match
 -- 谁能给 t：同职业、在线、等级够；天赋（神圣之灵）= 我会 / 这次组队看见过
 function B.Providers(t, members, knows)
     local out = {}
@@ -489,7 +489,7 @@ local function groupChan() return ask(IsInRaid) and "RAID" or "PARTY" end
 
 -- ---------- 面板 ----------
 B.COLOR = { ok = { 0.45, 1, 0.45 }, soon = { 1, 0.85, 0.1 }, miss = { 1, 0.3, 0.25 } }
-B.ROWS = #B.TYPES
+B.ROWS = #B.TYPES + 2   -- + 光环两行（按需子插件 _BuffAura）
 B.W = 230   -- 和全队灵魂石框同宽；贴在它下面时跟它的宽度
 local function hex(c) return string.format("ff%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) end
 -- 11-26 用户截图「加上图标」：每行前面带技能图标（内嵌贴图，不多建控件；拿不到图标就不带）
@@ -560,7 +560,14 @@ function B.MenuItems(row, brief)
     local items, d = {}, B.DB()
     if row then
         local mt = B.MissText(row)
-        if mt then items[#items + 1] = { text = L("队伍里说缺谁：", "Say in group: ") .. "|cff9a9a9a" .. mt .. "|r", fn = function() B.Send(mt, groupChan()) end } end
+        -- 11-27 用户截图「可以团队说话，支持下」：团队里写明「团队里说」（发 RAID）；团长 / 助理再多一条「团队警告」（屏幕中间大字）
+        if mt then
+            local raid = groupChan() == "RAID"
+            items[#items + 1] = { text = (raid and L("团队里说缺谁：", "Say in raid: ") or L("队伍里说缺谁：", "Say in group: ")) .. "|cff9a9a9a" .. mt .. "|r", fn = function() B.Send(mt, groupChan()) end }
+            if raid and (ask(UnitIsGroupLeader, "player") or ask(UnitIsGroupAssistant, "player")) then
+                items[#items + 1] = { text = L("团队警告说缺谁", "Raid warning: who's missing"), fn = function() B.Send(mt, "RAID_WARNING") end }
+            end
+        end
         local at = B.AskText(row)
         if at then
             for i = 1, math.min(#row.prov, 3) do
@@ -736,6 +743,14 @@ function B.LeadLoad()
     local ok, inInst = pcall(IsInInstance or none)
     if ask(IsInRaid) or (ok and clean(inInst)) then B.LoadParty() end
 end
+-- 11-28 用户「其实光环加一下提醒」：光环两行（圣骑士光环 / 猎人强击光环）在按需子插件 GearInsight_Forever_BuffAura（HOLD），队里有圣骑士 / 猎人才加载、只试一次
+--   （_BuffCheck 内存只剩 2.5 KB 放不下；没装 / HOLD 没进包 = 没这两行，检查器照旧）
+function B.LoadAura()
+    if B.aura ~= nil then return end
+    B.aura = false
+    local load = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
+    if load then pcall(load, "GearInsight_Forever_BuffAura") end
+end
 function B.OpenAssign(rest)
     if inCombat() and not ns.PartyUI then ns.Print(L("战斗中打不开分配面板，脱战后再点", "Can't open assignments in combat")); return end
     B.LoadParty(true)
@@ -753,6 +768,7 @@ function B.Update(why)
     end
     B.scans = B.scans + 1
     local members = B.Members()
+    if B.aura == nil and not inCombat() then for _, m in ipairs(members) do if m.cls == "PALADIN" or m.cls == "HUNTER" then B.LoadAura() end end end
     if not ns.PartyPlan then B.LeadLoad() end
     local PP, own, only = ns.PartyPlan, nil, nil
     if PP and PP.Own then local ok, a, b = pcall(PP.Own, members); if ok then own, only = a, b end end

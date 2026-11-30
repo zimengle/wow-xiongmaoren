@@ -1,0 +1,92 @@
+
+RXPData = {
+["maxLoadTime"] = 4000,
+["gameVersion"] = 16001,
+["defaultProfile"] = false,
+["cacheVersion"] = 30,
+["trainGenericSpells"] = true,
+["questNames"] = {
+["locale"] = "zhCN",
+},
+["release"] = "v4.11.40",
+["realmData"] = {
+[""] = {
+},
+},
+}
+RXPDB = {
+["profileKeys"] = {
+["我 叫"] = "global",
+},
+["profiles"] = {
+["global"] = {
+},
+},
+}
+RXPSettings = {
+["profileKeys"] = {
+["我 叫"] = "我 叫",
+},
+["profiles"] = {
+["我 叫"] = {
+["tbcStart"] = 2,
+["hardcore"] = false,
+["season"] = 0,
+["enableQuestAutomation"] = false,
+["frameSizes"] = {
+["arrowFrame"] = {
+31.99997520446777,
+31.99997520446777,
+},
+["RXPFrame"] = {
+235,
+125.0000152587891,
+},
+},
+["phase"] = 5,
+["goblinTele"] = false,
+["tbcWBF"] = true,
+["gnomeTele"] = false,
+["portalTele"] = false,
+["framePositions"] = {
+["arrowFrame"] = {
+{
+"TOP",
+"UIParent",
+"TOP",
+0,
+0,
+},
+},
+["RXPFrame"] = {
+{
+"LEFT",
+"UIParent",
+"LEFT",
+0,
+35.00000381469727,
+},
+},
+["activeItemFrame"] = {
+{
+"CENTER",
+"UIParent",
+"CENTER",
+0,
+0,
+},
+},
+["activeTargetFrame"] = {
+{
+"CENTER",
+"UIParent",
+"CENTER",
+0,
+0,
+},
+},
+},
+},
+},
+}
+RXPString = nil

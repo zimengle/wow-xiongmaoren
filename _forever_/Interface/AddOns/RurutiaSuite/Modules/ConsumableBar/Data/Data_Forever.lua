@@ -299,7 +299,7 @@ DATASETS[H.EXP_FOREVER] = {
         Entry({ key = "era_craft_20750", name = "巫师之油", kind = "weaponConsumable", itemID = 20750, color = "c0c0ff", clickColors = { left = "c0c0ff", right = "c0c0ff" } }),
         Entry({ key = "era_craft_21072", name = "烤鼠尾鱼", kind = "food", requiredLevel = 10, itemID = 21072, buffID = 1249520, color = "ffcc66", clickColors = { left = "ffcc66", right = "ffcc66" } }),
         Entry({ key = "era_craft_21217", name = "美味鼠尾鱼", kind = "food", requiredLevel = 30, itemID = 21217, buffID = 1249520, color = "ffcc66", clickColors = { left = "ffcc66", right = "ffcc66" } }),
-        Entry({ key = "era_craft_21546", name = "强效火力药剂", kind = "elixir", category = "battle", itemID = 21546, buffID = 26276, color = "ffe080", clickColors = { left = "ffe080", right = "ffe080" } }),
+        Entry({ key = "era_craft_21546", name = "神圣能量药剂", kind = "elixir", category = "battle", itemID = 21546, buffID = 1310077, color = "ffe080", clickColors = { left = "ffe080", right = "ffe080" } }),
         Entry({ key = "forever_item_954", name = "力量卷轴", kind = "scroll", itemID = 954, requiredLevel = 10, buffID = 8118 }),
         Entry({ key = "forever_item_955", name = "智力卷轴", kind = "scroll", itemID = 955, requiredLevel = 5, buffID = 8096 }),
         Entry({ key = "forever_item_1180", name = "耐力卷轴", kind = "scroll", itemID = 1180, requiredLevel = 5, buffID = 8099 }),

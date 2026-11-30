@@ -617,6 +617,35 @@ local statCache, scoreCache, scoreKey = {}, {}, nil
 local statSeen = {}
 local askedItem = {}
 local dpsCache, dpsMiss, dpsGen = {}, {}, 0
+BG.speedCache = BG.speedCache or {}
+BG.SPEED_TABLE = {
+    ["warrior:arms"] = { 7.56, 3.3 },
+    ["warrior:fury"] = { 1.29, 2.4 },
+    ["warrior:prot"] = { -0.29, 2.4 },
+    ["paladin:prot"] = { -2.36, 2.4 },
+    ["paladin:ret"] = { 9.39, 3.3 },
+    ["hunter:bm"] = { 3.15, 2.8 },
+    ["hunter:mm"] = { 13.97, 2.8 },
+    ["hunter:surv"] = { 4.98, 2.8 },
+    ["rogue:assa"] = { -1.87, 2.4 },
+    ["rogue:combat"] = { 7.58, 2.4 },
+    ["rogue:sub"] = { 10.82, 2.4 },
+    ["shaman:enh"] = { 13.60, 2.4 },
+}
+function BG.SpeedWeaponInfo(id)
+    local fn = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoInstant)
+    if type(fn) ~= "function" then return nil end
+    local ok, _, _, _, eq = pcall(fn, id)
+    if not ok or type(eq) ~= "string" then return nil end
+    local isTwo = (eq == "INVTYPE_2HWEAPON")
+    local isRanged = (eq == "INVTYPE_RANGED" or eq == "INVTYPE_RANGEDRIGHT"
+        or eq == "INVTYPE_THROWN" or eq == "INVTYPE_WAND")
+    local isOne = (eq == "INVTYPE_WEAPON" or eq == "INVTYPE_WEAPONMAINHAND"
+        or eq == "INVTYPE_WEAPONOFFHAND")
+    if not (isTwo or isRanged or isOne) then return nil end
+    local ref = isTwo and 3.3 or (isRanged and 2.8 or 2.4)
+    return ref, isTwo, isRanged
+end
 
 local function StatBucket(key)
     if type(key) ~= "string" then return nil end
@@ -678,6 +707,7 @@ local function ScanDps(itemID)
     if not tip then return nil end
     BG.__dpsDepth = (BG.__dpsDepth or 0) + 1
     local dps = nil
+    local dmgMin, dmgMax = nil, nil
     local okScan = pcall(function()
         if tip.SetOwner and not pcall(tip.SetOwner, tip, UIParent, "ANCHOR_NONE") then return end
         local set = false
@@ -688,6 +718,14 @@ local function ScanDps(itemID)
         for i = 1, n do
             local fs = _G["DFBisDpsTipTextLeft" .. i]
             local t = (fs and fs.GetText) and fs:GetText() or nil
+            if type(t) == "string" then
+                local sp = tonumber(string.match(t, "速度%s*([%d%.]+)"))
+                    or tonumber(string.match(t, "Speed%s*([%d%.]+)"))
+                if sp and sp > 0 then BG.speedCache[itemID] = sp end
+                local a, b = string.match(t, "(%d+)%s*%-%s*(%d+)%s*伤害")
+                if not a then a, b = string.match(t, "(%d+)%s*%-%s*(%d+)%s*Damage") end
+                if a and b then dmgMin, dmgMax = tonumber(a), tonumber(b) end
+            end
             if type(t) == "string" and t ~= ""
                 and (string.find(t, "每秒伤害", 1, true)
                     or string.find(t, "每秒傷害", 1, true)
@@ -702,6 +740,10 @@ local function ScanDps(itemID)
         pcall(tip.Hide, tip)
     end)
     BG.__dpsDepth = BG.__dpsDepth - 1
+    if dps and dmgMin and dmgMax and dmgMax > 0 and BG.speedCache[itemID] == nil then
+        local sp2 = (dmgMin + dmgMax) / 2 / dps
+        if sp2 > 0 and sp2 < 10 then BG.speedCache[itemID] = sp2 end
+    end
     if not okScan or dps == nil then
         local pending = false
         pcall(function()
@@ -864,6 +906,22 @@ function BG.ScoreOfStats(st, id, w, armorRef)
             end
         end
         if dw > 0 then sum = sum + dps * dw end
+    end
+    local spd = BG.speedCache[id]
+    if type(spd) == "number" then
+        local ref, isTwo, isRanged = BG.SpeedWeaponInfo(id)
+        if ref then
+            local specKey = (BG.cls or "") .. ":" .. tostring(BG.tspec or "")
+            local cfg = BG.SPEED_TABLE[specKey]
+            local sw = cfg and cfg[1] or 0
+            if BG.cls == "hunter" and not isRanged then sw = 0 end
+            if sw ~= 0 then
+                local r = ref
+                if cfg and cfg[2] then r = cfg[2] end
+                if specKey == "shaman:enh" and isTwo then r = 3.3 end
+                sum = sum + (spd - r) * 10 * sw
+            end
+        end
     end
     return sum
 end
@@ -1494,7 +1552,48 @@ function BG.InstPlace(place)
     return false
 end
 
+function BG.EnsurePvpIds()
+    if BG.__pvpIds then return BG.__pvpIds end
+    local set, seen = {}, {}
+    local function collect(t)
+        if type(t) == "number" then set[t] = true return end
+        if type(t) ~= "table" then return end
+        if seen[t] then return end
+        seen[t] = true
+        for _, v in pairs(t) do collect(v) end
+    end
+    local ps = ns.PvPSetData
+    if type(ps) == "table" then collect(ps) end
+    local pr = ns.PvPRankData
+    if type(pr) == "table" then
+        if type(pr.marks) == "table" then
+            for i = 1, #pr.marks do
+                local m = pr.marks[i]
+                if type(m) == "table" and type(m.id) == "number" then set[m.id] = true end
+            end
+        end
+        if type(pr.ranks) == "table" then
+            for _, r in pairs(pr.ranks) do
+                if type(r) == "table" then
+                    local arrs = { r.a, r.h, r.s }
+                    for ai = 1, 3 do
+                        local f = arrs[ai]
+                        if type(f) == "table" then
+                            for _, id in ipairs(f) do
+                                if type(id) == "number" then set[id] = true end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    BG.__pvpIds = set
+    return set
+end
+
 local function CatKind(id)
+    if BG.EnsurePvpIds()[id] then return "pvp" end
     local _, so = CatSrcOf(id)
     if so then return "boss" end
     local src = CatSrcOf(id)
@@ -1990,6 +2089,7 @@ local function LoadFilterPrefs()
     local lv = s.fFilterLv
     BG.filterLv = (type(lv) == "number" and lv >= 1 and lv <= 60) and math.floor(lv)
         or ((UnitLevel and UnitLevel("player")) or 60)
+    BG.bwHidePvpInAll = (s.fHidePvpAll ~= false)
     if s.fSrcVer ~= 4 then
         if s.fSrcVer ~= 3 then
             local ss = s.fSrcSet
@@ -2061,6 +2161,7 @@ local function SaveFilterPrefs()
         if v then it[k] = true end
     end
     s.fInstSet = it
+    s.fHidePvpAll = BG.bwHidePvpInAll and true or false
     if BG.bwArmorSel then
         local m = 0
         for u = 1, 4 do if BG.bwArmorSel[u] then m = m + (2 ^ (u - 1)) end end
@@ -2092,6 +2193,20 @@ local function PlayerFac()
         __pfac = (ok and fg == "Horde") and "h" or "a"
     end
     return __pfac
+end
+
+function BG.VendorFacOK(id)
+    local fn = ns.EnsureGearVendors
+    local GV = type(fn) == "function" and fn() or ns.GearVendors
+    local row = GV and GV[id]
+    if type(row) ~= "table" or #row == 0 then return true end
+    local me = PlayerFac()
+    for i = 1, #row do
+        local v = row[i]
+        local f = type(v) == "table" and v[3] or nil
+        if f == nil or f == me then return true end
+    end
+    return false
 end
 
 local function GearSrcReady()
@@ -2153,7 +2268,7 @@ function BG.IsT05(id)
                     if hit then
                         local kind = type(src) == "table" and src[rid] or nil
                         kind = type(kind) == "string" and (kind:match("^(.-)|") or kind) or ""
-                        if (r.q or 0) >= 3 and (r.ilvl or 0) >= 58
+                        if (r.q or 0) >= 3 and (r.ilvl or 0) >= 55
                             and (kind == "任务奖励" or kind == "任務獎勵" or kind == "Quest reward") then
                             t[rid] = true
                         end
@@ -2168,6 +2283,7 @@ end
 
 local function UsableAt(id, lv, catReq)
     GearSrcReady()
+    if BG.IsT05(id) and (UnitLevel("player") or 60) < 60 then return false end
     if type(lv) == "number" and lv < 60 and BG.IsT05(id) then return false end
     local _, _, _, _, req = DG.ItemInfo(id)
     if type(req) == "number" and req > 0 and req > lv then return false end
@@ -2181,6 +2297,7 @@ local function UsableAt(id, lv, catReq)
     local qid = ns.GearSrcQ and ns.GearSrcQ[id]
     local fac = qid and ns.GearQuestRace and ns.GearQuestRace[qid]
     if fac and fac ~= PlayerFac() then return false end
+    if not BG.VendorFacOK(id) then return false end
     return true
 end
 
@@ -2375,40 +2492,32 @@ local ENCH_SLOTS = {
     [ns.DL("手部、腿部")] = { "hands", "legs" }, [ns.DL("主手、副手")] = { "main-hand", "off-hand" },
 }
 
-local ENCH_PART = {
-    [ns.DL("护腕")] = ns.DL("手腕"), [ns.DL("手套")] = ns.DL("手部"),
-    [ns.DL("武器")] = ns.DL("主手"), [ns.DL("双手武器")] = ns.DL("双手武器"),
-    [ns.DL("披风")] = ns.DL("背部"), [ns.DL("胸甲")] = ns.DL("胸部"),
-    [ns.DL("靴子")] = ns.DL("脚"), [ns.DL("盾牌")] = ns.DL("副手：盾牌"),
-    [ns.DL("项链")] = ns.DL("颈部"),
+local V2_ENCH_SLOT = {
+    bracer    = ns.DL("手腕"),
+    gloves    = ns.DL("手部"),
+    weapon_1h = ns.DL("主手"),
+    weapon_2h = ns.DL("双手武器"),
+    cloak     = ns.DL("背部"),
+    chest     = ns.DL("胸部"),
+    boots     = ns.DL("脚"),
+    shield    = ns.DL("副手：盾牌"),
+    offhand   = ns.DL("副手"),
+    neck      = ns.DL("颈部"),
 }
 
 local ENCH_DB = nil
 
-local function KitEff(text)
-    if type(text) ~= "string" then return "" end
-    local parts = {}
-    local sta = string.match(text, "Stamina value by (%d+)")
-    local ap = string.match(text, "Attack Power value by (%d+)")
-    local sp = string.match(text, "Spell Power value by (%d+)")
-    local def = string.match(text, "Defense Skill by (%d+)")
-        or string.match(text, "hands or feet by (%d+)")
-    local arm = string.match(text, "[Aa]rmor value by (%d+)")
-    if sta then parts[#parts + 1] = L["耐力"] .. " +" .. sta end
-    if ap then parts[#parts + 1] = L["攻击强度"] .. " +" .. ap end
-    if sp then parts[#parts + 1] = L["法术强度"] .. " +" .. sp end
-    if def then parts[#parts + 1] = L["防御技能"] .. " +" .. def end
-    if arm then parts[#parts + 1] = L["护甲"] .. " +" .. arm end
-    return table.concat(parts, "，")
+local function GetProfAPI()
+    if type(ns.EnsureProfAPI) == "function" then
+        local api = ns.EnsureProfAPI()
+        if type(api) == "table" then return api end
+    end
+    return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
 end
 
 local function EnsureEnchDB()
     if ENCH_DB then return ENCH_DB end
-    if type(ns.EnsureProfRecipes) == "function" then
-        ns.EnsureProfRecipes({ "enchanting", "leatherworking" })
-    end
-    local pr = ns.ProfRecipes
-    local src = pr and pr.enchanting and pr.enchanting.enchants
+    local api = GetProfAPI()
     local db = {}
     local CLASSES = { "warrior", "paladin", "hunter", "rogue",
                       "priest", "mage", "warlock", "druid", "shaman" }
@@ -2422,28 +2531,42 @@ local function EnsureEnchDB()
             end
         end
     end
-    for _, e in ipairs(src or {}) do
-        local slot = ENCH_PART[e[3]]
-        if slot then
-            AddEntry({ slot = slot, name = e[2], eff = e[4],
-                       lvl = tonumber(e[5]) or nil, mats = e[9] })
+    if api and type(api.EnchantEntries) == "function" then
+        for _, e in ipairs(api.EnchantEntries() or {}) do
+            local slot = V2_ENCH_SLOT[e.enchantSlot]
+            if slot then
+                AddEntry({
+                    slot = slot,
+                    spell = e.spellID,
+                    name = (type(e.shortName) == "string" and e.shortName ~= "") and e.shortName or e.name,
+                    eff = e.effect or "",
+                    lvl = tonumber(e.learnedAt) or nil,
+                    mats = e.mats,
+                })
+            end
         end
     end
-    local lw = pr and pr.leatherworking or nil
-    if lw and type(lw.rows) == "table" then
-        for _, r in ipairs(lw.rows) do
-            if type(r) == "table" and r[4] == "Kits" and type(r[2]) == "number" then
-                local eff = KitEff(r[6])
-                local req = tonumber(string.match(r[6] or "", "Only usable on items level (%d+) and above")) or nil
+    if api and type(api.ArmorKitEntries) == "function" then
+        for _, k in ipairs(api.ArmorKitEntries() or {}) do
+            if type(k.itemID) == "number" then
                 for _, slot in ipairs({ ns.DL("胸部"), ns.DL("腿部"), ns.DL("手部"), ns.DL("脚") }) do
-                    AddEntry({ slot = slot, item = r[2], eff = eff,
-                               lvl = tonumber(r[7]) or nil, mats = r[12], req = req })
+                    AddEntry({
+                        slot = slot,
+                        item = k.itemID,
+                        spell = k.spellID,
+                        eff = k.effect or "",
+                        lvl = tonumber(k.learnedAt) or nil,
+                        mats = k.mats,
+                        req = tonumber(k.reqItemLevel) or nil,
+                    })
                 end
             end
         end
     end
-    ENCH_DB = db
-    return ENCH_DB
+    if api then
+        ENCH_DB = db
+    end
+    return db
 end
 
 local function EnchCap(lvOverride)
@@ -2481,8 +2604,8 @@ local function EnchRowsFor(sp, dk)
 end
 
 local function EnchCat(e)
-    local s = tostring(e.eff or "") .. tostring(e.name or "")
-    local has = function(w) return string.find(s, w, 1, true) ~= nil end
+    local s = string.lower(tostring(e.eff or "") .. " " .. tostring(e.name or ""))
+    local has = function(w) return type(w) == "string" and w ~= "" and string.find(s, string.lower(w), 1, true) ~= nil end
     if has(L["力量"]) or has(L["敏捷"]) or has(L["智力"]) or has(L["精神"]) then return "main" end
     if has(L["耐力"]) then return "sta" end
     if has(L["抗性"]) then return "res" end
@@ -2877,7 +3000,7 @@ local AUTO_BUDGET_MS = 6
 local AUTO_TOP_N = 40
 
 BG.AUTO_SRC = { dungeon = AUTO_SRC_DG, known = AUTO_SRC_KNOWN, dq = AUTO_SRC_DQ }
-BG.AUTO_GEN_REV = 32
+BG.AUTO_GEN_REV = 35
 
 local function ClampLv(lv)
     lv = math.floor(tonumber(lv) or 60)
@@ -3175,6 +3298,7 @@ local function AutoRawOK(id, cap)
     local qid = ns.GearSrcQ and ns.GearSrcQ[id]
     local fac = qid and ns.GearQuestRace and ns.GearQuestRace[qid]
     if fac and fac ~= PlayerFac() then return false end
+    if not BG.VendorFacOK(id) then return false end
     return true
 end
 
@@ -4252,8 +4376,9 @@ local function PaintBrowser()
             else
                 local kind = CatKind(r.id)
                 if BG.bwSrcTab ~= nil and kind ~= BG.bwSrcTab then pass = false end
+                if pass and BG.bwSrcTab == nil and BG.bwHidePvpInAll and kind == "pvp" then pass = false end
                 if pass and lv and not UsableAt(r.id, lv, r.req or 0) then pass = false end
-                if pass and kind == "boss" then
+                if pass then
                     if type(BG.bwInstSet) ~= "table" then BG.BWEnsureInstSet() end
                     if not BG.InstAllowed(BG.bwInstSet, r.id) then pass = false end
                 end
@@ -6346,12 +6471,15 @@ function BG.BuildBwFilter()
     scrim:SetFrameStrata("FULLSCREEN_DIALOG")
     scrim:SetFrameLevel(240)
     scrim:EnableMouse(true)
+    local sbg = scrim:CreateTexture(nil, "BACKGROUND")
+    sbg:SetAllPoints()
+    sbg:SetColorTexture(0, 0, 0, 0.45)
     scrim:Hide()
     scrim:SetScript("OnMouseDown", function() if BG.CloseBwFilter then BG.CloseBwFilter() end end)
     local pop = CreateFrame("Frame", "DungeonsForever_BisBwFilter", host, "BackdropTemplate")
     pop:SetFrameStrata("FULLSCREEN_DIALOG")
     pop:SetFrameLevel(242)
-    pop:SetSize(760, 470)
+    pop:SetSize(990, 440)
     pop:SetPoint("CENTER", host, "CENTER", 0, 0)
     pop:SetMovable(true)
     pop:EnableMouse(true)
@@ -6383,6 +6511,8 @@ function BG.BuildBwFilter()
         lvEb:SetSize(48, 24)
         lvEb:SetPoint("LEFT", lvLab, "RIGHT", 8, 0)
         lvEb:SetNumeric(true)
+        local efs = lvEb.GetFontString and lvEb:GetFontString() or nil
+        if efs and efs.SetFont then efs:SetFont(ns.FONT, 14, "") end
         lvEb:SetText(tostring(BG.filterLv or PlayerLevel() or 60))
         lvEb:SetScript("OnEnterPressed", function(self) BG.bwFilterApplyLv(); self:ClearFocus() end)
         lvEb:SetScript("OnEditFocusLost", function() BG.bwFilterApplyLv() end)
@@ -6420,7 +6550,7 @@ function BG.BuildBwFilter()
     for i = 1, #ARM do
         local u, lab = ARM[i][1], ARM[i][2]
         local bt = CreateFrame("Button", nil, pop)
-        bt:SetSize(74, 20)
+        bt:SetSize(54, 20)
         local bx = CreateFrame("Frame", nil, bt)
         bx:SetSize(14, 14)
         bx:SetPoint("LEFT", bt, "LEFT", 2, 0)
@@ -6433,7 +6563,7 @@ function BG.BuildBwFilter()
         bt.tick = bx:CreateTexture(nil, "OVERLAY")
         bt.tick:SetAllPoints()
         bt.tick:SetTexture(MARK)
-        bt.label = MakeFS(bt, 13, C_TEXT, "LEFT")
+        bt.label = MakeFS(bt, 14, C_TEXT, "LEFT")
         bt.label:SetPoint("LEFT", bx, "RIGHT", 5, 0)
         bt.label:SetWordWrap(false)
         bt.label:SetText(lab)
@@ -6461,21 +6591,75 @@ function BG.BuildBwFilter()
             if BG.RequestRender then BG.RequestRender() end
         end)
         bt:SetPoint("TOPLEFT", pop, "TOPLEFT", ax, y)
-        ax = ax + 84
+        ax = ax + 57
         BG.bwArmorChecks[u] = bt
     end
     y = y - 30
+    local pvpChk = CreateFrame("Button", nil, pop)
+    pvpChk:SetSize(205, 20)
+    pvpChk:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, y)
+    local pvx = CreateFrame("Frame", nil, pvpChk)
+    pvx:SetSize(14, 14)
+    pvx:SetPoint("LEFT", pvpChk, "LEFT", 2, 0)
+    pvpChk.ring = pvx:CreateTexture(nil, "ARTWORK")
+    pvpChk.ring:SetAllPoints()
+    pvpChk.ring:SetTexture(RING)
+    pvpChk.disc = pvx:CreateTexture(nil, "ARTWORK")
+    pvpChk.disc:SetAllPoints()
+    pvpChk.disc:SetTexture(DISC)
+    pvpChk.tick = pvx:CreateTexture(nil, "OVERLAY")
+    pvpChk.tick:SetAllPoints()
+    pvpChk.tick:SetTexture(MARK)
+    pvpChk.label = MakeFS(pvpChk, 14, C_TEXT, "LEFT")
+    pvpChk.label:SetPoint("LEFT", pvx, "RIGHT", 5, 0)
+    pvpChk.label:SetWordWrap(false)
+    pvpChk.label:SetText(L["全部中不显示 PVP"])
+    local function paintPvp(on)
+        pvpChk.ring:SetShown(not on)
+        pvpChk.disc:SetShown(on)
+        pvpChk.tick:SetShown(on)
+        if on then
+            pvpChk.disc:SetVertexColor(0.91, 0.78, 0.42)
+            pvpChk.tick:SetVertexColor(1, 1, 1, 1)
+            pvpChk.label:SetTextColor(Unpack(C_TEXT))
+        else
+            pvpChk.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
+            pvpChk.label:SetTextColor(0.55, 0.58, 0.65, 1)
+        end
+    end
+    pvpChk.SetChk = paintPvp
+    if BG.bwHidePvpInAll == nil then BG.bwHidePvpInAll = true end
+    paintPvp(BG.bwHidePvpInAll)
+    pvpChk:SetScript("OnClick", function()
+        BG.bwHidePvpInAll = not BG.bwHidePvpInAll
+        paintPvp(BG.bwHidePvpInAll)
+        ns.PlaySound(1)
+        SaveFilterPrefs()
+        if BG.RequestRender then BG.RequestRender() end
+    end)
+    BG.bwPvpChk = pvpChk
+    local rightX = 250
+    local yR = -42
     local dTitle = MakeFS(pop, 14, C_GOLD, "LEFT")
-    dTitle:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, y)
+    dTitle:SetPoint("TOPLEFT", pop, "TOPLEFT", rightX, yR)
     dTitle:SetText(L["副本筛选"])
-    y = y - 20
+    yR = yR - 22
     BG.BWEnsureInstSet()
     local defs = BG.InstDefs()
-    local groupDefs = { { "dungeon", L["5 人本"] }, { "raid", L["团本"] }, { "world", L["世界首领"] } }
+    local rowH = 18
+    local innerCols, colW = 4, 180
     BG.bwFilterChecks = {}
-    local innerCols, colW = 5, 145
-    local rowH = 16
-    local function MkChk(parent, w, label, key)
+    local function LevelHex(lo, hi, gkey)
+        if gkey == "raid" or gkey == "world" then return "ffffff" end
+        lo = tonumber(lo)
+        hi = tonumber(hi)
+        if not lo or not hi then return "ffffff" end
+        local plv = tonumber((UnitLevel and UnitLevel("player")) or (PlayerLevel and PlayerLevel()) or 60) or 60
+        if hi < plv then return "9a9a9a" end
+        if lo > plv then return "ff4040" end
+        return "ffffff"
+    end
+    local function MkChk(parent, w, txt, key)
         local bt = CreateFrame("Button", nil, parent)
         bt:SetSize(w, rowH)
         local bx = CreateFrame("Frame", nil, bt)
@@ -6490,11 +6674,11 @@ function BG.BuildBwFilter()
         bt.tick = bx:CreateTexture(nil, "OVERLAY")
         bt.tick:SetAllPoints()
         bt.tick:SetTexture(MARK)
-        bt.label = MakeFS(bt, 12, C_TEXT, "LEFT")
+        bt.label = MakeFS(bt, 14, C_TEXT, "LEFT")
         bt.label:SetPoint("LEFT", bx, "RIGHT", 4, 0)
         bt.label:SetWordWrap(false)
-        bt.label:SetWidth(w - 20)
-        bt.label:SetText(label)
+        bt.label:SetWidth(w - 18)
+        bt.label:SetText(txt)
         bt.key = key
         local function paint(on)
             bt.ring:SetShown(not on)
@@ -6503,10 +6687,8 @@ function BG.BuildBwFilter()
             if on then
                 bt.disc:SetVertexColor(0.91, 0.78, 0.42)
                 bt.tick:SetVertexColor(1, 1, 1, 1)
-                bt.label:SetTextColor(Unpack(C_TEXT))
             else
                 bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-                bt.label:SetTextColor(0.55, 0.58, 0.65, 1)
             end
         end
         bt.SetChk = paint
@@ -6515,50 +6697,103 @@ function BG.BuildBwFilter()
             paint(BG.bwInstSet[key] and true or false)
             ns.PlaySound(1)
             if BG.RequestRender then BG.RequestRender() end
+            if BG.bwRefreshGroups then BG.bwRefreshGroups() end
         end)
         paint(BG.bwInstSet[key] and true or false)
         return bt
     end
+    local groupDefs = { { "dungeon", L["5 人本"] }, { "raid", L["团本"] }, { "world", L["世界首领"] } }
+    BG.bwGroups = {}
+    BG.bwGroupOpen = { dungeon = true, raid = true, world = true }
     for _, gd in ipairs(groupDefs) do
         local gkey, glabel = gd[1], gd[2]
         local list = defs[gkey] or {}
-        local head = CreateFrame("Frame", nil, pop)
-        head:SetPoint("TOPLEFT", pop, "TOPLEFT", 16, y)
-        head:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -16, y)
-        head:SetHeight(18)
-        local hf = MakeFS(head, 13, C_GOLD, "LEFT")
-        hf:SetPoint("LEFT", head, "LEFT", 0, 0)
+        local head = CreateFrame("Button", nil, pop)
+        head:SetPoint("TOPLEFT", pop, "TOPLEFT", rightX, 0)
+        head:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -12, 0)
+        head:SetHeight(20)
+        local arrow = head:CreateTexture(nil, "ARTWORK")
+        arrow:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
+        arrow:SetSize(13, 13)
+        arrow:SetVertexColor(Unpack(C_GOLD))
+        arrow:SetPoint("LEFT", head, "LEFT", 0, 0)
+        local hf = MakeFS(head, 14, C_GOLD, "LEFT")
+        hf:SetPoint("LEFT", arrow, "RIGHT", 4, 0)
         hf:SetText(glabel .. "  " .. tostring(#list))
-        local allB = MkBtn2(head, L["全选"], 44)
-        allB:SetHeight(18)
         local noneB = MkBtn2(head, L["全不选"], 56)
         noneB:SetHeight(18)
         noneB:SetPoint("RIGHT", head, "RIGHT", 0, 0)
-        allB:SetPoint("RIGHT", noneB, "LEFT", -8, 0)
-        y = y - 20
+        local allB = MkBtn2(head, L["全选"], 44)
+        allB:SetHeight(18)
+        allB:SetPoint("RIGHT", noneB, "LEFT", -6, 0)
+        local selFs = MakeFS(head, 14, C_DIM, "RIGHT")
+        selFs:SetPoint("RIGHT", allB, "LEFT", -8, 0)
+        selFs:SetWordWrap(false)
         local checks = {}
         for i = 1, #list do
             local e = list[i]
-            local c = (i - 1) % innerCols
-            local r = math.floor((i - 1) / innerCols)
-            local chk = MkChk(pop, colW, BG.InstLabel(e), e.key)
-            chk:SetPoint("TOPLEFT", pop, "TOPLEFT", 16 + c * colW, y - r * rowH)
+            local lo = tonumber(e.levelMin)
+            local hi = tonumber(e.levelMax)
+            local hex = LevelHex(lo, hi, gkey)
+            local txt = "|cff" .. hex .. BG.InstLabel(e) .. "|r"
+            local chk = MkChk(pop, colW, txt, e.key)
             checks[#checks + 1] = chk
             BG.bwFilterChecks[#BG.bwFilterChecks + 1] = chk
         end
-        local rowsn = math.ceil(#list / innerCols)
-        y = y - rowsn * rowH - 6
+        local grp = { key = gkey, head = head, arrow = arrow, checks = checks, allB = allB, noneB = noneB, selFs = selFs, list = list }
+        BG.bwGroups[#BG.bwGroups + 1] = grp
         allB:SetScript("OnClick", function()
             ns.PlaySound(1)
             for _, ck in ipairs(checks) do BG.bwInstSet[ck.key] = true; ck.SetChk(true) end
             if BG.RequestRender then BG.RequestRender() end
+            BG.bwRefreshGroups()
         end)
         noneB:SetScript("OnClick", function()
             ns.PlaySound(1)
             for _, ck in ipairs(checks) do BG.bwInstSet[ck.key] = false; ck.SetChk(false) end
             if BG.RequestRender then BG.RequestRender() end
+            BG.bwRefreshGroups()
+        end)
+        head:SetScript("OnMouseDown", function()
+            BG.bwGroupOpen[gkey] = not BG.bwGroupOpen[gkey]
+            BG.bwRefreshGroups()
         end)
     end
+    BG.bwRefreshGroups = function()
+        local yy = -64
+        for gi = 1, #(BG.bwGroups or {}) do
+            local g = BG.bwGroups[gi]
+            g.head:ClearAllPoints()
+            g.head:SetPoint("TOPLEFT", pop, "TOPLEFT", rightX, yy)
+            g.head:SetPoint("TOPRIGHT", pop, "TOPRIGHT", -12, yy)
+            local on = BG.bwGroupOpen[g.key] and true or false
+            if on then
+                g.arrow:SetRotation(math.rad(180))
+            else
+                g.arrow:SetRotation(math.rad(-90))
+            end
+            local sel = 0
+            for _, ck in ipairs(g.checks) do if BG.bwInstSet[ck.key] then sel = sel + 1 end end
+            g.selFs:SetText(tostring(sel) .. "/" .. tostring(#g.list))
+            yy = yy - 22
+            if on then
+                for i = 1, #g.checks do
+                    local c = (i - 1) % innerCols
+                    local rr = math.floor((i - 1) / innerCols)
+                    local chk = g.checks[i]
+                    chk:ClearAllPoints()
+                    chk:SetPoint("TOPLEFT", pop, "TOPLEFT", rightX + c * colW, yy - rr * rowH)
+                    chk:Show()
+                end
+                local rowsN = math.ceil(#g.checks / innerCols)
+                yy = yy - rowsN * rowH - 6
+            else
+                for _, chk in ipairs(g.checks) do chk:Hide() end
+                yy = yy - 6
+            end
+        end
+    end
+    BG.bwRefreshGroups()
     local close = MkBtn2(pop, L["关闭"], 84)
     close:SetPoint("BOTTOMRIGHT", pop, "BOTTOMRIGHT", -12, 12)
     close:SetScript("OnClick", function() ns.PlaySound(1); if BG.CloseBwFilter then BG.CloseBwFilter() end end)
@@ -6582,9 +6817,12 @@ function BG.BuildBwFilter()
         BG.onlyUsable = true
         BG.bwArmorSel = BG.ArmorDefaultSet(BG.cls)
         BG.bwArmorSelKey = BG.ArmorKey()
+        BG.bwHidePvpInAll = true
+        if BG.bwPvpChk then BG.bwPvpChk.SetChk(true) end
         for u, bt in pairs(BG.bwArmorChecks or {}) do bt.SetChk(BG.bwArmorSel[u] and true or false) end
         if lvEb then lvEb:SetText(tostring(BG.filterLv)) end
         for _, ck in ipairs(BG.bwFilterChecks or {}) do ck.SetChk(BG.bwInstSet[ck.key] and true or false) end
+        if BG.bwRefreshGroups then BG.bwRefreshGroups() end
         SaveFilterPrefs()
         if BG.RequestRender then BG.RequestRender() end
     end)
@@ -6596,6 +6834,9 @@ function BG.BuildBwFilter()
         BG.EnsureArmorSel()
         for u, bt in pairs(BG.bwArmorChecks or {}) do bt.SetChk(BG.bwArmorSel[u] and true or false) end
         for _, ck in ipairs(BG.bwFilterChecks or {}) do ck.SetChk(BG.bwInstSet[ck.key] and true or false) end
+        BG.bwGroupOpen = { dungeon = true, raid = true, world = true }
+        if BG.bwPvpChk then BG.bwPvpChk.SetChk(BG.bwHidePvpInAll and true or false) end
+        if BG.bwRefreshGroups then BG.bwRefreshGroups() end
         scrim:Show()
         pop:Show()
     end
@@ -7297,16 +7538,28 @@ function BG.ScoreVsBisAll(id, link)
     if type(id) ~= "number" then return nil end
     local slot = SlotOfAny(id)
     if type(slot) ~= "string" then return nil end
+    local plv = 60
+    if type(UnitLevel) == "function" then
+        local ok, v = pcall(UnitLevel, "player")
+        if ok and type(v) == "number" and v > 0 then plv = v end
+    end
+    local function bisUsable(x)
+        if type(x) ~= "number" then return false end
+        if BG.IsT05(x) and plv < 60 then return false end
+        if not BG.VendorFacOK(x) then return false end
+        return true
+    end
+    if not bisUsable(id) then return nil end
     local bases, blinks = {}, {}
     if PAIR_SLOT[slot] then
         local b1, l1 = InvIdOf(INV_SLOT_NAME[slot])
         local b2, l2 = InvIdOf(INV_SLOT_NAME[PAIR_SLOT[slot]])
         if b1 == id or b2 == id then return nil end
-        if b1 then bases[1] = b1 blinks[1] = l1 end
-        if b2 then bases[#bases + 1] = b2 blinks[#blinks + 1] = l2 end
+        if b1 and bisUsable(b1) then bases[1] = b1 blinks[1] = l1 end
+        if b2 and bisUsable(b2) then bases[#bases + 1] = b2 blinks[#blinks + 1] = l2 end
     else
         local baseId = EquippedInSlot(slot, id)
-        if type(baseId) ~= "number" or baseId == id then return nil end
+        if type(baseId) ~= "number" or baseId == id or not bisUsable(baseId) then return nil end
         local eid, el = InvIdOf(INV_SLOT_NAME[slot])
         bases[1] = baseId
         blinks[1] = (eid == baseId) and el or nil
@@ -7488,7 +7741,8 @@ function BG.PreRaidPlan()
     local items, n, slotOk = {}, 0, true
     for k, v in pairs(raw) do
         local id = (type(v) == "table") and v[1] or v
-        if type(id) == "number" and not BG.EraBlocked(id) then
+        if type(id) == "number" and not BG.EraBlocked(id)
+            and not (BG.IsT05(id) and (PlayerLevel() or 60) < 60) then
             local dk
             if k == "main" then
                 local s = SlotOfAny(id)

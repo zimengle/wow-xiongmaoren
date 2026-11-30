@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
+["session"] = 186,
 ["lastSanitation"] = 3,
-["session"] = 161,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",
@@ -221,8 +221,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/Spy/Spy.toc:68 Error loading Interface/AddOns/Spy/PetKills.lua",
-["session"] = 108,
 ["time"] = 1794882840,
+["session"] = 108,
 ["counter"] = 1,
 },
 {
@@ -259,8 +259,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["time"] = 1795321047,
 ["session"] = 135,
+["time"] = 1795321047,
 ["counter"] = 2,
 },
 {
@@ -289,17 +289,9 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Questie'\nLua Taint: Questie\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["time"] = 1795495911,
 ["session"] = 147,
+["time"] = 1795495911,
 ["counter"] = 1,
-},
-{
-["message"] = "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Questie'\nLua Taint: Questie",
-["time"] = 1795495911,
-["locals"] = "",
-["stack"] = "[Interface/AddOns/Blizzard_MawBuffs/Blizzard_MawBuffs.lua]:4: in function 'ShouldShowMawBuffs'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ScenarioObjectiveTracker.lua]:187: in function 'LayoutContents'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerModule.lua]:147: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerContainer.lua]:82: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua]:70: in function <...zzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua:62>\n[tail call]: ?\n[Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua]:341: in function <Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua:340>\n",
-["session"] = 147,
-["counter"] = 3,
 },
 {
 ["message"] = "[ADDON_ACTION_BLOCKED] 插件 'RXPGuides' 尝试调用保护功能 'DeleteMacro()'。",
@@ -326,14 +318,6 @@ BugGrabberDB = {
 ["counter"] = 2,
 },
 {
-["message"] = "[ADDON_ACTION_BLOCKED] 插件 'OpenMap' 尝试调用保护功能 'PerformEmote()'。",
-["time"] = 1795591436,
-["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"OpenMap\"\naddonFunc=\"PerformEmote()\"\nname=\"OpenMap\"\nbadAddons=<table>{\n OpenMap=true\n GearInsight_Forever=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
-["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'PerformEmote'\n[Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua]:386: in function <...rface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua:369>\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n...[Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua]:900: in function <...UIParentPanelManager/Shared/UIParentPanelManager.lua:871>\n[C]: ?\n[C]: ?\n[C]: in function 'ShowUIPanel'\n[Interface/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua]:115: in function <...face/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua:109>\n[C]: in function 'SetDisplayState'\n[Interface/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua]:51: in function 'HandleUserActionToggleSelf'\n[Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua]:1414: in function <...rface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua:1409>\n[C]: in function 'ToggleWorldMap'\n[TOGGLEWORLDMAP]:1: in function <[string \"TOGGLEWORLDMAP\"]:1>\n",
-["session"] = 154,
-["counter"] = 6,
-},
-{
 ["message"] = "[ADDON_ACTION_BLOCKED] 插件 'RurutiaSuite' 尝试调用保护功能 'UNKNOWN()'。",
 ["time"] = 1795591745,
 ["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"RurutiaSuite\"\naddonFunc=\"UNKNOWN()\"\nname=\"RurutiaSuite\"\nbadAddons=<table>{\n GearInsight_Forever=true\n RurutiaSuite=true\n OpenMap=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
@@ -343,11 +327,43 @@ BugGrabberDB = {
 },
 {
 ["message"] = "[ADDON_ACTION_BLOCKED] 插件 'GearInsight_Forever' 尝试调用保护功能 'UNKNOWN()'。",
-["time"] = 1795621554,
+["time"] = 1795687400,
 ["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"GearInsight_Forever\"\naddonFunc=\"UNKNOWN()\"\nname=\"GearInsight_Forever\"\nbadAddons=<table>{\n GearInsight_Forever=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
 ["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: ?\n[C]: in function 'pcall'\n[Interface/AddOns/GearInsight_Forever/Camp.lua]:400: in function 'Request'\n[Interface/AddOns/GearInsight_Forever/Camp.lua]:206: in function <Interface/AddOns/GearInsight_Forever/Camp.lua:206>\n",
-["session"] = 161,
-["counter"] = 10,
+["session"] = 162,
+["counter"] = 11,
+},
+{
+["message"] = "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Questie'\nLua Taint: Questie",
+["time"] = 1795877285,
+["locals"] = "",
+["stack"] = "[Interface/AddOns/Blizzard_MawBuffs/Blizzard_MawBuffs.lua]:4: in function 'ShouldShowMawBuffs'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ScenarioObjectiveTracker.lua]:187: in function 'LayoutContents'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerModule.lua]:147: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerContainer.lua]:82: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua]:70: in function <...zzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua:62>\n[tail call]: ?\n[Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua]:341: in function <Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua:340>\n",
+["session"] = 175,
+["counter"] = 4,
+},
+{
+["message"] = "[ADDON_ACTION_BLOCKED] 插件 'OpenMap' 尝试调用保护功能 'PerformEmote()'。",
+["time"] = 1795879558,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"OpenMap\"\naddonFunc=\"PerformEmote()\"\nname=\"OpenMap\"\nbadAddons=<table>{\n OpenMap=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'PerformEmote'\n[Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua]:386: in function <...rface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua:369>\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n[C]: ?\n...[Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua]:900: in function <...UIParentPanelManager/Shared/UIParentPanelManager.lua:871>\n[C]: ?\n[C]: in function 'ShowUIPanel'\n[Interface/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua]:103: in function 'HandleUserActionOpenSelf'\n[Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua]:1459: in function 'OpenWorldMap'\n[Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua]:188: in function <...rface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua:173>\n[C]: ?\n[C]: in function 'pcall'\n[Interface/AddOns/DungeonsForever/Core/DungeonUI.lua]:9149: in function 'MarkNPC'\n[Interface/AddOns/DungeonsForever/Core/DungeonUI.lua]:10068: in function <Interface/AddOns/DungeonsForever/Core/DungeonUI.lua:10065>\n",
+["session"] = 175,
+["counter"] = 7,
+},
+{
+["message"] = "[ADDON_ACTION_BLOCKED] 插件 'OpenMap' 尝试调用保护功能 'Button:SetPassThroughButtons()'。",
+["time"] = 1796020898,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"OpenMap\"\naddonFunc=\"Button:SetPassThroughButtons()\"\nname=\"OpenMap\"\nbadAddons=<table>{\n OpenMap=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'SetPassThroughButtons'\n[Interface/AddOns/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua]:290: in function 'CheckMouseButtonPassthrough'\n[Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua]:331: in function 'AcquirePin'\n[Interface/AddOns/Blizzard_SharedMapDataProviders/QuestDataProvider.lua]:194: in function 'AddQuest'\n[Interface/AddOns/Blizzard_SharedMapDataProviders/QuestDataProvider.lua]:134: in function 'CheckAddQuest'\n[Interface/AddOns/Blizzard_SharedMapDataProviders/QuestDataProvider.lua]:141: in function 'RefreshAllData'\n[Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua]:670: in function <...ace/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua:669>\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua]:674: in function 'RefreshAllDataProviders'\n[Interface/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua]:702: in function <...ace/AddOns/Blizzard_MapCanvas/Blizzard_MapCanvas.lua:699>\n...[C]: in function 'SetAttribute'\n[Interface/AddOns/Blizzard_UIParentPanelManager/Shared/UIParentPanelManager.lua]:900: in function <...UIParentPanelManager/Shared/UIParentPanelManager.lua:871>\n[C]: ?\n[C]: in function 'ShowUIPanel'\n[Interface/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua]:115: in function <...face/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua:109>\n[C]: in function 'SetDisplayState'\n[Interface/AddOns/Blizzard_WorldMap/QuestLogOwnerMixin.lua]:51: in function 'HandleUserActionToggleSelf'\n[Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua]:1451: in function <...rface/AddOns/Blizzard_WorldMap/Blizzard_WorldMap.lua:1446>\n[C]: in function 'ToggleWorldMap'\n[TOGGLEWORLDMAP]:1: in function <[string \"TOGGLEWORLDMAP\"]:1>\n",
+["session"] = 185,
+["counter"] = 1,
+},
+{
+["message"] = "[ADDON_ACTION_BLOCKED] 插件 'GearInsight_Forever_Gate' 尝试调用保护功能 'UNKNOWN()'。",
+["time"] = 1796024459,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"GearInsight_Forever_Gate\"\naddonFunc=\"UNKNOWN()\"\nname=\"GearInsight_Forever_Gate\"\nbadAddons=<table>{\n GearInsight_Forever_Gate=true\n OpenMap=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: ?\n[C]: in function 'pcall'\n[Interface/AddOns/GearInsight_Forever_Gate/CampAsk.lua]:193: in function 'Request'\n[Interface/AddOns/GearInsight_Forever_Gate/CampAsk.lua]:39: in function <...nterface/AddOns/GearInsight_Forever_Gate/CampAsk.lua:39>\n",
+["session"] = 185,
+["counter"] = 5,
 },
 },
 }

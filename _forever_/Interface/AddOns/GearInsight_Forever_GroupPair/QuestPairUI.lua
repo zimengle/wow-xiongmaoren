@@ -90,11 +90,12 @@ local function build()
         f:SetBackdropColor(0.04, 0.06, 0.1, 0.95); f:SetBackdropBorderColor(1, 0.82, 0.2, 0.9)
     end
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.title:SetPoint("TOPLEFT", 12, -10); f.title:SetWidth(540); f.title:SetJustifyH("LEFT")
+    f.title:SetPoint("TOPLEFT", 12, -10); f.title:SetWidth(470); f.title:SetJustifyH("LEFT")   -- GI-371 右上让出「今天不弹」：540 → 470
     f.text = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.text:SetPoint("TOPLEFT", 12, -30); f.text:SetWidth(576); f.text:SetJustifyH("LEFT")
     f.close = ns.Button(f, "×", 22, 20, function() if QP.card then QP.Dismiss(QP.card, f.kind == "done" and "keep" or (f.kind == "in" and "no" or "later")) end end)
     f.close:SetPoint("TOPRIGHT", -4, -4)
+    if ns.QuietBtn then ns.QuietBtn(f, f.close:GetScript("OnClick"), "TOPRIGHT", -30, -3) end   -- GI-371 点了 = 今天不弹 + 跟 × 一样收卡
     f.btns = {}
     f.left = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     f.left:SetPoint("BOTTOMRIGHT", -12, 14)
@@ -110,6 +111,7 @@ end
 UI._frame = function() return f end
 
 function UI.Show(c)
+    if ns.QuietToday and ns.QuietToday() then return end   -- GI-371 今天不弹：卡照记、到时自己过期，不弹不补
     if not f then build() end
     local title, lines, btns = UI.Content(c)
     f.kind = c.kind

@@ -33,10 +33,29 @@ local Provider = {
     id = "elvui",
     priority = 20,
     addonNames = { ElvUI = true },
+    autoRepairAddon = "ElvUI",
+    autoRepairLabel = "ElvUI",
     fastLootAddon = "ElvUI",
     fastLootLabel = "ElvUI",
     fastLootAction = "关闭它的自动拾取加速选项，重载界面后再核对",
 }
+
+function Provider:IsAutoRepairOwner()
+    local core = GetCore()
+    local general = core and core.db and core.db.general
+    local mode = type(general) == "table" and general.autoRepair or nil
+    if type(mode) ~= "string" or mode == "" or mode == "NONE" or not IsLoaded() then return false end
+    if type(core.GetModule) ~= "function" then return false end
+    local ok, misc = pcall(core.GetModule, core, "Misc", true)
+    if not ok or type(misc) ~= "table" then return false end
+    if type(misc.IsEventRegistered) == "function" then
+        local regOk, registered = pcall(misc.IsEventRegistered, misc, "MERCHANT_SHOW")
+        return regOk and registered == true
+    end
+    if misc.Initialized ~= true or type(misc.IsEnabled) ~= "function" then return false end
+    local enOk, enabled = pcall(misc.IsEnabled, misc)
+    return enOk and enabled == true
+end
 
 function Provider:IsActionBarEnabled()
     if not IsLoaded() then return false end

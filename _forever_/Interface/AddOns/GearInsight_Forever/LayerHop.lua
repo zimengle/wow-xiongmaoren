@@ -201,7 +201,7 @@ LY.AddFields(function(t, scope)
     -- 11-06 用户截图「（没开帮忙）」：帮手标记原来只在公共频道心跳里带，公会心跳没带 → 会员个个显示没开帮忙。现在所有心跳都带
     -- 11-22 点过「不再弹」/「这次上线别弹」（又没开会员求助自动拉）的人求他也不会弹框 → 不报可帮忙，别被优先点名白等 30 秒
     local d = LY.DB()
-    if d.helper and (LH.PopOn() and not LH.muteUntil or d.autoHelp == true or LH.autoAll) then t.hp = 1 end
+    if d.helper and (LH.PopOn() and not (ns.QuietToday and ns.QuietToday()) or d.autoHelp == true or LH.autoAll) then t.hp = 1 end
     t.hc = LH.HelpCount()   -- 最近 30 分钟帮过几次（大家都去找帮得少的；带 0 也带，好和 0.7.0 区分）
     if scope ~= "pub" then return end
     local qs = LH.MyQuests()
@@ -903,19 +903,11 @@ function LH.CanHelp(any)
 end
 
 -- 会员求助能不能直接拉（不弹框）：开关开着、求助的是公会会员、我不在队伍里（在自己队里就弹框，别打扰队友）
---   11-13：autoHelp 三态 —— false 弹框；true 直接拉；nil（没问过）也走 AutoInvite，在那里先「问一次」
-function LH.AutoHelpOK(s, via)
-    if IsInGroup and IsInGroup() then return false end
-    if LH.autoAll then return true end   -- 11-22 弹框里点了「这次登录全自动」：没组队时谁求都直接拉（含非本公会），重登恢复
-    local ah = LY.DB().autoHelp
-    if ah == false then return false end
-    -- 11-22 用户「点了自动帮助别人切位面，为啥半天都没有帮」：原来只自动拉公会会员，路人求助晚 3 秒弹框、早被别人抢走 →
-    --   开了自动帮助 = 单人没组队时公会会员和同图插件用户都直接拉（组队 / 战斗 / 副本照旧不自动）
-    if ah == true then return true end
-    if via == "guild" then return true end
-    local LG = ns.LayerGuild
-    return (LG and LG.ranks and LG.ranks[s] ~= nil) and true or false
-end
+--   11-13：autoHelp 三态 —— false 弹框；true 直接拉；nil（没问过）也走 AutoInvite，在那里先「问一次」（11-27 GI-370：常规包 nil 在 LY.DB() 里就写成 true，只剩 DD 包会问）
+--   11-22 autoAll = 弹框里点了「这次登录全自动」：没组队时谁求都直接拉（含非本公会），重登恢复
+--   11-22 用户「点了自动帮助别人切位面，为啥半天都没有帮」：原来只自动拉公会会员，路人求助晚 3 秒弹框、早被别人抢走 →
+--     开了自动帮助 = 单人没组队时公会会员和同图插件用户都直接拉（组队 / 战斗 / 副本照旧不自动）
+--   11-27 GI-370 内核内存没余量：原 LH.AutoHelpOK（只有下面 LY.handlers.R 一处用）就地并进 R，省一个函数
 function LH.AutoInvite(n)
     local p = LH.popups[n]
     if not p or not LH.CanHelp(p.any) then return false end
@@ -923,7 +915,11 @@ function LH.AutoInvite(n)
     if now() - (p.t or 0) > LY.ASK_FRESH then LH.popups[n] = nil; return false end   -- 问一次的框搁太久才点：求助早过期了
     if LY.DB().autoHelp ~= true and not LH.autoAll then return LH.AskHelp(n) end
     local ok = LH.HelpInvite(n)   -- 无限客户端允许插件消息回调里邀请（Guild Master Forever 真机做法）
-    if ok then LY.Stat("a"); ns.Print(string.format(L("%s 想换到你这层，已自动邀请（右侧『位面』页签可关）", "%s asked to join your layer - invited (turn off in the Layers tab)"), p.from)) end
+    -- 11-27 GI-370：吃默认值（giAuto 记号 = 没自己表过态）自动拉的，每次登录第一次说完整一句（怎么关），之后用短的
+    local df = ok and not LH.dfSaid and LY.DB().giAuto.autoHelp
+    if df then LH.dfSaid = true end
+    if ok then LY.Stat("a"); ns.Print(string.format(df and L("%s 想换到你这层，已自动邀请（换层求助默认自动拉，不想要：右侧『位面』页签关掉）", "%s asked to join your layer - invited (on by default; turn off in the Layers tab)")
+        or L("%s 想换到你这层，已自动邀请（右侧『位面』页签可关）", "%s asked to join your layer - invited (turn off in the Layers tab)"), p.from)) end
     return ok
 end
 -- 11-13 玩家「或者初次的时候确认一次」：autoHelp 还是 nil → 先问「以后会员求助要直接拉吗？」
@@ -935,7 +931,7 @@ function LH.AskHelp(n)
         local q = LH.popups[n]
         if q and now() - (q.t or 0) <= LY.ASK_FRESH then LH.ShowPopup(n) end
     end
-    if LH.muteUntil and now() < LH.muteUntil then return LH.ShowPopup(n) end   -- 「这次上线别弹」照旧管用
+    if ns.QuietToday and ns.QuietToday() then return LH.ShowPopup(n) end   -- GI-371 今天不弹（原「这次上线别弹」）：不问，交给 ShowPopup 丢掉
     local r = LY.AskOnce("autoHelp", {
         text = string.format(L("公会会员 %s 想换到你这层。以后会员求助要直接拉吗？", "Guildmate %s wants to switch to your layer. Invite guildmates automatically from now on?"), tostring(p.from)),
         yes = L("以后都直接拉", "Always invite"), no = L("每次问我", "Ask me each time"),
@@ -994,7 +990,7 @@ LY.handlers.R = function(t, s, via, sender)
     local c, p = LH.ctx, LH.pending
     if (p and (p.joinedAt or now() - p.t < 60)) or (IsInGroup and IsInGroup() and c and c.joinedAt and now() - c.joinedAt < LH.JOIN_WIN) then LY.Log("收到求助 from=" .. tostring(s) .. "：我自己在换层，不帮"); return end
     local can = LH.CanHelp(any)
-    -- 11-20 路人（非本公会，公共频道认识的）：弹框写「非本公会」，一律弹框不自动拉（autoHelp 只管公会会员）；我没开帮忙就不理他的点名
+    -- 11-20 路人（非本公会，公共频道认识的）：弹框写「非本公会」，一律弹框不自动拉（autoHelp 只管公会会员）；我没开帮忙就不理他的点名（11-22 起开了自动帮助也拉路人；11-27 GI-370 常规包默认开）
     local LG = ns.LayerGuild
     local ng = via ~= "guild" and not (LG and LG.ranks and LG.ranks[s] ~= nil) or nil
     -- 点名请我的（t.to = 我）：我没开帮忙也弹框问一下（不自动拉）；位面识别关着 / 副本 / 战斗里照旧不理
@@ -1009,7 +1005,10 @@ LY.handlers.R = function(t, s, via, sender)
     end
     LY.Log("收到求助 from=" .. tostring(s) .. " via=" .. tostring(via) .. (t.to and " 点名我" or "") .. (any and " 别图" or "") .. " 能帮=" .. tostring(can))
     local delay = math.random() * 1.5   -- 抢答：多个帮手随机错开，先邀请的人认领，其他人的自动取消
-    local fn = (can and (not ng or LH.autoAll or LY.DB().autoHelp == true) and LH.AutoHelpOK(s, via)) and LH.AutoInvite or LH.ShowPopup
+    -- 能不能直接拉（原 LH.AutoHelpOK，见 AutoInvite 上面的说明）：没组队 且（全自动 / autoHelp == true / autoHelp 还是 nil 的公会会员 = DD 包，到 AutoInvite 里先问一次）
+    --   11-27 GI-370：原来外面还套一层「路人要 autoAll / autoHelp == true」，和这里判的重复，省掉
+    local ah = LY.DB().autoHelp
+    local fn = (can and not (IsInGroup and IsInGroup()) and (LH.autoAll or ah or ah == nil and not ng)) and LH.AutoInvite or LH.ShowPopup
     -- 11-14 群友「请求位面切换的那个弹窗怎么每次才停留一两秒」：公会里开了自动帮忙的人 0~1.5 秒就认领（C 回执）→ 弹框的人这边刚弹出来就被收掉。
     --   要弹框问的晚 LH.POP_DELAY 秒再弹：这期间已经有人认领 = 根本不弹（不闪一下）；弹出来以后再被认领见下面 C 的处理
     if fn == LH.ShowPopup then delay = LH.POP_DELAY + delay end
@@ -1107,7 +1106,7 @@ function LH.ShowPopup(n)
     -- 11-09 review：原来这里又查 CanHelp()，没开帮忙的被点名时（R 里特意放行的「弹框问一下」）永远弹不出来
     if not p or not LY.DB().on or LY.InInstance() or LY.InCombat() then return end
     if not LH.PopOn() then LH.popups[n] = nil; return end   -- 11-17 点过「不再弹」（永久，存档 layer.hopPop = false）
-    if LH.muteUntil and now() < LH.muteUntil then LH.popups[n] = nil; return end
+    if ns.QuietToday and ns.QuietToday() then LH.popups[n] = nil; return end   -- GI-371 今天不弹（组队信标 GroupParts.lua；不补弹）
     -- 11-21 互助额度：正弹着的那位帮过别人更多（hn）→ 不被后来的顶掉（帮得多的人求助优先被看到；被挡下的那位 30 秒后会自动换人）
     local cur = pop and pop:IsShown() and pop.n and pop.n ~= n and LH.popups[pop.n]
     if cur and (cur.hn or 0) > (p.hn or 0) then return end
@@ -1121,7 +1120,8 @@ function LH.ShowPopup(n)
         pop.text = pop:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         pop.text:SetPoint("LEFT", 8, 0); pop.text:SetJustifyH("LEFT")
         -- 11-09 review：原来写「今天别提示」实际是永久关掉帮忙开关 → 改成这次上线不再弹（重登恢复），开关不动
-        pop.mute = ns.Button(pop, L("这次上线别弹", "Mute session"), 96, 22, function() LH.muteUntil = now() + 86400; if pop.n then LH.popups[pop.n] = nil end; pop:Hide() end)
+        -- GI-371「弹窗太多了」：这格改成「今天不弹」= 今天所有自动弹框都不弹（ns.QuietToday，明天自动恢复），帮忙开关照旧不动
+        pop.mute = ns.Button(pop, L("今天不弹", "Not today"), 96, 22, function() if ns.QuietToday then ns.QuietToday(true) end; if pop.n then LH.popups[pop.n] = nil end; pop:Hide() end)
         pop.mute:SetPoint("RIGHT", -4, 0)
         -- 11-17 用户「这些弹出的功能都确保能永久关闭」：「这次上线别弹」只管本次登录（保留），再加「不再弹」= 永久（存档 layer.hopPop = false，
         --   位面页设置里「别人求我拉他换层时弹框问」同一个键；会员求助自动拉不受影响）；框整体加宽 70 放下这个按钮

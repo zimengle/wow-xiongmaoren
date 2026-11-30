@@ -50,6 +50,9 @@ local function showAlert(player)
 	Spy.FrameFlashStop(window)
 	Spy.FrameFlash(window, 0, 1, 4, false, 3, 0)
 	Spy.AlertType = "targetsyou"
+	if Spy.SetAlertTarget then
+		Spy:SetAlertTarget(player) -- AlertTarget.lua: a click on the alert targets him
+	end
 end
 
 local function alertFor(name)

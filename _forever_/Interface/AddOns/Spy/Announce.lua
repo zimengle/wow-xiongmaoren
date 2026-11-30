@@ -264,6 +264,9 @@ function Spy:ShowAnnounceAlert()
 			error(err, 0)
 		end
 		Spy.AlertType = "announce"
+		if Spy.SetAlertTarget then
+			Spy:SetAlertTarget(Spy.AnnouncingPlayer) -- AlertTarget.lua
+		end
 	end
 	updateMouse()
 end

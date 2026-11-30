@@ -4,7 +4,7 @@
 ## Notes: WoW: Forever helper - talent planner, leveling plan, loot table and wishlist, Tier 1 sets, macros, news, change tooltips, beta data
 ## Notes-zhCN: 《无限》助手：天赋模拟 · 升级规划 · 掉落表与心愿单 · T1 套装 · 宏库 · 资讯 · 改动提示 · 公测数据
 ## Author: GearInsight
-## Version: 1.5.4
+## Version: 1.6.2
 ## SavedVariables: GearInsightForeverDB
 ## IconTexture: Interface\Icons\inv_misc_map_01
 ## AddonCompartmentFunc: GearInsightForever_OnAddonCompartmentClick
@@ -44,6 +44,8 @@ Card.lua
 Pack.lua
 UI.lua
 PlanStub.lua
+# 11-28 属性阈值页占位（HOLD）：「装备」大类第三页，第一次点开才 LoadAddOn GearInsight_Forever_StatThr；排在 PlanStub.lua 后面
+StatThrStub.lua
 ModStub.lua
 ClassStub.lua
 InfoStub.lua
@@ -114,6 +116,8 @@ DungeonNavMap.lua
 RareCallStub.lua
 # 11-24 插件过期提醒（1.5.1 解除 HOLD）：排在 Layer.lua / Settings.lua 后面（往位面心跳加 v 字段、登记设置项）
 VerNotice.lua
+# 11-28 任务物品「去哪刷」（HOLD，和 _QuestFarm 子插件一起解除）：第一次打开任务对话框 / 任务日志才加载子插件（设置开关在子插件里）；排在 BagStub.lua 后面（借它的事件框）
+QuestFarmStub.lua
 # 合并打包：以下来自 GearInsight_Forever_Plan，这个包里和主插件一起登录加载
 BisData.lua
 SpecGearData.lua

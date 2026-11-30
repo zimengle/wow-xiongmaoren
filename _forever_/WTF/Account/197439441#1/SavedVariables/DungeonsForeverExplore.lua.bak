@@ -1,0 +1,26 @@
+
+DungeonsForeverExploreDB = {
+["explore"] = {
+["mapCfg"] = {
+["showArea"] = false,
+["showCompass"] = true,
+["connect"] = "near",
+["showZonePins"] = true,
+["lockPos"] = false,
+["showUnver"] = false,
+["lineW"] = 2,
+["hudScale"] = 1,
+["graveStyle"] = "native",
+["autoRoute"] = false,
+["bookMode"] = "manual",
+["showLines"] = false,
+["autoRecalc"] = true,
+["pinSize"] = 14,
+["showPins"] = false,
+["showMiniPins"] = true,
+["showNum"] = true,
+["showMeLine"] = true,
+["showGrave"] = false,
+},
+},
+}

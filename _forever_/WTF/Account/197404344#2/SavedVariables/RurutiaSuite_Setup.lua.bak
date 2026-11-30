@@ -1,6 +1,8 @@
 
 RurutiaSuiteSetupDB = {
 ["char"] = {
+["吴彦祖 - 李家沱"] = {
+},
 ["露露缇娅 - 嗷呜"] = {
 },
 ["重庆 - 智能体"] = {
@@ -17,6 +19,7 @@ RurutiaSuiteSetupDB = {
 },
 },
 ["profileKeys"] = {
+["吴彦祖 - 李家沱"] = "Default",
 ["露露缇娅 - 嗷呜"] = "Default",
 ["重庆 - 智能体"] = "Default",
 ["巴菲特 - 李家沱"] = "Default",

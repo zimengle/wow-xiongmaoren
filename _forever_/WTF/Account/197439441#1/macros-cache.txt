@@ -1,0 +1,7 @@
+VER 3 0000000000000001 "RXPTargeting" "Ability_eyeoftheowl"
+/targetexact Overlord Wyrmthalak
+/targetexact War Master Voone
+/targetexact Highlord Omokk
+/tm !7
+/targetlasttarget [dead]
+END

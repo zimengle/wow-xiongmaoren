@@ -79,6 +79,15 @@ local function CFG()
     if c.profcd == nil then c.profcd = true end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
+    if c.instCard == nil then c.instCard = true end
+    if c.mapCard == nil then c.mapCard = true end
+    if c.instToast == nil then c.instToast = true end
+    if tonumber(c.instHourLimit) == nil then c.instHourLimit = ns.IsForever and 1 or 5 end
+    if c.instFirstFree == nil then c.instFirstFree = ns.IsForever and true or false end
+    if c.instShowKills == nil then c.instShowKills = true end
+    if c.instShowXp == nil then c.instShowXp = true end
+    if c.instShowGold == nil then c.instShowGold = true end
+    if tonumber(c.instLogCap) == nil then c.instLogCap = 100 end
     if c.mode == nil then c.mode = "auto" end
     if c.dur == nil then c.dur = 12 end
     if c.icon == nil then c.icon = 32 end
@@ -226,6 +235,12 @@ end
 
 local softQueued = false
 local softForce = false
+local softDirty = nil
+local softFull = false
+local hintDirty = false
+local function inCombatNow()
+    return (type(InCombatLockdown) == "function") and InCombatLockdown() or false
+end
 local tentShown = false
 local tentPokeAt = nil
 local TENT_GAP = 60
@@ -239,13 +254,19 @@ local function TentIn(res)
 end
 
 local softRes = { key = nil, t = 0 }
+local SOFT_MIN = 1.0
+local kindCache = {}
 
-function Z.RefreshSoft(force)
+function Z.RefreshSoft(force, dirty)
     local ctx = Z.Context()
     local nowT = (GetTime and GetTime()) or 0
     local key = Z.Key(ctx)
-    if not force and key and softRes.key == key and (nowT - softRes.t) < 1 then return end
-    local res = Z.Collect(ctx)
+    if softRes.key ~= nil and key ~= softRes.key then
+        for k in pairs(kindCache) do kindCache[k] = nil end
+        dirty = nil
+    end
+    if not force and key and softRes.key == key and (nowT - softRes.t) < SOFT_MIN then return end
+    local res = Z.Collect(ctx, dirty)
     res.key = key
     softRes.key, softRes.t = key, nowT
     if ns.ZoneOrb and ns.ZoneOrb.Update then ns.ZoneOrb.Update(res) end
@@ -277,17 +298,44 @@ function Z.RefreshSoft(force)
     if ns.ZoneOrb and ns.ZoneOrb.Reveal then ns.ZoneOrb.Reveal(res, "tent") end
 end
 
-function Z.ScheduleSoft(delay, force)
+function Z.ScheduleSoft(delay, force, dirty)
+    if inCombatNow() then hintDirty = true return end
     if force then softForce = true end
+    if dirty == nil then
+        softFull = true
+    else
+        softDirty = softDirty or {}
+        for k in pairs(dirty) do softDirty[k] = true end
+    end
     if softQueued then return end
     softQueued = true
-    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-        C_Timer.After(delay or 1.5, function()
-            softQueued = false
-            local f = softForce
+    local nowT = (GetTime and GetTime()) or 0
+    local wait = delay or 1.5
+    if softRes.t > 0 and (nowT - softRes.t) < SOFT_MIN then
+        local gap = SOFT_MIN - (nowT - softRes.t)
+        if wait < gap then wait = gap end
+    end
+    local function fire()
+        softQueued = false
+        if inCombatNow() then
+            hintDirty = true
             softForce = false
-            Z.RefreshSoft(f)
-        end)
+            softFull = false
+            softDirty = nil
+            return
+        end
+        local f = softForce
+        softForce = false
+        local d
+        if softFull then d = nil else d = softDirty end
+        softFull = false
+        softDirty = nil
+        Z.RefreshSoft(f, d)
+    end
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(wait, fire)
+    else
+        fire()
     end
 end
 
@@ -937,7 +985,7 @@ local function FinishQuestScan(sc)
     local nowT = (GetTime and GetTime()) or 0
     if n == 0 then
         questCache.key, questCache.t, questCache.res = sc.ck, nowT, nil
-        Z.RefreshSoft(true)
+        Z.ScheduleSoft(0, true)
         return
     end
     table.sort(hits, function(a, b)
@@ -1058,14 +1106,14 @@ local function FinishQuestScan(sc)
         text = string.format(anyInst and L["本副本待办 %d 个任务"] or L["本图可接 %d 个副本任务"], n),
     }
     questCache.key, questCache.t, questCache.res = sc.ck, nowT, res
-    Z.RefreshSoft(true)
+    Z.ScheduleSoft(0, true)
 end
 
 local function QuestScanTick(sc)
     if qscan ~= sc then return true end
     local all = sc.all
     if type(all) ~= "table" then qscan = nil return true end
-    local over = debugprofilestop() + 3
+    local over = debugprofilestop() + 1
     while true do
         if sc.phase <= 2 then
             local slugs = sc.slugs
@@ -1474,9 +1522,9 @@ end
 local function PProfCD(ctx)
     local c = CFG()
     if c.profcd == false then return nil end
-    local W = ns.ProfCDWatch
-    if not (type(W) == "table" and type(W.TodoList) == "function") then return nil end
-    local ok, list = pcall(W.TodoList)
+    local api = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
+    if not (type(api) == "table" and type(api.ActiveCooldownAlerts) == "function") then return nil end
+    local ok, list = pcall(api.ActiveCooldownAlerts)
     if not ok or type(list) ~= "table" or #list == 0 then return nil end
     local items, names = {}, {}
     for i = 1, #list do
@@ -1511,8 +1559,8 @@ local function PProfCD(ctx)
                 desc = L["专业冷却"],
                 jump = function()
                     if ns.OpenPage then pcall(ns.OpenPage, "Professions") end
-                    local pd = ns.ProfModule
-                    if pd and slug and pd.Show then pcall(pd.Show, slug) end
+                    local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or ns.ProfAPI
+                    if a and slug and a.Show then pcall(a.Show, slug, "overview", "mgr") end
                     return true
                 end,
                 jumpTip = L["点击打开专业页"],
@@ -1529,15 +1577,20 @@ end
 Z.Register("profcd", PProfCD)
 
 local WELL_FED_SPELL = 19705
+local WELL_FED_SPELL_ALT = 1294007
 local wellFedName = nil
 
 local function ResolveWellFedName()
     if wellFedName then return wellFedName end
     local f = C_Spell and C_Spell.GetSpellInfo
     if f then
-        local ok, si = pcall(f, WELL_FED_SPELL)
-        if ok and type(si) == "table" and si.name and si.name ~= "" then
-            wellFedName = si.name
+        local ids = { WELL_FED_SPELL, WELL_FED_SPELL_ALT }
+        for i = 1, #ids do
+            local ok, si = pcall(f, ids[i])
+            if ok and type(si) == "table" and si.name and si.name ~= "" then
+                wellFedName = si.name
+                break
+            end
         end
     end
     return wellFedName
@@ -1628,7 +1681,7 @@ local function HasWellFed()
         local ok, a = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
         if not ok then return false end
         if not a then break end
-        if not Sealed(a.spellId) and a.spellId == WELL_FED_SPELL then return true end
+        if not Sealed(a.spellId) and (a.spellId == WELL_FED_SPELL or a.spellId == WELL_FED_SPELL_ALT) then return true end
         if name and not Sealed(a.name) and a.name == name then return true end
     end
     return false
@@ -1794,7 +1847,7 @@ local function SleepBagCdLeft()
     local f = (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
     if not f then return 0 end
     local ok, start, dur = pcall(f, SLEEP_BAG_ITEM)
-    if not ok or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
+    if not ok or Sealed(start) or Sealed(dur) or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
     local now = (GetTime and GetTime()) or 0
     return math.max(0, start + dur - now)
 end
@@ -1834,18 +1887,18 @@ local function RestedRow(c)
     local sub = L["缺少精神饱满"]
     if buffed then
         if rem == nil or rem >= RESTED_WARN then return nil end
-        if not SleepBagCdReady() then
-            local left = SleepBagCdLeft()
-            restedGen = restedGen + 1
-            if left < rem and type(C_Timer) == "table" and C_Timer.After then
-                local my = restedGen
-                C_Timer.After(left + 1, function()
-                    if my == restedGen then Z.ScheduleSoft(0.1, true) end
-                end)
-            end
-            return nil
-        end
         sub = L["精神饱满即将到期"]
+    end
+    if not SleepBagCdReady() then
+        local left = SleepBagCdLeft()
+        restedGen = restedGen + 1
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            local my = restedGen
+            C_Timer.After(left + 1, function()
+                if my == restedGen then Z.ScheduleSoft(0.1, true) end
+            end)
+        end
+        return nil
     end
     return {
         id = SLEEP_BAG_ITEM, base = SLEEP_BAG_ITEM,
@@ -1965,7 +2018,38 @@ end
 local function EquipTo(name, slot)
     local C = rawget(_G, "C_Item")
     local f = (type(C) == "table" and C.EquipItemByName) or rawget(_G, "EquipItemByName")
-    if f then pcall(f, name, slot) end
+    if not f then return false end
+    local ok = pcall(f, name, slot)
+    if not ok and type(name) == "number" then ok = pcall(f, "item:" .. tostring(name), slot) end
+    return ok
+end
+
+local function CharName()
+    local n = (type(UnitName) == "function" and UnitName("player")) or nil
+    return n or "?"
+end
+
+local function PushCarrotLog(slot, orig)
+    local c = CFG()
+    if type(c.carrotLog) ~= "table" then c.carrotLog = {} end
+    local log = c.carrotLog
+    log[#log + 1] = { t = (GetTime and GetTime()) or 0, slot = slot, orig = orig or false, char = CharName() }
+    local MAXL = 12
+    while #log > MAXL do table.remove(log, 1) end
+end
+
+local function LastCarrotLog(slot)
+    local c = CFG()
+    local log = c.carrotLog
+    if type(log) ~= "table" then return nil end
+    local who = CharName()
+    for i = #log, 1, -1 do
+        local e = log[i]
+        if type(e) == "table" and e.char == who and (slot == nil or e.slot == slot) and e.orig and e.orig ~= false then
+            return e
+        end
+    end
+    return nil
 end
 
 local function SwapSay()
@@ -1987,9 +2071,10 @@ function CT.DoEquip()
     if not FindInBags(CARROT_ID) then return false end
     local slot = (InvID(13) == nil and 13) or (InvID(14) == nil and 14) or 14
     CT.slot, CT.orig, CT.id = slot, InvID(slot), CARROT_ID
-    CT.wait, CT.nextTry = nil, nil
+    CT.wait, CT.nextTry, CT.pendingRestore = nil, nil, nil
     CT.armedAt = (GetTime and GetTime()) or 0
     SaveSwap()
+    PushCarrotLog(slot, CT.orig)
     EquipTo(TrinketName(CARROT_ID, L["棍子上的胡萝卜"]), slot)
     SwapSay()
     Z.ScheduleSoft(0.3, true)
@@ -2013,7 +2098,9 @@ function CT.DoRestore()
     end
     if orig then
         if not FindInBags(orig) then CT.wait = true; return false end
-        EquipTo(TrinketName(orig, L["原饰品"]), slot)
+        local nm = TrinketName(orig, nil)
+        if not nm then CT.wait = true; return false end
+        EquipTo(nm, slot)
     else
         local bag, s = FreeBagSlot()
         local pick = BagFn("PickupContainerItem")
@@ -2022,12 +2109,47 @@ function CT.DoRestore()
         pcall(pick, bag, s)
         if ClearCursor then pcall(ClearCursor) end
     end
-    CT.slot, CT.orig, CT.id, CT.wait = nil, nil, nil, nil
-    CT.nextTry, CT.armedAt = nil, nil
-    SaveSwap()
-    SwapSay()
+    CT.pendingRestore = true
+    CT.wait = nil
+    CT.nextTry = ((GetTime and GetTime()) or 0) + 0.8
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.9, function() pcall(CT.Settle) end)
+    end
     Z.ScheduleSoft(0.3, true)
     return true
+end
+
+function CT.Settle()
+    if not CT.slot or not CT.pendingRestore then return end
+    local cur = InvID(CT.slot)
+    local done
+    if CT.orig ~= nil then
+        done = (cur == CT.orig)
+    else
+        done = (cur == nil and not CarrotOn() and FindInBags(CT.id) ~= nil)
+    end
+    if done then
+        CT.slot, CT.orig, CT.id, CT.wait = nil, nil, nil, nil
+        CT.nextTry, CT.armedAt, CT.pendingRestore = nil, nil, nil
+        SaveSwap()
+        SwapSay()
+        Z.ScheduleSoft(0.3, true)
+    else
+        CT.pendingRestore = nil
+        CT.wait = true
+    end
+end
+
+function CT.Heal()
+    if CT.slot then return end
+    if not CarrotOn() then return end
+    local cslot = (InvID(13) == CARROT_ID and 13) or (InvID(14) == CARROT_ID and 14)
+    if not cslot then return end
+    local e = LastCarrotLog(cslot)
+    if e and e.orig and e.orig ~= false and FindInBags(e.orig) then
+        CT.slot, CT.orig, CT.id = cslot, e.orig, CARROT_ID
+        SaveSwap()
+    end
 end
 
 function CT.Sync(force)
@@ -2038,17 +2160,23 @@ function CT.Sync(force)
     CT.was, CT.wait = m, nil
     if CT.slot then
         local cur = InvID(CT.slot)
-        if cur ~= CT.id then
-            local alt = (CT.slot == 13) and 14 or 13
+        local alt = (CT.slot == 13) and 14 or 13
+        if cur == CT.id then
             if InvID(alt) == CT.id then
                 CT.slot = alt
                 SaveSwap()
-            elseif cur ~= nil and not CarrotOn() and FindInBags(CT.id) and (now - (CT.armedAt or -1e9)) > 1.5 then
-                CT.slot, CT.orig, CT.id = nil, nil, nil
-                SaveSwap()
-            else
-                CT.wait = true
             end
+        elseif CT.pendingRestore and ((CT.orig ~= nil and cur == CT.orig) or (CT.orig == nil and cur == nil and not CarrotOn() and FindInBags(CT.id) ~= nil)) then
+            CT.slot, CT.orig, CT.id, CT.wait = nil, nil, nil, nil
+            CT.nextTry, CT.armedAt, CT.pendingRestore = nil, nil, nil
+            SaveSwap()
+            SwapSay()
+        elseif cur ~= nil and not CarrotOn() and FindInBags(CT.id) and (now - (CT.armedAt or -1e9)) > 1.5 then
+            CT.slot, CT.orig, CT.id = nil, nil, nil
+            CT.nextTry, CT.pendingRestore = nil, nil
+            SaveSwap()
+        else
+            CT.wait = true
         end
     end
     if m then
@@ -2341,11 +2469,12 @@ local function SimCollect(ctx)
     return out
 end
 
-function Z.Collect(ctx)
+function Z.Collect(ctx, dirty)
     ctx = ctx or Z.Context()
     if sim then return SimCollect(ctx) end
     local out = { ctx = ctx, items = {}, total = 0 }
     local c = CFG()
+    local full = (dirty == nil)
     local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "profcd", "talent", "buff", "mount", "tent" }
     for i = 1, #order do
         local kind = order[i]
@@ -2355,11 +2484,20 @@ function Z.Collect(ctx)
         if kind == "buff" then on = (c.food or c.rested or c.camp or c.renew) end
         if kind == "mount" then on = true end
         if on and providers[kind] then
-            local ok, res = pcall(providers[kind], ctx)
-            if ok and type(res) == "table" and (res.n or 0) > 0 then
+            local res
+            if (not full) and (not dirty[kind]) and kindCache[kind] ~= nil then
+                res = kindCache[kind]
+            else
+                local ok, r = pcall(providers[kind], ctx)
+                res = (ok and type(r) == "table") and r or nil
+                kindCache[kind] = res
+            end
+            if type(res) == "table" and (res.n or 0) > 0 then
                 out.items[#out.items + 1] = res
                 out.total = out.total + res.n
             end
+        elseif not on then
+            kindCache[kind] = nil
         end
     end
     return out
@@ -2611,15 +2749,16 @@ ns.Init(function()
         if event == "PLAYER_ENTERING_WORLD" then
             worldAt = (GetTime and GetTime()) or 0
             questCache.t = -1e9
+            CT.Heal()
             CT.Sync(true)
             Z.LoginCheck(0)
         elseif event == "UNIT_AURA" then
             CT.Sync()
-            Z.ScheduleSoft(5)
+            Z.ScheduleSoft(5, false, { buff = true })
         elseif event == "PLAYER_UPDATE_RESTING" then
             Z.ScheduleSoft(0.5, true)
         elseif event == "ITEM_COOLDOWN_UPDATE" or event == "SPELL_UPDATE_COOLDOWN" then
-            Z.ScheduleSoft(1.2)
+            Z.ScheduleSoft(1.2, false, { profcd = true })
         elseif event == "PLAYER_TARGET_CHANGED" then
             local CW = ns.CampWatch
             if CW and CW.TentUnit and CW.TentUnit() then
@@ -2649,6 +2788,7 @@ ns.Init(function()
                 pending = nil
                 Z.Check("regen", 0)
             end
+            hintDirty = false
             Z.ScheduleSoft(0.6)
         elseif event == "PLAYER_MOUNT_DISPLAY_CHANGED" then
             CT.Sync(true)
@@ -2666,6 +2806,12 @@ ns.Init(function()
         end
     end)
     if ns.ZoneOrb and ns.ZoneOrb.Init then ns.ZoneOrb.Init() end
+    if worldAt == nil then
+        worldAt = (GetTime and GetTime()) or 0
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            C_Timer.After(6.5, function() Z.ScheduleSoft(0.1, true) end)
+        end
+    end
     Z.LoginCheck(0)
 end)
 

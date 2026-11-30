@@ -967,7 +967,11 @@ function MT.MenuBuild()
     m.title:SetText("|cff33ff99GearInsight|r · " .. L("上马换装", "Mount gear"))   -- 一眼看出是 GI 插件
     m.state:SetText(MT.HeadState())
     -- 行内容：{ kind, text, status, on（勾选状态 / 能不能点）, dim（文字变灰）, fn, color }
-    local list = {}
+    -- 11-28 玩家「上马自动换胡萝卜，我关闭了，但是还是一直更换」：菜单里原来没有开 / 关这一行，最显眼的是红叉（关菜单）和「隐藏图标」（只收图标），
+    --   点了以为关掉了功能 → 最上面放总开关（和图标左键 / 设置 → 通用同一个键），「隐藏图标」写明功能照常
+    local off = MT.Off()
+    local list = { { kind = "act", key = "power", on = true, text = off and L("打开上马换装", "Turn on") or L("关掉上马换装", "Turn off"),
+        status = MT.HeadState(), fn = function() MT.Toggle(off); MT.MenuBuild() end }, { kind = "sep" } }
     for _, o in ipairs(MT.OPTS) do
         local c = o[1]
         local st, has = MT.CatStatus(c)
@@ -989,7 +993,7 @@ function MT.MenuBuild()
         status = nb > 0 and string.format(L("%d 件", "%d"), nb) or L("没有", "none"),
         fn = function() MT.ClearBad(); MT.wait = true; pcall(MT.Sync); pcall(MT.BtnUpdate); MT.MenuBuild() end }
     list[#list + 1] = { kind = "sep" }
-    list[#list + 1] = { kind = "act", key = "hide", text = L("隐藏图标", "Hide icon"), on = true, color = { 0.85, 0.6, 0.35 },
+    list[#list + 1] = { kind = "act", key = "hide", text = L("隐藏图标（换装照常）", "Hide icon (swap stays on)"), on = true, color = { 0.85, 0.6, 0.35 },
         status = L("设置 → 窗口与提醒 找回", "Settings > Windows"), fn = function() m:Hide(); MT.BtnHide(true) end }
     for _, r in ipairs(m.rows) do r:Hide() end
     for _, s in ipairs(m.seps) do s:Hide() end

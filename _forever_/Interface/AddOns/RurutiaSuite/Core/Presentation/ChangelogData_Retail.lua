@@ -7,14 +7,26 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，新增中键打开设置，可修改倒数时间。
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。

@@ -74,8 +74,9 @@ function UI.PostClick()
     local n = math.min(UI.POST_PER, #p.lines - p.at + 1)
     for j = 1, n do
         local text = p.lines[p.at + j - 1]
-        if j == 1 then BA.Send(text, chan)
-        elseif C_Timer and C_Timer.After then C_Timer.After((j - 1) * UI.POST_GAP, function() BA.Send(text, chan) end) end
+        local first = p.at + j - 1 == 1   -- 11-27 前缀只带在整份分配的第一行，后面几行不重复带
+        if j == 1 then BA.Send(text, chan, nil, not first)
+        elseif C_Timer and C_Timer.After then C_Timer.After((j - 1) * UI.POST_GAP, function() BA.Send(text, chan, nil, true) end) end
     end
     p.at = p.at + n
     p.busy = gt() + (n - 1) * UI.POST_GAP

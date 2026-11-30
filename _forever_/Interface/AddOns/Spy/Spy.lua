@@ -7,7 +7,7 @@ local fonts = SM:List("font")
 local _
 
 Spy = LibStub("AceAddon-3.0"):NewAddon("Spy", "AceConsole-3.0", "AceEvent-3.0", "AceComm-3.0", "AceTimer-3.0")
-Spy.Version = "1.3.8"
+Spy.Version = "0.1.31"
 Spy.DatabaseVersion = "1.1"
 Spy.Signature = "[Spy]"
 Spy.ButtonLimit = 15
@@ -2197,6 +2197,11 @@ function Spy:VersionCheck(version1, version2)
 	local major2, minor2, update2 = strsplit(".", version2)
 	major1, minor1, update1 = tonumber(major1), tonumber(minor1), tonumber(update1)
 	major2, minor2, update2 = tonumber(major2), tonumber(minor2), tonumber(update2)
+	-- Forever: Spy Forever is numbered 0.x.y; the older Forever ports still send "1.3.8".
+	-- A different first number is another line of Spy, not a newer version of this one.
+	if not (major1 and minor1 and update1 and major2 and minor2 and update2) or major1 ~= major2 then
+		return false
+	end
 	if major1 < major2 then
 		return true
 	elseif ((major1 == major2) and (minor1 < minor2)) then

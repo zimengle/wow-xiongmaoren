@@ -682,7 +682,11 @@ local function placeWclBtn(b, tf)
         if type(close) == "table" then b:SetPoint("RIGHT", close, "LEFT", -6, 0) else b:SetPoint("TOPRIGHT", tf, "TOPRIGHT", -34, -3) end
     end
     b:SetFrameLevel(math.max(tonumber(tf:GetFrameLevel()) or 0, tonumber(lv) or 0) + 3)
-    b:SetShown(ns.TalentWclSpecs(myClass()) ~= nil)   -- 数据没进包（HOLD）= 不显示
+    -- 11-26 用户截图「法术书，不需要WCL天赋这个按钮，天赋页有就行」：《无限》法术书和天赋是同一个窗口的两个页签 → 法术书页签开着时藏起来
+    local sb, tl = rawget(tf, "SpellBookFrame"), rawget(tf, "TalentsFrame")
+    local function vis(f) local ok, v = pcall(f and f.IsVisible, f); return ok and v end
+    local onBook = sb and vis(sb) and not vis(tl)
+    b:SetShown(not onBook and ns.TalentWclSpecs(myClass()) ~= nil)   -- 数据没进包（HOLD）= 不显示
     return tab
 end
 local wclBtns = setmetatable({}, { __mode = "k" })
@@ -706,6 +710,10 @@ function ns.AttachWclTalentBtn(tf)
             place()
             for _, d in ipairs({ 0.1, 0.5, 1.5 }) do C_Timer.After(d, place) end
         end)
+        for _, k in ipairs({ "SpellBookFrame", "TalentsFrame" }) do   -- 11-26 切法术书 / 天赋页签时重摆（法术书页签藏按钮）
+            local c = rawget(tf, k)
+            if type(c) == "table" and c.HookScript then pcall(c.HookScript, c, "OnShow", place); pcall(c.HookScript, c, "OnHide", place) end
+        end
     end
     pcall(placeWclBtn, b, tf)
     return b

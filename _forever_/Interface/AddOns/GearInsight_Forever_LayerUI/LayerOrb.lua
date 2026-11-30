@@ -20,7 +20,7 @@ ns.LayerOrb = O
 local function L(cn, en) return ns.L(cn, en) end
 local function now() return (GetTime and GetTime()) or 0 end
 
-O.SIZE, O.BODY = 34, 26     -- 球直径（同胡萝卜图标）/ 球体直径（外圈宽 4）
+O.SIZE, O.BODY = 46, 38     -- 球直径 / 球体直径（外圈宽 4）。11-26 用户「大一点，把数字放进去」：34 → 46，4 位层码放得进球体
 O.X, O.Y = 220, -80          -- 默认位置：胡萝卜（220, -120）正上方，两个小图标排成一列
 O.RESULT = 6                 -- 成功 / 失败的实心球留几秒
 O.RECENT = 120               -- 最近失败：外圈右下留红点（同位面页「最近结果保留 120 秒」）
@@ -413,14 +413,13 @@ function O.Paint(st, sec)
     elseif st == "asked" then ctext = "!"
     elseif st == "pull" then ctext = L("→", ">")
     elseif st == "nolayer" or not no then ctext = "?"
-    else ctext = string.format("%02d", z % 100) end
-    -- 左下角标：层码（认出了才有）→ 没有就兜底第几层（层码还没确认时按名次）→ 都没有不显示
+    else ctext = LY.Tail(z) end   -- 11-26 用户截图「只显示4位数在中间就行了吧」：球心直接写 4 位层码，左下不再重复
+    -- 左下角标：层码（球心已经是层码时不重复；求助倒计时 / 成败图标时照样显示）→ 没有就兜底第几层（按名次）→ 都没有不显示
     local code, codeC = "", C.grey
-    if z then code, codeC = LY.Tail(z), layerRGB(no)
+    if z then if ctext ~= LY.Tail(z) then code, codeC = LY.Tail(z), layerRGB(no) end
     else
         local m0, z0 = LY.Mine()
-        local n = z0 and LY.LayerNo(m0, z0)
-        if n then code = string.format(L("%d层", "L%d"), n) end
+        if z0 then code = LY.Tail(z0) end   -- 11-29 小字写层码，不写「N层」名次
     end
     local auto = O.AutoOn() and true or false
     local key = table.concat({ st, tostring(no), ctext or icon or "", tr, br, code, notch and 1 or 0, auto and 1 or 0 }, "|")
@@ -438,7 +437,8 @@ function O.Paint(st, sec)
     if icon then
         b.icon:SetTexture(icon); b.icon:Show(); b.center:SetText("")
     else
-        b.icon:Hide(); b.center:SetText(ctext or ""); b.center:SetTextColor(textC[1], textC[2], textC[3])
+        b.icon:Hide(); b.center:SetFontObject(#(ctext or "") >= 4 and "GameFontNormal" or "GameFontNormalLarge")   -- 4 位层码放得进球
+        b.center:SetText(ctext or ""); b.center:SetTextColor(textC[1], textC[2], textC[3])
     end
     b.tr:SetText(tr); b.tr:SetTextColor(1, 1, 1)
     b.code:SetText(code); b.code:SetTextColor(codeC[1], codeC[2], codeC[3])
@@ -540,7 +540,7 @@ function O.Tip(self)
     tt:AddLine(O.BRAND .. L(" · 位面", " - Layers"), 1, 1, 1)   -- 11-24「展示清楚是GI插件」：第一行 = 插件标题
     if no then
         local c = layerRGB(z % 100 + 1)
-        tt:AddLine(LY.MapName(m) .. " · " .. string.format(L("层码 %s（第 %d 层，按在用层码排的名次，会随别人变）", "code %s (layer %d - a rank, may shift)"), LY.Tail(z), no), c[1], c[2], c[3], true)
+        tt:AddLine(LY.MapName(m) .. " · " .. L("层码 ", "code ") .. LY.Tail(z), c[1], c[2], c[3], true)   -- 11-29 去掉「第 N 层」名次
     else
         tt:AddLine(LY.MapName(m) .. L(" · 还没认出在哪层", " - layer unknown"), 0.6, 0.6, 0.6)
     end
@@ -566,7 +566,7 @@ function O.Tip(self)
         .. (#parts > 0 and ("（" .. table.concat(parts, " · ") .. (more > 0 and string.format(L(" 等 %d 层", " +%d"), more) or "") .. "）") or ""), 1, 1, 1, true)
     if LY.DB().pub then
         local okP, _, total = pcall(ns.LayerPub and ns.LayerPub.Collect or function() return {}, 0 end, m)
-        tt:AddLine(string.format(L("同图插件用户（公共频道）：%d 人", "Other GI users here (public channel): %d"), okP and tonumber(total) or 0), 1, 1, 1)
+        tt:AddLine(string.format(L("同图其他插件用户（不含公会会员）：%d 人", "Other GI users here (not guildmates): %d"), okP and tonumber(total) or 0), 1, 1, 1)
     else
         tt:AddLine(L("公共频道关着：只和公会会员互通", "Public channel off: guild only"), 0.6, 0.6, 0.6)
     end

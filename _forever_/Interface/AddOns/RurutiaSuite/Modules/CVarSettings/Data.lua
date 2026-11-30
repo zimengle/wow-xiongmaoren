@@ -121,10 +121,11 @@ local function CreateRetailMetadata()
 return {
     autoLootDefault = {
         name = "自动拾取",
-        description = "自动拾取怪物掉落物品",
+        description = "自动拾取怪物掉落物品；直接读写系统设置，不随登录覆盖。关闭时会同步关闭绕过系统的第三方快速拾取。",
         category = "interface",
         type = "toggle",
         default = 1,
+        preset = false,
     },
     chatStyle = {
         name = "聊天样式",
@@ -364,6 +365,16 @@ function Factory:Build(policy)
             options = { "NUMERIC", "PERCENT", "BOTH", "NONE" },
             optionNames = { "数值", "百分比", "两者", "无" },
             default = "NUMERIC",
+        }
+    end
+
+    if policy.supportsAutoPushSpell then
+        metadata.AutoPushSpellToActionBar = {
+            name = "技能自动上条",
+            description = "学习新技能或切换双天赋时自动放入动作条空位；默认关闭，不自动塞入。",
+            category = "interface",
+            type = "toggle",
+            default = 0,
         }
     end
 

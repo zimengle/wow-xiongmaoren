@@ -931,12 +931,14 @@ local function mageThere()
 end
 local function modeList()
     local t = { { "quest", L("任务组队", "Quest group"), L("同任务的人 · 附近 · 实时", "players on your quests - nearby - live") },
-        { "dungeon", L("副本组队", "Dungeon group"), L("读你加入的所有聊天频道里的组队消息，一键申请（自动私聊）；也能一键发招人消息到频道", "Reads group posts from your chat channels; one-click apply, one-click recruit") } }
+        { "dungeon", L("副本组队", "Dungeon group"), L("读你加入的所有聊天频道里的组队消息，一键申请（自动私聊）；也能一键发组队喊话到频道", "Reads group posts from your chat channels; one-click apply, one-click recruit") } }
     if mageThere() then
         t[#t + 1] = { "mage", L("法师吃喝", "Mage food"), L("找法师要水 / 法师发水的全部开关（/gi 吃喝 也能开）", "All options for asking mages for water / handing it out (/gi water)") }
     end
-    -- 11-14 BIS 撞装（BisShare.lua / PartyGear.lua，HOLD）：信标在 + 界面子插件装了才出第四个子页签
-    if ns.BisShare and (ns.PartyGear or QM.UIAvailable()) then
+    -- 11-14 BIS 撞装（BisShare.lua / PartyGear.lua）：信标在 + 界面子插件装了才出第四个子页签
+    --   11-28 1.6.2 搬进按需子插件 GearInsight_Forever_BisShare：没加载但装了也出（点了再加载）
+    if (ns.BisShare or select(6, pcall((C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo or error, "GearInsight_Forever_BisShare")) ~= "MISSING")
+        and (ns.PartyGear or QM.UIAvailable()) then
         t[#t + 1] = { "gear", L("队伍装备", "Party gear"), L("队友之间交换「还缺哪些 BIS / 这本哪些是提升」：和谁撞、撞哪件、撞装率、每趟拿到的机会（/gi pg）", "Who in your group needs the same BIS / upgrades, overlap %, your share") }
     end
     return t
@@ -1246,9 +1248,9 @@ function TH.Set(on)
 end
 
 local function fullName(unit)
-    local n, r = UnitName(unit)
+    -- 11-28 解散道谢私聊：无限角色名「名 姓」，UnitName 只回「名」→ 密不到；GetUnitName(u, true) =「名 姓」，跨服带「-服务器」
+    local n = GetUnitName and GetUnitName(unit, true) or UnitName(unit)
     if not n or ns.Secret(n) or n == "" then return nil end
-    if r and r ~= "" and not ns.Secret(r) then return n .. "-" .. r end
     return n
 end
 local function members()
@@ -1473,10 +1475,11 @@ local function thRow(f, i)
 end
 
 function TH.Show(list, quest, pick)
+    if ns.QuietToday() then return end   -- GI-371 今天不弹
     local f = TH.frame
     if not f then
         f = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-        f:SetSize(340, 128); f:SetFrameStrata("DIALOG"); f:SetPoint("CENTER", 0, 160)
+        f:SetSize(420, 128); f:SetFrameStrata("DIALOG"); f:SetPoint("CENTER", 0, 160)   -- GI-371 多了「今天不弹」：340 → 420
         if f.SetBackdrop then
             f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
                 edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
@@ -1508,7 +1511,8 @@ function TH.Show(list, quest, pick)
         end)
         f.send:SetPoint("BOTTOMLEFT", 12, 10)
         f.no = ns.Button(f, L("不用了", "No thanks"), 100, 22, function() f:Hide() end)
-        f.no:SetPoint("BOTTOM", 0, 10)
+        f.no:SetPoint("LEFT", f.send, "RIGHT", 6, 0)
+        ns.QuietBtn(f, nil, "LEFT", f.no, "RIGHT", 6, 0)
         -- 11-20 用户「退队感谢弹窗咋没了」（手滑点了以后别问）→「改，加个确认」：第一下只变成「确定不再问?」，再点一下才关
         f.never = ns.Button(f, L("以后别问", "Don't ask again"), 100, 22, function()
             if not TH.neverArm then TH.neverArm = true; f.never:SetText(L("确定不再问?", "Sure? Click again")); return end

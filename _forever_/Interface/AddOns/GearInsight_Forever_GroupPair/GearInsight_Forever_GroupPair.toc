@@ -4,7 +4,7 @@
 ## Notes: GearInsight Forever quest pairing: asks you (never auto) to group with an addon user on the same kill quest in the same area. Loaded at login only when turned on
 ## Notes-zhCN: GearInsight 无限版的任务配对：在杀怪任务目标区域遇到同任务的插件用户时弹卡问你要不要组队（不自动邀请 / 不自动进队）；开关开着时才登录加载
 ## Author: GearInsight
-## Version: 1.5.4
+## Version: 1.6.2
 ## Dependencies: GearInsight_Forever
 ## LoadOnDemand: 1
 ## IconTexture: Interface\Icons\INV_Misc_GroupNeedMore

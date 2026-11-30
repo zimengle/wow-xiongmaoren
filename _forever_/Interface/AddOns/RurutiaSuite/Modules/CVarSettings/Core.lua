@@ -59,6 +59,10 @@ local function IsManualCombatTextCVar(cvar)
     return type(cvar) == "string" and MANUAL_COMBAT_TEXT_CVARS[string.lower(cvar)] == true
 end
 
+local function IsAutoLootCVar(cvar)
+    return type(cvar) == "string" and string.lower(cvar) == "autolootdefault"
+end
+
 local function IsManualNameplateSetting(cvar)
     if not Adapter.supportsNameplateControls or type(cvar) ~= "string" then return false end
     local name = string.lower(cvar)
@@ -66,7 +70,7 @@ local function IsManualNameplateSetting(cvar)
 end
 
 local function IsManualRuntimeCVar(cvar)
-    return IsManualNameplateSetting(cvar) or IsManualCombatTextCVar(cvar)
+    return IsManualNameplateSetting(cvar) or IsManualCombatTextCVar(cvar) or IsAutoLootCVar(cvar)
 end
 
 local function RefreshSettingsPage(reason)
@@ -318,7 +322,7 @@ end
 function Definition:SyncApplyEvents()
     local profile = self.db.profile
     local hide = profile.hideFriendlyPlayerNames
-    if Adapter.supportsNameplateControls or (hide and self:HasAnyFriendlyPlayerNameCVar()) then
+    if Adapter.supportsNameplateControls or self._settingsVisible or (hide and self:HasAnyFriendlyPlayerNameCVar()) then
         self:RegisterEvent("CVAR_UPDATE", self.CVAR_UPDATE)
     else
         self:UnregisterEvent("CVAR_UPDATE")
@@ -521,9 +525,11 @@ function Definition:SetSettingsVisible(visible)
     if self._settingsVisible and self.db.profile.enabled then
         self:RegisterEvent("PLAYER_REGEN_DISABLED", self.RefreshCombatSettings)
         self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED)
+        self:RegisterEvent("CVAR_UPDATE", self.CVAR_UPDATE)
     else
         self:UnregisterEvent("PLAYER_REGEN_DISABLED")
         if not self._pendingRegistered then self:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+        self:SyncApplyEvents()
     end
 end
 
@@ -560,6 +566,7 @@ function Definition:ApplySettings(settings)
     local value
     for cvar, value in pairs(settings) do
         if not IsFriendlyPlayerNameCVar(cvar) and not IsManualCombatTextCVar(cvar)
+            and not IsAutoLootCVar(cvar)
             and Adapter:IsSettingSupported(cvar) and Adapter:CVarExists(cvar) then
             local changed = not self.db.profile.smartApply
                 or tostring(Adapter:GetCVar(cvar)) ~= tostring(value)
@@ -769,6 +776,15 @@ function Definition:CVAR_UPDATE(_, cvarName)
     if friendlyCVar then
         return self:ApplyFriendlyPlayerNameCVar(friendlyCVar, "0")
     end
+    if IsAutoLootCVar(cvarName) then
+        RefreshSettingsPage("cvar-update:autoLootDefault")
+        local ui = ns.UI
+        local system = ui and type(ui.GetSystem) == "function" and ui:GetSystem() or nil
+        if system and system.pages and type(system.pages.Refresh) == "function" then
+            system.pages:Refresh("quest", "cvar-update:autoLootDefault")
+        end
+        return true
+    end
     if not Adapter.supportsNameplateControls or not IsNameplateCVar(cvarName) then return false end
     RefreshSettingsPage("cvar-update:" .. tostring(cvarName))
     return true
@@ -777,6 +793,14 @@ end
 function Definition:SetCustomSetting(cvar, value)
     if not self.db.profile.enabled or IsFriendlyPlayerNameCVar(cvar) or IsManualCombatTextCVar(cvar)
         or not Adapter:IsSettingSupported(cvar) then return false end
+    if IsAutoLootCVar(cvar) then
+        local enabled = tostring(value) == "1"
+        if ns.ExtraTools and type(ns.ExtraTools.SetSystemAutoLoot) == "function" then
+            return ns.ExtraTools:SetSystemAutoLoot(enabled)
+        end
+        if not Adapter:CVarExists(cvar) then return false end
+        return Adapter:SetCVar(cvar, enabled and "1" or "0")
+    end
     if cvar == "statusTextDisplay" and Data.metadata.statusTextDisplay then
         if not Data.validate(cvar, tostring(value)) then return false end
         self.db.profile.customSettings[cvar] = tostring(value)

@@ -77,7 +77,7 @@ function Spy:ToggleGuild(guild, reason, quiet)
 	Spy:RefreshGuildOptions()
 end
 
-local function showAlert(player, guild, reason)
+local function showAlert(player, guild, reason, key)
 	local window = Spy.AlertWindow
 	if not window then
 		return
@@ -100,6 +100,9 @@ local function showAlert(player, guild, reason)
 	Spy.FrameFlashStop(window)
 	Spy.FrameFlash(window, 0, 1, 4, false, 3, 0)
 	Spy.AlertType = "kosguild"
+	if Spy.SetAlertTarget then
+		Spy:SetAlertTarget(key) -- AlertTarget.lua: a click on the alert targets him
+	end
 end
 
 -- name: Spy's key for the player ("First-Last"). Returns true when it warned.
@@ -115,7 +118,7 @@ function Spy:AlertGuild(name, guild)
 		local color = settings().Colors and settings().Colors.Warning and settings().Colors.Warning["Warning Text"]
 		UIErrorsFrame:AddMessage(message, color and color.r or 1, color and color.g or 0.8, color and color.b or 0.2, 1.0, UIERRORS_HOLD_TIME)
 	else
-		showAlert(display, entry.name, entry.reason)
+		showAlert(display, entry.name, entry.reason, name)
 	end
 	if settings().EnableSound then
 		Spy:PlaySound(SOUND, settings().SoundChannel)

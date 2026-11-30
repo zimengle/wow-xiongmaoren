@@ -6,6 +6,7 @@ local Definition = {
     defaults = { profile = { fontSize = 13, x = 2, y = 2, classColor = true } },
 }
 local MAX_LABELS = 60
+local REPAIR_DELAY = 0.1
 local NATIVE_Y_BONUS, NATIVE_SIZE_BONUS = 5, 2
 local function Hide(frame) frame:Hide() end
 -- Watcher frames keep their unit-scoped registration only while owned.
@@ -16,9 +17,21 @@ end
 local function OnFontChanged(owner, _, role)
     if role == "nameplateTarget" and owner.runtimeActive then owner:RefreshAll() end
 end
+local function OnWatchEvent(frame, event)
+    local owner = frame._rsOwner
+    if not owner or not owner.runtimeActive then return end
+    -- Threat and cast events can precede an updated target or arrive
+    -- without UNIT_TARGET. Coalesce them even when a label is visible.
+    if event == "UNIT_TARGET" or event == "UNIT_NAME_UPDATE" then
+        owner:RefreshUnit(frame._rsUnit)
+    else
+        owner:QueueUnit(frame._rsUnit)
+    end
+end
 function Definition:GetProfile() return self.db.profile end
 function Definition:Initialize()
     self.active, self.pool, self.watchers, self.watchPool = {}, {}, {}, {}
+    self.pendingUnits = {}
     self.watchCount = 0
     -- Move only the former default; preserve manually adjusted offsets.
     local p = self:GetProfile()
@@ -53,10 +66,22 @@ function Definition:Acquire(unit)
     self.active[unit] = entry
     return entry
 end
+function Definition:FlushPending()
+    if not self.runtimeActive then return end
+    local pending = self.pendingUnits
+    for unit in pairs(pending) do
+        pending[unit] = nil
+        self:RefreshUnit(unit)
+    end
+end
+function Definition:QueueUnit(unit)
+    self.pendingUnits[unit] = true
+    self:RequestRefresh("plate-repair", self.FlushPending, REPAIR_DELAY)
+end
 -- The client only delivers UNIT_TARGET for nameplate tokens to frames that
 -- register that exact token with RegisterUnitEvent; a plain RegisterEvent on
--- the module frame misses most plates. One tiny frame per token (at most
--- nameplate1..40, reused across enable cycles) owns that registration.
+-- the module frame misses most plates. Each token gets one pooled frame,
+-- up to MAX_LABELS, reused after removal and across enable cycles.
 function Definition:Watch(unit)
     if self.watchers[unit] or not unit:match("^nameplate%d+$") then return end
     local frame = self.watchPool[unit]
@@ -65,17 +90,10 @@ function Definition:Watch(unit)
     else
         if self.watchCount >= MAX_LABELS then return end
         frame = self:CreateFrame("Frame", nil, Adapter:GetRoot(), nil, Unwatch, "NameplateTarget watcher")
+        frame._rsOwner, frame._rsUnit = self, unit
         self.watchPool[unit], self.watchCount = frame, self.watchCount + 1
     end
-    frame:SetScript("OnEvent", function(_, event)
-        if not self.runtimeActive then return end
-        -- Repair events only matter while the plate shows nothing: a mob that
-        -- already targeted us before its plate appeared sends no UNIT_TARGET,
-        -- but its first threat / cast event arrives right after.
-        if event == "UNIT_TARGET" or event == "UNIT_NAME_UPDATE" or not self.active[unit] then
-            self:RefreshUnit(unit)
-        end
-    end)
+    frame:SetScript("OnEvent", OnWatchEvent)
     frame:RegisterUnitEvent("UNIT_TARGET", unit)
     frame:RegisterUnitEvent("UNIT_NAME_UPDATE", unit)
     frame:RegisterUnitEvent("UNIT_THREAT_LIST_UPDATE", unit)
@@ -87,8 +105,9 @@ function Definition:RefreshUnit(unit)
     if not self.runtimeActive or type(unit) ~= "string" then return end
     self:Watch(unit)
     local anchor, native = Adapter:GetAnchor(unit)
+    if not anchor then self:ReleaseUnit(unit) return end
     local found, name, r, g, b, secret, colorSecret = Adapter:GetTarget(unit)
-    if not anchor or not found then self:ReleaseUnit(unit) return end
+    if not found then self:ReleaseUnit(unit) return end
     local entry = self:Acquire(unit)
     if not entry then return end
     local p = self:GetProfile()
@@ -124,7 +143,7 @@ function Definition:RefreshUnit(unit)
     if not entry.frame:IsShown() then entry.frame:Show() end
 end
 function Definition:RefreshAll()
-    -- Enumeration only at enable/world/config boundaries, never per frame.
+    -- A sweep may still see the old target. Leave queued repairs to their timer.
     local plates = Adapter:GetPlates()
     for i = 1, #plates do self:RefreshUnit(Adapter:GetUnit(plates[i])) end
 end
@@ -139,12 +158,21 @@ function Definition:OnAdded(_, unit)
     -- install their visible bar. No retry loop or permanent hook.
     self:QueueSync()
 end
-function Definition:OnRemoved(_, unit) self:ReleaseUnit(unit) end
+function Definition:OnRemoved(_, unit)
+    self.pendingUnits[unit] = nil
+    self:ReleaseUnit(unit)
+    local frame = self.watchers[unit]
+    if frame then
+        self:ReleaseFrame(frame)
+        self.watchers[unit] = nil
+    end
+end
 function Definition:OnSync() self:QueueSync() end
 function Definition:Enable()
     self.runtimeActive = true
     -- A failed Disable may leave stale rows; Runtime already released the frames.
     for unit in pairs(self.watchers) do self.watchers[unit] = nil end
+    for unit in pairs(self.pendingUnits) do self.pendingUnits[unit] = nil end
     if ns.Font and ns.Font.Subscribe then ns.Font:Subscribe(self, OnFontChanged) end
     self:RegisterEvent("NAME_PLATE_UNIT_ADDED", self.OnAdded)
     self:RegisterEvent("NAME_PLATE_UNIT_REMOVED", self.OnRemoved)
@@ -156,9 +184,11 @@ function Definition:Enable()
 end
 function Definition:Disable()
     self.runtimeActive = false
+    for unit in pairs(self.pendingUnits) do self.pendingUnits[unit] = nil end
     if ns.Font and ns.Font.Unsubscribe then ns.Font:Unsubscribe(self) end
     self:UnregisterAllEvents()
     self:CancelRefresh("plate-added")
+    self:CancelRefresh("plate-repair")
     for unit in pairs(self.active) do self:ReleaseUnit(unit) end
     for i = 1, #self.pool do self:ReleaseFrame(self.pool[i].frame) end
     for unit, frame in pairs(self.watchers) do self:ReleaseFrame(frame) self.watchers[unit] = nil end

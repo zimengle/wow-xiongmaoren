@@ -8,6 +8,9 @@
 --   快到期：< 提醒线（和术士灵魂石追踪同一个设置 ssTrack.warn，默认 5 分钟）黄 + 呼吸（AnimationGroup），< 1 分钟红；
 --     到期 / 用掉：屏幕上方一行 + 聊天框本地一句（⛔ 不发言）；战斗中只变色，脱战补说；我自己上的石头且术士追踪记着（ns.SoulstoneTrack.Owns）→ 归它喊，这里不重复
 --   点某一行 = 安全按钮 /target 这个人（⛔ 属性只在脱战时改；不施法）
+--   11-27 用户截图（「枫叶海狸 已失效（到期） · 疯 …」被截断、右键菜单盖住框）「这里 UI 优化，然后同时兼顾播报」：
+--     一行压短（短名 + 剩余 / 短状态 + · 谁上的），框宽跟最长一行走（230 ~ 340，再长才省略），贴在下面的 BUFF 检查同宽；
+--     悬停一行 = 全名 / 完整状态 + 剩余 / 谁上的（全名）；右键菜单 + 播报 + 左键提醒在按需加载的 GearInsight_Forever_SSMenu（菜单贴框旁边，不盖框）
 --   术士且是队长：术士浮标（_ClassWarlock）显示着 → 全队列表贴在浮标下面当一个框（不另起 GI 标题、不单独拖）；浮标没显示 → 自己一个小框
 --   刷新：UNIT_AURA（队伍 / 团队单位）+ GROUP_ROSTER_UPDATE 等 → 合并成 ≥ 0.5 秒一次（C_Timer）；倒计时 C_Timer 每秒、没东西走字就停
 -- ⛔ 不建 OnUpdate；不注册 COMBAT_LOG_EVENT_UNFILTERED；每个接口 pcall、保密值不碰；战斗中不显示 / 隐藏 / 挪框、不改安全属性
@@ -73,7 +76,9 @@ function P.Units()
     for _, u in ipairs(out) do if u == "player" or ask(UnitExists, u) then list[#list + 1] = u end end
     return list
 end
-local function nameOf(u) local n = ask(UnitName, u); return type(n) == "string" and n ~= "" and n or nil end
+local function nameOf(u, full) local n = full and ask(GetUnitName, u, true) or ask(UnitName, u); return type(n) == "string" and n ~= "" and n or nil end
+-- 11-27 无限角色名是「名 姓」：面板写短名（UnitName），密语 / 悬停用全名（GetUnitName(u, true)）→ P.full[短名] = 全名
+P.full = {}
 local function classOf(u) local ok, _, c = pcall(UnitClass or none, u); c = ok and clean(c); return type(c) == "string" and c or nil end
 local function readable(u)
     if u == "player" then return true end
@@ -142,6 +147,7 @@ function P.Scan()
         local n = nameOf(u)
         if n then
             live[n] = true
+            P.full[n] = nameOf(u, true) or n
             local cls = classOf(u)
             if cls == "WARLOCK" then locks[#locks + 1] = n end
             local s = P.st[n]
@@ -189,7 +195,7 @@ function P.Scan()
             end
         end
     end
-    for n in pairs(P.st) do if not live[n] then P.st[n] = nil end end   -- 出队的人不再管
+    for _, m in ipairs({ P.st, P.full }) do for n in pairs(m) do if not live[n] then m[n] = nil end end end   -- 出队的人不再管
     for _, n in ipairs(gone) do pcall(P.PopGone, n, locks) end   -- 术士名单扫全了再弹
     table.sort(rows, function(a, b)
         local x, y = (a.kind == "on" or a.kind == "far") and 0 or 1, (b.kind == "on" or b.kind == "far") and 0 or 1
@@ -224,16 +230,27 @@ function P.Icon(id)
     end
     return v
 end
+-- 11-27 用户截图「枫叶海狸 已失效（到期） · 疯 …」被截断：一行压短 = 名字（短名）+ 剩余 + 短状态 + · 谁上的；全名 / 完整状态放悬停提示
+function P.State(r)
+    return ({ on = L("有效", "Active"), far = r.near and L("暂时读不到", "Unreadable") or L("太远读不到", "Out of range"), used = L("已用掉（死过）", "Used (died)"),
+        expired = L("已到期", "Expired"), gone = L("已失效", "Gone") })[r.kind] or ""
+end
+function P.Left(r) return (r.kind == "on" or r.kind == "far") and (r.left and r.left > 0 and mmss(r.left) or L("有石头", "has one")) or nil end
 function P.RowText(r)
-    local c = P.COLOR[P.Look(r)]
-    local t
-    -- 11-25 用户截图「UI」：没有剩余时间的行不再占一段「--:--」（一行放不下折成两行，压到标题和下一行）
-    if r.kind == "on" or r.kind == "far" then t = (r.left and r.left > 0 and mmss(r.left) or L("有石头", "has one")) .. "  " else t = "" end
-    local st = ({ on = L("有效", "Active"), far = r.near and (inCombat() and L("战斗中读不到，按上次的算", "Unreadable in combat") or L("暂时读不到，按上次的算", "Unreadable for now")) or L("读不到：太远", "Out of range"), used = L("已使用：死过", "Used (died)"),
-        expired = L("已失效（到期）", "Expired"), gone = L("已失效", "Gone") })[r.kind] or ""
-    local src = r.src and ("  · " .. r.src) or ""
-    if not r.mine and P.Look(r) ~= "ok" then src = src .. " |cff66ccff" .. L("[提醒]", "[remind]") .. "|r|cff9a9a9a" end
-    return P.Icon(20707) .. cname(r.name, r.cls) .. "  |c" .. hex(c) .. t .. st .. "|r|cff9a9a9a" .. src .. "|r"
+    local t = P.Left(r)
+    t = r.kind == "on" and t or ((t and (t .. " ") or "") .. P.State(r))
+    return P.Icon(20707) .. cname(r.name, r.cls) .. "  |c" .. hex(P.COLOR[P.Look(r)]) .. t .. "|r|cff9a9a9a" .. (r.src and ("  · " .. r.src) or "") .. "|r"
+end
+-- 悬停：谁（全名）/ 状态 + 剩余 / 谁上的
+function P.Tip(b)
+    local r, T = rawget(b, "row"), GameTooltip
+    if not (r and T) then return end
+    T:SetOwner(b, "ANCHOR_LEFT")
+    T:AddLine(cname(P.full[r.name] or r.name, r.cls))
+    T:AddLine(P.State(r) .. "  " .. (P.Left(r) or ""), 1, 1, 1)
+    if r.src then T:AddLine(L("谁上的：", "Cast by: ") .. (P.full[r.src] or r.src), 1, 1, 1) end
+    T:AddLine(L("右键：说 / 密术士", "Right-click: announce / whisper"), 0.6, 0.6, 0.6)
+    T:Show()
 end
 function P.EmptyText(locks)
     if #locks == 0 then return L("全队没有灵魂石 · 队里没有术士", "Nobody has a soulstone - no warlock in the group") end
@@ -278,25 +295,15 @@ local function newPulse(tex)
     end)
     return g
 end
-function P.MenuItems()
-    return {
-        { text = (P.Mode() == "all" and "|cff33ff66√|r " or "    ") .. L("不是队长也显示", "Show even when not leader"), fn = function()
-            P.DB().mode = (P.Mode() ~= "all") and "all" or nil; P.Update("set") end },
-        { text = L("复位位置", "Reset position"), fn = function() P.DB().pos = nil; if win and not inCombat() and not P.attached then win:ClearAllPoints(); win:SetPoint("CENTER", UIParent, "CENTER", 200, -60) end end },
-        { text = L("关闭全队灵魂石（设置里搜「灵魂石」打开）", "Turn off (search \"soulstone\" in Settings to re-enable)"), fn = function() P.DB().mode = "off"; P.Update("set") end },
-    }, "|cff33ff99GI|r · " .. L("全队灵魂石", "Party soulstones")
-end
+-- 11-27 用户「这里 UI 优化，然后同时兼顾播报」：点框 / 行的处理在按需加载的 GearInsight_Forever_SSMenu（_GroupMage 299.8/300 KB 放不下，同 _SSPop）：
+--   右键 = 菜单（说灵魂石情况 / 密术士要 / 设置，贴在框旁边、不盖框）；左键快到期 / 没了的那一行 = 私聊上石头的术士补（Shift = 队伍里说，话在 _SSPop）
+--   左键点正常的行只 /target（安全按钮），不加载
 local lastLocks
--- 左键点快到期 / 已失效的那一行：私聊上石头的术士「给谁补灵魂石」（话在按需加载的 _SSPop：G.Soon；点了才发）
-local function remind(b, say)
-    local r = rawget(b, "row")
-    if not r or (r.mine and not say) or P.Look(r) == "ok" then return end
-    if not ns.SSGone then pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_SSPop") end
-    if ns.SSGone then pcall(ns.SSGone, "soon", { who = r.name, src = r.src, say = say, left = (r.kind == "on" or r.kind == "far") and r.left or nil, locks = lastLocks or {} }) end
-end
 local function menu(self, mb)
-    if mb == "RightButton" and ns.PopMenu then local items, title = P.MenuItems(); ns.PopMenu(self, title, items)
-    elseif mb == "LeftButton" then remind(self, IsShiftKeyDown()) end   -- 11-26 Shift + 左键 = 队伍里通报（_GroupMage 内存贴线，菜单项放不下）
+    local r = rawget(self, "row")
+    if mb ~= "RightButton" and not (mb == "LeftButton" and r and P.Look(r) ~= "ok") then return end
+    if not P.menu then pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_SSMenu") end
+    if P.menu and win then pcall(P.menu.Click, self, mb, win, lastLocks or {}) end
 end
 local function rowButton(i)
     local b = CreateFrame("Button", "GearInsightForeverSSPartyRow" .. i, win, "SecureActionButtonTemplate")
@@ -309,6 +316,8 @@ local function rowButton(i)
     b.fs:SetPoint("LEFT", 4, 0); b.fs:SetPoint("RIGHT", -4, 0); b.fs:SetJustifyH("LEFT")
     if b.fs.SetWordWrap then b.fs:SetWordWrap(false) end   -- 一行一个人：放不下就截掉，绝不折行
     b:SetScript("PostClick", menu)
+    b:SetScript("OnEnter", P.Tip)
+    b:SetScript("OnLeave", GameTooltip_Hide)
     ui.rows[i] = b
     return b
 end
@@ -399,6 +408,13 @@ function P.Draw(rows, locks)
         if n == 0 and ui.empty.GetStringHeight then body = math.max(body, math.ceil(tonumber(ui.empty:GetStringHeight()) or 0) + 2) end
         local h = body + (P.attached and 4 or 20) + (#rows > P.ROWS and 12 or 0)
         win:SetHeight(h)
+        -- 11-27 框宽跟最长一行走（230 起、最多 340，再长才省略）；下面贴着的 BUFF 检查跟着同宽
+        local w = 0
+        for i = 1, n do local fs = ui.rows[i].fs; w = math.max(w, tonumber(ask(fs.GetUnboundedStringWidth or fs.GetStringWidth, fs)) or 0) end
+        w = math.min(340, math.max(230, math.ceil(w) + 10))
+        win:SetWidth(w); P.w = w
+        local BC = ns.BuffCheck
+        if BC and BC.attached and BC.win then BC.win:SetWidth(w) end
         ui.more:ClearAllPoints(); ui.more:SetPoint("BOTTOMLEFT", 4, 2)
         win:Show()
         P.pendDraw = nil

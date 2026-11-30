@@ -371,7 +371,7 @@
   "infiniteSettingsSource": {
     "path": "data/blizzard-settings-forever.json",
     "authority": "curated owner settings; excludes account identity and combat history",
-    "sha256": "5c3db489ab42c446104489dd8ce4f03a1ecbf3cec514d29fc4e46e4347f1d186"
+    "sha256": "542b0e4af6b8d13ac8f1a05e649d0851e68521146bac1748b8e61ecf9d068a8b"
   },
   "infiniteSource": {
     "path": "data/编辑模式代码_无限_16比9.txt",
@@ -412,7 +412,7 @@
   "targets": [
     {
       "path": "RurutiaSuite_Setup/Core/BlizzardSettingsPreset_Infinite.lua",
-      "sha256": "d6d7d83e010bcffe6f3b60b6effe751a859d1c1b5d0c2aa96cba44c420c59e71"
+      "sha256": "c149c237520877a837ca1414b1b9b0458623c908f1422d30d4adb64a4958da87"
     },
     {
       "path": "RurutiaSuite_Setup/Core/EditModePreset.lua",

@@ -9,12 +9,18 @@
 --     · 上马换装记录占着的饰品格这里不碰（那边发现格子被换掉会当「玩家自己换了」把记录清掉，胡萝卜就换不回了）
 --     · 上马把扣环换成胡萝卜时，那边把扣环记成「原装」，下马换回扣环；这里的记录只在「没骑马、那格没被上马记录占着、那格已经不是扣环」时才当玩家自己换过清掉
 --   守护识别：C_UnitAuras.GetPlayerAuraBySpellID（法术 ID 核对 Data.lua 键位表：5118 猎豹守护 / 13159 豹群守护）；没有这个接口就逐个 UnitBuff 比法术 ID / 名字
+--   11-27 BUG「没开猎豹守护，身上却戴着邮政扣环」（枫叶海狸截图；存档里 aspSwaps 一条记录都没有 = 记录丢了，扣环没人管）：
+--     · 服务器慢：换上扣环 0.6 秒确认时还没到 → 老代码把记录当「玩家换过」清掉、重试 3 次放弃；扣环迟到落地后当成「自己戴着」永远不换回
+--       → 确认没到先多等一轮（A.RETRY）；那格还是原装 = 换上还在路上，守护还开着就留着记录（不清）
+--     · 兜底：身上戴着扣环、没守护、没记录、没骑马、不在战斗、那格没被上马换装占着 → 按「上次换下来的原饰品」（ns.db.aspTr.last[角色]）换回；
+--       不知道原饰品 = 不动，聊天框提示一次。只在登录 / 重载、下马、脱战、守护消失时做；这次上线兜底过一次后玩家又自己戴上 = 不再抢
+--     · 存档里同一角色有「名-CN5 Realm 7 PvP」和「名-」两种键（GetRealmName 变过）：记录按名字再找一遍，找到就搬到现在的键
 -- 只有猎人加载（猎人专属子插件 GearInsight_Forever_ClassHunter，主插件 ClassStub.lua 登录时只给猎人 LoadAddOn）；文件头再挡一次。
 -- ⛔ 每个 API 都 pcall / 判空、保密值不碰；不注册 COMBAT_LOG_EVENT_UNFILTERED；不建 OnUpdate；不给暴雪全局赋值。
 local _, ns = ...; ns = _G.GearInsightForever or ns
 if not ns or select(2, UnitClass("player")) ~= "HUNTER" then return end
 
-local A = { TRIES = 3, CHECK = 0.6, LATER = 2 }
+local A = { TRIES = 3, CHECK = 0.6, LATER = 2, RETRY = 1.2 }
 ns.HunterAspect = A
 A.ITEM = 260308
 A.ASPECTS = { 5118, 13159 }                                                  -- 猎豹守护 / 豹群守护
@@ -45,11 +51,30 @@ function A.DB()
 end
 function A.On() return ns.db ~= nil and A.DB().on ~= false end
 
+-- 按角色取：先「名-服务器」，没有再找同名的别的写法（GetRealmName 变过），找到搬到现在的键
+local function mine(t)
+    if type(t) ~= "table" then return nil end
+    local k = me()
+    if t[k] ~= nil then return t[k] end
+    local n = call(UnitName, "player")
+    if type(n) ~= "string" then return nil end
+    n = n .. "-"
+    for kk, v in pairs(t) do
+        if type(kk) == "string" and kk:sub(1, #n) == n then t[k], t[kk] = v, nil; return v end
+    end
+end
+
 -- ---------- 换装记录（按角色）----------
 function A.Rec()
-    local t = ns.db and ns.db.aspSwaps
-    local r = type(t) == "table" and t[me()] or nil
+    local r = mine(ns.db and ns.db.aspSwaps)
     return type(r) == "table" and r or nil
+end
+-- 上次换下来的原饰品（完整链接 / false = 原来空着）：记录丢了时兜底用，换回后也留着
+function A.Last() return mine(A.DB().last) end
+function A.SetLast(o)
+    local d = A.DB()
+    d.last = type(d.last) == "table" and d.last or {}
+    d.last[me()] = o
 end
 function A.SetRec(r)
     if not ns.db then return end
@@ -155,20 +180,26 @@ function A.Step()
     if A.Busy() then A.wait = true; A.Later(); return false end
     A.wait = nil
     local r = A.Rec()
+    local want = A.On() and A.Aspect()
     if r then
         local sl = r[1]
         if A.MountHolds(sl) then A.wait = true; A.Later(); return false end   -- 那格被上马换装占着（扣环换成了胡萝卜）：等它换回再来
-        if inv(sl) ~= A.ITEM then A.SetRec(nil); r = nil end   -- 那格已经不是扣环 = 玩家自己换过：不归我们管
+        local cur = inv(sl)
+        -- 那格不是扣环：换成了别的 = 玩家自己换过，不归我们管；还是原装 = 换上还在路上（服务器慢），守护开着就留着记录接着换
+        if cur ~= A.ITEM and (not want or cur ~= (r[2] and idOf(r[2]) or nil)) then A.SetRec(nil); r = nil end
     end
-    local want = A.On() and A.Aspect()
-    if want and not r then
-        if inv(13) == A.ITEM or inv(14) == A.ITEM then return false end   -- 自己戴着：不记、不换回
+    if want and not (r and inv(r[1]) == A.ITEM) then
+        if not r and (inv(13) == A.ITEM or inv(14) == A.ITEM) then A.tries = nil; return false end   -- 自己戴着：不记、不换回
         local b, s = A.FindBag(A.ITEM)
-        local sl = b and A.PickSlot()
-        if not sl then return false end
+        local sl = r and r[1] or (b and A.PickSlot())
+        if not (b and sl) then if r then A.SetRec(nil) end; return false end
         A.tries = (A.tries or 0) + 1
-        if A.tries > A.TRIES then return false end
-        A.SetRec({ sl, invLink(sl) or inv(sl) or false, A.ITEM })   -- 先记再换
+        if A.tries > A.TRIES then return false end   -- 记录留着：扣环迟到落地也换得回
+        if not r then   -- 先记再换
+            local o = invLink(sl) or inv(sl) or false
+            A.SetRec({ sl, o, A.ITEM })
+            A.SetLast(o)
+        end
         put(b, s, sl)
         A.pend = { sl, A.ITEM }
         A.stepping = true
@@ -199,13 +230,38 @@ function A.Step()
         A.stepping = true
         after(A.CHECK, A.Confirm)
         return true
+    elseif not want and A.fb then
+        return A.Fallback()
     end
     A.tries = nil
     return false
 end
+-- 兜底：身上戴着扣环、没守护、没记录（丢了）→ 按上次换下来的原饰品换回；不知道 = 不动、聊天框提示一次
+function A.Fallback()
+    A.fb = nil
+    if not A.On() or A.fbUsed then return false end
+    -- 上马换装还占着饰品格（下马正在把扣环换回来）：等它放开再看
+    if A.MountHolds(13) or A.MountHolds(14) then A.fb, A.wait = true, true; A.Later(); return false end
+    local sl = (inv(14) == A.ITEM and 14) or (inv(13) == A.ITEM and 13) or nil
+    if not sl then return false end
+    local o = A.Last()
+    if not ((o == false and A.FreeSlot()) or (o and A.FindBag(o))) then
+        if not A.told and ns.Print then
+            A.told = true
+            pcall(ns.Print, L("身上戴着海加尔邮政扣环但没开猎豹 / 豹群守护，不知道原来戴的是哪件饰品，请手动换回",
+                "You are wearing the Hyjal Postal Buckle without Aspect of the Cheetah / Pack, but your original trinket is unknown - please swap it back manually"))
+        end
+        return false
+    end
+    A.fbUsed = true   -- 这次上线只兜底一次：之后玩家自己又戴上扣环 = 他想戴，不抢
+    A.SetRec({ sl, o, A.ITEM })
+    A.tries = nil
+    return A.Step()
+end
 function A.Confirm()
     local p = A.pend
     A.pend = nil
+    if p and inv(p[1]) ~= p[2] and not p.retry then p.retry = true; A.pend = p; after(A.RETRY, A.Confirm); return end   -- 服务器慢：多等一轮再判
     if p and inv(p[1]) == p[2] then
         A.tries = nil
         if p.back then
@@ -226,7 +282,10 @@ end
 function A.Sync(force)
     local now = A.On() and A.Aspect()
     if now == A.was and not A.wait and not force then return false end
-    if now ~= A.was then A.tries = nil end
+    if now ~= A.was then
+        A.tries = nil
+        if A.was and not now then A.fb = true end   -- 守护消失：顺带看要不要兜底
+    end
     A.was = now
     if A.stepping then return false end
     return A.Step()
@@ -242,9 +301,10 @@ if ev.RegisterUnitEvent then pcall(ev.RegisterUnitEvent, ev, "UNIT_AURA", "playe
 for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_MOUNT_DISPLAY_CHANGED" }) do pcall(ev.RegisterEvent, ev, e) end
 ev:SetScript("OnEvent", function(_, e, unit)
     if e == "UNIT_AURA" and unit ~= nil and unit ~= "player" then return end
+    if e ~= "UNIT_AURA" then A.fb = true end   -- 登录 / 重载、下马、脱战：顺带看要不要兜底
     pcall(A.Sync, e ~= "UNIT_AURA")
 end)
-after(1, function() A.Sync(true) end)   -- 子插件在 PLAYER_LOGIN 之后才加载：自己补看一眼（含 /reload 前没换回的记录）
+after(1, function() A.fb = true; A.Sync(true) end)   -- 子插件在 PLAYER_LOGIN 之后才加载：自己补看一眼（含 /reload 前没换回的记录）
 
 -- ---------- 开关（设置可搜「守护」「扣环」；功能中心「职业」）----------
 if ns.RegisterSettings then

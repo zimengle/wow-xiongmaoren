@@ -166,6 +166,13 @@ function View:CreateSideRecord(info)
     Call(button, "SetScript", "OnMouseUp", function() self.module:UpdateVisuals() end)
     Call(button, "SetScript", "OnEnter", function() self:ShowTooltip(button, record.tooltip) end)
     Call(button, "SetScript", "OnLeave", function() self:HideTooltip() end)
+    if info.key == "pull" and self.adapter:GetPolicy().pullSettingsOnPostClick then
+        Call(button, "HookScript", "PostClick", function(_, mouseButton)
+            if mouseButton == "MiddleButton" and self.module.runtimeActive and not self.adapter:IsInCombat() then
+                self.module:OpenSettings()
+            end
+        end)
+    end
     self.sideRecords[info.key] = record
     self.module[info.key .. "Button"] = button
     return record
@@ -254,11 +261,10 @@ end
 function View:BuildSideTooltip(info, profile)
     if info.key == "pull" then
         local text = TipLine("左：", "倒数（" .. (profile.pullCountdown or 10) .. "秒）")
-            .. "\n" .. TipLine("右：", "取消倒数")
         if self.adapter:GetPolicy().supportsMiddleSettings then
-            text = text .. "\n" .. TipLine("中：", "设置倒数时间")
+            text = text .. "\n" .. TipLine("中：", "设置")
         end
-        return text
+        return text .. "\n" .. TipLine("右：", "取消倒数")
     end
     if info.key == "reset" then return Theme("重置副本并通告") end
     if info.key == "ready" then

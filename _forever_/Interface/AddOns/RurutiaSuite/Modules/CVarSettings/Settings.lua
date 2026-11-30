@@ -28,6 +28,12 @@ local function ToggleValue(module, cvar, metadata)
     return tostring(value) == "1"
 end
 
+local function RuntimeToggleValue(module, cvar, metadata)
+    local runtime = module:GetCVarValue(cvar)
+    if runtime == nil then runtime = metadata.default end
+    return tostring(runtime) == "1"
+end
+
 local function BuildSelectOptions(metadata)
     local options = {}
     local order = {}
@@ -123,23 +129,51 @@ local function BuildDirectSettings(owner, module, data, categoryKeys, appendTogg
                     end
                     controlCount = controlCount + 1
                     if controlType == "toggle" then
-                        cvarRow:Checkbox(cvarKey, {
-                            text = metadata.name,
-                            tooltip = metadata.description,
-                            value = ToggleValue(module, cvarKey, metadata),
-                            getValue = function()
-                                return ToggleValue(module, cvarKey, metadata)
-                            end,
-                            onChange = function(_, enabled)
-                                local selected
-                                if metadata.invert then
-                                    selected = enabled and "0" or "1"
-                                else
-                                    selected = enabled and "1" or "0"
-                                end
-                                module:SetCustomSetting(cvarKey, selected)
-                            end,
-                        })
+                        if cvarKey == "autoLootDefault" then
+                            cvarRow:Checkbox(cvarKey, {
+                                text = metadata.name,
+                                tooltip = function()
+                                    if ns.ExtraTools and type(ns.ExtraTools.GetAutoLootTooltip) == "function" then
+                                        return ns.ExtraTools:GetAutoLootTooltip()
+                                    end
+                                    return metadata.description
+                                end,
+                                value = RuntimeToggleValue(module, cvarKey, metadata),
+                                getValue = function()
+                                    if ns.ExtraTools and type(ns.ExtraTools.GetSystemAutoLoot) == "function" then
+                                        return ns.ExtraTools:GetSystemAutoLoot()
+                                    end
+                                    return RuntimeToggleValue(module, cvarKey, metadata)
+                                end,
+                                onChange = function(control, enabled)
+                                    module:SetCustomSetting(cvarKey, enabled and "1" or "0")
+                                    if control then
+                                        local current = ns.ExtraTools and type(ns.ExtraTools.GetSystemAutoLoot) == "function"
+                                            and ns.ExtraTools:GetSystemAutoLoot()
+                                            or RuntimeToggleValue(module, cvarKey, metadata)
+                                        control:SetValue(current, true)
+                                    end
+                                end,
+                            })
+                        else
+                            cvarRow:Checkbox(cvarKey, {
+                                text = metadata.name,
+                                tooltip = metadata.description,
+                                value = ToggleValue(module, cvarKey, metadata),
+                                getValue = function()
+                                    return ToggleValue(module, cvarKey, metadata)
+                                end,
+                                onChange = function(_, enabled)
+                                    local selected
+                                    if metadata.invert then
+                                        selected = enabled and "0" or "1"
+                                    else
+                                        selected = enabled and "1" or "0"
+                                    end
+                                    module:SetCustomSetting(cvarKey, selected)
+                                end,
+                            })
+                        end
                     else
                         local options, order = BuildSelectOptions(metadata)
                         cvarRow:Dropdown(cvarKey, {
@@ -199,12 +233,6 @@ local function AppendAdvancedRange(rows, module, data, cvarKey, asDropdown)
     end
     rows[#rows + 1] = row
     return true
-end
-
-local function RuntimeToggleValue(module, cvar, metadata)
-    local runtime = module:GetCVarValue(cvar)
-    if runtime == nil then runtime = metadata.default end
-    return tostring(runtime) == "1"
 end
 
 local function RuntimeSelectValue(module, cvar, metadata)

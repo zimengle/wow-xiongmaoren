@@ -26,6 +26,18 @@ Registry:Register({
     fastLootAction = "RS 无法探测它的实时运行状态，只要 Leatrix Plus 还在加载就会保持暂停；"
         .. "需要停用 Leatrix Plus（或它的快速拾取功能所在的整个插件）后重载界面，RS 才会接管",
     IsFastLootOwner = function() return IsLoaded() end,
+    GetAutoLootSource = function()
+        if not IsLoaded() then return nil end
+        return {
+            id = "leatrix-plus",
+            addon = "Leatrix_Plus",
+            label = "Leatrix Plus",
+            state = "unknown",
+            bypassesSystem = false,
+            canDisable = false,
+            path = "/ltp → 系统 → 快速拾取",
+        }
+    end,
     OnAddonLoaded = function(_, module)
         module:SyncFastLoot()
         return true

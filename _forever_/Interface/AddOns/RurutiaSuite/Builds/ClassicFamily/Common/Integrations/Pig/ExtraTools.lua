@@ -23,6 +23,18 @@ Registry:Register({
     fastLootLabel = "!Pig",
     fastLootAction = "关闭它的“加快拾取速度”，重载界面后再核对",
     IsFastLootOwner = function() return IsLoaded() end,
+    GetAutoLootSource = function()
+        if not IsLoaded() then return nil end
+        return {
+            id = "pig",
+            addon = "!Pig",
+            label = "!Pig",
+            state = "unknown",
+            bypassesSystem = false,
+            canDisable = false,
+            path = "!Pig → 增强 → 加快拾取速度",
+        }
+    end,
     OnAddonLoaded = function(_, module)
         module:SyncFastLoot()
         return true

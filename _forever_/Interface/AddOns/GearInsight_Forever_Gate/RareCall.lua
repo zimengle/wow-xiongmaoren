@@ -154,6 +154,7 @@ local function build()
         db.mute[d.npc] = true
         ns.CloseHint("rareMute", string.format(L("「%s」以后不再问。找回：/gi rarecall reset", "Won't ask about %s again. Undo: /gi rarecall reset"), d.name))
     end, "BOTTOMLEFT", 12, 12)
+    if ns.QuietBtn then ns.QuietBtn(f, nil, "BOTTOMLEFT", 148, 12) end   -- GI-371
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
     close:SetScript("OnClick", hide)
     close:SetPoint("TOPRIGHT", -2, -2)
@@ -202,7 +203,7 @@ end
 --   弹框还开着不顶；10 分钟（600 秒）最多弹 3 次。返回 true = 弹出来了
 local seen, recent = {}, {}
 function RC.Go(unit, npc, key)
-    if seen[key] or RC.pop and RC.pop:IsShown() then return false end
+    if seen[key] or RC.pop and RC.pop:IsShown() or ns.QuietToday and ns.QuietToday() then return false end   -- GI-371 今天不弹
     local t, n = GetTime(), 0
     for k = #recent, 1, -1 do if t - recent[k] > 600 then table.remove(recent, k) else n = n + 1 end end
     if n >= 3 then return false end

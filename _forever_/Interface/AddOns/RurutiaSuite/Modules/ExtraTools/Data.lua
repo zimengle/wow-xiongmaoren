@@ -83,6 +83,8 @@ function Data.CreateDefaults(family)
             profile = {
                 enabled = true,
                 autoSellJunk = true,
+                autoRepair = true,
+                autoRepairGuild = true,
                 enableLeftHint = true,
                 enableImportCopyButton = true,
                 detailsNumberFix = false,
@@ -102,6 +104,8 @@ function Data.CreateDefaults(family)
         profile = {
             enabled = true,
             autoSellJunk = true,
+            autoRepair = true,
+            autoRepairGuild = true,
             fastLoot = true,
             blizzardUI = { hideMicroMenu = true, unlockWindowDrag = true },
             celestialBar = {

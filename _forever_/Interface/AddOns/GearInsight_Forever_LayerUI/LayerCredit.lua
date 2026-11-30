@@ -244,12 +244,12 @@ end
 --   备用名换的时间在 LY.pubAlt[-地图]、收到的公共频道心跳条数在 LY.pubAlt.rx（主插件 Layer.lua，不给 LY 加字段）
 -- 返回 第一行（频道名 + 已加入几号 / 未加入的原因）, 第二行（备用名 · 收到几条心跳 · 本图几人）
 function LC.Pub()
-    local w, a, m, t, n = LY.PubChannel(), LY.pubAlt, LY.Mine(), now(), 0
-    for _, pe in pairs(LY.peers) do if pe.via.pub and t - pe.via.pub <= LY.EXPIRE and pe.m == m then n = n + 1 end end
+    local w, a, m, t, n, o = LY.PubChannel(), LY.pubAlt, LY.Mine(), now(), 0, 0
+    for _, pe in pairs(LY.peers) do if pe.via.pub and t - pe.via.pub <= LY.EXPIRE then if pe.m == m then n = n + 1 else o = o + 1 end end end
     local id, r, i = w and LY.ChanIndex(w), (not LY.DB().pub and 1) or (not LY.ChanReady() and 2) or (not LY.ChanRoom() and 3) or 4, 0
     for x in L("开关关着|刚上线 30 秒内|聊天频道满了|等服务器回话 / 换图 5 秒后再加", "off|just logged in|channels full|waiting"):gmatch("[^|]+") do i = i + 1; if i == r then r = x end end
     return string.format(L("频道 %s：%s", "Channel %s: %s"), tostring(w), id and string.format(L("已加入（%d 号）", "joined (#%d)"), id) or (L("未加入 · ", "not joined - ") .. r)),
-        string.format(L("备用名 x%d · 本次登录收到公共频道心跳 %d 条 · 本图近期 %d 人", "alt x%d - %d heartbeats - %d players here"), m and a[m] or 0, a.rx or 0, n)
+        string.format(L("备用名 x%d · 本次登录收到公共频道心跳 %d 条 · 最近 2.5 分钟：本图 %d 人（含公会会员）、别的图 %d 人", "alt x%d - %d heartbeats - last 2.5 min: %d here (incl. guild), %d elsewhere"), m and a[m] or 0, a.rx or 0, n, o)
 end
 
 -- ---------- 位面页：「我想换一层」下面一行额度说明（鼠标悬停看完整规则）----------

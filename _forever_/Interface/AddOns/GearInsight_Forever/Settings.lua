@@ -1138,7 +1138,7 @@ ns.RegisterSettings({ key = "layer", order = 84, page = "layer", jumpOnly = true
 ns.RegisterSettings({ key = "mage", order = 86, drawer = "mage", jumpOnly = true, avail = function() return mod("group") or (ns.ModuleLoaded and ns.ModuleLoaded("group")) end,
     title = function() return L("法师吃喝（找法师要水 / 法师发水）", "Mage food & water") end, short = function() return L("法师吃喝", "Mage food") end,
     items = {
-        { type = "check", id = "mage.on", text = function() return L("总开关（和招人页「法师吃喝」按钮是同一个）", "Master switch (same as the Mage food button)") end },
+        { type = "check", id = "mage.on", text = function() return L("总开关（和组队页「法师吃喝」按钮是同一个）", "Master switch (same as the Mage food button)") end },
         { type = "head", id = "mage.headAsk", text = function() return L("不是法师：帮你要", "Not a mage: ask for it") end },
         { type = "check", id = "mage.askTrade", text = function() return L("副本里跟法师开交易时，私聊他要", "Whisper the mage when you open a trade (in dungeons)") end },
         { type = "check", id = "mage.askAuto", text = function() return L("进副本 / 队伍满 5 人时自动要（队里有法师、背包不到一组才要）", "Ask automatically on entering a dungeon / full party (only if you're short)") end },

@@ -16,6 +16,26 @@ local MAX_PEERS, MAX_ROWS = QM.MAX_PEERS, QM.MAX_ROWS
 local failKind = QM.FailKind
 local modeList = QM.ModeList
 
+-- 11-28 鼠标提示共用一对处理函数（_GroupUI 内存卡 600KB：每个按钮各写 OnEnter / OnLeave 两个闭包，每对约 0.9KB）
+--   ns.GTip(按钮, 标题, 正文[, 位置])：正文 = 一句 / 一组 / 函数（悬停时现算）；ns.TipHide = 鼠标移开收起（DungeonChat.lua 也用）
+function ns.TipHide() GameTooltip:Hide() end
+local function tipEnter(self)
+    local t = rawget(self, "_tip")
+    if not t then return end
+    GameTooltip:SetOwner(self, t[3] or "ANCHOR_TOP")
+    GameTooltip:AddLine(t[1], 1, 0.82, 0)
+    local b = t[2]
+    if type(b) == "function" then b = b(self) end
+    if type(b) ~= "table" then b = { b } end
+    for _, x in ipairs(b) do GameTooltip:AddLine(x, 1, 1, 1, true) end
+    GameTooltip:Show()
+end
+function ns.GTip(b, head, body, anchor)
+    rawset(b, "_tip", { head, body, anchor })
+    b:SetScript("OnEnter", tipEnter); b:SetScript("OnLeave", ns.TipHide)
+    return b
+end
+
 -- ---------- 列表数据：按当前选的任务 / 全部共同任务 ----------
 -- 返回 rows = { { key, e, shared = {{q, mine, his}}, behind, dist, sameZone }, … } 已排序
 QM._rank = {}   -- 上一次显示的先后（Render 写），排序同档时照旧
@@ -771,6 +791,18 @@ local function build(host)
         local l, t = d:GetLeft(), d:GetTop()
         if not (l and t and es) then return end
         local cx, cy = cursor()
+        -- 11-28 副本组队模式：拖 = 改窗口宽高（记 dgW / dgH），缩放还在「外观」里
+        if QM.IsDg(d) then
+            self.drag = { x = cx, y = cy, w = d:GetWidth() or QM.DG_W, h = d:GetHeight() or QM.DG_H, es = es }
+            self:SetScript("OnUpdate", function(g)
+                local dr = g.drag
+                if not dr then return end
+                local x, y = cursor()
+                dbq().dgW, dbq().dgH = math.floor(dr.w + (x - dr.x) / dr.es), math.floor(dr.h + (dr.y - y) / dr.es)
+                d:SetSize(QM.DgSize(d))
+            end)
+            return
+        end
         local span = (cx - l * es) + (t * es - cy)
         if span <= 10 then return end
         self.drag = { l = l * es, t = t * es, span = span, sc = d:GetScale() or 1 }
@@ -785,25 +817,24 @@ local function build(host)
     end)
     grip:SetScript("OnMouseUp", function(self)
         self.drag = nil; self:SetScript("OnUpdate", nil)
+        if QM.IsDg(d) then local c = dbq(); c.dgW, c.dgH = QM.DgSize(d) end   -- 存夹过界的值
         if dbq().pinned then QM.SavePinPos() end
     end)
     grip:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L("大小调节", "Resize"), 1, 0.82, 0)
-        GameTooltip:AddLine(L("按住拖：整个窗口放大 / 缩小（60%–150%），和「外观」里的缩放是同一个", "Drag to scale the whole window (60%-150%), same as Look > Scale"), 1, 1, 1, true)
+        if QM.IsDg(d) then
+            GameTooltip:AddLine(L("按住拖：改窗口宽高（副本组队，记住大小；列表跟着变长变宽）。整体缩放在「外观」里", "Drag to resize (dungeon group; remembered, the list grows with it). Scale is under Look"), 1, 1, 1, true)
+        else
+            GameTooltip:AddLine(L("按住拖：整个窗口放大 / 缩小（50%–150%），和「外观」里的缩放是同一个", "Drag to scale the whole window (50%-150%), same as Look > Scale"), 1, 1, 1, true)
+        end
         GameTooltip:Show()
     end)
-    grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    grip:SetScript("OnLeave", ns.TipHide)
     -- 钉在屏幕上（10-12 用户「保留钉在屏幕的能力和选项」）：钉住后不跟主面板走，关主面板也留着，能拖，重登 / reload 还在
     d.pin = (W and W.Button) and W.Button(d, nil) or ns.Button(d, "", 72, 22)
     d.pin:SetSize(72, 22); d.pin:SetPoint("TOPRIGHT", -40, -9)
     d.pin:SetScript("OnClick", function() QM.SetPinned(not dbq().pinned) end)
-    d.pin:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L("钉在屏幕上", "Pin to screen"), 1, 0.82, 0)
-        GameTooltip:AddLine(L("钉住后：关掉主面板它也留在屏幕上，按住标题栏拖到哪就在哪，重新登录还在；再点一下取消。",
-            "Pinned: stays on screen when the main window closes, drag it by the title, survives relogs. Click again to unpin."), 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    d.pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.GTip(d.pin, L("钉在屏幕上", "Pin to screen"), L("钉住后：关掉主面板它也留在屏幕上，按住标题栏拖到哪就在哪，重新登录还在；再点一下取消。", "Pinned: stays on screen when the main window closes, drag it by the title, survives relogs. Click again to unpin."), "ANCHOR_RIGHT")
     -- 11-10 用户截图「加个UI缩放和透明度」：标题栏「外观」按钮 → 小面板 [缩放 - 100% +] [背景 - 100% +]，存档记住。
     --   透明度只调背景（字和按钮照常清楚），钉在屏幕上练级时能透出后面的画面
     d.look = (W and W.Button) and W.Button(d, nil) or ns.Button(d, "", 52, 22)
@@ -839,12 +870,7 @@ local function build(host)
     lp.scaleVal = row(-8, L("缩放", "Scale"), "scale", QM.SCALE_MIN, QM.SCALE_MAX)
     lp.alphaVal = row(-34, L("背景不透明", "Background"), "bgAlpha", QM.ALPHA_MIN, 1)
     d.look:SetScript("OnClick", function() lp:SetShown(not lp:IsShown()); QM.ApplyLook() end)
-    d.look:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L("缩放 / 透明度", "Scale / opacity"), 1, 0.82, 0)
-        GameTooltip:AddLine(L("调这个窗口的大小和背景透明度，重新登录还记得", "Adjust this window's size and background opacity (saved)"), 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    d.look:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.GTip(d.look, L("缩放 / 透明度", "Scale / opacity"), L("调这个窗口的大小和背景透明度，重新登录还记得", "Adjust this window's size and background opacity (saved)"), "ANCHOR_RIGHT")
     -- 11-12 界面重构第 2 期：组队设置的齿轮（原设置页「组队」那栏 + 对应的自动私信内容；描述在主插件 Settings.lua）
     if ns.SettingsGearButton then
         d.gear = ns.SettingsGearButton(d, "group", true)
@@ -898,13 +924,7 @@ local function build(host)
         c.range = nxt[c.range or 100] or 40
         QM.Request(); QM.Render()
     end)
-    d.fZone:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L("距离范围", "Range"), 1, 0.82, 0)
-        GameTooltip:AddLine(L("点一下换：40 码 / 100 码 / 300 码 / 本区域。\n装了插件的人按坐标算距离；没装插件的人只能看到姓名板范围内（约 40 码）的。",
-            "Click to cycle 40 / 100 / 300 yd / this zone.\nAddon users: by position. Others: only within nameplate range (~40 yd)."), 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    d.fZone:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    ns.GTip(d.fZone, L("距离范围", "Range"), L("点一下换：40 码 / 100 码 / 300 码 / 本区域。\n装了插件的人按坐标算距离；没装插件的人只能看到姓名板范围内（约 40 码）的。", "Click to cycle 40 / 100 / 300 yd / this zone.\nAddon users: by position. Others: only within nameplate range (~40 yd)."), "ANCHOR_RIGHT")
     d.share = btn("", BW, function() QM.SetSharing(not dbq().share); QM.Render() end)
     d.refresh = btn(L("刷新", "Refresh"), BW, function()
         QM.Request(); QM.ScanNear(); QM.Render()
@@ -914,7 +934,7 @@ local function build(host)
     --   （子插件 _GroupPair 在才排进来，五个等宽；不在 = 原来四个）。排版在 QM.QPPaint
     d.qpBtn = btn("", BW, function() QM.QPSet(not (type(ns.db.qp) == "table" and ns.db.qp.on == true)) end)
     d.qpBtn:SetScript("OnEnter", function(self) QM.QPTip(self, "ANCHOR_RIGHT", true) end)
-    d.qpBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    d.qpBtn:SetScript("OnLeave", ns.TipHide)
     d.qpBtn:Hide()
     d._row = { y = y, w = INNER, gap = GAP }
     -- 表头（右侧留滚动条槽，别让滚动条压在表头上）
@@ -966,7 +986,7 @@ local function build(host)
             "Left-click to send (once per %ds) - right-click cycles channels\n%s qm text to customise ({任务} {进度})"), SHOUT_GAP, ns.SlashHint or "/gif"), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
-    d.shout:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    d.shout:SetScript("OnLeave", ns.TipHide)
     d.whAll:SetScript("OnClick", function() QM.WhisperAll(d._whCands); QM.Render() end)
     d.whAll:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(L("一键私聊", "Whisper all"), 1, 0.82, 0)
@@ -982,7 +1002,7 @@ local function build(host)
             "Only players in range, nearest first, max %d; no repeats within 10 min. Right-click a row to whisper just them."), WHISPER_MAX), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
-    d.whAll:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    d.whAll:SetScript("OnLeave", ns.TipHide)
     d.invAll:SetScript("OnClick", function() QM.InviteAll(d._invNames); QM.Render() end)
     d.invAll:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(L("一键组人", "Group up"), 1, 0.82, 0)
@@ -999,7 +1019,7 @@ local function build(host)
         GameTooltip:AddLine(L("从近到远邀请；跳过已在队里的、2 分钟内邀请过的；拒绝过的记下来，以后不再列出。", "Nearest first; skips group members and recent invites; anyone who declined is hidden for good."), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
     end)
-    d.invAll:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    d.invAll:SetScript("OnLeave", ns.TipHide)
     c:SetWidth(LW)
     d.sf, d.child, d.rows = sf, c, {}
     -- 空态：放在列表正中（图标 + 一句话 + 怎么办）
@@ -1048,7 +1068,7 @@ local function row(d, i)
     local W = ns.W
     r.inv = (W and W.Button) and W.Button(r, nil, "primary") or ns.Button(r, "", 58, 22)
     r.inv:SetSize(54, 22); r.inv:SetPoint("RIGHT", -2, 0); r.inv:SetText(L("邀请", "Invite"))
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r:SetScript("OnLeave", ns.TipHide)
     d.rows[i] = r
     return r
 end
@@ -1186,7 +1206,7 @@ function QM.Render()
         r.inv:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(can and L("邀请组队", "Invite to group") or why, 1, 0.82, 0); GameTooltip:Show()
         end)
-        r.inv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r.inv:SetScript("OnLeave", ns.TipHide)
         r:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine("|cff" .. classHex(e.cls) .. e.name .. "|r  " .. L("等级 ", "level ") .. (e.lvl or "?"))
@@ -1259,7 +1279,7 @@ function QM.Render()
             GameTooltip:AddLine(string.format(L("共 %d 人，展开最多显示前 5 人。", "%d players; expands to show up to 5."), #fp), 0.7, 0.7, 0.7, true)
             GameTooltip:Show()
         end)
-        d.fpHdr:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        d.fpHdr:SetScript("OnLeave", ns.TipHide)
         d.fpHdr:Show()
         y = y + 24
         for j, it in ipairs(fp) do
@@ -1281,7 +1301,7 @@ function QM.Render()
             r.inv:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L("不符合当前筛选，请先调整筛选条件", "Does not match; adjust your filters first"), 1, 0.82, 0); GameTooltip:Show()
             end)
-            r.inv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            r.inv:SetScript("OnLeave", ns.TipHide)
             r:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine("|cff" .. classHex(e.cls) .. e.name .. "|r  " .. L("等级 ", "level ") .. (e.lvl or "?"))
@@ -1319,7 +1339,7 @@ function QM.Render()
                 "Feel laggy? Try turning it off: only this section is affected. Settings > Performance has a one-click lag check."), 0.7, 0.7, 0.7, true)
             GameTooltip:Show()
         end)
-        cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        cb:SetScript("OnLeave", ns.TipHide)
         h.auto = cb
         h.t = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); h.t:SetPoint("LEFT", 8, 0); h.t:SetPoint("RIGHT", cb, "LEFT", -6, 0); h.t:SetJustifyH("LEFT")
         h.t:SetWordWrap(false)
@@ -1353,7 +1373,7 @@ function QM.Render()
         r.inv:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(can and L("邀请组队", "Invite to group") or why, 1, 0.82, 0); GameTooltip:Show()
         end)
-        r.inv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r.inv:SetScript("OnLeave", ns.TipHide)
         r:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine("|cff" .. classHex(w.file) .. w.name .. "|r  " .. L("等级 ", "level ") .. w.lvl .. "  " .. (w.cls or ""))
@@ -1438,7 +1458,7 @@ function QM.Render()
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L("私聊请他拉你", "Whisper to ask for an invite"), 1, 0.82, 0)
                 GameTooltip:AddLine(QM.WhisperText(QM.FocusQuest(b.peer), true), 0.7, 0.85, 1, true); GameTooltip:Show()
             end)
-            r.inv:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            r.inv:SetScript("OnLeave", ns.TipHide)
             r:SetScript("OnClick", function(_, btn) if btn == "RightButton" then QM.Whisper(b.name, true, b.peer) end end)
             r:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1503,7 +1523,7 @@ function QM.Render()
         GameTooltip:AddLine(L("最多保留 200 人，优先当前任务、范围与进度匹配者；另有最多 20 人临时接收区，10 秒无更新清理。名单可能不完整，不代表全服或区域内所有玩家。", "Retains 200 peers, preferring current quest, range and progress matches; up to 20 candidates stage packets and expire after 10s without updates. Results may be incomplete."), 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
-    d.refresh:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    d.refresh:SetScript("OnLeave", ns.TipHide)
     if QM.QPBanner then pcall(QM.QPBanner) end
 end
 
@@ -1513,11 +1533,12 @@ local function placeAtTab(d, host, tab)
     if d:GetParent() ~= host and d.SetParent then d:SetParent(host) end
     if d.SetFrameStrata then d:SetFrameStrata("HIGH") end
     local hh = host.GetHeight and host:GetHeight()
-    d:SetHeight(math.max(540, type(hh) == "number" and hh or 540))
+    rawset(d, "baseH", math.max(540, type(hh) == "number" and hh or 540))
+    if QM.FitSize then QM.FitSize() else d:SetHeight(d.baseH) end   -- 11-28 副本组队模式用大窗口
     local ht, tt = host.GetTop and host:GetTop(), tab.GetTop and tab:GetTop()
     local dy = (type(ht) == "number" and type(tt) == "number") and (ht - tt) or 0
     -- 11-10 用户录屏：放不下先把主面板左移（W.RoomRight），左边也没地方才翻到页签左边盖住主面板
-    local room = not (W and W.RoomRight) or W.RoomRight(host, tab, DW)
+    local room = not (W and W.RoomRight) or W.RoomRight(host, tab, QM.IsDg and QM.IsDg(d) and (QM.DgSize(d)) or DW)
     d:ClearAllPoints()
     if not room then d:SetPoint("TOPRIGHT", tab, "TOPLEFT", -4, dy)
     else d:SetPoint("TOPLEFT", tab, "TOPRIGHT", 4, dy) end
@@ -1542,7 +1563,25 @@ local function placePinned(d)
     else d:SetPoint("CENTER", UIParent, "CENTER", 300, 0) end
 end
 
-QM.SCALE_MIN, QM.SCALE_MAX, QM.ALPHA_MIN = 0.6, 1.5, 0.2
+QM.SCALE_MIN, QM.SCALE_MAX, QM.ALPHA_MIN = 0.5, 1.5, 0.2   -- 11-28 窗口默认放大后下限放宽到 50%
+-- 11-28 用户「窗口可以展开点，放大点」「多展现一些信息」：副本组队模式窗口默认 720×680（任务组队仍 520 宽），
+--   右下角拖拽在副本组队里改宽高（存档 dgW / dgH 记住；里面 DC.Relayout 跟着重排），不超出屏幕
+QM.DG_W, QM.DG_H, QM.DG_MIN_W, QM.DG_MIN_H, QM.DG_MAX_W, QM.DG_MAX_H = 720, 680, 600, 560, 1400, 1100
+function QM.IsDg(d) d = d or QM.drawer; return d and rawget(d, "lfg") and d.lfg:IsShown() and true or false end
+function QM.DgSize(d)
+    local c = dbq()
+    local mw, mh = QM.DG_MAX_W, QM.DG_MAX_H
+    local uw, uh = tonumber(UIParent and UIParent.GetWidth and UIParent:GetWidth()), tonumber(UIParent and UIParent.GetHeight and UIParent:GetHeight())
+    local sc = tonumber(c.scale) or 1
+    if uw and uw > 0 then mw = math.max(QM.DG_MIN_W, math.min(mw, math.floor(uw / sc) - 40)) end
+    if uh and uh > 0 then mh = math.max(QM.DG_MIN_H, math.min(mh, math.floor(uh / sc) - 40)) end
+    return math.max(QM.DG_MIN_W, math.min(mw, tonumber(c.dgW) or QM.DG_W)), math.max(QM.DG_MIN_H, math.min(mh, tonumber(c.dgH) or QM.DG_H))
+end
+function QM.FitSize()
+    local d = QM.drawer
+    if not d then return end
+    if QM.IsDg(d) then d:SetSize(QM.DgSize(d)) else d:SetSize(DW, rawget(d, "baseH") or 540) end
+end
 function QM.ApplyLook()
     local d = QM.drawer
     if not d then return end
@@ -1662,6 +1701,7 @@ function QM.SetMode(m)
     local d = QM.drawer
     if d then QM.EnsureLfg(d) end
     if m == "gear" then
+        if not ns.PartyGear then pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_BisShare") end   -- 11-28 1.6.2 队伍装备搬进按需子插件：单刷时点子页签才加载（在队里 _Group/BuffCheckHook.lua 已加载）
         local pane = d and QM.EnsureGearPane(d)
         if not pane then return end
         d.gearOn, d.mwOn = true, nil
@@ -1793,7 +1833,7 @@ function QM.QPBanner()
         end)
         b.yes:SetPoint("RIGHT", b.no, "LEFT", -4, 0)
         b:SetScript("OnEnter", function(self) QM.QPTip(self) end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        b:SetScript("OnLeave", ns.TipHide)
         d.qpBar = b
     end
     if q.on then
@@ -1816,6 +1856,7 @@ function QM.MarkMode(m)
         end
     end
     if QM.QPBanner then pcall(QM.QPBanner) end   -- 11-23 任务配对横幅只在任务组队列表上出
+    pcall(QM.FitSize)   -- 11-28 副本组队 = 大窗口，其它模式回 520 宽
 end
 
 -- 11-11 用户截图「文字不对」：钉住的窗口登录时先建好，那会儿副本组队（DungeonChat.lua）还没载入 →
@@ -1832,11 +1873,7 @@ function QM.BuildModeBtns(d)
     for _, m in ipairs(list) do
         local b = (ns.SegButton or ns.Button)(d, m[2], bw, 22, function() QM.SetMode(m[1]) end)   -- 10-17 分段按钮（扁平深底，选中金边金线）
         b:SetPoint("TOPLEFT", mx, -9); mx = mx + bw + 2
-        b:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(m[2], 1, 0.82, 0)
-            GameTooltip:AddLine(m[3], 1, 1, 1, true); GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        ns.GTip(b, m[2], m[3], "ANCHOR_RIGHT")
         d.modeBtns[m[1]] = b
     end
     if QM.EnsureLfg then QM.EnsureLfg(d) end

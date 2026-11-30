@@ -392,7 +392,7 @@ local GROUPS = ns.LateL({   -- 11-09 GI-202：手动切语言后跟着换
     --   页 key / 页面本身一个没改，只改分组：掉落·心愿单 → 副本；清背包 → 背包（原来在装备里）；专业 → 专业（原来是不进大类的独立一格）；社交（公会 / 组队 / 位面）仍是右侧页签，不在左栏。
     --   只有一页的组（副本 / 专业 / 背包）就是单独一格（见 navEntries：点了直接开那一页，不展开小按钮）；icon 不写 = 用那一页自己的图标
     { key = "grp_dungeon", order = 1.15, title = ns.L("副本", "Dungeons"), members = { "loot" } },
-    { key = "grp_gear", order = 1.2, title = ns.L("装备", "Gear"), icon = "Interface\\Icons\\INV_Chest_Plate03", members = { "gear", "tier" } },   -- 11-17 第 6 期：掉落 loot 搬去「副本」、清背包 trash 搬去「背包」
+    { key = "grp_gear", order = 1.2, title = ns.L("装备", "Gear"), icon = "Interface\\Icons\\INV_Chest_Plate03", members = { "gear", "tier", "stat" } },   -- 11-28 stat = 属性阈值（StatThrStub.lua，HOLD：不加载 = 没这页）；   -- 11-17 第 6 期：掉落 loot 搬去「副本」、清背包 trash 搬去「背包」
     -- 11-10 用户「游戏里弄个职业百宝箱页签…」：职业专属页（带 class 字段，别的职业看不到）也在这组
     --   11-14 法师「造水」conj（MageConjure.lua，HOLD：文件不加载 = 没登记这页 → 成员里的 conj 不出，其余照旧）
     { key = "grp_rot", order = 1.3, title = ns.L("职业", "Class"), icon = "Interface\\Icons\\INV_Misc_Book_11", members = { "talent", "cguide", "rot", "keys", "macro", "pet", "ammo", "conj", "pally", "liminal" } },   -- 11-16 liminal = 法师阈限传送（Liminal.lua，HOLD）；11-14 pally = 圣骑士一键祝福（PallyBless.lua，HOLD）；11-15 cguide = 职业攻略（PageClassGuide.lua，HOLD）
@@ -695,8 +695,10 @@ local function navEntries()
     for _, g in ipairs(GROUPS) do
         local mem = groupMembers(g)
         -- 11-17 第 6 期：只有一页可见的组 = 单独一格（标题 / 图标用大类的，点了直接开那一页）
-        if #mem == 1 then t[#t + 1] = { order = g.order, page = mem[1], single = g }
-        elseif #mem > 1 then t[#t + 1] = { order = g.order, grp = g } end
+        -- 11-26 用户「满级以后升级放到最下面」：满级后「升级」排到左栏最后
+        local o = g.key == "grp_up" and (UnitLevel("player") or 0) >= ((GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60) and 999 or g.order
+        if #mem == 1 then t[#t + 1] = { order = o, page = mem[1], single = g }
+        elseif #mem > 1 then t[#t + 1] = { order = o, grp = g } end
     end
     table.sort(t, function(a, b) return a.order < b.order end)
     return t

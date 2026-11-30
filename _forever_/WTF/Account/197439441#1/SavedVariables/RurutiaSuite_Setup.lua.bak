@@ -1,0 +1,18 @@
+
+RurutiaSuiteSetupDB = {
+["char"] = {
+["我 - 叫"] = {
+},
+},
+["profileKeys"] = {
+["我 - 叫"] = "Default",
+},
+["namespaces"] = {
+},
+["global"] = {
+},
+["profiles"] = {
+["Default"] = {
+},
+},
+}

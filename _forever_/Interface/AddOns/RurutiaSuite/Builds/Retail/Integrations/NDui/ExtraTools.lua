@@ -31,6 +31,37 @@ Registry:Register({
     id = "ndui",
     priority = 10,
     addonNames = { NDui = true },
+    autoRepairAddon = "NDui",
+    autoRepairLabel = "NDui",
+    IsAutoRepairOwner = function()
+        local core = type(_G.NDui) == "table" and _G.NDui[1] or nil
+        if not core then return false end
+        local account = _G.NDuiADB
+        local repairType = type(account) == "table" and tonumber(account.RepairType) or 0
+        if repairType == 0 or not IsLoaded() then return false end
+        local info = type(core.GetModule) == "function" and core:GetModule("Infobar") or nil
+        return type(info) == "table" and type(info.modules) == "table" and info.modules.dura ~= nil
+    end,
+    GetAutoLootSource = function()
+        local ndui = _G.NDui
+        if type(ndui) ~= "table" or not IsLoaded() then return nil end
+        local config = ndui[2]
+        local profile = (type(config) == "table" and config.db) or GetActiveProfile()
+        local misc = type(profile) == "table" and profile.Misc or nil
+        local state = "unknown"
+        if type(misc) == "table" and misc.FasterLoot ~= nil then
+            state = misc.FasterLoot == true and "on" or "off"
+        end
+        return {
+            id = "ndui",
+            addon = "NDui",
+            label = "NDui",
+            state = state,
+            bypassesSystem = false,
+            canDisable = false,
+            path = "NDui → 杂项 → 快速拾取",
+        }
+    end,
     IsMicroMenuOwned = function()
         local profile = GetActiveProfile()
         local actionbar = profile and profile.Actionbar

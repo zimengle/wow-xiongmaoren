@@ -7,14 +7,49 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "classic-infinite" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-infinite",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "none:forever-product-starts-at-4.x",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:cc74a64f594719443e6c",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:de83501030f37439128d",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+• 快速拾取，开启时自动关闭Elles和北极星同类开关，由RS统一接管。
+
+%s[地图增强]|r
+• 北极星地图按钮，改为同时隐藏大小地图标记和步骤编号，再点恢复原设置。
+
+%sv4.9.9（2026-11-27）|r
+
+%s[游戏设置]|r
+• 技能自动上条，学新技能和切天赋时默认关闭，可手动开启。
+
+%s[预设安装器]|r
+• 暴雪预设，关闭技能自动上条，团队框体显示全员能量条。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，新增中键打开设置，可修改倒数时间。
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%s[姓名板目标]|r
+• 修复怪物切换目标时，血条目标名仍停在旧目标的问题。
+
+%s[消耗品动作条]|r
+• 神圣能量药剂，修复名称错误及不显示增益剩余时间的问题。
+
+%sv4.9.7（2026-11-26）|r
+
+%s[猎人守护与追踪]|r
+• 修复合并弹出菜单层级过低，被其他界面遮挡的问题。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。
@@ -1051,14 +1086,25 @@ end
 if buildID == "classic-era" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-era",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。
@@ -1679,14 +1725,25 @@ end
 if buildID == "classic-anniversary" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-anniversary",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。
@@ -2307,14 +2364,25 @@ end
 if buildID == "classic-wrath-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-wrath-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。
@@ -2906,14 +2974,25 @@ end
 if buildID == "classic-cata-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-cata-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。
@@ -3515,14 +3594,25 @@ end
 if buildID == "classic-mists" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-mists",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。
@@ -4135,14 +4225,25 @@ end
 if buildID == "classic-titan" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-titan",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:b44d3c4ff6a5302009b229d8c8d6a8f0932012d3fc71c0f88fbcd563ec501d30",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "4.9.6",
-            date = "2026-11-26",
-            noticeKey = "4.9.6:a05ab19256283d98f5f4",
-            content = [=[%sv4.9.6（2026-11-26）|r
+            version = "5.0.0",
+            date = "2026-11-28",
+            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
+            content = [=[%sv5.0.0（2026-11-28）|r
+
+%s[任务与拾取]|r
+• 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
+• 自动拾取，新增系统开关，关闭时同步关闭Elles和北极星快速拾取。
+
+%sv4.9.8（2026-11-26）|r
+
+%s[标记栏]|r
+• 倒数按钮，鼠标提示改为左键、中键、右键顺序。
+
+%sv4.9.6（2026-11-26）|r
 
 %s[游戏设置]|r
 • 伤害跳转方式，改为滑块调节，重排效果与战斗选项顺序。

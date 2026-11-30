@@ -331,6 +331,8 @@ function Definition:SanitizeProfile()
     self:ClearRetiredCountdownSettings()
     NormalizeBoolean(profile, "enabled", true)
     NormalizeBoolean(profile, "autoSellJunk", true)
+    NormalizeBoolean(profile, "autoRepair", true)
+    NormalizeBoolean(profile, "autoRepairGuild", true)
     self:GetBlizzardUIDB()
     self:GetFastLootDB()
     if Adapter.features.minimapVolume then
@@ -1076,9 +1078,476 @@ function Definition:ApplyExternalUpdateBlockers()
     return Providers:ApplyUpdateBlockers(self)
 end
 
-function Definition:MERCHANT_SHOW()
+function Definition:GetAutoRepairOwner()
+    if type(Providers.GetAutoRepairOwner) ~= "function" then return nil end
+    return Providers:GetAutoRepairOwner()
+end
+
+local function RefreshAutoLootPages(reason)
+    local ui = ns.UI
+    local system = ui and type(ui.GetSystem) == "function" and ui:GetSystem() or nil
+    local pages = system and system.pages or nil
+    if pages and type(pages.Refresh) == "function" then
+        pages:Refresh("quest", reason)
+        pages:Refresh("cvar", reason)
+    end
+end
+
+local function CollectSourceLabels(sources)
+    local labels = {}
+    for index = 1, #sources do
+        labels[#labels + 1] = tostring(sources[index].label or sources[index].id)
+    end
+    return labels
+end
+
+function Definition:CanControlSystemAutoLoot()
+    return type(Adapter.CanControlSystemAutoLoot) == "function" and Adapter:CanControlSystemAutoLoot() == true
+end
+
+function Definition:GetSystemAutoLoot()
+    if type(Adapter.GetAutoLootState) ~= "function" then return false end
+    return Adapter:GetAutoLootState() == true
+end
+
+function Definition:GetAutoLootSources()
+    if type(Providers.GetAutoLootSources) ~= "function" then return {} end
+    return Providers:GetAutoLootSources()
+end
+
+function Definition:GetBypassingAutoLootSources()
+    if type(Providers.GetBypassingAutoLootSources) ~= "function" then return {} end
+    return Providers:GetBypassingAutoLootSources()
+end
+
+function Definition:GetActiveExternalAutoLootSources()
+    if type(Providers.GetActiveExternalAutoLootSources) == "function" then
+        return Providers:GetActiveExternalAutoLootSources()
+    end
+    return self:GetBypassingAutoLootSources()
+end
+
+function Definition:GetAutoLootConflictText()
+    if self:GetSystemAutoLoot() then return "" end
+    local active = self:GetActiveExternalAutoLootSources()
+    if #active == 0 then return "" end
+    local labels = CollectSourceLabels(active)
+    local hasBypassing = false
+    for index = 1, #active do
+        if active[index].bypassesSystem then
+            hasBypassing = true
+            break
+        end
+    end
+    if hasBypassing then
+        return ("|cffffaa00%s 快速拾取已开启，普通点击仍会自动拾取。|r"):format(table.concat(labels, "、"))
+    end
+    return ("|cffffaa00%s 快速拾取已开启（跟随系统开关，可一键关闭）。|r"):format(table.concat(labels, "、"))
+end
+
+function Definition:GetAutoLootTooltip()
+    local text = "打开尸体时自动捡取物品，同步暴雪系统设置。"
+        .. "关闭时会同时关闭支持的第三方快速拾取（如 EllesmereUI、北极星）；开启时仅开启系统自动拾取。"
+    local sources = self:GetAutoLootSources()
+    if #sources > 0 then
+        text = text .. "|n|n|cff99ccff已检测到的相关插件拾取开关：|r"
+        for index = 1, #sources do
+            local source = sources[index]
+            local stateText
+            if source.state == "on" then
+                stateText = source.bypassesSystem and "|cffffaa00已开启（绕过系统）|r" or "|cff55ff55已开启（跟随系统）|r"
+            elseif source.state == "off" then
+                stateText = "|cffaaaaaa已关闭|r"
+            else
+                stateText = "|cffaaaaaa状态不可读|r"
+            end
+            local path = source.path and ("（" .. source.path .. "）") or ""
+            text = text .. ("|n• %s：%s%s"):format(tostring(source.label or source.id), stateText, path)
+        end
+    end
+    if not self:GetSystemAutoLoot() and #self:GetBypassingAutoLootSources() > 0 then
+        text = text .. "|n|cffffaa00提示：上述绕过系统的插件仍处于开启状态，普通点击仍会自动拾取。|r"
+    end
+    return text
+end
+
+function Definition:EnforceFastLootTakeover()
+    if not self.runtimeActive then return { disabled = {}, failed = {} } end
+    local service = ns.ExtraToolsFastLoot
+    if not (service and service:ShouldHandleLoot()) then
+        return { disabled = {}, failed = {} }
+    end
+    local disableFn = Providers.DisableExternalAutoLootSources or Providers.DisableBypassingAutoLootSources
+    if type(disableFn) ~= "function" then
+        return { disabled = {}, failed = {} }
+    end
+    local result = disableFn(Providers)
+    local disabled = result and result.disabled or {}
+    local failed = result and result.failed or {}
+    if #disabled > 0 then
+        self:Notify(("快速拾取已由 RS 接管，已关闭 %s 快速拾取"):format(table.concat(CollectSourceLabels(disabled), "、")))
+        RefreshAutoLootPages("fast-loot-takeover")
+    end
+    return { disabled = disabled, failed = failed }
+end
+
+function Definition:DisableBypassingAutoLootSources()
+    local disableFn = Providers.DisableExternalAutoLootSources or Providers.DisableBypassingAutoLootSources
+    if type(disableFn) ~= "function" then
+        return { disabled = {}, failed = {} }
+    end
+    local result = disableFn(Providers)
+    local disabled = result and result.disabled or {}
+    local failed = result and result.failed or {}
+    if #disabled > 0 then
+        self:Notify(("已关闭 %s 快速拾取"):format(table.concat(CollectSourceLabels(disabled), "、")))
+    end
+    if #failed > 0 then
+        self:Notify(("未能自动关闭 %s 快速拾取，请到对应插件设置中关闭"):format(table.concat(CollectSourceLabels(failed), "、")))
+    end
+    RefreshAutoLootPages("auto-loot-external-disabled")
+    return { disabled = disabled, failed = failed }
+end
+
+function Definition:SetSystemAutoLoot(enabled)
+    enabled = enabled == true
+    if not self:CanControlSystemAutoLoot() then return false, self:GetSystemAutoLoot() end
+    local ok, current = Adapter:SetAutoLootState(enabled)
+    if enabled then
+        if not ok then
+            self:Notify("无法开启系统自动拾取，请稍后重试。")
+        end
+        RefreshAutoLootPages("system-auto-loot")
+        return ok, current
+    end
+
+    local disableFn = Providers.DisableExternalAutoLootSources or Providers.DisableBypassingAutoLootSources
+    local result = type(disableFn) == "function"
+        and disableFn(Providers)
+        or { disabled = {}, failed = {} }
+    local disabled = result.disabled or {}
+    local failed = result.failed or {}
+    if #disabled > 0 then
+        local names = table.concat(CollectSourceLabels(disabled), "、")
+        if ok then
+            self:Notify(("已关闭自动拾取，并同步关闭 %s 快速拾取"):format(names))
+        else
+            self:Notify(("已关闭 %s 快速拾取，但系统自动拾取未能关闭"):format(names))
+        end
+    elseif not ok then
+        self:Notify("无法关闭系统自动拾取，请稍后重试。")
+    end
+    if #failed > 0 then
+        self:Notify(("未能自动关闭 %s 快速拾取，请到对应插件设置中关闭"):format(table.concat(CollectSourceLabels(failed), "、")))
+    end
+    RefreshAutoLootPages("system-auto-loot")
+    return ok and #failed == 0, current, { disabled = disabled, failed = failed }
+end
+
+local function ReportRepairInsufficient(module, paidBefore, remain)
+    local fmt = Adapter.FormatMoney
+    if paidBefore > 0 then
+        module:Notify(("部分修理 %s，还差 %s（金币不够）"):format(
+            fmt(Adapter, paidBefore), fmt(Adapter, remain)))
+    else
+        module:Notify("金币不够修装备了")
+    end
+end
+
+local function ReportRepairIncomplete(module, paidBefore, remain)
+    local fmt = Adapter.FormatMoney
+    if paidBefore > 0 then
+        module:Notify(("部分修理 %s，还差 %s"):format(
+            fmt(Adapter, paidBefore), fmt(Adapter, remain)))
+    else
+        module:Notify(("自动修理未完成，还差 %s"):format(fmt(Adapter, remain)))
+    end
+end
+
+local BeginRepairAttempt
+local OnRepairSettle
+local OnSaleMoneyTimeout
+
+local function StopRepairWatchers(module)
+    module:CancelRefresh("merchant-repair-settle")
+    module:CancelRefresh("merchant-repair-retry")
+    module:UnregisterEvent("UI_ERROR_MESSAGE")
+    module:UnregisterEvent("PLAYER_MONEY")
+end
+
+local function FinishRepairVisit(module)
+    module._repairVisit = nil
+    StopRepairWatchers(module)
+end
+
+local function StartWaitingForSaleMoney(module, visit)
+    if visit.waitingMoney then return true end
+    visit.waitingMoney = true
+    visit.waitingSale = false
+    visit.moneyWaitUsed = true
+    module:RegisterEvent("PLAYER_MONEY", module.OnRepairPlayerMoney)
+    module:CancelRefresh("merchant-repair-retry")
+    module:RequestRefresh("merchant-repair-retry", OnSaleMoneyTimeout, 1.5)
+    return true
+end
+
+local function ReadRepairProgress(module, visit)
+    if type(Adapter.IsMerchantOpen) == "function" and not Adapter:IsMerchantOpen() then
+        FinishRepairVisit(module)
+        return nil
+    end
+    local canMerchant, remainCost, stillNeed, money = Adapter:GetRepairState()
+    if not canMerchant or Providers:ExternalAutoRepairs() then
+        FinishRepairVisit(module)
+        return nil
+    end
+    local remain = (stillNeed and remainCost > 0) and remainCost or 0
+    local paid = math.max(0, visit.initialCost - remain)
+    return remain, paid, money
+end
+
+local function TryOwnRepairOrWait(module, visit, remain, paid, money)
+    if Adapter:IsInCombat() then
+        FinishRepairVisit(module)
+        if paid > 0 then ReportRepairIncomplete(module, paid, remain) end
+        return false
+    end
+
+    if not visit.ownTried and (money == nil or money >= remain) then
+        visit.waitingSale = false
+        visit.waitingMoney = false
+        module:UnregisterEvent("PLAYER_MONEY")
+        module:CancelRefresh("merchant-repair-retry")
+        return BeginRepairAttempt(module, visit, false)
+    end
+
+    if visit.ownTried then
+        FinishRepairVisit(module)
+        if money ~= nil and money < remain then
+            ReportRepairInsufficient(module, paid, remain)
+        else
+            ReportRepairIncomplete(module, paid, remain)
+        end
+        return false
+    end
+
+    -- 尚未发起个人修理且当前余额低于余款：若卖灰进行中或本趟已发出卖灰请求尚未等待到账，等待入账后补修一次。
+    if module._junkSale ~= nil or module._saleMode == "sync" then
+        visit.waitingSale = true
+        if module._saleMode == "sync" and not visit.moneyWaitUsed then
+            return StartWaitingForSaleMoney(module, visit)
+        end
+        return false
+    end
+    if module._saleRequestedThisVisit and not visit.moneyWaitUsed then
+        return StartWaitingForSaleMoney(module, visit)
+    end
+
+    FinishRepairVisit(module)
+    ReportRepairInsufficient(module, paid, remain)
+    return false
+end
+
+BeginRepairAttempt = function(module, visit, useGuild)
+    if useGuild then visit.guildTried = true else visit.ownTried = true end
+    visit.inFlight = useGuild and "guild" or "own"
+    visit.waitingSale = false
+    visit.waitingMoney = false
+    module:RegisterEvent("UI_ERROR_MESSAGE", module.OnRepairErrorMessage)
+    module:CancelRefresh("merchant-repair-settle")
+    module:RequestRefresh("merchant-repair-settle", OnRepairSettle, useGuild and 0.5 or 0.35)
+    Adapter:PerformRepair(useGuild)
+    return true
+end
+
+OnRepairSettle = function(module)
+    local visit = module._repairVisit
+    if not (module.runtimeActive and visit and visit.inFlight) then return end
+    local attempt = visit.inFlight
+    visit.inFlight = nil
+    module:UnregisterEvent("UI_ERROR_MESSAGE")
+    module:CancelRefresh("merchant-repair-settle")
+
+    local remain, paid, money = ReadRepairProgress(module, visit)
+    if remain == nil then return end
+
+    if remain == 0 then
+        local guildPaid = visit.guildPaid or 0
+        local guildTried, ownTried = visit.guildTried, visit.ownTried
+        local initialCost = visit.initialCost
+        FinishRepairVisit(module)
+        if guildTried and ownTried and guildPaid > 0 then
+            module:Notify(("公会+个人修理 %s"):format(Adapter:FormatMoney(initialCost)))
+        elseif guildTried and not ownTried then
+            module:Notify(("公会修理 %s"):format(Adapter:FormatMoney(initialCost)))
+        else
+            module:Notify(("自动修理 %s"):format(Adapter:FormatMoney(initialCost)))
+        end
+        return
+    end
+
+    if attempt == "guild" then visit.guildPaid = paid end
+    TryOwnRepairOrWait(module, visit, remain, paid, money)
+end
+
+OnSaleMoneyTimeout = function(module)
+    local visit = module._repairVisit
+    if not (module.runtimeActive and visit and visit.waitingMoney) then return end
+    visit.waitingMoney = false
+    module:UnregisterEvent("PLAYER_MONEY")
+    module:CancelRefresh("merchant-repair-retry")
+
+    local remain, paid, money = ReadRepairProgress(module, visit)
+    if remain == nil then return end
+    if remain == 0 then
+        FinishRepairVisit(module)
+        return
+    end
+    if Adapter:IsInCombat() then
+        FinishRepairVisit(module)
+        if paid > 0 then ReportRepairIncomplete(module, paid, remain) end
+        return
+    end
+    if not visit.ownTried and (money == nil or money >= remain) then
+        BeginRepairAttempt(module, visit, false)
+        return
+    end
+    FinishRepairVisit(module)
+    if money ~= nil and money < remain then
+        ReportRepairInsufficient(module, paid, remain)
+    else
+        ReportRepairIncomplete(module, paid, remain)
+    end
+end
+
+function Definition:CancelAutoRepairWatch()
+    FinishRepairVisit(self)
+end
+
+function Definition:OnRepairErrorMessage(_, errorType, message)
+    local visit = self._repairVisit
+    if not (self.runtimeActive and visit and visit.inFlight) then return end
+    if type(Adapter.IsRepairRejectionError) == "function"
+        and Adapter:IsRepairRejectionError(errorType, message) then
+        self:CancelRefresh("merchant-repair-settle")
+        self:RequestRefresh("merchant-repair-settle", OnRepairSettle, 0.05)
+    end
+end
+
+function Definition:OnRepairPlayerMoney()
+    local visit = self._repairVisit
+    if not (self.runtimeActive and visit and visit.waitingMoney) then return end
+    local remain, paid, money = ReadRepairProgress(self, visit)
+    if remain == nil then return end
+    if remain == 0 then
+        FinishRepairVisit(self)
+        return
+    end
+    if Adapter:IsInCombat() then
+        FinishRepairVisit(self)
+        if paid > 0 then ReportRepairIncomplete(self, paid, remain) end
+        return
+    end
+    if not visit.ownTried and (money == nil or money >= remain) then
+        visit.waitingMoney = false
+        self:UnregisterEvent("PLAYER_MONEY")
+        self:CancelRefresh("merchant-repair-retry")
+        BeginRepairAttempt(self, visit, false)
+    end
+end
+
+function Definition:OnMerchantJunkSaleFinished(soldAny)
+    local visit = self._repairVisit
+    if not (self.runtimeActive and visit and visit.waitingSale) then return end
+    visit.waitingSale = false
+    local remain, paid, money = ReadRepairProgress(self, visit)
+    if remain == nil then return end
+    if remain == 0 then
+        FinishRepairVisit(self)
+        return
+    end
+    if Adapter:IsInCombat() then
+        FinishRepairVisit(self)
+        if paid > 0 then ReportRepairIncomplete(self, paid, remain) end
+        return
+    end
+    if not visit.ownTried and (money == nil or money >= remain) then
+        BeginRepairAttempt(self, visit, false)
+        return
+    end
+    if (soldAny or self._saleRequestedThisVisit) and not visit.moneyWaitUsed then
+        StartWaitingForSaleMoney(self, visit)
+        return
+    end
+    FinishRepairVisit(self)
+    if money ~= nil and money < remain then
+        ReportRepairInsufficient(self, paid, remain)
+    else
+        ReportRepairIncomplete(self, paid, remain)
+    end
+end
+
+function Definition:StartAutoRepair(willSellJunk)
+    if not self.runtimeActive then return false end
     local profile = self:GetProfile()
-    if self.runtimeActive and profile and profile.autoSellJunk then Adapter:SellJunk(self) end
+    if not (profile and profile.autoRepair) then return false end
+    if type(Adapter.CanAutoRepair) ~= "function" or not Adapter:CanAutoRepair() then return false end
+    if Adapter:IsInCombat() or Providers:ExternalAutoRepairs() then return false end
+    local canMerchant, cost, canRepair, money, canGuild = Adapter:GetRepairState()
+    if not canMerchant or not canRepair or cost <= 0 then return false end
+
+    local visit = {
+        initialCost = cost,
+        guildTried = false,
+        ownTried = false,
+        guildPaid = 0,
+        inFlight = nil,
+        waitingSale = false,
+        waitingMoney = false,
+        moneyWaitUsed = false,
+    }
+    self._repairVisit = visit
+
+    if profile.autoRepairGuild == true and canGuild then
+        return BeginRepairAttempt(self, visit, true)
+    end
+
+    if money ~= nil and money < cost then
+        if willSellJunk then
+            visit.waitingSale = true
+            return false
+        end
+        FinishRepairVisit(self)
+        ReportRepairInsufficient(self, 0, cost)
+        return false
+    end
+    return BeginRepairAttempt(self, visit, false)
+end
+
+function Definition:MERCHANT_SHOW()
+    if not self.runtimeActive then return end
+    local profile = self:GetProfile()
+    if not profile then return end
+    self:CancelAutoRepairWatch()
+    self._saleMode = nil
+    self._saleRequestedThisVisit = nil
+
+    local wantSell = profile.autoSellJunk == true and Adapter:CanSellJunk()
+        and not Providers:ExternalAutoSellsJunk()
+    if profile.autoRepair then
+        self:StartAutoRepair(wantSell)
+    end
+    if profile.autoSellJunk then
+        local mode = Adapter:SellJunk(self)
+        self._saleMode = mode
+        if mode == "sync" then
+            self._saleRequestedThisVisit = true
+            local visit = self._repairVisit
+            if visit and visit.waitingSale then
+                StartWaitingForSaleMoney(self, visit)
+            end
+        end
+    end
 end
 
 function Definition:MERCHANT_CLOSED()
@@ -1086,6 +1555,9 @@ function Definition:MERCHANT_CLOSED()
         self._junkSale = nil
         self:CancelRefresh("merchant-junk")
     end
+    self._saleMode = nil
+    self._saleRequestedThisVisit = nil
+    self:CancelAutoRepairWatch()
 end
 
 -- 快速拾取：只转发原生事件，占用判定与批次去重都留在 FastLoot 服务里。

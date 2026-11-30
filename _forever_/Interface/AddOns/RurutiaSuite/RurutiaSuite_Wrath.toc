@@ -4,7 +4,7 @@
 ## Notes: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Notes-zhCN: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Author: Rurutia
-## Version: 4.9.6
+## Version: 5.0.0
 ## X-ModUs-UID: 88
 ## X-License: All Rights Reserved
 ## SavedVariables: RurutiaSuiteDB
@@ -115,6 +115,8 @@ Modules\NativeTooltip\Core.lua
 Modules\ExtraTools\Data.lua
 Builds\ClassicFamily\Common\Adapters\ExtraTools.lua
 Modules\ExtraTools\Providers.lua
+Builds\Common\Integrations\Polestar\ExtraTools.lua
+Builds\Common\Integrations\EllesmereUI\AutoRepair.lua
 Builds\ClassicFamily\Common\Integrations\NDui\ExtraTools.lua
 Builds\ClassicFamily\Common\Integrations\ElvUI\ExtraTools.lua
 Builds\ClassicFamily\Common\Integrations\EllesmereUI\ExtraTools.lua

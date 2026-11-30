@@ -1,0 +1,108 @@
+
+DungeonsForeverProfDB = {
+["prof"] = {
+["track"] = {
+["我-"] = {
+["nextID"] = 0,
+["observerSession"] = 1,
+["version"] = 1,
+["active"] = {
+},
+["endedContracts"] = {
+},
+["continuation"] = {
+},
+["preparing"] = {
+},
+["runs"] = {
+},
+},
+},
+["cdList"] = {
+},
+["migratedFrom"] = "1.9.32->pr10",
+["legacyRunsWiped"] = 1,
+["professionSettings"] = {
+["tailoring"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["blacksmithing"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["skinning"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["camping"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["alchemy"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["mining"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["crates"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["comprehension"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["cooking"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["poisons"] = {
+["autoScheme"] = "cheapest",
+},
+["first-aid"] = {
+["autoScheme"] = "cheapest",
+},
+["fishing"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["engineering"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["leatherworking"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["herbalism"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+["enchanting"] = {
+["autoScheme"] = "cheapest",
+["autoRoute"] = true,
+},
+},
+["cdVer"] = 2,
+["cd"] = {
+},
+["cdMig"] = 6,
+["economy"] = {
+["我-"] = {
+["recipeRosters"] = {
+},
+["recipes"] = {
+},
+["learningRequirements"] = {
+},
+["recipeBuild"] = "1.60.1:71139",
+},
+},
+["cdKnow"] = {
+},
+["pricingMigration"] = 1,
+},
+}

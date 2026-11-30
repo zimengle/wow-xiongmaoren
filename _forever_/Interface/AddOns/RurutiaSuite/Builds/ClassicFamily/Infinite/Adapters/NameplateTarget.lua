@@ -55,6 +55,10 @@ function Adapter:GetAnchor(unit)
     -- Second value: the native bar is in use (label is nudged up and enlarged).
     if bar then return bar, true end
 end
+local function GetHiddenClassRGB(class)
+    local c = _G.C_ClassColor.GetClassColor(class)
+    if type(c) == "table" then return c.r, c.g, c.b end
+end
 -- Returns found, name, r, g, b, nameSecret, colorSecret. `found` is a plain boolean so callers
 -- never boolean-test a secret name. In restricted instances a hostile plate's
 -- compound token (nameplateNtarget) yields a secret name: it is not readable
@@ -77,10 +81,7 @@ function Adapter:GetTarget(unit)
             -- Platynator (Forever branch) hands the hidden class straight to
             -- GetClassColor and feeds the result to SetTextColor. The channels
             -- may come back hidden: pass them on unread, and fall back to white.
-            local ok, cr, cg, cb = pcall(function()
-                local c = _G.C_ClassColor.GetClassColor(class)
-                if type(c) == "table" then return c.r, c.g, c.b end
-            end)
+            local ok, cr, cg, cb = pcall(GetHiddenClassRGB, class)
             if ok and type(cr) == "number" and type(cg) == "number" and type(cb) == "number" then
                 r, g, b = cr, cg, cb
                 colorSecret = not (Plain(cr) and Plain(cg) and Plain(cb))

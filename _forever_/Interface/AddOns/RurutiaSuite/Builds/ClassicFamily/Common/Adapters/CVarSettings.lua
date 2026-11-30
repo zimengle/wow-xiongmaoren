@@ -31,6 +31,7 @@ local Adapter = {
     supportsNameplateControls = supportsNameplateControls,
     supportsWorldMapFilters = buildID == "classic-infinite",
     supportsStatusText = buildID == "classic-infinite",
+    supportsAutoPushSpell = buildID == "classic-infinite",
 }
 
 function Adapter:IsInCombat()

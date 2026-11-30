@@ -105,7 +105,7 @@ local function remember(entry, unit)
 	entry.zone = zoneText() or entry.zone
 end
 
-local function showAlert(name, location)
+local function showAlert(name, location, key)
 	local window = Spy.AlertWindow
 	if not window then
 		return
@@ -128,6 +128,9 @@ local function showAlert(name, location)
 	Spy.FrameFlashStop(window)
 	Spy.FrameFlash(window, 0, 1, 4, false, 3, 0)
 	Spy.AlertType = "watch"
+	if Spy.SetAlertTarget then
+		Spy:SetAlertTarget(key) -- AlertTarget.lua: a click on the alert targets him
+	end
 end
 
 -- how: "nearby" or "group".
@@ -144,7 +147,7 @@ function Spy:AlertWatch(name, how)
 		local color = settings().Colors and settings().Colors.Warning and settings().Colors.Warning["Warning Text"]
 		UIErrorsFrame:AddMessage(message, color and color.r or 1, color and color.g or 0.8, color and color.b or 0.2, 1.0, UIERRORS_HOLD_TIME)
 	else
-		showAlert(display, entry.reason or (how == "group" and L["WatchGroupShort"] or nil))
+		showAlert(display, entry.reason or (how == "group" and L["WatchGroupShort"] or nil), name)
 	end
 	if settings().EnableSound and enabled("WatchSound") then
 		Spy:PlaySound(SOUND, settings().SoundChannel)

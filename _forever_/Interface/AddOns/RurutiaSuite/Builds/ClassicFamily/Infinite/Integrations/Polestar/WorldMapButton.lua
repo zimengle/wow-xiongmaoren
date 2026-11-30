@@ -4,7 +4,14 @@ if ns.Build.GetID() ~= "classic-infinite" or not ns.Build.HasModule("MapEnhancem
 local Button = {}
 ns.PolestarWorldMapButton = Button
 
-local SETTING = "nav.worldPins"
+local PIN_SETTINGS = { "nav.worldPins", "nav.minimapPins", "nav.upcomingPins" }
+
+local function PinsVisible(guide)
+    for _, path in ipairs(PIN_SETTINGS) do
+        if guide.Get(path) == true then return true end
+    end
+    return false
+end
 local SLOT, X = 32, 3
 local SORT_REFRESH = "polestar-world-map-sort"
 local ICON = "Interface\\AddOns\\RurutiaSuite\\Media\\Textures\\quest-guide.tga"
@@ -18,7 +25,7 @@ local function Guide()
     if not loaded then return end
     local guide = _G.Polestar
     if type(guide) == "table" and type(guide.Get) == "function" and type(guide.Set) == "function"
-        and type(guide.Get(SETTING)) == "boolean" then return guide end
+        and type(guide.Get("nav.worldPins")) == "boolean" then return guide end
 end
 
 local function MapButtonLibrary()
@@ -48,10 +55,30 @@ local function DropFromCanvas(frame, canvas, left, top)
     if dx >= -6 and dx <= 10 and drop >= -8 and drop <= 240 then return drop end
 end
 
+function Button:TogglePins()
+    local guide, profile = self.guide, self.owner:GetProfile()
+    if PinsVisible(guide) then
+        local enabled = {}
+        for _, path in ipairs(PIN_SETTINGS) do
+            if guide.Get(path) == true then enabled[path] = true end
+        end
+        for _, path in ipairs(PIN_SETTINGS) do
+            if enabled[path] then guide.Set(path, false) end
+        end
+        profile.polestarHiddenPins = enabled
+    elseif type(profile.polestarHiddenPins) == "table" then
+        local enabled = profile.polestarHiddenPins
+        for _, path in ipairs(PIN_SETTINGS) do
+            if enabled[path] == true and guide.Get(path) == false then guide.Set(path, true) end
+        end
+        profile.polestarHiddenPins = nil
+    end
+end
+
 function Button:Paint()
     local frame = self.frame
     if not (self.guide and frame and frame:IsShown()) then return end
-    local visible = self.guide.Get(SETTING) == true
+    local visible = PinsVisible(self.guide)
     if frame.rsPinsVisible == visible then return end
     frame.rsPinsVisible = visible
     frame.icon:SetDesaturated(not visible)
@@ -64,7 +91,13 @@ function Button:ShowTip(frame)
     tip:SetOwner(frame, "ANCHOR_RIGHT")
     tip:ClearLines()
     tip:AddLine("北极星", 1, 0.82, 0)
-    tip:AddLine(self.guide.Get(SETTING) and "左键：隐藏大地图指南标记" or "左键：显示大地图指南标记", 1, 1, 1)
+    local action = "指南标记均已关闭，可在北极星设置中开启"
+    if PinsVisible(self.guide) then
+        action = "左键：隐藏大小地图指南标记和步骤编号"
+    elseif self.owner:GetProfile().polestarHiddenPins then
+        action = "左键：恢复先前开启的指南标记"
+    end
+    tip:AddLine(action, 1, 1, 1)
     tip:Show()
 end
 
@@ -101,7 +134,7 @@ function Button:EnsureFrame()
         frame:SetScript("OnClick", function(target)
             local guide = self.guide
             if not (self.owner.runtimeActive and guide) then return end
-            guide.Set(SETTING, not guide.Get(SETTING))
+            self:TogglePins()
             self:Paint()
             local tip = _G.GameTooltip
             if tip and tip:IsOwned(target) then self:ShowTip(target) end
@@ -205,7 +238,13 @@ function Button:Sync(owner, event, name)
         end
         if type(guide.On) == "function" and type(guide.Off) == "function" then
             self.listener = guide.On("SETTING_CHANGED", function(path)
-                if map:IsShown() and (path == SETTING or path == "nav" or path == "") then self:Paint() end
+                if path == "nav.worldPins" or path == "nav.minimapPins" or path == "nav.upcomingPins"
+                    or path == "nav" or path == "" then
+                    if owner:GetProfile().polestarHiddenPins and PinsVisible(guide) then
+                        owner:GetProfile().polestarHiddenPins = nil
+                    end
+                    if map:IsShown() then self:Paint() end
+                end
             end)
         end
     end

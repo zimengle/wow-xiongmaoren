@@ -211,24 +211,53 @@ Register("PluginEnhancements", {
 
 Register("LootTools", {
     "IsFastLootAvailable", "GetFastLootStatus", "OnFastLootProfileChanged", "ResetFastLootDefaults",
+    "CanControlSystemAutoLoot", "GetSystemAutoLoot", "SetSystemAutoLoot",
+    "GetAutoLootSources", "GetBypassingAutoLootSources", "GetActiveExternalAutoLootSources",
+    "EnforceFastLootTakeover", "DisableBypassingAutoLootSources",
+    "GetAutoLootTooltip", "GetAutoLootConflictText",
+    "GetAutoRepairOwner", "CancelAutoRepairWatch", "OnRepairErrorMessage", "OnRepairPlayerMoney",
+    "OnMerchantJunkSaleFinished", "StartAutoRepair",
     "MERCHANT_SHOW", "MERCHANT_CLOSED", "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED",
 }, {
-    Apply = function(self)
+    Apply = function(self, event, addonName)
         if not self.runtimeActive then return false end
+        if event == "ADDON_LOADED" and type(addonName) == "string"
+            and not Providers:ShouldRefreshForAddon(addonName) then
+            return false
+        end
         local service = ns.ExtraToolsFastLoot
         if service then service:Sync() end
         local active = service and service:ShouldHandleLoot()
-        for _, event in ipairs({"LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED"}) do
-            if active then self:RegisterEvent(event, self[event]) else self:UnregisterEvent(event) end
+        for _, lootEvent in ipairs({"LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED"}) do
+            if active then self:RegisterEvent(lootEvent, self[lootEvent]) else self:UnregisterEvent(lootEvent) end
         end
+        if active then
+            self:EnforceFastLootTakeover()
+            if type(_G.IsLoggedIn) == "function" and not _G.IsLoggedIn() then
+                self:RegisterEvent("PLAYER_LOGIN", self.PLAYER_LOGIN)
+            else
+                self:UnregisterEvent("PLAYER_LOGIN")
+            end
+        else
+            self:UnregisterEvent("PLAYER_LOGIN")
+        end
+    end,
+    PLAYER_LOGIN = function(self)
+        self:UnregisterEvent("PLAYER_LOGIN")
+        if not self.runtimeActive then return false end
+        return self:EnforceFastLootTakeover()
     end,
     SyncFastLoot = function(self) return self:Reconfigure() end,
     Enable = function(self)
         self.runtimeActive = true
         local p = self:GetProfile()
-        if p.autoSellJunk and Adapter:CanSellJunk() then
+        local wantSell = p.autoSellJunk and Adapter:CanSellJunk()
+        local wantRepair = p.autoRepair and type(Adapter.CanAutoRepair) == "function" and Adapter:CanAutoRepair()
+        if wantSell or wantRepair then
             self:RegisterEvent("MERCHANT_SHOW", self.MERCHANT_SHOW)
-            if Adapter.buildId == "classic-infinite" then self:RegisterEvent("MERCHANT_CLOSED", self.MERCHANT_CLOSED) end
+            if wantRepair or (wantSell and Adapter.buildId == "classic-infinite") then
+                self:RegisterEvent("MERCHANT_CLOSED", self.MERCHANT_CLOSED)
+            end
         end
         local service = ns.ExtraToolsFastLoot
         if service then service:Bind(self) end

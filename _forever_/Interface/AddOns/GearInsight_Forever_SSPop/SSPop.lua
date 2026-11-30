@@ -8,7 +8,7 @@
 --       [密他马上补] [不用了] [本次不再问]
 --   ⛔ 只在点按钮时发言（BA.Send：战斗中 / 聊天受限发不了）；发的话不带插件名、走 ns.ChatL 对外语言；
 --     战斗中不弹（记着，脱战后还没补再弹）；同一个人同一块石头只问一次；60 秒没人理自己收起（BA.FIELD_TTL）
---     开关 ns.db.ssGonePop（nil = 开，false = 关；设置里搜「灵魂石」）；「本次不再问」= 这次登录静音
+--     开关 ns.db.ssGonePop（nil = 开，false = 关；设置里搜「灵魂石」）；「今天不弹」= 今天所有自动弹框都不弹（GI-371，原「本次不再问」）
 --   安全按钮：父框是 UIParent（不挂在要 BUFF 框下面，免得那个框战斗中收起被拦），RegisterStateDriver「[combat] hide; show」，属性只在脱战时设；
 --     框收起（BA.HideField）→ 脱战时一起收；要 BUFF 框被别的提示借走 → 点了转给原按钮
 -- ⛔ 不建 OnUpdate（60 秒收起用的是要 BUFF 框自己的）；不注册 COMBAT_LOG_EVENT_UNFILTERED；不给暴雪全局重新赋值
@@ -23,7 +23,7 @@ local function none() end
 local function inCombat() local ok, v = pcall(InCombatLockdown or none); return ok and v and not (ns.Secret and ns.Secret(v)) and true or false end
 local KEYS = { "ask", "no", "mute", "never" }
 
-function G.On() return ns.db ~= nil and ns.db.ssGonePop ~= false and not G.mute end
+function G.On() return ns.db ~= nil and ns.db.ssGonePop ~= false and not (ns.QuietToday and ns.QuietToday()) end   -- GI-371 今天不弹
 function G.Ours() local c = ns.BuffAsk and ns.BuffAsk.cur; return c and c.ssg or nil end
 -- o = { key, title, text, btn = { { 字, 悬停说明, fn }, ×4 }, still = 还没补吗, shown = 弹出后 }；fn 返回 false = 不收框
 function G.Show(o)
@@ -91,8 +91,8 @@ local function soon(info)   -- 走 ns.SSGone("soon", info)：不往 G 表加键�
 end
 local WHY = { used = { "已使用", "used" }, expired = { "到期", "expired" }, gone = { "已失效", "gone" } }
 local function why(k) local w = WHY[k] or WHY.gone; return L(w[1], w[2]) end
-local MUTE = function() return { L("本次不再问", "Not this session"), L("这次登录不再弹「灵魂石没了」（永久关：设置里搜「灵魂石」）", "Mute until /reload (turn off for good: search \"soulstone\" in Settings)"),
-    function() G.mute = true end } end
+-- GI-371：原「本次不再问」→「今天不弹」= 今天所有自动弹框都不弹（永久关：设置里搜「灵魂石」）
+local MUTE = function() return { L("今天不弹", "Not today"), L("今天所有自动弹框都不弹，明天自动恢复", "Mute all pop-ups for today"), function() ns.QuietToday(true) end } end
 
 -- ---------- 术士：[选中他补石头] = 盖在第一个按钮上的安全按钮 ----------
 G.sec = nil
