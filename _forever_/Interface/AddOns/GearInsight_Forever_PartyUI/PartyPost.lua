@@ -15,10 +15,12 @@ function UI.PostLines(plan, max)
     max = max or UI.POST_MAX
     local tag, sep, comma = C("【分配】", "[Assign] "), C("｜", " | "), C("，", ", ")
     local order, by = {}, {}
+    local r = PP.Roster(ns.BuffCheck and ns.BuffCheck.members or {})
+    local exp = PP.Expand(plan, r)
     for _, e in ipairs(plan and plan.a or {}) do
         if PP.BYK[e.s] then
             if not by[e.s] then by[e.s] = {}; order[#order + 1] = e.s end
-            by[e.s][#by[e.s] + 1] = e.who .. C("→", " > ") .. PP.ToText(e.to, true)
+            by[e.s][#by[e.s] + 1] = e.who .. C("→", " > ") .. PP.ToNames(e, r, exp, true)
         end
     end
     local items = {}
@@ -82,5 +84,45 @@ function UI.PostClick()
     p.busy = gt() + (n - 1) * UI.POST_GAP
     if p.at > #p.lines then UI.postSig, UI.postAt, UI.post = p.sig, gt(), nil end
     UI.Refresh()
+    return n
+end
+
+-- 11-30 用户「分配完，M语」：「密每个人」= 给每个负责人（除了我）密他自己那几条「【分配】你负责：王者→战士、盗贼｜…」
+--   ⛔ 只由按钮点击调用；只发已下发的表；战斗中 / 聊天锁不发；同一张表 30 秒内不重密；间隔 UI.POST_GAP 秒；不带插件前缀（私聊默认不带）
+function UI.TellLines(plan)
+    local me, by, order = PP.Me(), {}, {}
+    local r = PP.Roster(ns.BuffCheck and ns.BuffCheck.members or {})
+    local exp = PP.Expand(plan, r)
+    for _, e in ipairs(plan and plan.a or {}) do
+        if PP.BYK[e.s] and e.who and e.who ~= me then
+            if not by[e.who] then by[e.who] = {}; order[#order + 1] = e.who end
+            local t = by[e.who]
+            t[#t + 1] = PP.SvcName(e.s, true) .. C("→", " > ") .. PP.ToNames(e, r, exp, true)
+        end
+    end
+    local out = {}
+    for _, w in ipairs(order) do out[#out + 1] = { w, C("【分配】你负责：", "[Assign] Yours: ") .. table.concat(by[w], C("｜", " | ")) } end
+    return out
+end
+function UI.TellClick()
+    if not UI.CanEdit() then return false end
+    local BA = ns.BuffAsk
+    if not (BA and BA.Send and BA.CanChat) then return false end
+    if UI.state ~= "pub" or not PP.cur then ns.Print(L("先点「下发」，再密每个人", "Send the plan first")); return false end
+    if not BA.CanChat() then ns.Print(L("战斗中 / 聊天被锁，现在发不了", "Can't post in combat / chat lockdown")); return false end
+    if UI.tellRev == PP.cur.rev and gt() - (UI.tellAt or -99) < UI.POST_AGAIN then ns.Print(L("这份刚密过，等一会儿再密", "Just whispered this; wait a moment")); return false end
+    local r = PP.Roster(ns.BuffCheck and ns.BuffCheck.members or {})
+    local list, n = UI.TellLines(PP.cur), 0
+    for _, x in ipairs(list) do
+        local m = PP.Find(r, x[1])
+        if not m or m.online ~= false then
+            local to, text = m and m.full or x[1], x[2]
+            if n == 0 then BA.Send(text, "WHISPER", to)
+            elseif C_Timer and C_Timer.After then C_Timer.After(n * UI.POST_GAP, function() if BA.CanChat() then BA.Send(text, "WHISPER", to) end end) end
+            n = n + 1
+        end
+    end
+    UI.tellRev, UI.tellAt = PP.cur.rev, gt()
+    ns.Print(n > 0 and string.format(L("分配已密给 %d 人", "Whispered assignments to %d"), n) or L("除了你没有别的负责人", "No one else to whisper"))
     return n
 end

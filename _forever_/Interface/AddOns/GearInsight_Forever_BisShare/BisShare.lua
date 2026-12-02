@@ -61,7 +61,6 @@ function BS.DB()
     if b.share == nil then b.share = true end   -- 公开我的需求（默认开）
     if b.tip == nil then b.tip = true end       -- 鼠标提示显示队伍需求
     if b.roll == nil then b.roll = true end     -- 拾取 / 掷骰小标
-    if b.toast == nil then b.toast = true end   -- 进副本 / 首领前提示
     if b.recruit == nil then b.recruit = true end   -- 招人列表撞装（拍板 ④：显示）
     b.upPct = tonumber(b.upPct) or 5            -- 提升阈值：5 / 10；0 = 只算 BIS
     b.skip = b.skip or {}                       -- 手动「不需要」的物品 ID
@@ -218,7 +217,7 @@ end
 
 function BS.ItemName(id)
     local nm, link, q
-    if GetItemInfo then nm, link, q = GetItemInfo(id) end
+    if ns.ItemInfo then nm, link, q = ns.ItemInfo(id) end
     if ns.Secret(nm) then nm = nil end
     if not nm then nm = ns.LootIdx and ns.LootIdx.zh and ns.LootIdx.zh[id] end
     -- 11-28 截图「BIS #226885」：无限新物品客户端常没缓存、也不在掉落索引 → 退 BiS 数据中文名（_Plan 的 BisData，BC.Compute 已加载；ns.BisCuratedName 链：数据名 → 客户端 → 装备池 → 英文）
@@ -686,16 +685,6 @@ local function hookTooltip()
     end
 end
 
--- 顶部一句（同一句 5 秒只出一次）；不出声、不进聊天
-local lastToast = {}
-function BS.Toast(msg)
-    if not msg or (lastToast[msg] and now() - lastToast[msg] < 5) then return false end
-    lastToast[msg] = now()
-    if RaidNotice_AddMessage and RaidWarningFrame and ChatTypeInfo then
-        RaidNotice_AddMessage(RaidWarningFrame, msg, ChatTypeInfo["RAID_WARNING"])
-    elseif UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 1, 0.82, 0) end
-    return true
-end
 -- 打掉的首领（本副本）：[首领序号] = true；换副本清空
 BS.killed = {}
 BS.killedD = 0
@@ -743,18 +732,6 @@ function BS.NextBoss(d)
     end
     return nil
 end
-function BS.BossToast()
-    if not BS.DB().toast or not BS.InGroup() then return end
-    local d = BS.InstanceD()
-    local b, list = BS.NextBoss(d)
-    if not b then return end
-    local parts = {}
-    for i, it in ipairs(list) do
-        if i > 2 then break end
-        parts[#parts + 1] = (BS.ItemName(it.id)) .. L("（", " (") .. BS.ClaimText(it.cl) .. L("）", ")")
-    end
-    BS.Toast(L("下一个：", "Next: ") .. (BS.BossName(d, b) or "?") .. L(" · 掉 ", " - drops ") .. table.concat(parts, L("；", "; ")))
-end
 local function onEncounterEnd(encName, success)
     if success ~= 1 and success ~= true then return end
     local d = BS.InstanceD()
@@ -764,7 +741,6 @@ local function onEncounterEnd(encName, success)
     for b, bb in ipairs(x[3]) do if sameName(encName, bb) then BS.killed[b] = true; if b > (BS.lastKill or 0) then BS.lastKill = b end end end
     BS.SaveKilled()
     if BS.OnChange then pcall(BS.OnChange) end
-    if C_Timer and C_Timer.After then C_Timer.After(3, function() pcall(BS.BossToast) end) end
 end
 
 -- 掷骰框：贴一条只读小标（不替玩家点需求 / 贪婪）；找不到框就只在聊天框给自己看一行
@@ -939,7 +915,6 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4, a5)
         if d ~= (BS.lastD or 0) then
             BS.lastD = d
             BS.Dirty("zone")
-            if d > 0 and C_Timer and C_Timer.After then C_Timer.After(8, function() pcall(BS.BossToast) end) end
         end
         wasInGroup = BS.InGroup()
     else
@@ -949,17 +924,4 @@ end)
 ev:SetScript("OnUpdate", function() pcall(tick) end)
 pcall(hookTooltip)
 
--- 「窗口与提醒」（11-17 用户「这些弹出的功能都确保能永久关闭」）：屏幕顶部的「下一个：… 掉 …」开关，同装备分配齿轮里的「首领前提示」（ns.db.bis.toast）
-if ns.RegisterWindow then
-    ns.RegisterWindow({ key = "bisToast", order = 65, title = function() return L("首领前提示（屏幕顶部一句）", "Boss hint (top of screen)") end,
-        state = function() return BS.DB().toast and L("组队进副本 / 打完首领时出", "Shows in dungeons with a group") or L("已关闭", "Closed") end,
-        actions = function()
-            local on = BS.DB().toast and true or false
-            return { { text = on and L("关闭", "Turn off") or L("打开", "Turn on"), fn = function()
-                BS.Set("toast", not on)
-                if on and ns.CloseHint then
-                    ns.CloseHint("bisToast", L("首领前提示已关闭：在这里或组队页「装备分配」齿轮里重新打开", "Boss hint off: turn it back on here or in the Group tab's loot settings"))
-                end
-            end } }
-        end })
-end
+-- 11-29 用户「这个功能没用，删掉」：屏幕顶部「下一个：… 掉 …」首领前提示整个删了（存档 bis.toast 留着不管）

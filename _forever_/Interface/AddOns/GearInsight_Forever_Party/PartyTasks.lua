@@ -44,6 +44,8 @@ function PP.MineLine(rows)
     local mine = PP.MyEntries(plan)
     if #mine == 0 then return nil end
     local me, done, p = PP.Me(), 0, {}
+    local r = PP.Roster(B.members)   -- 11-30 给谁写人名（职业）
+    local exp = PP.Expand(plan, r)
     for _, e in ipairs(mine) do
         local s, ok = BYK[e.s], true
         for _, row in ipairs(rows or {}) do
@@ -53,7 +55,7 @@ function PP.MineLine(rows)
             end
         end
         if ok then done = done + 1 end
-        p[#p + 1] = PP.SvcName(e.s) .. "→" .. PP.ToText(e.to) .. (ok and " |cff33ff66√|r" or " |cffff4d40×|r")
+        p[#p + 1] = PP.SvcName(e.s) .. "→" .. PP.ToNames(e, r, exp) .. (ok and " |cff33ff66√|r" or " |cffff4d40×|r")
     end
     return string.format(L("|cff66ccff我的任务 %d/%d|r：", "|cff66ccffMy tasks %d/%d|r: "), done, #mine) .. table.concat(p, "  ")
 end

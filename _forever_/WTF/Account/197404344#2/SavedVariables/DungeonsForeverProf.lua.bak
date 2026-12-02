@@ -1,9 +1,24 @@
 
 DungeonsForeverProfDB = {
 ["execution"] = {
+["Player-6750-0800D8CA"] = {
+["nextID"] = 0,
+["observerSession"] = 1,
+["version"] = 2,
+["active"] = {
+},
+["runs"] = {
+},
+["continuation"] = {
+},
+["preparing"] = {
+},
+["endedContracts"] = {
+},
+},
 ["Player-6749-17BD3A3C"] = {
 ["nextID"] = 0,
-["observerSession"] = 3,
+["observerSession"] = 14,
 ["version"] = 2,
 ["active"] = {
 },
@@ -25,6 +40,7 @@ DungeonsForeverProfDB = {
 ["off"] = {
 },
 ["list"] = {
+[19566] = "leatherworking",
 },
 ["cls"] = {
 },
@@ -34,37 +50,48 @@ DungeonsForeverProfDB = {
 },
 },
 ["prof"] = {
-["customRecoveryRecipes"] = {
-},
-["cookingRoute"] = "fishing",
-["lvTarget"] = {
-},
-["follow"] = {
-},
-["routePartners"] = {
-},
-["matBan"] = {
+["engChoice"] = "none",
+["specChoices"] = {
 },
 ["professionSettings"] = {
 },
-["engChoice"] = "none",
-["specChoices"] = {
+["auctionScanner"] = {
 },
 ["excludedRecoveryItems"] = {
 },
 ["writFav"] = {
 },
-["autoSnapshot"] = false,
 ["target"] = 300,
-["gatherMode"] = "gather",
 ["policies"] = {
 },
+["routePartners"] = {
+},
+["lvTarget"] = {
+},
+["matBan"] = {
+},
+["customRecoveryRecipes"] = {
+},
+["follow"] = {
+},
+["autoSnapshot"] = false,
+["cookingRoute"] = "fishing",
+["gatherMode"] = "gather",
 },
 ["client"] = {
+["Player-6750-0800D8CA"] = {
+["recipeRosters"] = {
+},
+["recipes"] = {
+},
+["learningRequirements"] = {
+},
+["recipeBuild"] = "1.60.1:71139",
+},
 ["Player-6749-17BD3A3C"] = {
 ["learningRequirements"] = {
 },
-["clientInputRevision"] = 1,
+["clientInputRevision"] = 3,
 ["recipeRosters"] = {
 },
 ["recipeBuild"] = "1.60.1:71139",
@@ -74,6 +101,12 @@ DungeonsForeverProfDB = {
 },
 ["schemaVersion"] = 4,
 ["chars"] = {
+["Player-6750-0800D8CA"] = {
+["name"] = "重庆",
+["class"] = "SHAMAN",
+["classID"] = 7,
+["guid"] = "Player-6750-0800D8CA",
+},
 ["Player-6749-17BD3A3C"] = {
 ["classID"] = 5,
 ["class"] = "PRIEST",

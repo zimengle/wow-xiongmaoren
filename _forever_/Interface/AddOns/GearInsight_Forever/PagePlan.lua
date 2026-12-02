@@ -676,7 +676,7 @@ local function curName(e)
     local info = bisItem(e.id) or {}
     if info.n and info.n ~= "" then return ns.ItemNmId(e.id, info.n, info.nEn) end
     local a = ns.ItemNameRaw and ns.ItemNameRaw(e.id)
-    local nm = a or (GetItemInfo and GetItemInfo(e.id))
+    local nm = a or (ns.ItemInfo and ns.ItemInfo(e.id))
     if nm then return nm end
     for _, cl in ipairs(BIS_CLASSES) do
         for _, it in ipairs((ns.Data.gear or {})[cl] or {}) do if it.id == e.id then return ns.ItemNm(it) end end
@@ -705,7 +705,7 @@ local function curItem(cls, e, key)
     if idx[e.id] then return idx[e.id] end
     local c = curMade[e.id]
     if c then
-        if not c.n or c.n == "" then c.n = (GetItemInfo and GetItemInfo(e.id)) or nil end
+        if not c.n or c.n == "" then c.n = (ns.ItemInfo and ns.ItemInfo(e.id)) or nil end
         return c
     end
     if not anyById then   -- 别的职业池里的（项链 / 戒指 / 饰品 / 武器常见）+ 制造表
@@ -725,7 +725,7 @@ local function curItem(cls, e, key)
     else
         c = { id = e.id, nEn = info.nEn, i = info.i, ilvl = info.ilvl, req = info.req, q = info.q, slot = (info.slot ~= "" and info.slot) or BIS_SLOT_CN[key] or "",
             type = "", src = "bis", srcName = ns.L(info.s, info.sEn), how = info.how, two = info.two }
-        c.n = (info.n ~= "" and info.n) or (GetItemInfo and GetItemInfo(e.id)) or nil
+        c.n = (info.n ~= "" and info.n) or (ns.ItemInfo and ns.ItemInfo(e.id)) or nil
     end
     curMade[e.id] = c
     return c

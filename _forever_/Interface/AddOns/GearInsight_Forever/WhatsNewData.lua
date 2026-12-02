@@ -1,5 +1,5 @@
 -- 自动生成：scripts/gi_forever_whatsnew.py（⛔ 别手改；发版前重跑）
 local _, ns = ...
-ns.WhatsNewData = { v = "1.6.2", date = "2026-11-29",
-    zh = "【新功能】\n- 装备 → 属性阈值：各专精 WCL 前十名属性均值对比你身上；前 5 名整套配装。\n- 任务物品去哪刷：交任务页 / 任务日志点一下在地图插旗。\n- 组队：队伍装备（BiS 撞装）、求组页并进集合石、团本配置助手、BUFF 检查加光环两行。\n【改进】\n- BiS 属性按无限实际数值重算，阵营视角和附魔也按强度排。\n- 位面公共频道：一到新图就加入，频道多也能进；位面只显示层码。\n- 阈限传送新增海加尔山等 9 家旅店；上马换装右键菜单加总开关。",
-    en = "[New]\n- Gear > Stat thresholds: top-10 WCL averages per spec vs your gear; top-5 full loadouts.\n- Quest item farming spots: click on the quest/turn-in page to pin them on the map.\n- Group: party gear (BiS overlap), Group Finder groups in Find group, raid comp helper, aura rows in buff check.\n[Improved]\n- BiS stats recomputed with Forever values; faction views and enchants rank by strength.\n- Layer public channel: joins as soon as you enter a map, even with many channels; layers show codes only.\n- Liminal Passage adds Mount Hyjal and 8 more inns; mount swap menu gets an on/off switch." }
+ns.WhatsNewData = { v = "1.6.4", date = "2026-12-01",
+    zh = "【修复】\n- 任务组队：邀请前发的私聊写的是你锁定的那个任务，不再改问别的共同任务。\n- 繁体客户端：「去哪刷」里的怪物、采集物、地区、商人名显示繁体；箭头符号不再显示成方框。补上 11-25 之后新增功能的繁体翻译（去哪刷、阈值、团本配置、BUFF 检查、队长分配、耐久、观察窗 BiS 等）。",
+    en = "[Fixes]\n- Quest mates: the whisper sent before an invite now names the quest you locked, instead of picking another shared quest.\n- Traditional Chinese client: \"Where to farm\" shows mob / node / zone / vendor names in Traditional Chinese; the arrow glyph no longer shows as a box. Added Traditional Chinese for features added since 11-25." }

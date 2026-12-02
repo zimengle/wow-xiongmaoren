@@ -170,7 +170,7 @@ function A.AHPrice(id)
     return nil
 end
 function A.VendorPrice(id)
-    local r = { pcall(GetItemInfo, id) }
+    local r = { pcall(ns.ItemInfo, id) }
     if not r[1] then return nil end
     return tonumber(r[12]), r[15]   -- 商人收购价（单个）, 绑定类型
 end
@@ -206,6 +206,11 @@ function A.HookTooltip()
     tipHooked = true
     local function add(tt, id)
         if not id or tt.__gifAH == id or not ns.SellCfg.Opt("ahTip") then return end
+        local eq = (C_Item and C_Item.IsEquippedItem) or IsEquippedItem   -- 11-29 用户「身上的装备不要显示」：穿着的不说卖店 / 拍卖
+        if eq and eq(id) then return end
+        -- 11-29 用户「这个没去掉吗」：对比框（当前装备）/ 人物面板格子上的也不说
+        local o = tt.GetOwner and tt:GetOwner()
+        if tostring(tt.GetName and tt:GetName()):find("^ShoppingTooltip") or (o and o.GetName and tostring(o:GetName()):find("^Character.-Slot$")) then return end
         local ln = A.TipLine(id)
         if not ln then return end
         tt.__gifAH = id

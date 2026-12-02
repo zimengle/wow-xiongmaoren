@@ -374,12 +374,25 @@ local function failKind(name)
 end
 QM.CodeName, QM.FailKind = codeName, failKind
 
--- 一条出队消息 = { t = 正文, c = "GUILD" | "WHISPER", to = 密语对象 }
+-- 11-30 用户「为啥跨位面组队没成功」「位面插件就用了」：别的位面的人看不见名字 → 密不到、只剩公会能互通 →
+--   每轮快照 / 请求再往位面模块已经加着的本图公共频道（GIFM<地图>，插件消息走 CHANNEL 是通的，见 Layer.lua rawSend）发一份，
+--   同图不同层装了插件的人就互相出现在列表里。⛔ 不自己加 / 退频道：位面公共频道关了（/gi layer pub off）或没加上就不发
+function QM.PubIdx()
+    local LY = ns.Layer
+    local n = LY and LY.pubJoined
+    return n and LY.ChanIndex and LY.ChanIndex(n) or nil
+end
+-- 一条出队消息 = { t = 正文, c = "GUILD" | "WHISPER" | "CHANNEL", to = 密语对象 }
 QM.whisperedAt = {}   -- [对方全名] = 上次密他的时间（过滤「没有找到玩家」用）
 local function send(m)
     local fn = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
     if not fn then QM.lastCode, QM.lastName = nil, "NoApi"; return false end
     if m.c == "GUILD" and not (IsInGuild and IsInGuild()) then return true end   -- 退会了：这条直接丢掉
+    if m.c == "CHANNEL" then   -- 位面公共频道：发不出去就丢，不重试（别卡住后面公会 / 密语那几条）
+        local id = QM.PubIdx()
+        if id then pcall(fn, PREFIX, m.t, "CHANNEL", id) end
+        return true
+    end
     local ok, result = pcall(fn, PREFIX, m.t, m.c, m.to)
     if m.c == "WHISPER" then QM.whisperedAt[m.to] = now() end
     QM.lastVia = m.c
@@ -438,6 +451,9 @@ local function fanout(msgs, only)
     end
     if IsInGuild and IsInGuild() then
         for _, t in ipairs(msgs) do queue[#queue + 1] = { t = t, c = "GUILD" } end
+    end
+    if QM.PubIdx() then
+        for _, t in ipairs(msgs) do queue[#queue + 1] = { t = t, c = "CHANNEL" } end
     end
     for _, to in ipairs(QM.WhisperTargets()) do
         for _, t in ipairs(msgs) do queue[#queue + 1] = { t = t, c = "WHISPER", to = to } end
@@ -1080,8 +1096,6 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, _, a4, ...)
         if C_Timer and C_Timer.After then C_Timer.After(6, function() dirtyAt = now() end) end
         if not QM._restored then
             QM._restored = true
-            -- 11-23 任务配对（HOLD，默认关）：开着才登录加载子插件 _GroupPair（等信标自己载完再加载）
-            if ns.db.qp and ns.db.qp.on and C_Timer then C_Timer.After(2, function() if ns.ModuleAvailable("qp") then ns.LoadModule("qp", true) end end) end
             -- 上次钉着并开着 → 加载抽屉界面原位打开（11-13 第 5 期：没钉着就不加载界面）
             local q = dbq()
             -- 本子插件还没载完（登录时这里是本文件末尾直接调的）→ 下一帧再恢复钉住的抽屉

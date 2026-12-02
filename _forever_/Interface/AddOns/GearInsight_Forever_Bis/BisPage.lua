@@ -102,7 +102,7 @@ ns.BisEnchSpec, ns.BisEnchInfo = enchSpec, enchInfo   -- 测试 / 三端对拍�
 
 local function itemName(id, alt)   -- alt：客户端没汉化的新附魔公式 / 卷轴（名字全英文）时中文界面用的中文名
     if not id then return nil end
-    local nm = (ns.ItemNameRaw and ns.ItemNameRaw(id)) or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (GetItemInfo and GetItemInfo(id))
+    local nm = (ns.ItemNameRaw and ns.ItemNameRaw(id)) or (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)) or (ns.ItemInfo and ns.ItemInfo(id))
     if type(nm) ~= "string" or nm == "" then return nil end
     if alt and ns.zh and not nm:find("[\228-\233]") then return alt end
     return ns.FromClient and ns.FromClient(nm) or nm
@@ -385,7 +385,7 @@ local function enchState(c)
     if NO_ENCH[c.key] or c.offTwo then return "none" end
     local top = c.es and c.es.top or {}
     local mine = c.w and c.w.ench or 0
-    if mine > 0 then
+    if mine > 0 and #top > 0 then   -- 11-29 用户截图兽王头部附魔「？」：这格没有热门附魔（WCL 才 4 人附魔）→ 不算「非热门」，走 rare
         for i, e in ipairs(top) do
             local inf = enchInfo(e.spell)
             if inf and inf.ench == mine then return "ok", i end
@@ -442,7 +442,7 @@ local function fillCell(c, it, cur, es)
     local inf = top1 and enchInfo(top1.spell)
     local rgb = STATE_RGB[st]
     border(c.en, rgb[1], rgb[2], rgb[3])
-    c.en.icon:SetTexture(inf and enchIcon(inf) or "Interface\\Icons\\INV_Misc_QuestionMark"); c.en.icon:SetDesaturated(inf == nil)
+    c.en.icon:SetTexture(inf and enchIcon(inf) or (st == "rare" and "Interface\\Icons\\INV_Enchant_FormulaGood_01") or "Interface\\Icons\\INV_Misc_QuestionMark"); c.en.icon:SetDesaturated(inf == nil)
     c.en:SetAlpha(st == "none" and 0.35 or 1)
     local nm = inf and (enchName(inf) .. " " .. pctTxt(top1.pct) .. (inf.func and ns.L(" |cff999999功能性|r", " |cff999999utility|r") or "")) or ""
     local t
@@ -451,7 +451,7 @@ local function fillCell(c, it, cur, es)
         local t1 = c.es.top[1] and enchInfo(c.es.top[1].spell)
         t = "|cffffd100" .. ns.L("非热门", "Not popular") .. "|r" .. (t1 and (ns.L("（热门：", " (popular: ") .. enchName(t1) .. " " .. pctTxt(c.es.top[1].pct) .. ns.L("）", ")")) or "")
     elseif st == "miss" then t = "|cffff4040" .. ns.L("缺附魔：", "No enchant: ") .. "|r" .. nm
-    elseif st == "rare" then t = "|cff888888" .. ns.L("本格少有人附魔", "Rarely enchanted") .. "|r"
+    elseif st == "rare" then t = "|cff888888" .. ns.L("本格少有人附魔", "Rarely enchanted") .. ((c.w and (c.w.ench or 0) > 0) and ns.L(" · 你已附魔", " - yours enchanted") or "") .. "|r"
     else t = "|cff666666" .. (c.offTwo and ns.L("（副手不用附魔）", "(no off hand)") or ns.L("（" .. ns.TD(SC[key] or "") .. "无附魔）", "(no enchants here)")) .. "|r" end
     c.l3:SetText(t)
 end
@@ -775,8 +775,9 @@ function ns.Bis60Render(gp, tgt)
     local sl = specList(cls)
     local me
     for _, s in ipairs(sl) do if s.full == full then me = s end end
-    F.spec:SetText(ns.L("专精：", "Spec: ") .. ns.L(cur.zh or "", SPEC_EN[cur.zh] or (full:match("/(.+)$") or "")) .. " · " .. (cur.n or 0) .. ns.L(" 人", "")
-        .. ((me and me.lo) and ns.L(" 少", " !") or "") .. (auto and ns.L("（自动）", " (auto)") or "") .. " ▼")
+    -- 11-26 用户截图「UI」：「专精：野兽控制 · 185 人（自动）▼」比按钮宽，▼ 跑到框外 → 去掉前缀、人数和「自动」写紧凑
+    F.spec:SetText(ns.L(cur.zh or "", SPEC_EN[cur.zh] or (full:match("/(.+)$") or "")) .. " " .. (cur.n or 0) .. ns.L("人", "")
+        .. ((me and me.lo) and ns.L(" 少", " !") or "") .. (auto and ns.L(" · 自动", " · auto") or "") .. " ▼")
     if F.model then
         pcall(F.model.SetUnit, F.model, "player")
         if F.model.TryOn then

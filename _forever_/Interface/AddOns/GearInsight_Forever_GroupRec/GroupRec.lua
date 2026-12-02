@@ -116,10 +116,10 @@ function DC.SetNeeds(key, t)
     key = recKey(key)
     if not key or type(t) ~= "table" then return false end
     local c, ro = {}, {}
-    for k, v in pairs(type(t.class) == "table" and t.class or {}) do v = tonumber(v); if CLS_CN[k] and v and v > 0 then c[k] = math.min(5, math.floor(v)) end end
+    for k, v in pairs(type(t.class) == "table" and t.class or {}) do v = tonumber(v); if CLS_CN[k] and v and v > 0 then c[k] = math.min(9, math.floor(v)) end end
     for k, v in pairs(type(t.role) == "table" and t.role or {}) do
         if k == "tank" or k == "heal" or k == "dps" then
-            if type(v) == "boolean" then ro[k] = v else v = tonumber(v); if v then ro[k] = v > 0 and math.min(5, math.floor(v)) or false end end
+            if type(v) == "boolean" then ro[k] = v else v = tonumber(v); if v then ro[k] = v > 0 and math.min(9, math.floor(v)) or false end end
         end
     end
     local r = DC.DB().rec
@@ -129,10 +129,17 @@ function DC.SetNeeds(key, t)
     if DC.panel then pcall(DC.Render) end
     return true
 end
--- 队伍里的人（含自己）：{ { cls, role（分配了才有）}… }
+-- 11-29 用户「黑石塔上10人，别乱说，5人判断是错误的」「包括反问」：副本人数上限（默认 5；黑石塔上层 10）→ 满员判断 / 「现在N/M」/ 自动反问 / 集合石都按它
+local SIZE = { ["黑石塔上层"] = 10 }
+function DC.GroupMax(d)
+    d = d or (DC.RecDungeon and DC.RecDungeon())
+    return type(d) == "table" and SIZE[d.n] or 5
+end
+-- 队伍里的人（含自己）：{ { cls, role（分配了才有）}… }；团队（10 人本）按 raid1..N（⛔ 别给 DC 加键：过 256 哈希部分翻倍）
 function DC.PartyList()
-    local o = {}
-    for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
+    local o, us = {}, { "player", "party1", "party2", "party3", "party4" }
+    if IsInRaid and clean(select(2, pcall(IsInRaid))) then us = {}; for i = 1, DC.PartyCount() do us[i] = "raid" .. i end end
+    for _, u in ipairs(us) do
         local ok, e = pcall(UnitExists or function() end, u)
         if u == "player" or (ok and clean(e)) then
             local c, ro
@@ -168,7 +175,7 @@ local function needOn(v) return v == true or (tonumber(v) or 0) > 0 end
 --   → "full"（满员）/ "no"（已满，第二个返回 = 满了的职业 / 职责名）/ "ask"（要问）/ "ok"（要他）；第三个返回 = 他能补的职责
 --   能打多个职责的职业没说职责：只要还缺任一他能打的就不算满（回话里问职责）
 function DC.Verdict(g, cls, stated, n, pick)
-    if (n or 0) >= 5 then return "full" end
+    if (n or 0) >= DC.GroupMax() then return "full" end
     -- 11-28 用户「会把人赶走」：团长没在这个副本明确设过数量 = 只问缺的信息，不说谁满了、不标灰
     if not g.explicit then return "ask" end
     if g.classOn then
@@ -277,11 +284,11 @@ function DC.MyIlvl()
         local v = ok and tonumber(e or a)
         if v and v > 0 then return math.floor(v + 0.5) end
     end
-    if not (GetInventoryItemLink and GetItemInfo) then return nil end
+    if not (GetInventoryItemLink and ns.ItemInfo) then return nil end
     local v = DC.CalcIlvl(function(s)
         local link = GetInventoryItemLink("player", s)
         if not link then return nil end
-        local _, _, _, il, _, _, _, _, loc = GetItemInfo(link)
+        local _, _, _, il, _, _, _, _, loc = ns.ItemInfo(link)
         if GetDetailedItemLevelInfo then il = GetDetailedItemLevelInfo(link) or il end
         return il, loc == "INVTYPE_2HWEAPON"
     end)

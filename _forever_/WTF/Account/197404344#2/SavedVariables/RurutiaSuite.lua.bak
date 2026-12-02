@@ -7,10 +7,10 @@ RurutiaSuiteDB = {
 ["lastSeenVersion"] = "5.0.0",
 },
 ["namespaces"] = {
-["QuestAutomation"] = {
+["VersionDisplay"] = {
 ["profiles"] = {
 ["Default"] = {
-["enabled"] = true,
+["text"] = "Rurutia 10.22.1-E Forever 露露緹婭@BiliBili",
 },
 },
 },
@@ -46,13 +46,13 @@ RurutiaSuiteDB = {
 },
 ["巴菲特 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 78716,
-["gainedXP"] = 9026,
-["startTime"] = 1796030669,
-["playedAt"] = 1796030670,
-["lastXPMax"] = 117500,
-["totalPlayed"] = 215997,
-["levelPlayed"] = 4001,
+["lastXP"] = 130287,
+["gainedXP"] = 15468,
+["startTime"] = 1796117923,
+["playedAt"] = 1796117924,
+["lastXPMax"] = 135100,
+["totalPlayed"] = 242789,
+["levelPlayed"] = 7261,
 },
 },
 ["露露缇娅 - 喵呜"] = {
@@ -170,13 +170,6 @@ RurutiaSuiteDB = {
 ["timer"] = {
 ["positionVersion"] = 1,
 },
-},
-},
-},
-["VersionDisplay"] = {
-["profiles"] = {
-["Default"] = {
-["text"] = "Rurutia 10.22.1-E Forever 露露緹婭@BiliBili",
 },
 },
 },

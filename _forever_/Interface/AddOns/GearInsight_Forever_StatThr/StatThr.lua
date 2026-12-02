@@ -230,15 +230,16 @@ function ST._CellEnter(s)
         -- 1.6.2 发版前 auc_tent 闸：SetHyperlink 喂服务器上没有的物品会让拍卖价格插件卡死（gi_forever_auc_tent_1124_test）→
         --   物品已缓存（服务器上确有）才用带附魔的链接，否则 SetItemByID
         local g = s._g
-        if GameTooltip.SetItemByID and not (GetItemInfo and GetItemInfo(g.id)) then GameTooltip:SetItemByID(g.id) else pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. g.id .. ":" .. (g.en or 0)) end
+        if GameTooltip.SetItemByID and not (ns.ItemInfo and ns.ItemInfo(g.id)) then GameTooltip:SetItemByID(g.id) else pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. g.id .. ":" .. (g.en or 0)) end
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L("Shift + 点击：发到聊天框 · Ctrl + 点击：试穿", "Shift-click: link · Ctrl-click: try on"), 0.55, 0.55, 0.55)
         GameTooltip:Show()
 end
 function ST._CellClick(s) if s._g and ns.ItemModClick then ns.ItemModClick(s._g.id) end end
 
+-- 11-29 用户截图高手配装整列「item:252605」：《无限》客户端没有全局 GetItemInfo（同 1.5.2 GetItemCount）→ 走 ns.ItemInfo（C_Item.GetItemInfo 优先）
 local function itemInfo(id)
-    local ok, name, _, q, _, _, _, _, _, _, tex = pcall(GetItemInfo or function() end, id)
+    local ok, name, _, q, _, _, _, _, _, _, tex = pcall(ns.ItemInfo or GetItemInfo or function() end, id)
     if not (ok and name) then
         if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
         local okI, t = pcall((C_Item and C_Item.GetItemIconByID) or GetItemIcon or function() end, id)
@@ -330,7 +331,7 @@ end
 
 local function build(page)
     P = page
-    ns.PageHeader(page, L("属性阈值", "Stat goals"), L("同专精高手（WCL 前 10 名）装备属性平均 · 前 5 名整套配装", "Top-10 players' gear stat averages · top-5 full sets"))
+    ns.PageHeader(page, L("阈值·高手配装", "Stats & top sets"), L("同专精高手（WCL 前 10 名）装备属性平均 · 前 5 名整套配装", "Top-10 players' gear stat averages · top-5 full sets"))
     page.vThr = btn(page, L("属性阈值", "Stat goals"), 90, function() ST.view = "thr"; ST.Refresh() end)
     page.vThr:SetPoint("TOPLEFT", 12, -40)
     page.vSet = btn(page, L("高手配装", "Top sets"), 90, function() ST.view = "set"; ST.Refresh() end)
@@ -363,11 +364,11 @@ local function build(page)
 end
 ST._Build = build
 
-ns.RegisterPage({ key = "stat", order = 3.1, title = L("属性阈值", "Stat goals"), build = build, refresh = function() ST.Refresh() end })
+ns.RegisterPage({ key = "stat", order = 3.1, title = L("阈值·高手配装", "Stats & top sets"), build = build, refresh = function() ST.Refresh() end })
 
 -- 换装备：页开着就重算
 local ev = CreateFrame("Frame")
-for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "GET_ITEM_INFO_RECEIVED" }) do
+for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
     local valid = not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(e)
     if valid then pcall(ev.RegisterEvent, ev, e) end
 end

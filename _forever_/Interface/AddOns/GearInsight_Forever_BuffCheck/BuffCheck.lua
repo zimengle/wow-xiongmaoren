@@ -236,8 +236,10 @@ function B.Providers(t, members, knows)
         for _, m in ipairs(members) do if m.me then me = m end end
         if not (me and me.cls == t.cls and knows and knows(t)) then return out end
     end
+    -- 11-29 用户截图兽王猎人「强击光环 你没开 · 缺 1」「兽王了就别报这个了」：看见过别人的强击光环后队里猎人全算能给 → 我没点这个天赋就不算我
+    local mine = not t.talent or not knows or knows(t)
     for _, m in ipairs(members) do
-        if m.cls == t.cls and m.online ~= false and (m.lv or 0) >= t.lv then out[#out + 1] = m end
+        if m.cls == t.cls and m.online ~= false and (m.lv or 0) >= t.lv and (mine or not m.me) then out[#out + 1] = m end
     end
     return out
 end
@@ -330,6 +332,17 @@ function B.Compute(members, now, knows, own)
                                 left, approx = leftOf(m, t.k, a, mdur, now)
                             end
                             local miss = (t.bless and have < want) or (not t.bless and have == 0)
+                            -- 11-29 用户截图「缺祝福：凯」→「加上全程，职业，缺什么祝福（根据情况推测）」：缺的祝福 = 对他有用、身上没有的，
+                            --   王者优先，然后近战（没蓝）力量 / 有蓝的智慧；只留差的那几个（圣骑士人数 - 已有）。row.lack[名] = { 全名, 职业, {祝福} }
+                            if t.bless and miss then
+                                local lk = {}
+                                for _, s in ipairs(subs) do if useful(s, m.cls) and not found[s.k] then lk[#lk + 1] = s end end
+                                local function pri(s) return s.k == "kings" and 1 or ((s.k == "might") == (B.NO_MANA[m.cls] or false)) and 2 or 3 end
+                                table.sort(lk, function(a, b) return pri(a) < pri(b) end)
+                                for i = #lk, want - have + 1, -1 do lk[i] = nil end
+                                row.lack = row.lack or {}
+                                row.lack[m.name] = { m.full, m.cls, lk }
+                            end
                             local a = row.planned and not t.bless and own[t.k][short(m.name)]
                             if a then
                                 if miss then local r = whoRec(row, a); r.miss[#r.miss + 1] = m.name
@@ -465,9 +478,23 @@ function B.Send(text, chan, to)
     return pcall(send, text, chan, nil, to)
 end
 -- 11-26 用户截图：快到期的说「快到期，还 N 分钟」，不说「缺」；两种都有 → 「缺X：甲；快到期（还 N 分钟）：乙」
+-- 祝福行缺的人：「名 姓（战士·王者）」（见 B.Compute row.lack）；别的行只写名
+local function lackOf(row, x)
+    local i = row.lack and row.lack[x]
+    if not i then return short(x) end
+    local p, b = {}, {}
+    local c = i[2] and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[i[2]]
+    if c then p[1] = c end
+    for _, s in ipairs(i[3]) do b[#b + 1] = CL(s.cn, s.en) end
+    if b[1] then p[#p + 1] = table.concat(b, "+") end
+    return (i[1] or x) .. (p[1] and (CL("（", " (") .. table.concat(p, "·") .. CL("）", ")")) or "")
+end
 local function dueText(row, max)
-    local m, so, n = {}, {}, 0
-    for _, x in ipairs(row.miss) do if n < max then n = n + 1; m[#m + 1] = short(x) end end
+    local m, so, n, len = {}, {}, 0, 0
+    for _, x in ipairs(row.miss) do
+        local s = lackOf(row, x)
+        if n < max and len + #s < 190 then n = n + 1; len = len + #s + 3; m[#m + 1] = s end   -- 一句 255 字节，长名字多了截掉
+    end
     for _, x in ipairs(row.soon) do if n < max then n = n + 1; so[#so + 1] = short(x.name) end end
     if n == 0 then return nil end
     local sep, nm, mt, st = CL("、", ", "), CL(row.t.cn, row.t.en)
@@ -656,6 +683,7 @@ local function build()
     ui.assign:SetScript("OnClick", function() B.OpenAssign("") end)
     ui.mine = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     ui.mine:SetPoint("BOTTOMLEFT", 4, 3); ui.mine:SetPoint("RIGHT", -4, 0); ui.mine:SetJustifyH("LEFT")
+    if ui.mine.SetWordWrap then ui.mine:SetWordWrap(true) end
     win:Hide()
     B.win = win
 end
@@ -714,7 +742,10 @@ function B.Draw(rows)
     if PP and PP.MineLine then local ok, v = pcall(PP.MineLine, rows); mine = ok and v or nil end
     ui.mine:SetText(mine or "")
     if not fight then
-        win:SetHeight(math.max(n, 1) * 16 + 20 + (mine and 14 or 0))
+        -- 11-30 用户截图：「我的任务」太长折成两行往上压住光环行 → 改成接在最后一行下面往下折，窗口跟着加高
+        ui.mine:ClearAllPoints(); ui.mine:SetPoint("TOPLEFT", 4, -18 - math.max(n, 1) * 16); ui.mine:SetPoint("RIGHT", -4, 0)
+        local mh = mine and math.max(12, tonumber(ui.mine:GetStringHeight()) or 12) or 0
+        win:SetHeight(math.max(n, 1) * 16 + 20 + (mine and mh + 2 or 0))
         win:Show()
         B.pendDraw = nil
     else

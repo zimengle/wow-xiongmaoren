@@ -153,7 +153,6 @@ function MT.BadT(make)
     return t and t[me()]
 end
 function MT.Bad(k) local t = MT.BadT(); return t ~= nil and k ~= nil and t[k] == true end
-function MT.BadCount() local n = 0; for _ in pairs(MT.BadT() or {}) do n = n + 1 end; return n end
 function MT.ClearBad()
     if ns.db and ns.db.mtBad then ns.db.mtBad[me()] = nil; if not next(ns.db.mtBad) then ns.db.mtBad = nil end end
 end
@@ -480,7 +479,7 @@ function MT.Do(a)
     if not MT.Any() then MT.base = MT.Speed() end   -- 这一轮第一件之前的骑速：图标「+N%」的基准
     local orig = r and r[1]
     if orig == nil then orig = invLink(sl) or inv(sl) or false end
-    MT.SetSlot(sl, { orig, e.id, z = a.z })   -- 先记再换：换到一半 /reload 也换得回（z = "ad"：委任徽章那格，只由区域逻辑换回）
+    MT.SetSlot(sl, a.z ~= false and { orig, e.id, z = a.z } or nil)   -- 先记再换：换到一半 /reload 也换得回（z = "ad"：委任徽章那格，只由区域逻辑换回；z = false：出区摘黎明饰品换上的，不记）
     local s0 = a.keys and a.m and MT.Speed()
     put(e.b, e.s, sl)
     MT.pend = { slot = sl, want = e.id, k = k, keys = a.keys, s0 = s0, name = MT.Name(e.link or e.id), z = a.z, say = a.say }
@@ -549,6 +548,7 @@ function MT.Step()
     end
     for _, a in ipairs(acts) do
         if MT.Do(a) then MT.stepping = true; after(MT.CHECK, MT.Step); return true end
+        MT.Later()   -- 11-29 这一步放弃了（原装不在背包 / 换失败 3 次 / 背包满）：2 秒后按新状态再排一遍（出区摘黎明饰品改换别的饰品）
     end
     MT.Flush()
     if not MT.Any() then MT.base = nil end
@@ -567,8 +567,6 @@ function MT.Sync()
     if MT.stepping then return false end   -- 正在一步步换：那条链自己会按新状态走
     return MT.Step()
 end
--- 兼容老入口
-function MT.Equip() if MT.Off() then return false end; MT.wait = true; return MT.Sync() end
 
 -- ---------- 开关图标 ----------
 -- 身上 + 背包里所有坐骑提速的东西（不看地区 / 开关）→ { id, link, c, slot = 戴在哪格（背包里 = nil）, b, s }
@@ -581,7 +579,6 @@ function MT.Owned()
     end
     return out
 end
-function MT.HasAny() return #MT.Owned() > 0 end
 MT.GUIDE_LV = 40   -- 一件都没有时：40 级（能骑马）以上才摆灰图标提示「去拿胡萝卜」
 function MT.BtnDB() ns.db.mtBtn = ns.db.mtBtn or {}; return ns.db.mtBtn end
 function MT.BtnIcon(owned)
@@ -605,12 +602,11 @@ function MT.BtnText()
     end
     if MT.Off() then return "|cffff5555" .. L("已关", "Off") .. "|r" end
     local n = MT.SwapCount()
-    if mounted() and n > 0 then
+    if mounted() then
+        -- 11-29 用户截图「移动速度 207%」→「这里能显示这个速度吗」：骑着马写总移动速度（同角色面板，跑速 / 7 码），原来写换装多出来的「+105%」
         local s = MT.Speed()
-        if MT.base and s and s > MT.base + MT.EPS then
-            return "|cff33ff99+" .. math.floor((s - MT.base) / (tonumber(BASE_MOVEMENT_SPEED) or 7) * 100 + 0.5) .. "%|r"
-        end
-        return "|cff33ff99" .. L("已换 ", "") .. n .. L(" 件", " swapped") .. "|r"
+        if s then return "|cff33ff99" .. math.floor(s / (tonumber(BASE_MOVEMENT_SPEED) or 7) * 100 + 0.5) .. "%|r" end
+        if n > 0 then return "|cff33ff99" .. L("已换 ", "") .. n .. L(" 件", " swapped") .. "|r" end
     end
     local ok, acts = pcall(MT.Plan)
     local k = 0
@@ -931,11 +927,6 @@ function MT.MenuRow(m, i)
     m.rows[i] = r
     return r
 end
-function MT.MenuSep(m, i)
-    local s = m.seps[i]
-    if not s then s = m:CreateTexture(nil, "ARTWORK"); s:SetHeight(1); s:SetColorTexture(1, 1, 1, 0.15); m.seps[i] = s end
-    return s
-end
 function MT.MenuBuild()
     local m = MT.menu
     if not m then
@@ -986,7 +977,8 @@ function MT.MenuBuild()
             break
         end
     end
-    local any, nb = MT.SwapCount() > 0, MT.BadCount()   -- 委任徽章不算（立即换回全部不动它）
+    local any, nb = MT.SwapCount() > 0, 0   -- 委任徽章不算（立即换回全部不动它）
+    for _ in pairs(MT.BadT() or {}) do nb = nb + 1 end   -- 11-29 BadCount / MenuSep / HasAny / Equip 只用一处的就地展开（省 _Mount 内存给出区摘黎明饰品）
     list[#list + 1] = { kind = "act", key = "back", text = L("立即换回全部", "Swap everything back now"), on = any,
         status = any and string.format(L("%d 件", "%d"), MT.SwapCount()) or L("没有换上的", "nothing swapped"), fn = function() MT.BackNow(); m:Hide() end }
     list[#list + 1] = { kind = "act", key = "bad", text = L("清掉「实测无效」记录", "Forget 'no effect' marks"), on = nb > 0,
@@ -1002,7 +994,8 @@ function MT.MenuBuild()
     for _, it in ipairs(list) do
         if it.kind == "sep" then
             si = si + 1
-            local s = MT.MenuSep(m, si)
+            local s = m.seps[si]
+            if not s then s = m:CreateTexture(nil, "ARTWORK"); s:SetHeight(1); s:SetColorTexture(1, 1, 1, 0.15); m.seps[si] = s end
             s:ClearAllPoints(); s:SetPoint("TOPLEFT", MT.PAD, y - 4); s:SetPoint("TOPRIGHT", -MT.PAD, y - 4); s:Show()
             y = y - 9
         else
@@ -1069,7 +1062,7 @@ if ns.RegisterWindow then
         state = function()
             if not ns.db then return "" end
             if MT.BtnDB().hide then return L("已隐藏", "Hidden") end
-            if not MT.HasAny() and ((UnitLevel and UnitLevel("player")) or 0) < MT.GUIDE_LV then return L("背包里没有坐骑提速装备（40 级起或有了才显示）", "No mount speed gear (shown from level 40)") end
+            if #MT.Owned() == 0 and ((UnitLevel and UnitLevel("player")) or 0) < MT.GUIDE_LV then return L("背包里没有坐骑提速装备（40 级起或有了才显示）", "No mount speed gear (shown from level 40)") end
             return L("显示中（左键开关、按住拖动）", "Shown (left-click on/off, drag to move)")
         end,
         actions = function()

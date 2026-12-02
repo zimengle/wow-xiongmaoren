@@ -486,12 +486,11 @@ function PG.Build(pane)
     return P
 end
 
--- 设置小面板（§4.5）：公开 / 鼠标提示 / 掷骰小标 / 首领提示 / 招人撞装 / BIS 优先 / 提升阈值
+-- 设置小面板（§4.5）：公开 / 鼠标提示 / 掷骰小标 / 招人撞装 / BIS 优先 / 提升阈值
 local CFG = {
     { "share", { "公开我的需求", "Share my needs" }, { "关了只看不发：队友那边显示「不公开」", "Off: you still see others, they see 'private'" } },
     { "tip", { "鼠标提示", "Item tooltip" }, { "物品鼠标提示里加一行「队伍需求：谁要」", "Adds 'party needs' to item tooltips" } },
     { "roll", { "掷骰小标", "Roll badge" }, { "掷骰框下面贴一行「2 人要：你 BIS · …」，只读，不替你点", "Read-only line under the roll frame" } },
-    { "toast", { "首领前提示", "Boss hint" }, { "进副本 / 打完一个首领：屏幕顶部一句「下一个：… 掉 …」", "On entering / after each boss: what the next boss drops for the group" } },
     { "recruit", { "组队看撞装", "Recruit overlap" }, { "副本组队「来密」列表鼠标指名字时写和你撞几件（只给信息，不自动拒人）", "Shows overlap when hovering applicants" } },
     { "bisFirst", { "BIS 优先", "BIS first" }, { "份额怎么算：默认人人平分；开了 = 有人是 BIS 时只是提升的人份额记 0（礼让）", "Upgrade-only players yield to BIS players when splitting shares" } },
 }

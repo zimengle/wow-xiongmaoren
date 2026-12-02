@@ -1,9 +1,9 @@
 Version: 1
 Frame: DungeonsForever_MainFrame
 FrameLevel: 1
-Anchor: BOTTOMLEFT
-X: 228
-Y: 88
+Anchor: BOTTOMRIGHT
+X: -229
+Y: 16
 W: 1000
 H: 708
 Frame: RXPG_ARROW
@@ -20,3 +20,10 @@ X: 0
 Y: -28
 W: 329
 H: 210
+Frame: GearInsightForeverSSParty
+FrameLevel: 1
+Anchor: LEFT
+X: 86
+Y: 179
+W: 230
+H: 37

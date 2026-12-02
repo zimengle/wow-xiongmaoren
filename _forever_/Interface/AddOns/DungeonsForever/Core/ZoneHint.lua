@@ -82,6 +82,8 @@ local function CFG()
     if c.instCard == nil then c.instCard = true end
     if c.mapCard == nil then c.mapCard = true end
     if c.instToast == nil then c.instToast = true end
+    if c.realToast == nil then c.realToast = true end
+    if tonumber(c.instToastSec) == nil then c.instToastSec = 60 end
     if tonumber(c.instHourLimit) == nil then c.instHourLimit = ns.IsForever and 1 or 5 end
     if c.instFirstFree == nil then c.instFirstFree = ns.IsForever and true or false end
     if c.instShowKills == nil then c.instShowKills = true end
@@ -1844,12 +1846,30 @@ local function WellRestedState()
 end
 
 local function SleepBagCdLeft()
-    local f = (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
+    local f = (C_Container and C_Container.GetItemCooldown) or (C_Item and C_Item.GetItemCooldown) or GetItemCooldown
     if not f then return 0 end
-    local ok, start, dur = pcall(f, SLEEP_BAG_ITEM)
-    if not ok or Sealed(start) or Sealed(dur) or type(start) ~= "number" or type(dur) ~= "number" or dur <= 0 then return 0 end
+    local ok, start, dur, en = pcall(f, SLEEP_BAG_ITEM)
+    if not ok or Sealed(start) or Sealed(dur) or Sealed(en) or type(start) ~= "number" or type(dur) ~= "number" or start <= 0 or dur <= 0 or en == 0 or en == false then return 0 end
     local now = (GetTime and GetTime()) or 0
-    return math.max(0, start + dur - now)
+    if start > now then
+        if (start - now) > 2147483.648 then
+            start = start - 4294967.296
+        elseif (start - now) > 60 then
+            return 0
+        end
+    end
+    local left = start + dur - now
+    if left <= 0 then return 0 end
+    if left > dur + 60 then
+        local unwrapped = left - 4294967.296
+        if unwrapped > 0 and unwrapped <= dur + 60 then
+            left = unwrapped
+        else
+            return 0
+        end
+    end
+    if left > dur then left = dur end
+    return left
 end
 
 local function SleepBagCdReady()
@@ -1865,6 +1885,30 @@ local function SleepBagIcon()
     return 133662
 end
 
+local function AtMaxLevel()
+    local lv = UnitLevel and UnitLevel("player") or nil
+    if type(lv) ~= "number" or lv <= 0 then return false end
+    local mx
+    if type(GetMaxPlayerLevel) == "function" then
+        local ok, v = pcall(GetMaxPlayerLevel)
+        if ok and type(v) == "number" and v > 0 then mx = v end
+    end
+    if not mx then
+        local raw = rawget(_G, "MAX_PLAYER_LEVEL")
+        if type(raw) == "number" and raw > 0 then mx = raw end
+    end
+    if not mx then return false end
+    return lv >= mx
+end
+
+local function InMainCity(ctx)
+    if type(ctx) ~= "table" then return false end
+    local z, s = ctx.zone, ctx.sub
+    if type(z) == "string" and CITIES[z] then return true end
+    if type(s) == "string" and CITIES[s] then return true end
+    return false
+end
+
 local RESTED_WARN = 1800
 local restedGen = 0
 local function ArmRestedTimer(rem)
@@ -1877,8 +1921,10 @@ local function ArmRestedTimer(rem)
     end)
 end
 
-local function RestedRow(c)
+local function RestedRow(c, ctx)
     if not c.rested then return nil end
+    if AtMaxLevel() then return nil end
+    if InMainCity(ctx) then return nil end
     if Z.IsIgnored(ItemKey("rested", SLEEP_BAG_ITEM)) then return nil end
     if not OwnItem(SLEEP_BAG_ITEM) then return nil end
     local buffed, rem = WellRestedState()
@@ -1917,7 +1963,7 @@ local function PBuff(ctx)
     local list = {}
     local fr = FoodRow(c)
     if fr then list[#list + 1] = fr end
-    local rr = RestedRow(c)
+    local rr = RestedRow(c, ctx)
     if rr then list[#list + 1] = rr end
     local CW = ns.CampWatch
     if CW and CW.Rows then

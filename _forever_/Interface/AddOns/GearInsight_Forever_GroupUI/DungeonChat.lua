@@ -693,8 +693,14 @@ end
 -- 喊完 15 分钟内密我的人：DC.OnWhisper 11-13 搬进小核（DungeonChatCore.lua）——面板没加载也收、记进存档、不再被清掉
 
 -- 自动反问：没报等级 / 职责 → 密他一句（每人一次；开关在「来密我的人」右边，默认开）
-DC.ASK_TAG = "报下"
+-- 11-30 删掉没人用的 DC.ASK_TAG，给下面 DC.WithNote 腾位置（DC 键数过 2 的幂哈希翻倍，_GroupRec +10 KB）
 function DC.AskOn() return DC.DB().rec.autoAsk ~= false end
+-- 11-30 用户「集合石没说明 → 加到M语里，回复的时候加上说明」：自己改过喊话文案才带（去掉开头【副本】）；已满 / 职责满的拒绝不带
+function DC.WithNote(t, kind)
+    if not t or kind == "full" or kind == "no" or not DC.Custom() then return t end
+    local n = DC.RecText():gsub("^【.-】%s*", "")
+    return n ~= "" and (t .. CL("｜说明：", " | Note: ") .. n) or t
+end
 -- 自动反问的简版（面板没开过时）；11-28 打开过副本组队面板 = _GroupRec 换成按职业 / 职责数量判「已满 / 马上拉」的完整版
 function DC.AskText(p)
     local noLv = not DC.LevelOf(p)
@@ -717,10 +723,10 @@ function DC.MaybeAsk(p)
         -- 这一会儿他可能已经补上了：发之前再看一眼（用最新那一行）
         local cur
         for _, x in ipairs(DC.replies) do if x.short == p.short then cur = x; break end end
-        local t = DC.AskText(cur or p)
+        local t, kind = DC.AskText(cur or p)
         if not t then return end
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-        if send then pcall(send, DC.Whisper(t, DC.MAX_BYTES), "WHISPER", nil, p.author) end
+        if send then pcall(send, DC.Whisper(DC.WithNote(t, kind), DC.MAX_BYTES), "WHISPER", nil, p.author) end
     end
     if C_Timer and C_Timer.After then C_Timer.After(2, go) else go() end
     return true
@@ -739,21 +745,14 @@ end
 function DC.InviteAskText()
     local d = DC.RecDungeon()
     local mem = {}
-    for _, u in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
-        local ok, e = pcall(UnitExists or function() end, u)
-        if u == "player" or (ok and clean(e)) then
-            local _, c
-            if UnitClass then _, c = UnitClass(u) end
-            local okR, ro = pcall(UnitGroupRolesAssigned or function() end, u)
-            ro = okR and clean(ro) or nil
-            mem[#mem + 1] = DC.ClsName(clean(c), false, true) .. ((ro == "TANK" and "(T)") or (ro == "HEALER" and CL("(奶)", "(heal)")) or "")
-        end
+    for _, m in ipairs(DC.PartyList and DC.PartyList() or {}) do   -- 11-29 黑石塔上层 10 人：团队也列全（_GroupRec 的 PartyList）
+        mem[#mem + 1] = DC.ClsName(m.cls, false, true) .. ((m.role == "TANK" and "(T)") or (m.role == "HEALER" and CL("(奶)", "(heal)")) or "")
     end
     -- 「缺…」截到下一个逗号（按字节找整串，别用 [^，] 字符类——会把中文切半）
     local s, need = tostring(DC.RecText() or ""), ""
     local a = s:find("缺", 1, true)
     if a then local rest = s:sub(a); local e = rest:find("，", 1, true) or rest:find(",", 1, true); need = e and rest:sub(1, e - 1) or rest end
-    local st = #mem > 1 and (string.format(CL("现在%d/5：", "now %d/5: "), #mem) .. table.concat(mem, CL("、", ", "))) or CL("刚开组", "just started")
+    local st = #mem > 1 and (string.format(CL("现在%d/%d：", "now %d/%d: "), #mem, DC.GroupMax and DC.GroupMax(d) or 5) .. table.concat(mem, CL("、", ", "))) or CL("刚开组", "just started")
     return CL("老哥来不？", "Want to join? ") .. CL("【", "[") .. DC.ChatDungeon(d) .. CL("】", "] ") .. st .. (need ~= "" and (CL("，", ", ") .. need) or "")
 end
 DC.asked = DC.asked or {}

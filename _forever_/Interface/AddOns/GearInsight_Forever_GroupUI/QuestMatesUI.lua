@@ -368,11 +368,12 @@ QM.whispered = {}
 local WHISPER_MAX, WHISPER_GAP = 5, 600
 function QM.FocusQuest(peerE)
     local mine = QM.MyQuests()
+    -- 12-01 用户截图「上面锁定的是斯塔文的传说，下面为啥还问别的？」：原来先挑共同任务里日志最靠前的，锁定的反倒排后面 → 锁定了就先用锁定的
+    local sq = QM.SelectedQuest(mine)
+    if sq then return sq end
     if peerE and peerE.quests then
         for _, q in ipairs(mine) do if not q.done and peerE.quests[q.id] then return q end end
     end
-    local sq = QM.SelectedQuest(mine)
-    if sq then return sq end
     for _, q in ipairs(mine) do if not q.done then return q end end
     return nil
 end
@@ -531,10 +532,72 @@ function QM.ShoutChannelName(ch)
     return tostring(ch)
 end
 -- 选中的频道集合（新存档 shoutChs；旧存档只有单选 shoutCh）
+-- 11-26 用户「这个可以发到大脚和组队频道」：默认 / 预设「大脚 + 组队」（大脚世界频道 + 寻求组队，已加入的）
+--   BfLfgKeys()：已加入的 { "c:大脚…", "lfg" }（只读 JoinedChannels，不碰存档，ShoutSel 里能安全调用）
+-- 11-30 用户「这里把GI频道也带上」：第三个返回值 = 已加入的 GI世界频道（被占时是 GI世界频道2…5），预设 / 默认一起带上
+local function bfLfgKeys()
+    local bf, lfg, gi
+    for _, c in ipairs(QM.JoinedChannels()) do
+        if not lfg and isLfg(c.base) then lfg = true
+        elseif not gi and c.base:find("GI世界频道", 1, true) then gi = "c:" .. c.base
+        elseif not bf and not isLocal(c.base) and c.base:find("大脚", 1, true) then bf = "c:" .. c.base end
+    end
+    return bf, lfg and "lfg" or nil, gi
+end
+-- 预设里现在加入了的那几个键：{ [键] = true }, 个数
+local function presetSet()
+    local d, n = {}, 0
+    local a, b, c = bfLfgKeys()   -- ⛔ 别用 ipairs({ bfLfgKeys() })：第一个是 nil 就整个停了
+    if a then d[a] = true; n = n + 1 end
+    if b then d[b] = true; n = n + 1 end
+    if c then d[c] = true; n = n + 1 end
+    return d, n
+end
+-- 一次性迁移：老存档单选「本地 / 附近说话」→「大脚 + 组队」（已加入的）；频道列表还没读到（刚登录）就等下次
+local function shoutMigrate(cfg)
+    if cfg.shoutMig1126 then return end
+    if #QM.JoinedChannels() == 0 then return end
+    cfg.shoutMig1126 = true
+    local sel = cfg.shoutChs
+    local old
+    if type(sel) == "table" then
+        local n, only = 0, nil
+        for k, v in pairs(sel) do if v == true then n = n + 1; only = k end end
+        if n == 1 then old = only end
+    elseif cfg.shoutCh ~= nil then old = cfg.shoutCh end
+    if old ~= "local" and old ~= "say" then return end
+    local bf, lfg = bfLfgKeys()
+    if not (bf or lfg) then return end
+    local nxt = {}
+    if bf then nxt[bf] = true end
+    if lfg then nxt[lfg] = true end
+    cfg.shoutChs = nxt
+    cfg.shoutCh = lfg or bf
+    QM.dirty = true
+    if ns.Print then ns.Print(L("喊人默认改为大脚世界频道 + 寻求组队，右键可改", "Call default is now BigFoot world + LookingForGroup; right-click to change")) end
+end
+-- 11-30 一次性：已经是「大脚 + 组队」（老默认 / 老预设）又加入了 GI世界频道 → 补上 GI世界频道；没加入 GI世界频道就等加入了再补
+local function shoutMigrateGi(cfg)
+    if cfg.shoutMig1130 or type(cfg.shoutChs) ~= "table" then return end
+    local bf, lfg, gi = bfLfgKeys()
+    if not gi then return end
+    cfg.shoutMig1130 = true
+    local n = 0
+    for k, v in pairs(cfg.shoutChs) do if v == true then n = n + 1 end end
+    if not (n == 2 and bf and lfg and cfg.shoutChs[bf] and cfg.shoutChs[lfg]) then return end
+    cfg.shoutChs[gi] = true
+    QM.dirty = true
+    if ns.Print then ns.Print(L("喊人也会发到 GI世界频道了（右键可取消）", "Call now also posts to the GI World Channel (right-click to change)")) end
+end
 function QM.ShoutSel()
     local cfg = dbq()
+    shoutMigrate(cfg)
+    shoutMigrateGi(cfg)
     if type(cfg.shoutChs) == "table" then return cfg.shoutChs end
-    return { [cfg.shoutCh or "say"] = true }
+    if cfg.shoutCh ~= nil then return { [cfg.shoutCh] = true } end
+    local d, n = presetSet()   -- 没有任何存档选择（新用户）：默认大脚 + 组队 + GI世界频道（已加入的），都没加入才退回附近说话
+    if n > 0 then return d end
+    return { say = true }
 end
 function QM.ShoutOn(key) return QM.ShoutSel()[key] == true end
 function QM.SetShoutOnly(key)
@@ -567,6 +630,7 @@ function QM.ShoutButtonLabel()
     local s = QM.ShoutSelected()
     if #s == 0 then return L("未选频道", "no channel") end
     if #s == 2 and QM.IsLocalBigfoot() then return L("本地+大脚", "Local+BF") end
+    if #s >= 2 and QM.IsBfLfg() then return #s == 3 and L("大脚+组队+GI", "BF+LFG+GI") or L("大脚+组队", "BF+LFG") end
     if #s > 1 then return string.format(L("%d 个频道", "%d channels"), #s) end
     local t = SHOUT_SHORT[s[1].key]
     return t and L(t[1], t[2]) or shortText(s[1].name, 4)
@@ -593,6 +657,26 @@ function QM.SetLocalBigfoot()
     dbq().shoutChs = { ["local"] = true, [bf] = true }
     dbq().shoutCh = "local"
     QM.dirty = true
+    return true
+end
+-- 选中的正好是预设里现在加入了的那几个（大脚 / 组队 / GI世界频道，至少两个）
+function QM.IsBfLfg()
+    local d, want = presetSet()
+    if want < 2 then return false end
+    local n = 0
+    for k, v in pairs(QM.ShoutSel()) do if v == true then n = n + 1; if not d[k] then return false end end end
+    return n == want
+end
+-- 预设「大脚 + 组队（+ GI世界频道）」：加入了的都选；大脚 / 组队只加入其一 = 提示另一个没加入；都没加入 = false
+function QM.SetBfLfg()
+    local bf, lfg = bfLfgKeys()
+    local nxt, n = presetSet()
+    if n == 0 then return false end
+    dbq().shoutChs = nxt
+    dbq().shoutCh = lfg or bf
+    QM.dirty = true
+    if not bf then ns.Print(L("喊人：没加入大脚世界频道，只选了寻求组队", "Call: BigFoot world channel not joined - picked LookingForGroup only"))
+    elseif not lfg then ns.Print(L("喊人：没加入寻求组队频道，只选了大脚世界频道", "Call: LookingForGroup not joined - picked BigFoot world only")) end
     return true
 end
 -- 没有新菜单接口时：在能发的频道里循环切换（单选；「本地」后面多一档「本地 + 大脚」）
@@ -622,6 +706,13 @@ function QM.OpenShoutMenu(owner)
                     if QM.Render then pcall(QM.Render) end
                     return MenuResponse and MenuResponse.Refresh or nil
                 end, "local+bf")
+            end
+            if select(2, presetSet()) > 0 then
+                root:CreateCheckbox(select(3, bfLfgKeys()) and L("大脚 + 组队 + GI世界频道（一起喊）", "BigFoot + LFG + GI World (all)") or L("大脚 + 组队（大脚世界频道 + 寻求组队，一起喊）", "BigFoot + LFG (both)"), function() return QM.IsBfLfg() end, function()
+                    QM.SetBfLfg()
+                    if QM.Render then pcall(QM.Render) end
+                    return MenuResponse and MenuResponse.Refresh or nil
+                end, "bf+lfg")
             end
             for _, c in ipairs(QM.ShoutChannels()) do
                 local key = c.key
@@ -930,12 +1021,7 @@ local function build(host)
         QM.Request(); QM.ScanNear(); QM.Render()
     end, "primary")
     for i, b in ipairs({ d.fBehind, d.fZone, d.share, d.refresh }) do b:SetPoint("TOPLEFT", PAD + (i - 1) * (BW + GAP), y) end
-    -- 11-24 用户「任务自动组队去哪里了」「UI怎么操作啊」：点过横幅「不用了」后横幅永久不出，界面上找不回 → 这排常驻一个「配对 开/关」
-    --   （子插件 _GroupPair 在才排进来，五个等宽；不在 = 原来四个）。排版在 QM.QPPaint
-    d.qpBtn = btn("", BW, function() QM.QPSet(not (type(ns.db.qp) == "table" and ns.db.qp.on == true)) end)
-    d.qpBtn:SetScript("OnEnter", function(self) QM.QPTip(self, "ANCHOR_RIGHT", true) end)
-    d.qpBtn:SetScript("OnLeave", ns.TipHide)
-    d.qpBtn:Hide()
+    -- 11-30 用户「这个自动组人有BUG」「删掉这个功能」：任务配对（_GroupPair）整个删掉，这排的「配对」按钮、横幅、设置项一起去掉
     d._row = { y = y, w = INNER, gap = GAP }
     -- 表头（右侧留滚动条槽，别让滚动条压在表头上）
     y = y - 34
@@ -980,8 +1066,8 @@ local function build(host)
         GameTooltip:AddLine(L("频道：", "Channel: ") .. (#names > 0 and table.concat(names, L("、", ", ")) or L("未选", "none")), 1, 1, 1, true)
         GameTooltip:AddLine(QM.ShoutText(), 0.7, 0.85, 1, true)
         local hasMenu = MenuUtil and MenuUtil.CreateContextMenu
-        GameTooltip:AddLine(string.format(hasMenu and L("左键发一次（%d 秒一次，多个频道算一次）· 右键选频道（可多选：附近 / 大喊 / 寻求组队 / 本地 / 大脚世界频道等已加入的频道 / 公会 / 队伍）\n%s qm text 自定义内容（{任务} {进度}）",
-            "Left-click to send (once per %ds, all ticked channels count as one) - right-click to pick channels (multi-select)\n%s qm text to customise ({任务} {进度})")
+        GameTooltip:AddLine(string.format(hasMenu and L("左键发一次（%d 秒一次，多个频道算一次）· 默认发大脚世界频道 + 寻求组队 + GI世界频道（加入了的）· 右键选频道（可多选，也有「大脚 + 组队」「本地 + 大脚」一键预设：附近 / 大喊 / 寻求组队 / 本地 / 大脚世界频道等已加入的频道 / 公会 / 队伍）\n%s qm text 自定义内容（{任务} {进度}）",
+            "Left-click to send (once per %ds, all ticked channels count as one); default = BigFoot world + LookingForGroup - right-click to pick channels / presets\n%s qm text to customise ({任务} {进度})")
             or L("左键发一次（%d 秒一次）· 右键换频道（在附近 / 大喊 / 寻求组队 / 本地 / 已加入的频道 / 公会 / 队伍里轮换）\n%s qm text 自定义内容（{任务} {进度}）",
             "Left-click to send (once per %ds) - right-click cycles channels\n%s qm text to customise ({任务} {进度})"), SHOUT_GAP, ns.SlashHint or "/gif"), 0.6, 0.6, 0.6, true)
         GameTooltip:Show()
@@ -1164,7 +1250,6 @@ function QM.Render()
     d.pin:SetText(cfg.pinned and L("已钉住", "Pinned") or L("钉住", "Pin"))
     if cfg.pinned then d.pin:LockHighlight() else d.pin:UnlockHighlight() end
     for _, b in ipairs({ d.fBehind, d.fZone, d.share }) do if ns.W and ns.W.PaintButton then ns.W.PaintButton(b) end end
-    pcall(QM.QPPaint)
     if cfg.onlyBehind then d.fBehind:LockHighlight() else d.fBehind:UnlockHighlight() end
     d.fZone:LockHighlight()   -- 范围永远是生效状态
     if cfg.share then d.share:LockHighlight() else d.share:UnlockHighlight() end
@@ -1524,7 +1609,6 @@ function QM.Render()
         GameTooltip:Show()
     end)
     d.refresh:SetScript("OnLeave", ns.TipHide)
-    if QM.QPBanner then pcall(QM.QPBanner) end
 end
 
 -- 抽屉贴着页签放（照公会抽屉 placeDrawer：顶边和主面板齐；右边放不下就放到页签左边）
@@ -1755,97 +1839,6 @@ function QM.SetMode(m)
     QM.MarkMode(m)
     QM.SyncSubTabs()
 end
--- 11-23 任务配对（子插件 _GroupPair，HOLD，默认关）：任务组队列表上方一条横幅。没开过 = 介绍 + [开启] [不用了]（点「不用了」存 false，不再出现）；
---   开着 = 一行状态 + [暂停 30 分钟] [关]；子插件不在（发行包里 HOLD 掉了）= 不出
-local function qpOn() return type(ns.db.qp) == "table" and ns.db.qp.on == true end
-local function qpAvail() return ns.ModuleAvailable and ns.ModuleAvailable("qp") and true or false end
-function QM.QPTip(self, anchor, sw)
-    GameTooltip:SetOwner(self, anchor or "ANCHOR_TOP"); GameTooltip:AddLine(L("任务配对", "Quest pairing"), 1, 0.82, 0)
-    GameTooltip:AddLine(L("你在杀怪任务的目标区域（看到目标怪）时，附近也在打同一个任务、也开了这个功能的插件用户，两人里只有一人弹卡问要不要邀请；点了才邀请，对方也要点「加入」才进队。公会会员也一样。只管杀怪目标和精英任务。同一个人 2 小时只提示一次。",
-        "When you're at a kill quest's area (target mobs in sight) and another addon user with this on is there for the same quest, one of you gets a card. Nothing is automatic: invite / join only on click, guild members too. Kill objectives and elite quests only; each player at most once per 2h."), 1, 1, 1, true)
-    if sw then
-        GameTooltip:AddLine(qpOn() and L("现在：开 · 点一下关", "Now: on - click to turn off") or L("现在：关 · 点一下开", "Now: off - click to turn on"), 0.6, 0.6, 0.6, true)
-        GameTooltip:AddLine(L("组队设置（齿轮）/ 全部设置里搜「配对」也能开关", "Also in Group settings (gear) / search \"pairing\" in All settings"), 0.6, 0.6, 0.6, true)
-    end
-    GameTooltip:Show()
-end
--- 开 / 关（常驻按钮、设置勾选、横幅都走这里）：开 = 加载子插件 + QP.SetOn(true)；关 = SetOn(false)（子插件没加载就直接改存档）
-function QM.QPSet(v)
-    local q = type(ns.db.qp) == "table" and ns.db.qp or {}
-    ns.db.qp = q
-    if v then
-        q.on = true
-        if ns.LoadModule("qp") and ns.QP then ns.QP.pauseUntil = nil; ns.QP.SetOn(true) end   -- 手动再开 = 不再暂停
-        ns.Print(L("任务配对：已开启。在杀怪任务区域遇到同任务的插件用户时弹卡问你（不会自动邀请 / 自动进队）", "Quest pairing on: asks you when an addon user on the same kill quest is nearby (never auto-invites / auto-joins)"))
-    else
-        if ns.QP then ns.QP.SetOn(false) else q.on = false end
-        ns.Print(L("任务配对：已关（组队页「配对」按钮 / 组队设置里随时再开）", "Quest pairing: off (turn on again: \"Pairing\" button on the Group page / Group settings)"))
-    end
-    pcall(QM.QPBanner)
-    if ns.RefreshSettings then pcall(ns.RefreshSettings) end
-end
--- 常驻按钮：子插件在 = 五个等宽一排、开绿字 / 暂停金字 / 关灰字；不在 = 隐藏、原来四个等宽
-function QM.QPPaint()
-    local d = QM.drawer
-    local b, r = d and rawget(d, "qpBtn"), d and rawget(d, "_row")
-    if not (b and r) then return end
-    local av = qpAvail()
-    if rawget(d, "_qpCols") ~= av then
-        d._qpCols = av
-        local row = { d.fBehind, d.fZone, d.share, av and b or nil, d.refresh }
-        local n = av and 5 or 4
-        local bw = math.floor((r.w - r.gap * (n - 1)) / n)
-        local i = 0
-        for k = 1, 5 do
-            local x = row[k]
-            if x then x:ClearAllPoints(); x:SetWidth(bw); x:SetPoint("TOPLEFT", PAD + i * (bw + r.gap), r.y); i = i + 1 end
-        end
-    end
-    if not av then b:Hide(); return end
-    local on = qpOn()
-    local paused = on and ns.QP and ns.QP.pauseUntil and GetTime and GetTime() < ns.QP.pauseUntil
-    b:SetText(on and (paused and (GOLD .. L("配对 暂停", "Pair paused") .. "|r") or ("|cff33ff99" .. L("配对 开", "Pairing on") .. "|r"))
-        or (DIM .. L("配对 关", "Pairing off") .. "|r"))
-    b:Show()
-end
-function QM.QPBanner()
-    local d = QM.drawer
-    if not d then return end
-    pcall(QM.QPPaint)
-    local b = rawget(d, "qpBar")
-    local q = type(ns.db.qp) == "table" and ns.db.qp or {}
-    local list = not (rawget(d, "gearOn") or rawget(d, "mwOn") or (rawget(d, "lfg") and d.lfg:IsShown()))
-    if q.on == false or not list or not (ns.ModuleAvailable and ns.ModuleAvailable("qp")) then if b then b:Hide() end return end
-    if not b then
-        b = CreateFrame("Frame", nil, d, BackdropTemplateMixin and "BackdropTemplate" or nil)
-        b:SetHeight(26); b:SetPoint("BOTTOMLEFT", d, "TOPLEFT", 0, 2); b:SetPoint("BOTTOMRIGHT", d, "TOPRIGHT", 0, 2)
-        if b.SetBackdrop then
-            b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            b:SetBackdropColor(0.04, 0.06, 0.1, 0.95); b:SetBackdropBorderColor(1, 0.82, 0.2, 0.7)
-        end
-        b.t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        b.t:SetPoint("LEFT", 8, 0); b.t:SetPoint("RIGHT", -180, 0); b.t:SetJustifyH("LEFT"); b.t:SetWordWrap(false)
-        b.no = ns.Button(b, "", 70, 20, function() QM.QPSet(false) end)   -- 11-24 之后横幅不再出；上面那排「配对」按钮 / 组队设置里随时再开
-        b.no:SetPoint("RIGHT", -4, 0)
-        b.yes = ns.Button(b, "", 100, 20, function()
-            if ns.QP and ns.QP.On() then ns.QP.Pause(1800); ns.Print(L("任务配对：暂停 30 分钟", "Quest pairing: paused 30 min")); QM.QPBanner(); return end
-            QM.QPSet(true)
-        end)
-        b.yes:SetPoint("RIGHT", b.no, "LEFT", -4, 0)
-        b:SetScript("OnEnter", function(self) QM.QPTip(self) end)
-        b:SetScript("OnLeave", ns.TipHide)
-        d.qpBar = b
-    end
-    if q.on then
-        b.t:SetText(ns.QP and ns.QP.StatusText() or L("任务配对：开", "Quest pairing: on"))
-        b.yes:SetText(L("暂停 30 分钟", "Pause 30 min")); b.no:SetText(L("关", "Off"))
-    else
-        b.t:SetText("|cff33ff99" .. L("新：", "New: ") .. "|r" .. L("任务配对 —— 杀怪任务区域遇到同任务的插件用户时弹框问你要不要组队（不会自动邀请 / 自动进队）",
-            "Quest pairing - asks whether to group when an addon user on the same kill quest is nearby (never auto-invites / joins)"))
-        b.yes:SetText(L("开启", "Turn on")); b.no:SetText(L("不用了", "No thanks"))
-    end
-    b:Show()
-end
 function QM.MarkMode(m)
     local d = QM.drawer
     local tab = QM.Tab()
@@ -1855,7 +1848,6 @@ function QM.MarkMode(m)
             elseif ns.MarkSelected then ns.MarkSelected(b, k == m) end
         end
     end
-    if QM.QPBanner then pcall(QM.QPBanner) end   -- 11-23 任务配对横幅只在任务组队列表上出
     pcall(QM.FitSize)   -- 11-28 副本组队 = 大窗口，其它模式回 520 宽
 end
 
@@ -2016,18 +2008,6 @@ if QM._ev then
         local valid = not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(e)
         if valid then pcall(QM._ev.RegisterEvent, QM._ev, e) end
     end
-end
--- 11-24 任务配对的设置项：组队抽屉齿轮「组队设置」+ 全部设置索引（搜「配对」「自动组队」「任务组队」）；子插件 _GroupPair 不在（HOLD 剔掉）= 不出
-if ns.RegisterSettings then
-    ns.RegisterSettings({ key = "questpair", order = 95.5, drawer = "group", avail = qpAvail,
-        title = function() return L("任务配对（自动串连组队）", "Quest pairing (auto group-up)") end, short = function() return L("任务配对", "Pairing") end,
-        items = {
-            { type = "check", id = "questpair.on", keys = "配对 自动组队 任务组队 自动串连 quest pairing auto group",
-              text = function() return L("任务配对：杀怪任务区域遇到同任务的插件用户时弹卡问要不要组队（点了才邀请 / 进队）", "Quest pairing: ask to group when an addon user on the same kill quest is nearby (invite / join only on click)") end,
-              get = qpOn, set = function(v) QM.QPSet(v) end },
-            { type = "note", indent = 28, text = function() return L("组队页「全部进度 / 码内 / 共享 / 配对 / 刷新」那排的「配对」按钮是同一个开关；命令 /gi qp on | off",
-                  "Same switch as the \"Pairing\" button on the Group page; command /gi qp on | off") end },
-        } })
 end
 QM.uiLoaded = true
 pcall(QM.EnsureSubTabs)   -- 页签先挂好、界面后加载：子页签现在补上

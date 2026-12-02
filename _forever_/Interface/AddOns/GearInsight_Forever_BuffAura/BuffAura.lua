@@ -39,7 +39,7 @@ local P = { k = "aura", cls = "PALADIN", lv = 1, aura = true, party = true, cn =
         { k = "fir", raid = true, cn = "火焰抗性", en = "Fire Res", ids = { 19891, 19899, 19900 } },              -- 火焰抗性光环 1-3 级
     } }
 local H = { k = "ts", cls = "HUNTER", lv = 20, dur = 1800, aura = true, talent = true, only = "HUNTER", cn = "强击光环", en = "Trueshot",
-    ids = { 19506, 1299348, 20905, 20906 } }
+    ids = { 19506, 1299346, 1299348, 20905, 20906 } }   -- 11-29 加 1299346（等级 1）
 B.AURA = { P, H }
 for _, t in ipairs(B.AURA) do
     for _, s in ipairs(t.sub or { t }) do

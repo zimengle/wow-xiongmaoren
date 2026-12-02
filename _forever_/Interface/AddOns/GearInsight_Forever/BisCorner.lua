@@ -112,7 +112,7 @@ end
 
 local function itemIlvl(id)
     if not id then return nil end
-    local ok, _, _, _, lv = pcall(GetItemInfo or function() end, id)
+    local ok, _, _, _, lv = pcall(ns.ItemInfo, id)
     return ok and tonumber(lv) or nil
 end
 
@@ -220,7 +220,7 @@ end
 -- ---------- 悬停 ----------
 local function eqName(id)
     if not id then return "|cffff5555" .. ns.L("（空）", "(empty)") .. "|r" end
-    local ok, name, _, q = pcall(GetItemInfo or function() end, id)
+    local ok, name, _, q = pcall(ns.ItemInfo, id)
     if ok and name then
         local c = ITEM_QUALITY_COLORS and q and ITEM_QUALITY_COLORS[q]
         return (c and c.hex or "|cffffffff") .. name .. "|r"

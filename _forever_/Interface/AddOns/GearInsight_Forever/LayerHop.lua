@@ -346,14 +346,14 @@ function LH.Request(z)
         for i = 1, math.min(3, #names) do xn[i] = toName(names[i]) end
         if #zs > 0 then xz = table.concat(zs, ","); xset = zset end
     end
-    LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset, g = LH.gOnly }
+    LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset }
     newCtx(); LY.Stat("r"); LH.ctx.bp = LH.pending
     watch(LH.pending)
     LH.Track(n)
     local msg = LY.Encode("R", { m = m, z = z, f = myZ, q = firstQuest(), n = n, x = (#xn > 0) and table.concat(xn, ",") or nil, xz = xz })
     LY.Log("我求换层 z=" .. tostring(z or "任意") .. " from=" .. tostring(myZ))
     if IsInGuild and IsInGuild() then LY.Queue("GUILD", msg) end
-    if not LH.gOnly then LY.Queue("PUB", msg) end   -- 11-21 gOnly = 只找公会（公会外额度用完，_LayerUI 的 LayerCredit.lua 设）
+    LY.Queue("PUB", msg)
     return true
 end
 -- 11-22 内存：RequestFrom / RequestAny 合成一个（any = 别的图的会员：只发给他，他那边不比地图 / 层）
@@ -573,7 +573,7 @@ local function giveUp(c)
     local auto = LY.DB().autoLeave == true
     local left = auto and IsInGroup and IsInGroup() and inHop(c)
     if left then doLeave(nil, c) elseif auto then LY.Log("不退队：" .. (IsInGroup and IsInGroup() and "队长 / 帮手 / 进队时的队友都不在队里（不是换层进的队）" or "已不在队里")) end
-    LH.SetResult(false, string.format(L("进了 %s 的队，%d 秒没亲眼读到新层：不算换成（不扣额度，可马上再请他）%s", "Joined %s's group but no layer read in %ds - not counted%s"), helperOf(c), LH.CONFIRM,
+    LH.SetResult(false, string.format(L("进了 %s 的队，%d 秒没亲眼读到新层：不算换成（可马上再请他）%s", "Joined %s's group but no layer read in %ds - not counted%s"), helperOf(c), LH.CONFIRM,
         left and L("；已自动退队（层没读到：退队后鼠标指一下附近的怪，看看在哪层）", "; left group - mouse over a mob to see your layer") or L("；指一下附近 NPC / 怪能看出换没换", "")))
 end
 -- 11-09 帮手关了公共频道也要收到「到了」→ 频道 + 公会 + 密语帮手；11-19 改成整轮一起发（LH.Finish）
@@ -717,7 +717,7 @@ LY.OnChange(function(_, new, map)
     local c = LH.ctx
     if c and c.res == "o" then c.res = "b" end
     undo(h, true)
-    LH.SetResult(false, string.format(L("没换成：读到附近的怪，你又回到了原来那层（%s）。不算请过 %s（不扣额度），可马上再请", "Bounced back to %s - not counted, ask %s again"), LY.LayerName(map, new), tostring(h.who)))
+    LH.SetResult(false, string.format(L("没换成：读到附近的怪，你又回到了原来那层（%s）。不算请过 %s，可马上再请", "Bounced back to %s - not counted, ask %s again"), LY.LayerName(map, new), tostring(h.who)))
 end)
 
 function LH.CheckJoined(p, final)
@@ -733,7 +733,7 @@ function LH.CheckJoined(p, final)
         undo(p)
         LH.lastHop = nil
         local left = leaveIfAuto(false, p)
-        LH.SetResult(false, string.format(L("没换成：在 %s 的队里等了 %d 秒，你还在原来那层（%s）——他可能和你同层，或服务器没传你。不算请过他（不扣额度）%s", "No move: in %s's group %ds, still on %s - not counted%s"),
+        LH.SetResult(false, string.format(L("没换成：在 %s 的队里等了 %d 秒，你还在原来那层（%s）——他可能和你同层，或服务器没传你。不算请过他%s", "No move: in %s's group %ds, still on %s - not counted%s"),
             helperOf(p), math.floor(now() - p.joinedAt), LY.LayerName(m, z), left and L("，已自动退队，可马上再试", ", left group") or L("，可退队再试", "")))
         return
     end
@@ -784,18 +784,6 @@ LY.OnTick(function()
     if p and p.joinedAt then return LH.CheckJoined(p) end
     if c and c.joinedAt and c.res ~= "o" and c.res ~= "b" then local m, z = LY.Mine(); late(nil, z, m) end   -- 11-24 判了没换成（f）之后层才变也看
 end)
--- 11-24 用户「打开自动帮助，超过10分钟加一次，每10分钟加一次，最多次数总数不变」：开着「自动帮别人」在线每满 600 秒攒下的额度 +1
---   累计秒数记存档 layer.cr.s（/reload 不清零也不翻倍；关掉就停、再开接着算）；攒满上限（_LayerUI LC.MAX，没加载按 5）不计时；规则文字在 LayerCredit.lua
-LY.OnTick(function()
-    local d = LY.DB()
-    if not (d.on and d.helper and d.autoHelp == true) then return end
-    local c = type(d.cr) == "table" and d.cr or {}; d.cr = c
-    local b = tonumber(c.b) or 0
-    if b >= (ns.LayerCredit and ns.LayerCredit.MAX or 5) then return end
-    c.s = (tonumber(c.s) or 0) + 1
-    if c.s >= 600 then c.s, c.b = 0, b + 1 end
-end)
-
 -- 11-12「再点一次『我想换一层』还是选中同一个人」：已经被某人拉过 / 正在他的队里 / 已在他那层 → 先说清楚，不再发求助
 --   返回 nil（可以发起）或 why, 给玩家看的整句
 -- 11-20 用户截图「还想换为啥不行」：被拉到 0011 后点别的层「过去」，一直红字「已经换过来了…第 2 层（层码 0011）」——
@@ -1046,10 +1034,13 @@ LY.handlers.D = function(t, s)
     if t.h and not LY.IsMe(t.h) and not sameName(t.h, me()) then
         return ns.Print(string.format(L("%s 已经被 %s 拉过去了，你的邀请不用管（对方会拒绝）", "%s was already pulled by %s - ignore your invite"), who, (t.h:gsub("%-.*$", ""))))
     end
-    -- 11-21 互助额度：帮人换成一次 +1（存档 layer.cr：b 攒下的 / n 累计帮过；上限、每日赠送、扣法和显示都在 _LayerUI 的 LayerCredit.lua）
-    local ok1 = t.ok == "1"
-    if ok1 then local d = LY.DB(); local c = type(d.cr) == "table" and d.cr or {}; d.cr = c; c.b, c.n = (c.b or 0) + 1, (c.n or 0) + 1; LY.Stat("k") end
-    LY.Flash(string.format(L("%s 已换到你这层", "%s is now on your layer"), who) .. (ok1 and L("（互助额度 +1）", " (+1 help credit)") or ""))
+    if t.ok == "1" then
+        local d = LY.DB()
+        if type(d.cr) ~= "table" then d.cr = {} end
+        d.cr.n = (tonumber(d.cr.n) or 0) + 1
+        LY.Stat("k")
+    end
+    LY.Flash(string.format(L("%s 已换到你这层", "%s is now on your layer"), who))
     -- 11-19：他拿我的层当成他的新层 → 我这边马上重读一遍、补发心跳，别让他页面上看到我还在几分钟前那层
     local ok, changed = pcall(LY.ReadAll)
     if not (ok and changed) then LY.Beat(true) end

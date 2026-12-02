@@ -104,6 +104,15 @@ RurutiaSuiteDB = {
 },
 },
 },
+["CombatReminder"] = {
+["profiles"] = {
+["Default"] = {
+["timer"] = {
+["positionVersion"] = 1,
+},
+},
+},
+},
 ["ExperienceBar"] = {
 ["char"] = {
 ["仓库 - 存放"] = {
@@ -143,13 +152,13 @@ RurutiaSuiteDB = {
 },
 ["巴菲特 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 89232,
-["gainedXP"] = 10516,
-["levelPlayed"] = 5496,
-["playedAt"] = 1796032218,
-["startTime"] = 1796031314,
-["totalPlayed"] = 217492,
-["lastXPMax"] = 117500,
+["lastXP"] = 36401,
+["gainedXP"] = 182414,
+["levelPlayed"] = 1695,
+["playedAt"] = 1796142338,
+["startTime"] = 1796130654,
+["totalPlayed"] = 255730,
+["lastXPMax"] = 147500,
 },
 },
 ["吴彦祖 - 李家沱"] = {
@@ -161,22 +170,6 @@ RurutiaSuiteDB = {
 ["totalPlayed"] = 1164,
 ["startTime"] = 1795871802,
 },
-},
-},
-},
-["CombatReminder"] = {
-["profiles"] = {
-["Default"] = {
-["timer"] = {
-["positionVersion"] = 1,
-},
-},
-},
-},
-["QuestAutomation"] = {
-["profiles"] = {
-["Default"] = {
-["enabled"] = true,
 },
 },
 },

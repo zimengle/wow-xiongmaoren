@@ -280,9 +280,6 @@ function LP.CardState(c, why)
         return false, go, string.format(L("这层的 %d 人都没开帮忙，没法请：要对方在位面页勾上「我愿意帮…换层」（看的是他自己在频道里报的标记）",
             "Nobody here is helping - they need to tick \"Help ... switch layers\" on their Layers page"), #(c.list or {}) + #(c.far or {})), false
     end
-    -- 11-21 公会外换层额度用完（LayerCredit.lua，HOLD）：灰掉写原因和办法
-    local LC = ns.LayerCredit
-    if not why and LC and LC.Blocked() then return false, go, LC.Text("card"), false end
     if why then
         local w = LP.WHY[why] or tostring(why)
         if why == "cooldown" then w = L("刚求助过", "Just asked") .. string.format(L("，%s后再试", " - again in %s"), LP.LeftText(LH.CooldownLeft())) end
@@ -381,7 +378,6 @@ function LP.Refresh(p, y, m, why)
     if not (LY and LH and p and p.body) then return y end
     if not rawget(p, "pBuilt") then build(p) end
     if not rawget(p, "lpCalm") then pcall(LP.Calm, p) end   -- 11-21 别人的信号最多 15 秒重排一次（下面 LP.Calm）
-    if ns.LayerCredit then pcall(ns.LayerCredit.Paint, p) end   -- 11-21 互助额度那一行（LayerCredit.lua，HOLD；没有就不出）
     p.pTick = LP.Countdown(p, why)
     for _, c in ipairs(p.pCards) do c:Hide() end
     p.pOff:Hide(); p.pEmpty:Hide(); p.pMore:Hide(); p.pSub:Hide()

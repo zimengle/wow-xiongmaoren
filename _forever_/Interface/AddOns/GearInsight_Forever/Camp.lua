@@ -16,7 +16,7 @@ ns.Camp = CP
 CP.ASK_CD = 1800       -- 同一个主人多久再问
 CP.NEAR = 180          -- 见到帐篷后多久内记增益变化（探针）
 CP.TENT = { "帐篷", "帳篷", "[Tt]ent" }
-CP.OWNER = { "由%s*(.-)%s*放置", "[Pp]laced by%s+([^>]-)%s*>?$" }
+CP.OWNER = { "由%s*(.-)%s*放置", "[Pp]laced by[:%s]+([^>]-)%s*>?$" }
 CP.BUFF = { "露营", "露營", "帐篷", "帳篷", "[Cc]amp" }   -- 露营增益名字关键词（只当线索：名字对上还得提示里写着经验才算）
 -- 11-09 用户截图：「强化休息」1229451 = 1 小时内不能再从营地帐篷拿充分休息经验 → 有它就别弹（蹭了也白蹭）
 CP.LOCK_IDS = { [1229451] = true }
@@ -68,6 +68,7 @@ function CP.Parse(lines)
     for i = 1, #lines do
         local s = str(lines[i])
         if s then
+            s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
             for _, p in ipairs(CP.OWNER) do
                 local who = s:match(p)
                 who = who and who:gsub("^[<%s]+", ""):gsub("[>%s]+$", "")
@@ -256,13 +257,14 @@ function CP.Offer(who)
     local can, why, extra = CP.CanOffer(who)
     if not can then CP.NoteWhy(who, why, extra); return false end
     if not CP.Load() then return false end
+    if not CP.Show(who) then return false end
     CP.asked[who] = now()
-    return CP.Show(who)
+    return true
 end
 
 
 -- ---------- 读提示框 ----------
-function CP.ReadTooltip(tt)
+function CP.ReadTooltip(tt, data)
     tt = tt or GameTooltip
     if tt ~= GameTooltip or not tt.NumLines then return end
     -- 自己插件的提示（经验加成提醒条的「帐篷经验」图标）不是世界里的帐篷，别当成帐篷记探针
@@ -272,12 +274,18 @@ function CP.ReadTooltip(tt)
     local p = owner and owner.GetParent and owner:GetParent()
     local pname = p and p.GetName and p:GetName()
     if type(pname) == "string" and pname:find("^GearInsight") then return end
-    local n = tonumber(tt:NumLines()) or 0
-    if n == 0 then return end
+    local rows = data and data.lines
+    local n = math.max(tonumber(tt:NumLines()) or 0, rows and #rows or 0)
     local lines = {}
-    for i = 1, math.min(n, 6) do
-        local fs = _G["GameTooltipTextLeft" .. i]
-        lines[i] = fs and fs.GetText and fs:GetText() or nil
+    for i = 1, n do
+        local row = rows and rows[i]
+        local s = row and str(row.leftText)
+        if not s then
+            local fs = _G["GameTooltipTextLeft" .. i]
+            s = fs and fs.GetText and str(fs:GetText())
+        end
+        if i == 1 and (not s or not anyMatch(s, CP.TENT)) then return end
+        if s then lines[#lines + 1] = s end
     end
     local tent, who = CP.Parse(lines)
     if not tent then return end
@@ -286,16 +294,24 @@ function CP.ReadTooltip(tt)
     local raw = {}
     for i = 1, #lines do raw[#raw + 1] = str(lines[i]) or "?" end
     probeAdd("tip " .. table.concat(raw, " | "))
-    if who then CP.Offer(who) end
+    if who then
+        CP.Offer(who)
+        return true
+    end
 end
 
 table.insert(ns.modules, function()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
         local t = TooltipDataProcessor.AllTypes or (Enum and Enum.TooltipDataType and Enum.TooltipDataType.Object)
-        if t then TooltipDataProcessor.AddTooltipPostCall(t, function(tt) pcall(CP.ReadTooltip, tt) end) end
+        if t then TooltipDataProcessor.AddTooltipPostCall(t, function(tt, data) pcall(CP.ReadTooltip, tt, data) end) end
     end
     if GameTooltip and GameTooltip.HookScript then
-        GameTooltip:HookScript("OnShow", function(tt) pcall(CP.ReadTooltip, tt) end)
+        GameTooltip:HookScript("OnShow", function(tt)
+            local ok, identified = pcall(CP.ReadTooltip, tt)
+            if ok and not identified and C_Timer and C_Timer.After then
+                C_Timer.After(0, function() if tt:IsShown() then pcall(CP.ReadTooltip, tt) end end)
+            end
+        end)
     end
 end)
 

@@ -168,24 +168,27 @@ end
 DC.FULL_N = 5
 function DC.FullText() return CL("人员已满，立刻发车", "Group is full - heading out now") end
 function DC.CheckFull()
-    local n = DC.PartyCount()
+    local n, full = DC.PartyCount(), DC.GroupMax and DC.GroupMax() or DC.FULL_N   -- 11-29 用户「黑石塔上10人」：满员按副本人数（_GroupRec DC.GroupMax）
     local prev = DC.fullPrev
     DC.fullPrev = n
-    if n < DC.FULL_N then DC.fullDone = nil; return false end
-    if prev == nil or prev >= DC.FULL_N or DC.fullDone then return false end
+    if n < full then DC.fullDone = nil; return false end
+    if prev == nil or prev >= full or DC.fullDone then return false end
     local r = DC.DB().rec
     if not (r.fullSay or r.fullTell) then return false end
-    if IsInRaid then local ok, v = pcall(IsInRaid); if ok and clean(v) then return false end end
+    local raid = false
+    if IsInRaid then local ok, v = pcall(IsInRaid); raid = ok and clean(v) and true or false end
+    if raid and full <= 5 then return false end
     if UnitIsGroupLeader then local ok, v = pcall(UnitIsGroupLeader, "player"); if ok and not clean(v) then return false end end
     local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
     if not send then return false end
     DC.fullDone = true
     local text = DC.Tagged(DC.FullText(), DC.MAX_BYTES)
-    if r.fullSay then pcall(send, text, "PARTY") end
+    if r.fullSay then pcall(send, text, raid and "RAID" or "PARTY") end
     if r.fullTell then
-        for i = 1, 4 do
-            local ok, e = pcall(UnitExists or function() end, "party" .. i)
-            local who = ok and clean(e) and fullName("party" .. i, true) or nil   -- 11-28 带「-服务器」（跨服队友）
+        for i = 1, raid and n or 4 do
+            local u = (raid and "raid" or "party") .. i
+            local ok, e = pcall(UnitExists or function() end, u)
+            local who = ok and clean(e) and not (UnitIsUnit and UnitIsUnit(u, "player")) and fullName(u, true) or nil   -- 11-28 带「-服务器」（跨服队友）
             if who and who ~= "" then pcall(send, text, "WHISPER", nil, who) end
         end
     end
@@ -386,7 +389,8 @@ end
 DC.ROLE_WORDS = {
     -- 11-19 外服别人回英文：原有 tank / heal / dps 外补 prot / resto / holy / damage / dmg / melee / ranged（纯输出职业靠 GUID 职业认，见 PURE_DPS）
     ["TANK"] = { "坦克", "坦", "mt", "tank", "%f[a-z]t%f[^a-z]", "%f[a-z]tn%f[^a-z]", "prot" },
-    ["HEALER"] = { "治疗", "奶", "heal", "%f[a-z]n%f[^a-z]", "%f[a-z]tn%f[^a-z]", "牧师", "萨满", "resto", "holy" },
+    -- 11-29 用户「怎么不问等级和职责」：「36萨满」被当成奶不再反问 → 牧师 / 萨满能奶能输出，说职业不算报职责
+    ["HEALER"] = { "治疗", "奶", "heal", "%f[a-z]n%f[^a-z]", "%f[a-z]tn%f[^a-z]", "resto", "holy" },
     ["DAMAGER"] = { "输出", "dps", "%f[a-z]dd%f[^a-z]", "法师", "术士", "猎人", "盗贼", "近战", "远程",
         "%f[a-z]ss%f[^a-z]", "%f[a-z]fs%f[^a-z]", "%f[a-z]lr%f[^a-z]", "%f[a-z]dz%f[^a-z]", "damage", "dmg", "melee", "ranged" },
 }
@@ -543,8 +547,9 @@ function DC.CoreMaybeAsk(p)
         local cur
         for _, x in ipairs(DC.Replies()) do if x.short == p.short then cur = x; break end end
         local f = DC.AskText or DC.CoreAskText   -- 这 2 秒里面板可能加载了：用面板那版（会读附近玩家等级）
-        local t = f(cur or p)
+        local t, kind = f(cur or p)
         if not t then return end
+        if DC.WithNote then t = DC.WithNote(t, kind) end   -- 面板加载了才有（_GroupUI）
         local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
         if send then pcall(send, DC.Whisper(t, DC.MAX_BYTES), "WHISPER", nil, p.author) end
     end

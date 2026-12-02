@@ -6,7 +6,8 @@
 --   规则：戴着委任徽章 12846 / 黎明之印 13209 / 黎明符文 19812（同一唯一分类，只能戴一件）天灾怪才掉天灾石
 --   做法：进区（骑不骑马都行，不在战斗）戴上 → 出区 / 关掉换回原装；换装执行 / 忙排队 / 存档 / 弹字全用 MountTrinket.lua 那一套（同一个「调度员」排谁戴哪格）
 --     存档 ns.db.mtSwaps[角色][13 或 14] = { 原装, 徽章物品号, z = "ad", w = true（确认戴上了） }；下马「全部换回」/ 上马换装都跳过 z = "ad" 那格
---   ⛔ _Mount 加载内存上限 180 KB（现 ~154）：这个文件要省（数据摊平、文字短、设置项共用函数）；不注册战斗日志；不建 OnUpdate
+--   11-29 出区摘黎明饰品（玩家自己戴的也摘，见 AC.Acts）；内核桩加「身上戴着就加载」
+--   ⛔ _Mount 加载内存上限 180 KB（11-29 实测 179.6，几乎满）：这个文件要省（数据摊平、文字短、设置项共用函数）；不注册战斗日志；不建 OnUpdate
 local _, ns = ...; ns = _G.GearInsightForever or ns
 local MT = ns.MountTrinket
 if not MT then return end
@@ -15,7 +16,7 @@ local AC = {}
 MT.AC = AC
 -- 只导出 MountTrinket.lua / 测试要用的；其余是文件内局部（AC 表小 = 省内存）
 local Worn, On, Opt, Where, Find, Pick, Once, Guide, Click, State
-local skip, told, guided, clickAt   -- skip = 玩家摘了徽章的区域键（这次进区不再戴）· told = 这次进区已提示过的 · guided = 这次登录已在聊天框说过去哪拿
+local skip, told, guided, clickAt, nag   -- nag = 出区没别的饰品可换、已提示过 · skip = 玩家摘了徽章的区域键（这次进区不再戴）· told = 这次进区已提示过的 · guided = 这次登录已在聊天框说过去哪拿
 local AD = { [13209] = 1, [19812] = 1, [12846] = 2 }   -- 值小的优先：黎明之印 / 黎明符文有属性，其次委任徽章
 local ZL = { 1422, 1423, "西瘟疫之地", "东瘟疫之地", "Western Plaguelands", "Eastern Plaguelands" }   -- 和 MountTrinket 的 Z_PL 同一套（MT.Zone 往上找父地图）
 local INST = { [329] = { "斯坦索姆", "Stratholme" }, [289] = { "通灵学院", "Scholomance" } }   -- GetInstanceInfo 第 8 个返回值（Map.db2）
@@ -56,28 +57,34 @@ function AC.SetOpt(k, v)   -- k = "on" 是总开关
     if ns.RefreshSettings then pcall(ns.RefreshSettings) end
 end
 
--- 在不在生效地区 → 区域键（"pl" / "i329" / "i289"）, 地名
-function Where()
+-- 在不在生效地区 → 区域键（"pl" / "i329" / "i289"）, 地名；any = 不看「副本里也戴」（出区摘饰品用：关了这项也不摘玩家自己在副本里戴的）
+function Where(any)
     local ok, _, typ, _, _, _, _, _, iid = pcall(GetInstanceInfo)
     if ok and typ and typ ~= "none" then   -- 副本里只认斯坦索姆 / 通灵学院（纳克萨玛斯等不算：别让父地图回溯认成东瘟疫之地）
         local t = INST[iid]
-        if t and Opt("inst") then return "i" .. iid, L(t[1], t[2]) end
+        if t and (any or Opt("inst")) then return "i" .. iid, L(t[1], t[2]) end
         return nil
     end
     local z = MT.Zone()
     for _, k in ipairs(ZL) do if z.ids[k] then return "pl", L("瘟疫之地", "the Plaguelands") end end
 end
 
--- 背包里最该戴的那件 → { b, s, id, link }（换失败 3 次的 / 等级不够的跳过）
-function Find()
+-- 背包里最该戴的那件 → { b, s, id, link }（换失败 3 次的 / 等级不够的 / 装绑没绑的跳过）
+--   o = true（11-29 出区摘黎明饰品）：改找物品等级最高的非黎明饰品（跳过胡萝卜等 MT.ITEMS 认得的提速饰品）
+function Find(o)
     local C = rawget(_G, "C_Container")
     local num = (type(C) == "table" and C.GetContainerNumSlots) or rawget(_G, "GetContainerNumSlots")
     local best
     for bag = 0, num and (tonumber(NUM_BAG_SLOTS) or 4) or -1 do
         for s = 1, tonumber(num(bag)) or 0 do
             local id = MT.slotID(bag, s)
-            if AD[id or 0] and (not best or AD[id] < AD[best.id]) then
-                local e = { b = bag, s = s, id = id, link = MT.slotLink(bag, s) }
+            local v = AD[id or 0]
+            if o and id then
+                local t = { MT.itemInfo(id) }   -- ok, 名字, 链接, 品质, 物品等级, …, 装备位置（第 10 个）
+                v = not v and not MT.ITEMS[id] and t[10] == "INVTYPE_TRINKET" and -(tonumber(t[5]) or 0)
+            end
+            if v and (not best or v < best.v) then
+                local e = { b = bag, s = s, id = id, v = v, link = MT.slotLink(bag, s) }
                 if MT.Usable(e) then best = e end
             end
         end
@@ -125,16 +132,29 @@ function Once(key, kind)
 end
 
 -- 这一步该做什么（MT.Step 排在上马换装前面）：不在区域 / 关掉 → 换回徽章那格；在区域、没戴黎明饰品 → 戴上
+--   11-29 用户「黎明之印在非东西瘟疫之地和副本就别带了」：出区 / 关掉时身上的黎明饰品（同一唯一分类，最多一件）
+--     ① 有我们的记录（z = "ad"；Step 已清掉「那格不是它了」的）→ 换回原装（原装不在背包 / 换失败 3 次 = 记录清掉，下一轮走 ②）
+--     ② 没记录（玩家自己戴的 / 记录丢了）且总开关开、不在四张图（不看「副本里也戴」）→ 换背包里物品等级最高的非黎明饰品
+--        （z = false：MT.Do 不记录，下马不会「换回」成黎明饰品）；背包没别的饰品 = 不动，提示一次（进区重置）
+--     坐飞行点不换（2 秒后再看）；战斗中 MT.Step 自己排队到脱战
 function AC.Acts()
-    local out, rec = {}, MT.Rec() or {}
+    local out = {}
     local key, where
     if On() then key, where = Where() end
-    if not key then skip, told = nil, nil end
-    for sl = 13, 14 do
-        local r = rec[sl]
-        if r and r.z and not key and inv(sl) == r[2] then out[#out + 1] = { slot = sl, back = true } end   -- 弹「已换回 原装」/「已摘下 徽章」
+    if not key then
+        skip, told = nil, nil
+        local sl = Worn()
+        local r = sl and (MT.Rec() or {})[sl]
+        local a = r and r.z and { slot = sl, back = true }   -- 弹「已换回 原装」/「已摘下 徽章」
+        if sl and not a and On() and not Where(1) then
+            local e = Find(1)
+            if e then a = { slot = sl, e = e, z = false }   -- 弹「已换上 X」
+            elseif not nag then nag = true; MT.Say(L("不在区域：背包里没有别的饰品，黎明饰品没摘", "Not in zone: no other trinket to replace the Dawn one")) end
+        end
+        if UnitOnTaxi and UnitOnTaxi("player") and a then MT.Later(); a = nil end
+        return { a }
     end
-    if #out > 0 or not key then return out end
+    nag = nil
     if skip ~= key then skip = nil end
     if Worn() or skip then return out end
     local e = Find()

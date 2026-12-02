@@ -668,7 +668,7 @@ function LY.SyncPub()
         if nm ~= want and nm ~= g and LY.IsOurChannel(nm) then leave(nm, true) end
     end
     leave(PUB)   -- 旧的全服频道
-    if LY.pubJoined and LY.pubJoined ~= want then leave(LY.pubJoined); LY.pubJoined = nil end
+    if LY.pubJoined and LY.pubJoined ~= want then LY.pubAlt[LY.pubJoined] = nil; leave(LY.pubJoined); LY.pubJoined = nil end   -- 11-29 顺手清回声计时：回到这个频道时别拿旧时间立刻判 NOECHO
     if not want then return false end
     if joinChannel(want) then
         if LY.pubJoined ~= want then LY.Log("频道 已加入 " .. want) end
@@ -705,7 +705,24 @@ function LY.PubMsg(on)
     return on and L("已打开公共频道（每张图一个）：同图其他公会的插件用户也能互相看到层、互相拉", "Public channel on (one per map)")
         or L("已退出公共频道：位面只和公会会员互通（" .. (ns.SlashHint or "/gi") .. " layer pub on 重新加入）", "Public channel off (guild only)")
 end
+-- 11-29 用户截图海加尔山「已加入（7 号）」却「同图其他玩家 0 人」：探针（暴风城 GIFM1453，40 分钟）频道列表里有编号、GetChannelList 标 disabled，
+--   每条发送都返回 7（InvalidChannel）、自己回声 0、别人 0；重登时收到 NOT_ALLOWED_IN_CHANNEL。原来只认「有编号 = 在频道里」→ 不重进、不换备用名
+--   （回声看门狗只在返回 0 时才计时），整次登录在这张图又聋又哑。→ 发送返回 7 / 收到 NOT_ALLOWED：先退掉 5 秒后重进；
+--   重进 30 秒后还是这样 → 照密码错误换备用名（标记记在 pubAlt[频道名 .. "!"]，发成功就清：不给 LY 加字段）
 function LY.OnNotice(kind, chan)
+    if (kind == "INVALID" or kind == "NOT_ALLOWED_IN_CHANNEL") and LY.IsOurChannel(chan) then
+        local a, base = LY.pubAlt, chan:gsub("^%d+%.%s*", "")
+        if base ~= LY.PubChannel() then return true end
+        local k = base .. "!"
+        if not a[k] then
+            a[k] = now(); leave(base); LY.pubJoined = nil
+            LY.Log("频道 " .. kind .. " 重进 " .. base)
+            if C_Timer and C_Timer.After then C_Timer.After(5, LY.SyncPub) end
+            return true
+        end
+        if now() - a[k] < 30 then return true end
+        a[k], kind = nil, "NOECHO"
+    end
     if (kind == "WRONG_PASSWORD" or kind == "BANNED" or kind == "NOECHO") and LY.IsOurChannel(chan) then   -- NOECHO：rawSend 发了 150 秒没收到自己的回声
         local m, a = myMap(), LY.pubAlt
         if m and chan:gsub("^%d+%.%s*", ""):upper() == LY.PubChannel():upper() and (a[m] or 0) < 3 then
@@ -776,7 +793,10 @@ local function rawSend(dist, msg)
         --   也没有密码 / 拉黑那种提示。自己发到频道的插件消息自己也收得到（11-26 探针：奥特兰克 GIFM1416 回声 8 次）→
         --   发成功后 150 秒都没收到自己的回声 = 这个频道发不出去，照 WRONG_PASSWORD 换备用名（等回声的时间记在 pubAlt[频道名]：不给 LY 加字段）
         local a = LY.pubAlt
-        if dist == "PUB" and ok and (res == nil or res == true or res == 0) then
+        if dist == "PUB" and ok then a.res = res end   -- 11-29 /gi layer pub 诊断：最近一次发送结果
+        if dist == "PUB" and ok and res == 7 then LY.OnNotice("INVALID", name)
+        elseif dist == "PUB" and ok and (res == nil or res == true or res == 0) then
+            a[name .. "!"] = nil
             if not a[name] then a[name] = now() elseif now() - a[name] > 150 then a[name] = nil; LY.OnNotice("NOECHO", name) end
         end
     elseif dist:sub(1, 8) == "WHISPER:" then
@@ -1170,7 +1190,7 @@ end
 local function orbLoad(force)
     local m, o = ns._ModFiles and ns._ModFiles.layerui, LY.DB().orb
     if not (m and m["LayerOrb.lua"]) then return false end   -- 包里没有（HOLD）：不加载
-    if not ns.LayerOrb and (force or LY.DB().on and o and (o.show or o.pos and not o.hide)) then pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_LayerUI") end
+    if not ns.LayerOrb and (force or LY.DB().on and not (o and o.hide)) then pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_LayerUI") end
     return ns.LayerOrb
 end
 if ns.RegisterWindow then ns.RegisterWindow(setmetatable({ key = "layerOrb", order = 74 }, { __index = function(_, k)

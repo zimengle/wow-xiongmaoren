@@ -26,7 +26,7 @@ local WHY = ns.LateL({   -- 11-09 GI-202：手动切语言后跟着换
 -- 11-21 用户截图「这里可以公会和公会外同时找吗」：「我想换一层」本来就同时发公会 + 同图公共频道，等待那行别只写「公会会员」
 local function askWho()
     local g = IsInGuild and IsInGuild() and true or false
-    local pub = LY.pubJoined ~= nil and not (LH.pending and LH.pending.g)   -- 11-21 pending.g = 公会外额度用完、这次只找了公会
+    local pub = LY.pubJoined ~= nil
     if g and pub then return L("公会会员或同图插件用户", "a guildmate or nearby GI user") end
     if pub then return L("同图插件用户", "a nearby GI user") end
     return L("公会会员", "a guildmate")

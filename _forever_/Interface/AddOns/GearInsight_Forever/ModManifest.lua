@@ -10,6 +10,6 @@ ns._ModFiles = {
   mage = { ["MageWater.lua"] = true, ["SoulstoneAsk.lua"] = true, ["AskTypo.lua"] = true, ["SoulstoneParty.lua"] = true },
   bag = { ["MerchantDockUI.lua"] = true, ["Trash.lua"] = true, ["SellJunk.lua"] = true, ["ItemProbe.lua"] = true, ["BagInit.lua"] = true },
   xp = { ["XpSupply.lua"] = true, ["PageXp.lua"] = true, ["XpInit.lua"] = true },
-  gate = { ["GatePop.lua"] = true, ["CampAsk.lua"] = true, ["RareCall.lua"] = true, ["GateInit.lua"] = true },
+  gate = { ["GatePop.lua"] = true, ["GateChainsData.lua"] = true, ["GateList.lua"] = true, ["CampAsk.lua"] = true, ["RareCall.lua"] = true, ["GateInit.lua"] = true },
   layerui = { ["LayerCredit.lua"] = true, ["LayerOrb.lua"] = true, ["LayerPub.lua"] = true },
 }

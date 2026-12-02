@@ -15,7 +15,7 @@ if not ns or select(2, UnitClass("player")) ~= "HUNTER" then return end
 
 local T = { LOW = 120, GAP = 60 }
 ns.TrueshotRemind = T
-T.IDS = { 20906, 20905, 1299348, 19506 }
+T.IDS = { 20906, 20905, 1299348, 1299346, 19506 }   -- 11-29 用户截图天赋「强击光环 等级 1/1」SpellID 1299346（开服技能书等级 1）漏了 → 点了天赋不提醒
 T.NAMES = { ["强击光环"] = true, ["Trueshot Aura"] = true }
 T.ICON = "Interface\\Icons\\Ability_TrueShot"
 T.KEYS = "强击光环 强击 光环 提醒 trueshot aura 猎人 hunter"   -- 设置搜索词

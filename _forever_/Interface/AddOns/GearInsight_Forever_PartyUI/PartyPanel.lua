@@ -129,7 +129,8 @@ local function build()
         { 62, L("加一条", "Add"), function(self) if UI.AddEntry then UI.AddEntry(self) end end },
         { 62, L("下发", "Send"), function() UI.Publish() end },
         { 150, L("发到队伍", "Post to group"), function() if UI.PostClick then UI.PostClick() end end },
-        { 62, L("检查", "Check"), function() PP.Slash("检查"); UI.Refresh() end } }) do
+        { 62, L("检查", "Check"), function() PP.Slash("检查"); UI.Refresh() end },
+        { 76, L("密每个人", "Whisper all"), function() if UI.TellClick then UI.TellClick() end end } }) do
         local b = button(win, x[1], x[3])
         b.fs:SetJustifyH("CENTER"); b.fs:SetText(x[2]); b.label = x[2]
         UI.bar[i] = b

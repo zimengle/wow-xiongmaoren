@@ -1,5 +1,5 @@
 VER 3 0000000000000001 "RXPTargeting" "Ability_eyeoftheowl"
-/targetexact 巨型深海蛇颈龙
+/targetexact 特兰雷克
 /tm !7
 /targetlasttarget [dead]
 END

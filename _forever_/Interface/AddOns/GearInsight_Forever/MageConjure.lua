@@ -159,7 +159,7 @@ function MC.ItemName(e)
     if not e then return "" end
     local n
     if C_Item and C_Item.GetItemNameByID then n = clean(call(C_Item.GetItemNameByID, e.id)) end
-    if (type(n) ~= "string" or n == "") and GetItemInfo then n = clean(call(GetItemInfo, e.id)) end
+    if (type(n) ~= "string" or n == "") and ns.ItemInfo then n = clean(call(ns.ItemInfo, e.id)) end
     if type(n) == "string" and n ~= "" then return n end
     return L(e.n, e.en or e.n)
 end

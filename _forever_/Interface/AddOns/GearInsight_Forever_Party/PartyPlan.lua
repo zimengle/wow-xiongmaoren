@@ -171,6 +171,16 @@ function PP.ToText(to, chat)
     return s
 end
 
+-- 11-30 用户「就说谁给谁加啥，不要带职业，直接人名（职业）」：给谁 = 实际归他管的队员「张三（战士）、李四（盗贼）」；全队照旧写「全队」；名单读不到退回职业写法
+function PP.ToNames(e, r, exp, chat)
+    local function T(zh, en) if chat and ns.ChatL then return ns.ChatL(zh, en) end return L(zh, en) end
+    if e.to == "*" then return PP.ToText(e.to, chat) end
+    local o, p = exp and exp[e.s] or {}, {}
+    for _, m in ipairs(r or {}) do
+        if o[m.name] == e.who and PP.Match(e.to, m) then p[#p + 1] = m.name .. T("（", "(") .. PP.ClsName(m.cls, chat) .. T("）", ")") end
+    end
+    return p[1] and table.concat(p, T("、", ", ")) or PP.ToText(e.to, chat)
+end
 -- ---------- 谁能给 ----------
 function PP.Can(s, m)
     if m.cls ~= s.cls or not m.online or (m.lv or 0) < s.lv then return false end

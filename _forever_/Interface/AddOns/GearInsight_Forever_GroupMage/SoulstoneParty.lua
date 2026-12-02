@@ -359,6 +359,8 @@ function P.Draw(rows, locks)
     lastLocks = locks
     local want = P.Want()
     local fight = inCombat()
+    -- 11-29 用户「队伍里面没SS，这个就隐藏」：没人有石头、队里也没术士 → 不显示
+    if want and #rows == 0 and #(locks or {}) == 0 then want = false end
     if not want then
         if win and win:IsShown() and not fight then win:Hide() end
         return false

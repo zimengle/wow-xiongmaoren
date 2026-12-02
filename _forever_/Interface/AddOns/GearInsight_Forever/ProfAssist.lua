@@ -26,8 +26,8 @@ function A.ItemName(id)
     local it = D() and D().items and D().items[id]
     if not it then it = AD() and AD().items and AD().items[id] end
     if it then return ns.L(it[1] ~= "" and it[1] or it[2], it[2] ~= "" and it[2] or it[1]) end
-    if GetItemInfo then
-        local ok, nm = pcall(GetItemInfo, id)
+    if ns.ItemInfo then
+        local ok, nm = pcall(ns.ItemInfo, id)
         if ok and type(nm) == "string" then return nm end
     end
     return tostring(id)

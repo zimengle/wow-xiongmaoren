@@ -160,7 +160,7 @@ function A.Say(msg)
     if UIErrorsFrame and UIErrorsFrame.AddMessage then pcall(UIErrorsFrame.AddMessage, UIErrorsFrame, "|cff33ff99" .. msg .. "|r") end
 end
 local function nameOf(x)
-    local n = GetItemInfo and clean(call(GetItemInfo, idOf(x) or 0))
+    local n = ns.ItemInfo and clean(call(ns.ItemInfo, idOf(x) or 0))
     return n or (type(x) == "string" and x:match("%[(.-)%]")) or L("原饰品", "your trinket")
 end
 

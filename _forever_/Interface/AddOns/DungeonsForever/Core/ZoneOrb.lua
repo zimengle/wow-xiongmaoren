@@ -34,6 +34,7 @@ local GRAY = (ns.hui and ns.hui.TEXT and ns.hui.TEXT[3]) or DIM
 local orb, panel, badge, badgeText, tweener, icon, disc, ring, voiceBtn
 local cards, heads, subRows, row, btnOpen, btnSkip, btnBlock, manage, moreText
 local Tip, HideTip
+local EnsureOffOverlay, SetOffOverlay
 local closeBtn, gear, opts, optCbs
 local foodMenu, foodRows, foodCatch, FoodMenuClose = nil, {}, nil, nil
 local job = nil
@@ -837,6 +838,7 @@ local function PaintStatusCard(card, it)
         if card.rareBtn.t2 then card.rareBtn.t2:SetText(hasRare and "稀有" or "目标") end
         card.rareBtn:Show()
     end
+    SetOffOverlay(card, card.icon, "statusCard", nil, L["已永久关闭该提醒"])
     return StatusCardH()
 end
 
@@ -864,12 +866,88 @@ local function coinStr(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local b = c % 100
-    local out = ""
-    if g > 0 then out = out .. g .. "|T" .. GOLD_ICON .. ":14:14:0:0|t" end
-    if s > 0 then out = out .. s .. "|T" .. SILVER_ICON .. ":14:14:0:0|t" end
-    if b > 0 then out = out .. b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t" end
-    if out == "" then out = "0|T" .. COPPER_ICON .. ":14:14:0:0|t" end
+    local out
+    if g > 0 then
+        out = g .. "|T" .. GOLD_ICON .. ":14:14:0:0|t" .. s .. "|T" .. SILVER_ICON .. ":14:14:0:0|t"
+    elseif s > 0 then
+        out = s .. "|T" .. SILVER_ICON .. ":14:14:0:0|t" .. b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t"
+    else
+        out = b .. "|T" .. COPPER_ICON .. ":14:14:0:0|t"
+    end
     return out
+end
+
+EnsureOffOverlay = function(host)
+    if not host.__offBtn then
+        local b = CreateFrame("Button", nil, host, "BackdropTemplate")
+        b:SetFrameLevel((host:GetFrameLevel() or 1) + 8)
+        b:Hide()
+        if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+            ns.hui.BuildRoundedBG(b, 5, ns.hui.layer.L1, "both", true, 1)
+        end
+        b.t1 = b:CreateFontString(nil, "OVERLAY")
+        b.t1:SetFont(ns.FONT, 10, "")
+        b.t1:SetPoint("TOP", b, "TOP", 0, -3)
+        b.t1:SetTextColor(0.92, 0.34, 0.32)
+        b.t1:SetText(L["永久"])
+        b.t2 = b:CreateFontString(nil, "OVERLAY")
+        b.t2:SetFont(ns.FONT, 10, "")
+        b.t2:SetPoint("BOTTOM", b, "BOTTOM", 0, 3)
+        b.t2:SetTextColor(0.92, 0.34, 0.32)
+        b.t2:SetText(L["关闭"])
+        b:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            if b.ownerAction then
+                b.ownerAction()
+            elseif b.ownerKey then
+                local zc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+                if zc then zc[b.ownerKey] = false end
+            end
+            O.ShowToastMsg(b.msg or L["已永久关闭该提醒"])
+            if O.Refresh then O.Refresh() end
+        end)
+        b:SetScript("OnEnter", function()
+            b:Show()
+            Tip(b, L["永久关闭"], L["永久关闭该提醒，可在待办设置里重新开启"])
+        end)
+        b:SetScript("OnLeave", function()
+            HideTip()
+            if not host:IsMouseOver() then b:Hide() end
+        end)
+        host.__offBtn = b
+        host:HookScript("OnEnter", function()
+            if host.__offBtn and host.__offBtn.__on then host.__offBtn:Show() end
+        end)
+        host:HookScript("OnLeave", function()
+            if host.__offBtn and not host.__offBtn:IsMouseOver() then host.__offBtn:Hide() end
+        end)
+        host.__offT = 0
+        host:HookScript("OnUpdate", function(_, el)
+            local ob = host.__offBtn
+            if not ob or not ob.__on or not host:IsShown() then return end
+            host.__offT = (host.__offT or 0) + (tonumber(el) or 0)
+            if host.__offT < 0.1 then return end
+            host.__offT = 0
+            if host:IsMouseOver() or ob:IsMouseOver() then ob:Show() else ob:Hide() end
+        end)
+    end
+    return host.__offBtn
+end
+
+SetOffOverlay = function(host, icon, key, action, msg)
+    local b = EnsureOffOverlay(host)
+    local changed = (b.ownerKey ~= key) or (b.ownerAction ~= action)
+    b.ownerKey = key
+    b.ownerAction = action
+    b.msg = msg
+    b.__on = (key ~= nil) or (action ~= nil)
+    if b.__on then
+        b:ClearAllPoints()
+        b:SetAllPoints(icon)
+        if host:IsMouseOver() or b:IsMouseOver() then b:Show() elseif changed then b:Hide() end
+    else
+        b:Hide()
+    end
 end
 
 local function durStr(sec)
@@ -894,7 +972,7 @@ local function PaintInstanceCard(card, it)
     local CVAL = "|cffffffff"
     O.__instCardFrame = card
     card.title:SetText(s.name or L["副本"])
-    if O.SetRowArt then O.SetRowArt(card.icon, s.name) else card.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01") end
+    if O.SetRowArt then O.SetRowArt(card.icon, s.name, s.slug) else card.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01") end
     card.icon:ClearAllPoints()
     card.icon:SetPoint("TOPLEFT", card, "TOPLEFT", 10, -10)
     card.icon:Show()
@@ -1062,6 +1140,7 @@ local function PaintInstanceCard(card, it)
     if card.ichips then
         for q = 1, #card.ichips do card.ichips[q]:Hide() end
     end
+    SetOffOverlay(card, card.icon, "instToast", nil, L["已永久关闭新副本提示"])
     local ch = (-topY) + math.max(Hc, rcH) + 4
     return ch
 end
@@ -1133,9 +1212,16 @@ function O.FindDungeon(name)
     return findDungeonRec(name)
 end
 
-function O.SetRowArt(tex, name)
+function O.SetRowArt(tex, name, slug)
     local DG = ns.DungeonDG or (ns.ProfHost and ns.ProfHost.DG)
-    local d = findDungeonRec(name)
+    local list = ns.DungeonData and ns.DungeonData.dungeons
+    local d
+    if slug and list then
+        for i = 1, #list do
+            if list[i].id == slug then d = list[i] break end
+        end
+    end
+    if not d then d = findDungeonRec(name) end
     local art
     if DG and DG.ArtOf and d then art = DG.ArtOf(d, "hero") end
     if art then
@@ -1533,7 +1619,7 @@ function O.RefreshInstLog()
                 r.del:Hide()
             else
                 r.icon:Show()
-                O.SetRowArt(r.icon, (it.kind == "lock") and it.name or (it.e and it.e.name))
+                O.SetRowArt(r.icon, (it.kind == "lock") and it.name or (it.e and it.e.name), it.e and it.e.slug)
                 r.c1:SetTextColor(0.95, 0.96, 0.98)
                 if it.kind == "lock" then
                     local dl = (it.diffLabel and it.diffLabel ~= "") and (" (" .. it.diffLabel .. ")") or ""
@@ -1637,6 +1723,14 @@ local function MakeHead(i)
     h.cnt:SetFont(ns.FONT, 14, "")
     h.cnt:SetPoint("RIGHT", h, "RIGHT", -2, 0)
     h.cnt:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    h.arr = h:CreateTexture(nil, "OVERLAY")
+    h.arr:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\arrow.tga")
+    h.arr:SetSize(12, 12)
+    h.arr:Hide()
+    h.hit = CreateFrame("Button", nil, panel)
+    h.hit:SetFrameLevel(panel:GetFrameLevel() + 6)
+    h.hit:RegisterForClicks("LeftButtonUp")
+    h.hit:Hide()
     heads[i] = h
     return h
 end
@@ -2208,6 +2302,85 @@ function O.FoodMenu()
         tostring(foodMenu:GetFrameLevel()), shown)
 end
 
+function O.QuestFold()
+    local db = ns.DB and ns.DB()
+    if db and db.ui and db.ui.zoneQuestFold == true then return true end
+    return false
+end
+
+function O.SetQuestFold(v)
+    local db = ns.DB and ns.DB()
+    if not db then return end
+    db.ui = db.ui or {}
+    if v then db.ui.zoneQuestFold = true else db.ui.zoneQuestFold = nil end
+end
+
+function O.QuestGroupProgress(it)
+    local DG = ns.DungeonDG or (ns.ProfHost and ns.ProfHost.DG)
+    if not (DG and DG.QuestProgress) then return nil end
+    local dd = ns.DungeonData and ns.DungeonData.dungeons
+    local function recById(id)
+        if type(id) ~= "string" or id == "" or type(dd) ~= "table" then return nil end
+        for j = 1, #dd do
+            if dd[j].id == id then return dd[j] end
+        end
+    end
+    local cid
+    local okIn, inInst = pcall(IsInInstance)
+    if okIn and inInst then
+        if ns.InstanceTrack and ns.InstanceTrack.Snapshot then
+            local okS, snap = pcall(ns.InstanceTrack.Snapshot)
+            if okS and type(snap) == "table" and type(snap.slug) == "string" and snap.slug ~= "" then cid = snap.slug end
+        end
+    end
+    if not cid and O.CurdungeonId then cid = O.CurdungeonId() end
+    local cur = recById(cid)
+    if cur then
+        local ok, d, t = pcall(DG.QuestProgress, cur)
+        if ok and (tonumber(t) or 0) > 0 then return tonumber(d) or 0, tonumber(t) or 0 end
+    end
+    local list = type(it) == "table" and it.list or nil
+    if type(list) ~= "table" then return nil end
+    local seen, done, total = {}, 0, 0
+    for i = 1, #list do
+        local row = list[i]
+        local slug = type(row) == "table" and row.slug or nil
+        if type(slug) == "string" and slug ~= "" and not seen[slug] then
+            seen[slug] = true
+            local rec = recById(slug)
+            if rec then
+                local ok, d, t = pcall(DG.QuestProgress, rec)
+                if ok then
+                    done = done + (tonumber(d) or 0)
+                    total = total + (tonumber(t) or 0)
+                end
+            end
+        end
+    end
+    if total <= 0 then return nil end
+    return done, total
+end
+
+function O.QuestSummaryItem(it)
+    local done, total = O.QuestGroupProgress(it)
+    local txt
+    if done and total and total > 0 then
+        txt = string.format(L["已完成 %d / %d"], done, total)
+    elseif type(it.text) == "string" and it.text ~= "" then
+        txt = it.text
+    else
+        txt = string.format(L["%d 个"], it.n or 0)
+    end
+    return {
+        kind = "questsummary",
+        title = it.title or L["副本 · 任务"],
+        text = txt,
+        n = it.n,
+        noChip = true,
+        icon = "Interface\\Icons\\INV_Misc_QuestionMark",
+    }
+end
+
 local function Layout(res)
     if InCombat() then return end
     local list = (res and res.items) or {}
@@ -2218,7 +2391,7 @@ local function Layout(res)
     local want = {}
     for i = 1, n do
         local subs = list[i].list
-        if type(subs) == "table" and #subs > 0 then want[i] = #subs end
+        if type(subs) == "table" and #subs > 0 and not (list[i].kind == "quest" and O.QuestFold()) then want[i] = #subs end
     end
 
     local iconSz = tonumber(Cfg().icon) or 32
@@ -2270,7 +2443,8 @@ local function Layout(res)
     for i = 1, n do
         local it = list[i]
         local subs = it.list
-        if type(subs) == "table" and #subs > 0 then
+        local qCollapsed = (it.kind == "quest") and type(subs) == "table" and #subs > 0 and O.QuestFold()
+        if type(subs) == "table" and #subs > 0 and not qCollapsed then
             hi = hi + 1
             local h = MakeHead(hi)
             h:ClearAllPoints()
@@ -2280,6 +2454,38 @@ local function Layout(res)
             h.label:SetText(it.title or "")
             h.cnt:SetText(it.cntText or string.format(L["%d 个"], #subs))
             h:Show()
+            if it.kind == "quest" then
+                h.arr:ClearAllPoints()
+                h.arr:SetPoint("LEFT", h, "LEFT", 2, 0)
+                h.arr:SetRotation(math.pi)
+                h.arr:Show()
+                h.label:ClearAllPoints()
+                h.label:SetPoint("LEFT", h, "LEFT", 18, 0)
+                h.hit:ClearAllPoints()
+                h.hit:SetPoint("TOPLEFT", h, "TOPLEFT", 0, 0)
+                h.hit:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0)
+                h.hit:SetScript("OnClick", function() O.ToggleQuestFold() end)
+                h.hit:SetScript("OnEnter", function()
+                    if panel.hoverCatch then
+                        local f = panel.hoverCatch:GetScript("OnEnter")
+                        if f then f(panel.hoverCatch) end
+                    end
+                    Tip(h, L["点击折叠 / 展开该组"], nil)
+                end)
+                h.hit:SetScript("OnLeave", function()
+                    if panel.hoverCatch then
+                        local f = panel.hoverCatch:GetScript("OnLeave")
+                        if f then f(panel.hoverCatch) end
+                    end
+                    HideTip()
+                end)
+                h.hit:Show()
+            else
+                if h.arr then h.arr:Hide() end
+                h.hit:Hide()
+                h.label:ClearAllPoints()
+                h.label:SetPoint("LEFT", h, "LEFT", 2, 0)
+            end
             y = y - (HEAD_H + 2)
             local shown = #subs > cap and cap or #subs
             for k = 1, shown do
@@ -2310,6 +2516,9 @@ local function Layout(res)
                     r.icon:SetTexture(s.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 end
                 r.icon:SetSize(iconSz, iconSz)
+                local groupKey = (it.kind == "talent" and "talent") or (it.kind == "spell" and "spell") or nil
+                local offKey = groupKey or (s.ikind == "talent" and "talent") or (s.ikind == "spell" and "spell") or nil
+                SetOffOverlay(r, r.icon, offKey, nil, L["已永久关闭该提醒"])
                 local actID = s.foodID or s.useItem
                 local actMacro = (not actID) and s.useMacro or nil
                 r.name:ClearAllPoints()
@@ -2447,6 +2656,7 @@ local function Layout(res)
         else
             ci = ci + 1
             local card = MakeCard(ci)
+            if qCollapsed then it = O.QuestSummaryItem(it) end
             if not (it and it.instancecard) then
                 if O.__instCardFrame == card then O.__instCardFrame = nil end
                 if card.dur then card.dur:Hide() end
@@ -2461,6 +2671,12 @@ local function Layout(res)
                 if card.bDiv then card.bDiv:Hide() end
                 if card.rCol then card.rCol:Hide() end
                 if card.gear then card.gear:Hide() end
+                if card.__offBtn then
+                    card.__offBtn.__on = nil
+                    card.__offBtn.ownerKey = nil
+                    card.__offBtn.ownerAction = nil
+                    card.__offBtn:Hide()
+                end
                 if card.ichips then
                     for z2 = 1, #card.ichips do card.ichips[z2]:Hide() end
                 end
@@ -2514,6 +2730,10 @@ local function Layout(res)
             end
             local ch = CARD_H
             if it.bagcleanup then
+                SetOffOverlay(card, card.icon, nil, function()
+                    local BC = ns.BagCleanup
+                    if BC and BC.DB then BC.DB().on = false end
+                end, L["已永久关闭背包清理提醒"])
                 card.act:Hide()
                 card.act2:Hide()
                 card.act3:Hide()
@@ -2655,6 +2875,34 @@ local function Layout(res)
                     it.useItem and ("item:" .. it.useItem) or it.useMacro,
                     ch - (it.btn and 30 or 0) - 1, 1)
             end
+            if qCollapsed then
+                if not card.hit then
+                    card.hit = CreateFrame("Button", nil, panel)
+                    card.hit:RegisterForClicks("LeftButtonUp")
+                end
+                card.hit:SetFrameLevel(card:GetFrameLevel() + 10)
+                card.hit:ClearAllPoints()
+                card.hit:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
+                card.hit:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", 0, 0)
+                card.hit:SetScript("OnClick", function() O.ToggleQuestFold() end)
+                card.hit:SetScript("OnEnter", function()
+                    if panel.hoverCatch then
+                        local f = panel.hoverCatch:GetScript("OnEnter")
+                        if f then f(panel.hoverCatch) end
+                    end
+                    Tip(card, L["点击折叠 / 展开该组"], nil)
+                end)
+                card.hit:SetScript("OnLeave", function()
+                    if panel.hoverCatch then
+                        local f = panel.hoverCatch:GetScript("OnLeave")
+                        if f then f(panel.hoverCatch) end
+                    end
+                    HideTip()
+                end)
+                card.hit:Show()
+            elseif card.hit then
+                card.hit:Hide()
+            end
             card:ClearAllPoints()
             card:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, y)
             card:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -PAD, y)
@@ -2664,7 +2912,7 @@ local function Layout(res)
             y = y - (ch + GAP)
         end
     end
-    for i = ci + 1, #cards do cards[i]:Hide() end
+    for i = ci + 1, #cards do cards[i]:Hide(); if cards[i].hit then cards[i].hit:Hide() end end
     if panel.actBtns then
         for _, b in pairs(panel.actBtns) do
             if b.usedNow then
@@ -2674,7 +2922,7 @@ local function Layout(res)
             end
         end
     end
-    for i = hi + 1, #heads do heads[i]:Hide() end
+    for i = hi + 1, #heads do heads[i]:Hide(); if heads[i].hit then heads[i].hit:Hide() end end
     if not InCombatLockdown() then
         for i = ri + 1, #subRows do subRows[i]:Hide() end
     end
@@ -2688,6 +2936,12 @@ local function Layout(res)
     if not (InCombatLockdown and InCombatLockdown()) then
         panel:SetHeight(-btY + 24 + PAD)
     end
+end
+
+function O.ToggleQuestFold()
+    if InCombat and InCombat() then return end
+    O.SetQuestFold(not O.QuestFold())
+    if panel and panel:IsShown() then Layout(current) end
 end
 
 local function Open(keep)
@@ -3241,6 +3495,7 @@ function O.Init()
 
     InitVoiceBtn()
     opts = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    O.__opts = opts
     opts:SetSize(750, 330)
     opts:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -40)
     opts:SetFrameStrata("DIALOG")
@@ -3418,56 +3673,46 @@ function O.Init()
     OptRow(2, L["已接任务提醒"], "questTaken", L["在副本里列出已接任务，并显示每条任务的完成进度"])
     OptRow(2, L["任务难度灰色不显示"], "questGrey", L["任务难度对当前等级呈灰色时，不列入地图待办"])
 
-    ColHead(2, L["状态卡"])
-    local scy = ColNext(2)
-    local scLabel = opts:CreateFontString(nil, "OVERLAY")
-    scLabel:SetFont(ns.FONT, 14, "")
-    scLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(2), scy - 4)
-    scLabel:SetText(L["显示标记目标卡"])
-    scLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
-    local scCb = CreateFrame("CheckButton", nil, opts)
-    scCb:SetSize(36, 20)
-    scCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", ColX(2) + 168, scy + 1)
-    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(scCb) end
-    scCb:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
-        if c then
-            c.statusCard = not (c.statusCard ~= false)
-            if self.SetChecked then self:SetChecked(c.statusCard ~= false) end
-        end
-        O.Refresh()
-    end)
-    scCb:SetScript("OnEnter", function()
-        Tip(scCb, L["显示标记目标卡"], L["在地图待办里显示标记目标卡片，填目标名后右键待办圆球即可选中并 ping"])
-    end)
-    scCb:SetScript("OnLeave", HideTip)
-
-    local rty = ColNext(2)
-    local rtLabel = opts:CreateFontString(nil, "OVERLAY")
-    rtLabel:SetFont(ns.FONT, 14, "")
-    rtLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(2), rty - 4)
-    rtLabel:SetText(L["副本稀有目标"])
-    rtLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
-    local rareCb = CreateFrame("CheckButton", nil, opts)
-    rareCb:SetSize(36, 20)
-    rareCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", ColX(2) + 168, rty + 1)
-    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(rareCb) end
-    rareCb:SetScript("OnClick", function(self)
-        ns.PlaySound(1)
-        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
-        if c then
-            c.rareTarget = not (c.rareTarget ~= false)
-            if self.SetChecked then self:SetChecked(c.rareTarget ~= false) end
-        end
-        O.Refresh()
-    end)
-    rareCb:SetScript("OnEnter", function()
-        Tip(rareCb, L["副本稀有目标"], L["开启后进入副本时自动把目标填成本副本稀有怪名字，右键待办圆球可切换下一个稀有"])
-    end)
-    rareCb:SetScript("OnLeave", HideTip)
     OptRow(2, L["显示副本追踪卡"], "instCard", L["在地图待办里显示副本追踪卡（时长/击杀/经验/金币/进入限制）"])
     OptRow(2, L["新副本提示"], "instToast", L["进入新副本时在待办圆球上方提示，可点关闭按钮撤回本次记录"])
+    local cdY = ColNext(2)
+    local cdX = ColX(2)
+    local cdLabel = opts:CreateFontString(nil, "OVERLAY")
+    cdLabel:SetFont(ns.FONT, 14, "")
+    cdLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", cdX, cdY - 4)
+    cdLabel:SetText(L["弹窗倒计时"])
+    cdLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    local cdBtn = CreateFrame("Button", nil, opts, "BackdropTemplate")
+    cdBtn:SetSize(56, 20)
+    cdBtn:SetPoint("TOPRIGHT", opts, "TOPLEFT", cdX + 168, cdY + 1)
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        ns.hui.BuildRoundedBG(cdBtn, 6, ns.hui.layer.L2, "both", true, 1)
+    end
+    local cdText = cdBtn:CreateFontString(nil, "OVERLAY")
+    cdText:SetFont(ns.FONT, 13, "")
+    cdText:SetPoint("CENTER", cdBtn, "CENTER", 0, 0)
+    cdText:SetTextColor(ACC[1], ACC[2], ACC[3])
+    local function cdPaint()
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG() or {}
+        local v = tonumber(c.instToastSec) or 60
+        if v ~= 15 and v ~= 30 and v ~= 60 then v = 60 end
+        cdText:SetText(v .. L["秒"])
+    end
+    cdPaint()
+    cdBtn:SetScript("OnClick", function()
+        ns.PlaySound(1)
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+        if not c then return end
+        local v = tonumber(c.instToastSec) or 60
+        if v == 15 then v = 30 elseif v == 30 then v = 60 else v = 15 end
+        c.instToastSec = v
+        cdPaint()
+        O.Refresh()
+    end)
+    cdBtn:SetScript("OnEnter", function()
+        Tip(cdBtn, L["弹窗倒计时"], L["点击在 15 / 30 / 60 秒之间切换"])
+    end)
+    cdBtn:SetScript("OnLeave", HideTip)
     OptRow(2, L["雷亚尔拾取提示"], "realToast", L["击杀雷亚尔首领后，在待办窗口上方提示别忘了拾取"])
 
     ColHead(3, L["增益"])
@@ -3542,6 +3787,55 @@ function O.Init()
     end)
     ttBtn:SetScript("OnLeave", HideTip)
     SyncTentText()
+
+    ColHead(3, L["状态卡"])
+    local scy = ColNext(3)
+    local scLabel = opts:CreateFontString(nil, "OVERLAY")
+    scLabel:SetFont(ns.FONT, 14, "")
+    scLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(3), scy - 4)
+    scLabel:SetText(L["显示标记目标卡"])
+    scLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    local scCb = CreateFrame("CheckButton", nil, opts)
+    scCb:SetSize(36, 20)
+    scCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", ColX(3) + 168, scy + 1)
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(scCb) end
+    scCb:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+        if c then
+            c.statusCard = not (c.statusCard ~= false)
+            if self.SetChecked then self:SetChecked(c.statusCard ~= false) end
+        end
+        O.Refresh()
+    end)
+    scCb:SetScript("OnEnter", function()
+        Tip(scCb, L["显示标记目标卡"], L["在地图待办里显示标记目标卡片，填目标名后右键待办圆球即可选中并 ping"])
+    end)
+    scCb:SetScript("OnLeave", HideTip)
+
+    local rty = ColNext(3)
+    local rtLabel = opts:CreateFontString(nil, "OVERLAY")
+    rtLabel:SetFont(ns.FONT, 14, "")
+    rtLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(3), rty - 4)
+    rtLabel:SetText(L["副本稀有目标"])
+    rtLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    local rareCb = CreateFrame("CheckButton", nil, opts)
+    rareCb:SetSize(36, 20)
+    rareCb:SetPoint("TOPRIGHT", opts, "TOPLEFT", ColX(3) + 168, rty + 1)
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(rareCb) end
+    rareCb:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+        if c then
+            c.rareTarget = not (c.rareTarget ~= false)
+            if self.SetChecked then self:SetChecked(c.rareTarget ~= false) end
+        end
+        O.Refresh()
+    end)
+    rareCb:SetScript("OnEnter", function()
+        Tip(rareCb, L["副本稀有目标"], L["开启后进入副本时自动把目标填成本副本稀有怪名字，右键待办圆球可切换下一个稀有"])
+    end)
+    rareCb:SetScript("OnLeave", HideTip)
 
     local mtHeadY = ColNext(3)
     local mtHeadX = ColX(3)
@@ -3713,6 +4007,52 @@ function O.Init()
     end)
     ddCb:SetScript("OnLeave", HideTip)
 
+    local mvy = ColNext(4)
+    local mvLabel = opts:CreateFontString(nil, "OVERLAY")
+    mvLabel:SetFont(ns.FONT, 14, "")
+    mvLabel:SetPoint("TOPLEFT", opts, "TOPLEFT", ColX(4), mvy - 4)
+    mvLabel:SetText(L["不提示摧毁金额"])
+    mvLabel:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
+    local mvUnit = opts:CreateFontString(nil, "OVERLAY")
+    mvUnit:SetFont(ns.FONT, 14, "")
+    mvUnit:SetText(L["金"])
+    mvUnit:SetTextColor(FAINT[1], FAINT[2], FAINT[3])
+    mvUnit:SetJustifyH("RIGHT")
+    local mvEdit = ns.CreateEditBox(opts, 58)
+    mvEdit:SetSize(58, 20)
+    mvEdit:SetMaxLetters(12)
+    mvEdit:SetPoint("TOPRIGHT", opts, "TOPRIGHT", -12, mvy + 1)
+    mvUnit:SetPoint("RIGHT", mvEdit, "LEFT", -3, 0)
+    local function GoldText(c)
+        c = math.floor(tonumber(c) or 0)
+        if c < 0 then c = 0 end
+        local g = math.floor(c / 10000)
+        local rem = c % 10000
+        if rem <= 0 then return tostring(g) end
+        local frac = string.format("%04d", rem):gsub("0+$", "")
+        return tostring(g) .. "." .. frac
+    end
+    local function SyncMinValue()
+        local v = (ns.BagCleanup and ns.BagCleanup.MinValue and ns.BagCleanup.MinValue()) or 10000
+        if mvEdit then mvEdit:SetText(GoldText(v)) end
+    end
+    local function CommitMinValue()
+        local txt = (mvEdit:GetText() or ""):gsub("[^%d%.]", "")
+        local g = tonumber(txt)
+        if not g or g < 0 then SyncMinValue() return end
+        local copper = math.floor(g * 10000 + 0.5)
+        if ns.BagCleanup and ns.BagCleanup.SetMinValue then ns.BagCleanup.SetMinValue(copper) end
+        SyncMinValue()
+        O.Refresh()
+    end
+    mvEdit:SetScript("OnEnterPressed", function(self) CommitMinValue(); self:ClearFocus() end)
+    mvEdit:SetScript("OnEscapePressed", function(self) SyncMinValue(); self:ClearFocus() end)
+    mvEdit:SetScript("OnEnter", function()
+        Tip(mvEdit, L["不提示摧毁金额"], L["价值不低于此金额（金）的灰色物品不提示摧毁、不进入摧毁名单；填 0 表示不限制，回车确认"])
+    end)
+    mvEdit:SetScript("OnLeave", HideTip)
+    SyncMinValue()
+
     local thy = ColNext(4)
     local thLabel = opts:CreateFontString(nil, "OVERLAY")
     thLabel:SetFont(ns.FONT, 14, "")
@@ -3782,6 +4122,7 @@ function O.Init()
         ns.PlaySound(1)
         if InCombatLockdown and InCombatLockdown() then return end
         if opts:IsShown() then
+            if mvEdit and mvEdit.ClearFocus then mvEdit:ClearFocus() end
             opts:Hide()
             if current then O.Update(current) end
         else
@@ -3795,6 +4136,7 @@ function O.Init()
                 if heCb and heCb.SetChecked then heCb:SetChecked(ns.BagCleanup.DB and ns.BagCleanup.DB().hideEmpty == true) end
                 if ddCb and ddCb.SetChecked then ddCb:SetChecked((ns.BagCleanup.DblDestroy and ns.BagCleanup.DblDestroy()) and true or false) end
                 SyncTh()
+                SyncMinValue()
             end
             if scCb and scCb.SetChecked then
                 local sc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG() or {}
@@ -4074,12 +4416,10 @@ function O.ShowToastMsg(text)
     local w = (b.fs:GetStringWidth() or 60) + 30
     if w < 90 then w = 90 end
     b:SetWidth(w)
-    b:ClearAllPoints()
-    local target = (panel and panel:IsShown()) and panel or orb
-    b:SetPoint("BOTTOM", target, "TOP", 0, 10)
     b:SetAlpha(1)
     b.swT = 0
     b:Show()
+    if O.LayoutPopups then O.LayoutPopups() end
 end
 
 local newInstBox
@@ -4089,19 +4429,19 @@ function O.ShowNewInstance(p)
     if zc.instToast == false then return end
     if O.EnsurePopupHooks then O.EnsurePopupHooks() end
     if not newInstBox then
-        local b = CreateFrame("Frame", nil, UIParent)
-        b:SetSize(PANEL_W, 62)
+        local b = CreateFrame("Frame", "DFNewInstBox", UIParent)
+        b:SetSize(PANEL_W + 60, 56)
         b:SetClampedToScreen(true)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
         b.icon = b:CreateTexture(nil, "ARTWORK")
-        b.icon:SetSize(24, 24)
-        b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -8)
+        b.icon:SetSize(36, 36)
+        b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
         b.icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
         b.t1 = b:CreateFontString(nil, "OVERLAY")
         b.t1:SetFont(ns.FONT, 12, "")
-        b.t1:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 6, -1)
+        b.t1:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -10)
         b.t1:SetJustifyH("LEFT")
-        b.t1:SetWidth(228)
+        b.t1:SetWidth(PANEL_W + 60 - 56)
         b.t1:SetWordWrap(false)
         b.t1:SetTextColor(TEXT[1], TEXT[2], TEXT[3])
         b.t2 = b:CreateFontString(nil, "OVERLAY")
@@ -4113,7 +4453,7 @@ function O.ShowNewInstance(p)
         b.t2:SetTextColor(DIM[1], DIM[2], DIM[3])
         b.t2:SetText(L["是新副本吗？"])
         local yes = ns.CreateButton(b)
-        yes:SetSize(70, 18)
+        yes:SetSize(62, 18)
         yes:SetPoint("LEFT", b.t2, "RIGHT", 8, 0)
         yes:SetText(L["是"])
         yes:SetScript("OnClick", function()
@@ -4127,7 +4467,7 @@ function O.ShowNewInstance(p)
         yes:SetScript("OnLeave", HideTip)
         b.yes = yes
         local no = ns.CreateButton(b)
-        no:SetSize(52, 18)
+        no:SetSize(46, 18)
         no:SetPoint("LEFT", yes, "RIGHT", 6, 0)
         no:SetText(L["不是"])
         no:SetScript("OnClick", function()
@@ -4142,15 +4482,41 @@ function O.ShowNewInstance(p)
         end)
         no:SetScript("OnLeave", HideTip)
         b.no = no
+        local off = ns.CreateButton(b)
+        off:SetSize(76, 18)
+        off:SetPoint("LEFT", no, "RIGHT", 6, 0)
+        off:SetText(L["永久关闭"])
+        off:SetScript("OnClick", function()
+            ns.PlaySound(1)
+            local zc = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+            if zc then zc.instToast = false end
+            b:Hide()
+            O.ShowToastMsg(L["已永久关闭新副本提示"])
+            if O.Refresh then O.Refresh() end
+            if logWin and logWin:IsShown() and O.RefreshInstLog then O.RefreshInstLog() end
+        end)
+        off:SetScript("OnEnter", function()
+            Tip(off, L["永久关闭"], L["以后不再弹出“是新副本吗？”提示（可在副本记录-设置里重新开启）"])
+        end)
+        off:SetScript("OnLeave", HideTip)
+        b.off = off
+        no:ClearAllPoints()
+        yes:ClearAllPoints()
+        off:ClearAllPoints()
+        off:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -28)
+        no:SetPoint("TOPRIGHT", b, "TOPRIGHT", -10, -28)
+        yes:SetPoint("TOPRIGHT", no, "TOPLEFT", -6, 0)
+        if b.t2 then b.t2:Hide() end
         b:SetScript("OnUpdate", function(self, el)
             self.swT = (self.swT or 0) + (tonumber(el) or 0)
-            local left = 60 - self.swT
+            local total = self.swTotal or 60
+            local left = total - self.swT
             if left < 0 then left = 0 end
             if self.yes then self.yes:SetText(L["是"] .. " " .. math.ceil(left) .. "s") end
-            if self.swT >= 60 then
+            if self.swT >= total then
                 self:Hide()
-            elseif self.swT > 59 then
-                self:SetAlpha(1 - (self.swT - 59))
+            elseif self.swT > total - 1 then
+                self:SetAlpha(1 - (self.swT - (total - 1)))
             end
         end)
         b:Hide()
@@ -4158,16 +4524,23 @@ function O.ShowNewInstance(p)
     end
     local dl = p.diffLabel or ""
     local dlTxt = ""
-    if dl ~= "" then dlTxt = " (" .. dl .. ")" end
-    newInstBox.t1:SetText(L["新副本"] .. " " .. (p.name or "") .. dlTxt .. " " .. string.format(L["本小时第 %d 次"], tonumber(p.hourIndex) or 1))
-    if O.SetRowArt then O.SetRowArt(newInstBox.icon, p.name) end
-    if newInstBox.yes then newInstBox.yes:SetText(L["是"] .. " 60s") end
+    if dl ~= "" then dlTxt = "（" .. dl .. "）" end
+    newInstBox.t1:SetText((p.name or "") .. dlTxt .. L["是新副本吗？"] .. " (" .. string.format(L["本小时第 %d 次"], tonumber(p.hourIndex) or 1) .. ")")
+    local sec = tonumber(zc.instToastSec) or 60
+    if sec ~= 15 and sec ~= 30 and sec ~= 60 then sec = 60 end
+    local titleW = 58 + (newInstBox.t1:GetStringWidth() or 180) + 10
+    local rowW = 58 + 76 + 16 + 62 + 6 + 46 + 10
+    local bw = math.max(titleW, rowW)
+    newInstBox:SetWidth(bw)
+    newInstBox.t1:SetWidth(bw - 58 - 10)
+    if O.SetRowArt then O.SetRowArt(newInstBox.icon, p.name, p.slug) end
+    if newInstBox.yes then newInstBox.yes:SetText(L["是"] .. " " .. sec .. "s") end
     if newInstBox.no then newInstBox.no:SetText(L["不是"]) end
-    newInstBox:ClearAllPoints()
-    newInstBox:SetPoint("BOTTOM", orb, "TOP", 0, 10)
     newInstBox:SetAlpha(1)
+    newInstBox.swTotal = sec
     newInstBox.swT = 0
     newInstBox:Show()
+    if O.LayoutPopups then O.LayoutPopups() end
 end
 
 local realBox
@@ -4181,44 +4554,40 @@ function O.SayReal(kind, bossName, qty)
     if O.EnsurePopupHooks then O.EnsurePopupHooks() end
     if not realBox then
         local b = CreateFrame("Frame", nil, UIParent)
-        b:SetSize(PANEL_W, 60)
+        b:SetSize(PANEL_W + 60, 56)
         b:SetClampedToScreen(true)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1) end
         b.icon = b:CreateTexture(nil, "ARTWORK")
-        b.icon:SetSize(24, 24)
-        b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -8)
+        b.icon:SetSize(36, 36)
+        b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
         b.t1 = b:CreateFontString(nil, "OVERLAY")
         b.t1:SetFont(ns.FONT, 12, "")
-        b.t1:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 6, -1)
+        b.t1:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -10)
         b.t1:SetJustifyH("LEFT")
-        b.t1:SetWidth(PANEL_W - 72)
+        b.t1:SetWidth(PANEL_W)
         b.t1:SetWordWrap(false)
         b.t2 = b:CreateFontString(nil, "OVERLAY")
-        b.t2:SetFont(ns.FONT, 11, "")
-        b.t2:SetPoint("TOPLEFT", b.t1, "BOTTOMLEFT", 0, -2)
+        b.t2:SetFont(ns.FONT, 12, "")
+        b.t2:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -30)
         b.t2:SetJustifyH("LEFT")
-        b.t2:SetWidth(PANEL_W - 52)
+        b.t2:SetWidth(PANEL_W)
         b.t2:SetWordWrap(false)
         b.t2:SetTextColor(DIM[1], DIM[2], DIM[3])
-        local close = CreateFrame("Button", nil, b)
-        close:SetSize(16, 16)
-        close:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -6)
-        close.tex = close:CreateTexture(nil, "ARTWORK")
-        close.tex:SetAllPoints()
-        close.tex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close.tga")
-        close.tex:SetVertexColor(DIM[1], DIM[2], DIM[3], 1)
+        local close = ns.CreateButton(b)
+        close:SetSize(76, 18)
+        close:SetPoint("TOPLEFT", b, "TOPLEFT", 58, -28)
+        close:SetText(L["不再提示"])
         close:SetScript("OnClick", function()
             ns.PlaySound(1)
+            local c = ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()
+            if c then c.realToast = false end
             b:Hide()
+            if O.ShowToastMsg then O.ShowToastMsg(L["已关闭雷亚尔拾取提示，可在设置重新开启"]) end
         end)
         close:SetScript("OnEnter", function()
-            close.tex:SetVertexColor(1, 1, 1, 1)
-            Tip(close, L["关闭"], L["关闭此提示"])
+            Tip(close, L["不再提示"], L["永久关闭雷亚尔拾取提示，可在设置重新开启"])
         end)
-        close:SetScript("OnLeave", function()
-            close.tex:SetVertexColor(DIM[1], DIM[2], DIM[3], 1)
-            HideTip()
-        end)
+        close:SetScript("OnLeave", HideTip)
         b.closeBtn = close
         b:SetScript("OnUpdate", function(self, el)
             if not self.fadeAt then return end
@@ -4248,12 +4617,12 @@ function O.SayReal(kind, bossName, qty)
         showBtn = false
         fadeAt = 1.6
     else
-        title = L["别忘拾取"] .. " " .. cname
         if type(bossName) == "string" and bossName ~= "" then
-            sub = L["已击杀"] .. "-" .. bossName
+            title = L["拾取"] .. "“" .. bossName .. "”" .. cname
         else
-            sub = L["已击杀"]
+            title = L["拾取"] .. cname
         end
+        sub = ""
         r, g, bc = 1, 0.82, 0
         showBtn = true
         fadeAt = nil
@@ -4265,37 +4634,68 @@ function O.SayReal(kind, bossName, qty)
     end
     f.t1:SetText(title)
     f.t1:SetTextColor(r, g, bc)
-    f.t2:SetText(sub)
-    f.closeBtn:SetShown(showBtn)
+    f.t1:SetWidth(400)
+    local tw = (f.t1:GetStringWidth() or 120) + 58 + 10
+    local bw = tw
+    if showBtn then
+        f.t2:Hide()
+        f.closeBtn:Show()
+        bw = math.max(bw, 58 + 76 + 10)
+    else
+        f.t2:SetText(sub)
+        f.t2:Show()
+        f.t2:SetWidth(400)
+        local sw = (f.t2:GetStringWidth() or 40) + 58 + 10
+        bw = math.max(bw, sw)
+        f.closeBtn:Hide()
+    end
+    if bw < 160 then bw = 160 end
+    f:SetWidth(bw)
+    f.t1:SetWidth(bw - 58 - 10)
+    f.t2:SetWidth(bw - 58 - 10)
     f.fadeAt = fadeAt
     f.swT = 0
     f:SetAlpha(1)
-    f:SetSize(PANEL_W, 46)
-    f:ClearAllPoints()
-    local target = (panel and panel:IsShown()) and panel or orb
-    f:SetPoint("BOTTOM", target, "TOP", 0, 10)
+    f:SetHeight(56)
     f:Show()
+    if O.LayoutPopups then O.LayoutPopups() end
 end
 
 local function repositionPopups()
     local target = (panel and panel:IsShown()) and panel or orb
     if not target then return end
-    if realBox and realBox:IsShown() then
-        realBox:ClearAllPoints()
-        realBox:SetPoint("BOTTOM", target, "TOP", 0, 10)
-    end
-    if newInstBox and newInstBox:IsShown() then
-        newInstBox:ClearAllPoints()
-        newInstBox:SetPoint("BOTTOM", target, "TOP", 0, 10)
+    local y = 10
+    local boxes = {}
+    if newInstBox and newInstBox:IsShown() then boxes[#boxes + 1] = newInstBox end
+    if realBox and realBox:IsShown() then boxes[#boxes + 1] = realBox end
+    if O.__toastBox and O.__toastBox:IsShown() then boxes[#boxes + 1] = O.__toastBox end
+    for i = 1, #boxes do
+        local b = boxes[i]
+        b:ClearAllPoints()
+        b:SetPoint("BOTTOM", target, "TOP", 0, y)
+        y = y + (b:GetHeight() or 0) + 8
     end
 end
+O.LayoutPopups = repositionPopups
 function O.EnsurePopupHooks()
     if O.__popupHooked then return end
     if panel and panel.HookScript then
         panel:HookScript("OnShow", repositionPopups)
         panel:HookScript("OnHide", repositionPopups)
-        O.__popupHooked = true
     end
+    if not O.__popupDriver then
+        local drv = CreateFrame("Frame")
+        local acc = 0
+        drv:SetScript("OnUpdate", function(self, el)
+            acc = (tonumber(acc) or 0) + (tonumber(el) or 0)
+            if acc >= 0.2 then
+                acc = 0
+                repositionPopups()
+            end
+        end)
+        O.__popupDriver = drv
+    end
+    O.__popupHooked = true
 end
 
 function O.RealHide()
