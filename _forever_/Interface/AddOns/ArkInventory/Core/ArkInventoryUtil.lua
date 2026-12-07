@@ -651,6 +651,7 @@ function ArkInventory.Util.syncBlizzardBankUI( map, blizzard_id )
 
 	elseif ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID == ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
 
+		-- do nothing for the moment
 
 	elseif BankFrame_ShowPanel then
 		

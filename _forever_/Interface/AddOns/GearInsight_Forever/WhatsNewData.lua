@@ -1,5 +1,5 @@
 -- 自动生成：scripts/gi_forever_whatsnew.py（⛔ 别手改；发版前重跑）
 local _, ns = ...
-ns.WhatsNewData = { v = "1.6.4", date = "2026-12-01",
-    zh = "【修复】\n- 任务组队：邀请前发的私聊写的是你锁定的那个任务，不再改问别的共同任务。\n- 繁体客户端：「去哪刷」里的怪物、采集物、地区、商人名显示繁体；箭头符号不再显示成方框。补上 11-25 之后新增功能的繁体翻译（去哪刷、阈值、团本配置、BUFF 检查、队长分配、耐久、观察窗 BiS 等）。",
-    en = "[Fixes]\n- Quest mates: the whisper sent before an invite now names the quest you locked, instead of picking another shared quest.\n- Traditional Chinese client: \"Where to farm\" shows mob / node / zone / vendor names in Traditional Chinese; the arrow glyph no longer shows as a box. Added Traditional Chinese for features added since 11-25." }
+ns.WhatsNewData = { v = "1.11.1", date = "2026-12-06",
+    zh = "【改进】\n- 角色 / 天赋面板底条：样式重做（标题不再被截断、去掉绿边）；右上角 × 可永久关闭，设置 → 通用 →「角色 / 天赋面板底条」可再打开（/gi gp、/gi tbar）。\n- 左栏去掉「背包」：清背包从背包上的「清背包」按钮打开；清背包 / 卖垃圾的选项移到设置 → 通用。\n\n【修复】\n- 底条「BiS 锚定」下拉：再点一次收起；不到 60 级时显示「现在：练级推荐」，选项点一次就生效（原来点了像是没反应）。",
+    en = "[Improvements]\n- Character / talent panel bars: restyled (titles no longer cut off, green border removed); the × at the top right hides them for good, and Settings → General → \"Character / talent panel bars\" turns them back on (/gi gp, /gi tbar).\n- \"Bags\" removed from the left menu: open bag cleanup with the \"Cleanup\" button on your bags; the Bag cleanup / sell junk options moved to Settings → General.\n\n[Fixes]\n- \"BiS anchor\" dropdown on the bar: click again to close it; below level 60 it shows \"Now: leveling picks\", and an option takes effect on the first click (it used to look like nothing happened)." }

@@ -575,18 +575,16 @@ local function BuildBlizzard(page, module, features)
                 onEnter = function() page:Refresh("merchant-options") end,
             })
         end
-        addOption("merchantExpansion", "界面拓展", "将商人窗口扩为四列。Elles 使用扩展网格或列表时，自动交由 Elles 管理。")
-        addOption("merchantSearch", "商品搜索", "按商品名称或物品ID搜索，可搭配原生、RS 四列或 Elles 商人布局使用。")
+        addOption("merchantExpansion", "界面拓展", "将商人窗口扩为四列。Elles 管理商品布局时，沿用 Elles 的布局。")
+        addOption("merchantSearch", "商品搜索", "RS 可按商品名称或物品 ID 搜索。Elles 自带搜索框时，请用它按名称搜索；此开关只控制 RS 搜索框。")
         merchant:Description(function()
             local db = module:GetBlizzardUIDB()
             local enabled = module:IsEnabled()
-            local providers = ns.ExtraToolsProviderRegistry
-            local owned = providers and providers:OwnsMerchantLayout()
-            local layoutOn = enabled and db.merchantExpansion and not owned
-            local status = layoutOn and "|cff00ff00开启|r" or "|cffff0000关闭|r"
-            local reason = owned and "Elles 已接管商人布局" or (layoutOn and "RS 四列布局" or "RS 界面拓展已关闭")
-            local search = enabled and db.merchantSearch and "商品搜索已开启" or "商品搜索已关闭"
-            return "当前状态：" .. status .. " · " .. reason .. " · " .. search
+            local layoutOwned, searchOwned = ns.ExtraToolsProviderRegistry:OwnsMerchantLayout()
+            local layout = layoutOwned and "Elles 布局" or (enabled and db.merchantExpansion and "RS 四列布局" or "原生布局")
+            local search = searchOwned and "Elles 搜索（名称）"
+                or (enabled and db.merchantSearch and "RS 搜索（名称或物品 ID）" or "RS 搜索已关闭")
+            return layout .. " · " .. search
         end)
     end
     if features.knownRecipeTint then
@@ -664,7 +662,8 @@ local function BuildBlizzard(page, module, features)
         -- The requested label needs a full row at small UI scales.
         blizzardUI:Row():Checkbox("hideMinimapEventButton", {
             text = "隐藏小地图活动按钮",
-            tooltip = "仅国服时光服生效",
+            tooltip = module.adapter.buildId == "classic-titan" and "仅国服时光服生效"
+                or "隐藏小地图上的活动链接，关闭后随活动显示。",
             value = blizzard.hideMinimapEventButton,
             getValue = function() return module:GetBlizzardUIDB().hideMinimapEventButton end,
             onChange = function(_, value)

@@ -370,7 +370,7 @@ function Factory:Build(policy)
 
     if policy.supportsAutoPushSpell then
         metadata.AutoPushSpellToActionBar = {
-            name = "技能自动上条",
+            name = "技能自动填充",
             description = "学习新技能或切换双天赋时自动放入动作条空位；默认关闭，不自动塞入。",
             category = "interface",
             type = "toggle",

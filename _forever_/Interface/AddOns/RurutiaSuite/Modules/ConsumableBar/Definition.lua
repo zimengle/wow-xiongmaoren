@@ -214,6 +214,7 @@ function Definition:BuildIndexes(forSettings)
     self.foodBuffIDs = {}
     if Adapter.supportsCategoryEffects then
         self.categoryBuffIDs, self.categoryItemIDs, self.weaponItemCategories = {}, {}, {}
+        self.scrollEnchantIDs = {}
     end
     local index
     for index = 1, #(Data.catalog or {}) do
@@ -252,6 +253,9 @@ function Definition:BuildIndexes(forSettings)
                         local items = self.categoryItemIDs[category] or {}
                         self.categoryItemIDs[category] = items
                         items[id] = item
+                        if category == "scroll" and item.weaponEnchantID then
+                            self.scrollEnchantIDs[item.weaponEnchantID] = true
+                        end
                         if item.kind == "weaponConsumable" then self.weaponItemCategories[item] = category end
                     end
                 end
@@ -267,6 +271,7 @@ function Definition:ReleaseIndexes()
     self.visibleByGroup = {}
     self.foodBuffExpirations = {}
     self.categoryBuffIDs, self.categoryItemIDs, self.weaponItemCategories = nil, nil, nil
+    self.scrollEnchantIDs = nil
     self.foodBuffPresent, self.auraScanComplete = nil, nil
     self.weaponEnchants, self.enchantIconIndex = nil, nil
     self.sharedCooldownCache = {}

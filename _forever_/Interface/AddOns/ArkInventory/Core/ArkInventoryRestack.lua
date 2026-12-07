@@ -83,12 +83,15 @@ local function RestackBagCheck( blizzard_id )
 		
 		numSlots = ArkInventory.CrossClient.GetContainerNumSlots( blizzard_id )
 		numFreeSlots, bagFamily = ArkInventory.CrossClient.GetContainerNumFreeSlots( blizzard_id )
+		--ArkInventory.Output( blizzard_id, " / ", numFreeSlots, " / ", bagFamily )
 		
 	end
 	
 	if loc_id_storage == ArkInventory.Const.Location.ReagentBag then
 		
-		bagFamily = -2
+		if ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID ~= ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
+			bagFamily = -2
+		end
 		
 	end
 	
@@ -423,17 +426,17 @@ local function FindCraftingItem( src_loc_id_window, dst_loc_id_window, dst_bag_i
 
 											if info.craft or info.itemtypeid == ArkInventory.ENUM.ITEM.TYPE.REAGENT.PARENT or info.itemtypeid == ArkInventory.ENUM.ITEM.TYPE.PROJECTILE.PARENT then
 												
-												if ArkInventory.ClientCheck( ArkInventory.ENUM.EXPANSION.WRATH ) then -- FIX ME, not sure when this shifted to multi bagtype support
+												if ArkInventory.ClientCheck( ArkInventory.ENUM.EXPANSION.WRATH )  or ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID == ArkInventory.ENUM.CLASSICSEASONID.FOREVER then -- FIX ME, not sure when this shifted to multi bagtype support
 													
 													if bit.band( info.itemfamily, dst_bag_type ) > 0 then
-														--ArkInventory.Output( mode, "> found [", blizzard_id, ".", slot_id, "] " , itemInfo.hyperlink )
+														ArkInventory.OutputDebug( mode, "> found [", blizzard_id, ".", slot_id, "] " , itemInfo.hyperlink )
 														return false, recheck, true, src_loc_id_window, src_bag_id_window, blizzard_id, slot_id
 													end
 													
 												else
 													
 													if info.itemfamily == dst_bag_type then
-														--ArkInventory.Output( mode, "> found [", blizzard_id, ".", slot_id, "] " , itemInfo.hyperlink )
+														ArkInventory.OutputDebug( mode, "> found [", blizzard_id, ".", slot_id, "] " , itemInfo.hyperlink )
 														return false, recheck, true, src_loc_id_window, src_bag_id_window, blizzard_id, slot_id
 													end
 													
@@ -451,7 +454,7 @@ local function FindCraftingItem( src_loc_id_window, dst_loc_id_window, dst_bag_i
 													
 													-- dont transfer soulbound items to the account bank (or the guild bank, not that we allow consolidate for the vault - its too slow and prone to item loss)
 
-													--ArkInventory.Output( mode, "> ignored (bound) [", blizzard_id, ".", slot_id, "] " , itemInfo.hyperlink )
+													ArkInventory.OutputDebug( mode, "> ignored (bound) [", blizzard_id, ".", slot_id, "] " , itemInfo.hyperlink )
 
 												else
 													

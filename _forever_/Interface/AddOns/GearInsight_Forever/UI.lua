@@ -387,7 +387,7 @@ local GROUPS = ns.LateL({   -- 11-09 GI-202：手动切语言后跟着换
     -- 11-14 用户「专业专门拿出来」「专业快速冲级整理的更加容易找到」：prof 移出 grp_up，成了左栏独立一级（页 order = 1.15，
     --   排在「升级」1.1 之后、「装备」1.2 之前；不属于任何大类的页按自己的 order 和大类混排，见 navEntries）。页 key 没改，
     --   ns.ToggleMain("prof") / /gi prof / 存档 ui.page = "prof" 照旧能开；老存档 ui.grpLast.grp_up = "prof" 时点「升级」落回组内第一页（见下面 OnClick）
-    { key = "grp_up", order = 1.1, title = ns.L("升级", "Leveling"), icon = "Interface\\Icons\\Ability_Hunter_Pathfinding", members = { "plan", "xp", "ach" } },
+    { key = "grp_up", order = 1.1, title = ns.L("升级", "Leveling"), icon = "Interface\\Icons\\Ability_Hunter_Pathfinding", members = { "plan", "xp" } },   -- 12-03 「成就 · 传承」页删了
     -- 11-17 界面重构第 6 期（docs/forever-ui-refactor-p6-design.md 第 3 节「按我要干什么分类」）：左栏一级改成 升级 · 副本 · 装备 · 职业 · 专业 · 背包 · 资讯 · 设置。
     --   页 key / 页面本身一个没改，只改分组：掉落·心愿单 → 副本；清背包 → 背包（原来在装备里）；专业 → 专业（原来是不进大类的独立一格）；社交（公会 / 组队 / 位面）仍是右侧页签，不在左栏。
     --   只有一页的组（副本 / 专业 / 背包）就是单独一格（见 navEntries：点了直接开那一页，不展开小按钮）；icon 不写 = 用那一页自己的图标
@@ -397,7 +397,8 @@ local GROUPS = ns.LateL({   -- 11-09 GI-202：手动切语言后跟着换
     --   11-14 法师「造水」conj（MageConjure.lua，HOLD：文件不加载 = 没登记这页 → 成员里的 conj 不出，其余照旧）
     { key = "grp_rot", order = 1.3, title = ns.L("职业", "Class"), icon = "Interface\\Icons\\INV_Misc_Book_11", members = { "talent", "cguide", "rot", "keys", "macro", "pet", "ammo", "conj", "pally", "liminal" } },   -- 11-16 liminal = 法师阈限传送（Liminal.lua，HOLD）；11-14 pally = 圣骑士一键祝福（PallyBless.lua，HOLD）；11-15 cguide = 职业攻略（PageClassGuide.lua，HOLD）
     { key = "grp_prof", order = 1.32, title = ns.L("专业", "Professions"), members = { "prof" } },
-    { key = "grp_bag", order = 1.34, title = ns.L("背包", "Bags"), members = { "trash" } },
+    -- 12-06 用户截图「这个不需要了放到设置就行，入口放背包上」：左栏「背包」一格去掉。清背包页 key "trash" 不变、改 hiddenTab（BagStub.lua / Trash.lua），
+    --   入口 = 背包上的「清背包」带字按钮（BagButtons.lua）· /gi 摧毁 · 设置 → 功能「清背包 打开 ›」；清背包 / 卖垃圾的开关搬到 设置 → 通用（页上「本页设置」照旧有）
     -- 社交（公会 / 组队 / 位面）不进左栏：三个都是右侧页签（位面 11-06 用户「放到右边」），左栏再放一格只是重复入口；
     --   功能中心「社交」分类照常列全部社交功能（Features.lua cat = "social"）
     { key = "grp_info", order = 1.4, title = ns.L("资讯", "News"), icon = "Interface\\Icons\\INV_Letter_15", members = { "news", "guide", "board", "adv" } },

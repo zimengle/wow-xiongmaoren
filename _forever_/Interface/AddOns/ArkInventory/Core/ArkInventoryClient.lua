@@ -1019,6 +1019,16 @@ function ArkInventory.CrossClient.FetchNextPurchasableBankTabCost( ... )
 
 end
 
+function ArkInventory.CrossClient.IsCharacterBankUnclaimed( )
+
+	if ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID == ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
+		if ArkInventory.CrossClient.FetchNumPurchasedBankTabs( ArkInventory.ENUM.BANKTYPE.CHARACTER ) == 0 then
+			return true
+		end
+	end
+
+end
+
 function ArkInventory.CrossClient.FetchDepositedMoney( ... )
 	
 	local r = 0
@@ -2033,7 +2043,43 @@ function ArkInventory.CrossClient.GetCoinIcon( ... )
 	end
 end
 
+function ArkInventory.CrossClient.IsGameRuleActive( ... )
+	if C_GameRules and C_GameRules.IsGameRuleActive then
+		return C_GameRules.IsGameRuleActive( ... )
+	end
+end
 
+function ArkInventory.CrossClient.GetRealmName( )
+	
+	local r = GetRealmName( )
+
+	if ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID == ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
+		
+		if Enum.GameRule then
+			
+			local rp = Enum.GameRule.RPRuleset and ArkInventory.CrossClient.IsGameRuleActive( Enum.GameRule.RPRuleset )
+			local pvp = Enum.GameRule.PvPRuleset and ArkInventory.CrossClient.IsGameRuleActive( Enum.GameRule.PvPRuleset )
+			local hc = Enum.GameRule.HardcoreRuleset and ArkInventory.CrossClient.IsGameRuleActive( Enum.GameRule.HardcoreRuleset )
+			
+			if hc then
+				r = "Hardcore"
+			elseif rp and pvp then
+				r = "PvP Roleplay"
+			elseif pvp then
+				r = "PvP"
+			elseif rp then
+				r = "Roleplay"
+			else
+				r = "Normal"
+			end
+
+		end
+
+	end
+
+	return r
+
+end
 
 
 -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
@@ -2140,8 +2186,11 @@ if true then
 		
 		-- forever has a slightly different layout
 
+		ArkInventory.ENUM.BAG.INDEX.KEYRING = -1
+
 		ArkInventory.ENUM.BAG.INDEX.REAGENTBAG = 5
 	
+		ArkInventory.ENUM.BAG.INDEX.BANK_FOREVER = -2
 		ArkInventory.ENUM.BAG.INDEX.BANK = 6
 
 		ArkInventory.Const.BLIZZARD.GLOBAL.BANK.WIDTH = 8
@@ -2210,8 +2259,6 @@ if true then
 
 		ArkInventory.Const.BLIZZARD.GLOBAL.BANK.NUM_BAGS = 6
 
-		ArkInventory.ENUM.BAG.INDEX.BANKBAG_7 = nil
-		
 		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK = -3
 		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_1 = 12
 		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_2 = 13
@@ -2219,6 +2266,24 @@ if true then
 		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_4 = 15
 		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_5 = 16
 		
+	end
+
+	if ArkInventory.ClientCheck( 120107 ) then
+		
+		--ArkInventory.Const.BLIZZARD.GLOBAL.BANK.NUM_BAGS = 9
+		
+		ArkInventory.ENUM.BAG.INDEX.BANKBAG_8 = 13
+		ArkInventory.ENUM.BAG.INDEX.BANKBAG_9 = 14
+
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_1 = 15
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_2 = 16
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_3 = 17
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_4 = 18
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_5 = 19
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_6 = 20
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_7 = 21
+		ArkInventory.ENUM.BAG.INDEX.ACCOUNTBANK_8 = 22
+
 	end
 
 

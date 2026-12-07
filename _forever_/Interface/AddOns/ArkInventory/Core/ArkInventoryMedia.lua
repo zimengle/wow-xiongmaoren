@@ -1,58 +1,77 @@
-﻿
-function ArkInventory.MediaRegister( )
+﻿local function Register( mediatype, key, path )
+	
+	assert( mediatype, "code issue - mediatype is nil" )
+	assert( key, "code issue - key is nil" )
+	assert( path, "code issue - path is nil" )
+
+	local ok = true
+	
+	if path ~= "" and C_UIFileAsset and C_UIFileAsset.IsKnownFile then
+		ok = C_UIFileAsset.IsKnownFile( path )
+	end
+
+	if ok then
+		ArkInventory.Lib.SharedMedia:Register( mediatype, key, path )
+	else
+		--ArkInventory.OutputWarning( "media not found - ", path )
+	end
+
+end
+
+function ArkInventory.RegisterSharedMedia( )
 	
 	if ArkInventory.Lib.SharedMedia then
 		-- all fonts sourced from http://www.fontfreak.com and were specified as freeware, if this is not the case then please let me know and i will remove them from the mod
 		
 		-- fonts
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Anime Ace", [[Interface\AddOns\ArkInventory\Fonts\animeace.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Designer Block", [[Interface\AddOns\ArkInventory\Fonts\DESIB___.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "DestructoBeam BB", [[Interface\AddOns\ArkInventory\Fonts\destructobeambb_reg.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Dreamspeak", [[Interface\AddOns\ArkInventory\Fonts\dfdrsp__.TTF]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Drummon", [[Interface\AddOns\ArkInventory\Fonts\Drummon.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Dustismo", [[Interface\AddOns\ArkInventory\Fonts\Dustismo.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Emblem", [[Interface\AddOns\ArkInventory\Fonts\Emblem.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Electrofied", [[Interface\AddOns\ArkInventory\Fonts\electr.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "SF Diego Sans", [[Interface\AddOns\ArkInventory\Fonts\SF Diego Sans.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "SF Laundromatic", [[Interface\AddOns\ArkInventory\Fonts\SF Laundromatic.ttf]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Zekton", [[Interface\AddOns\ArkInventory\Fonts\zekton__.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Anime Ace", [[Interface\AddOns\ArkInventory\Fonts\animeace.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Designer Block", [[Interface\AddOns\ArkInventory\Fonts\DESIB___.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "DestructoBeam BB", [[Interface\AddOns\ArkInventory\Fonts\destructobeambb_reg.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Dreamspeak", [[Interface\AddOns\ArkInventory\Fonts\dfdrsp__.TTF]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Drummon", [[Interface\AddOns\ArkInventory\Fonts\Drummon.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Dustismo", [[Interface\AddOns\ArkInventory\Fonts\Dustismo.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Emblem", [[Interface\AddOns\ArkInventory\Fonts\Emblem.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Electrofied", [[Interface\AddOns\ArkInventory\Fonts\electr.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "SF Diego Sans", [[Interface\AddOns\ArkInventory\Fonts\SF Diego Sans.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "SF Laundromatic", [[Interface\AddOns\ArkInventory\Fonts\SF Laundromatic.ttf]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.FONT, "Zekton", [[Interface\AddOns\ArkInventory\Fonts\zekton__.ttf]] )
 		
 		-- backgrounds
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BACKGROUND, "Blizzard Guild Bank", [[Interface\GuildBankFrame\GuildVaultBG.blp]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BACKGROUND, "Blizzard Bank 1", [[Interface\BankFrame\BankFrameBackground.blp]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BACKGROUND, "Blizzard Bank 2", [[Interface\BankFrame\Bank-Background.blp]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BACKGROUND, "Blizzard Guild Bank", [[Interface\GuildBankFrame\GuildVaultBG.blp]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BACKGROUND, "Blizzard Bank 1", [[Interface\BankFrame\BankFrameBackground.blp]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BACKGROUND, "Blizzard Bank 2", [[Interface\BankFrame\Bank-Background.blp]] )
 		
 		-- borders
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Square 1", [[Interface\AddOns\ArkInventory\Images\Border-Square-1.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Square 2", [[Interface\AddOns\ArkInventory\Images\Border-Square-2.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Square 3", [[Interface\AddOns\ArkInventory\Images\Border-Square-3.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Tooltip 1", [[Interface\AddOns\ArkInventory\Images\Border-Tooltip-1.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Tooltip 2", [[Interface\AddOns\ArkInventory\Images\Border-Tooltip-2.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Tooltip 3", [[Interface\AddOns\ArkInventory\Images\Border-Tooltip-3.tga]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Square 1", [[Interface\AddOns\ArkInventory\Images\Border-Square-1.tga]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Square 2", [[Interface\AddOns\ArkInventory\Images\Border-Square-2.tga]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Square 3", [[Interface\AddOns\ArkInventory\Images\Border-Square-3.tga]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Tooltip 1", [[Interface\AddOns\ArkInventory\Images\Border-Tooltip-1.tga]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Tooltip 2", [[Interface\AddOns\ArkInventory\Images\Border-Tooltip-2.tga]] )
+		Register( ArkInventory.Lib.SharedMedia.MediaType.BORDER, "ArkInventory Tooltip 3", [[Interface\AddOns\ArkInventory\Images\Border-Tooltip-3.tga]] )
 		
 		-- transmog icons
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Smiley Face", [[Interface\AddOns\ArkInventory\Images\Transmog-SmileyFace.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Square - Solid", [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Solid.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Square - Plus", [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Plus.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Square - Hollow", [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Hollow.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Circle - Solid", [[Interface\AddOns\ArkInventory\Images\Transmog-Circle-Solid.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Circle - Plus", [[Interface\AddOns\ArkInventory\Images\Transmog-Circle-Plus.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Circle - Hollow", [[Interface\AddOns\ArkInventory\Images\Transmog-Circle-Hollow.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Diamond - Solid", [[Interface\AddOns\ArkInventory\Images\Transmog-Diamond-Solid.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Diamond - Plus", [[Interface\AddOns\ArkInventory\Images\Transmog-Diamond-Plus.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Diamond - Hollow", [[Interface\AddOns\ArkInventory\Images\Transmog-Diamond-Hollow.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Tick", [[Interface\AddOns\ArkInventory\Images\Transmog-Tick.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Cross", [[Interface\AddOns\ArkInventory\Images\Transmog-Cross.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Smiley Face", [[Interface\AddOns\ArkInventory\Images\Transmog-SmileyFace.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Square - Solid", [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Solid.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Square - Plus", [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Plus.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Square - Hollow", [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Hollow.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Circle - Solid", [[Interface\AddOns\ArkInventory\Images\Transmog-Circle-Solid.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Circle - Plus", [[Interface\AddOns\ArkInventory\Images\Transmog-Circle-Plus.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Circle - Hollow", [[Interface\AddOns\ArkInventory\Images\Transmog-Circle-Hollow.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Diamond - Solid", [[Interface\AddOns\ArkInventory\Images\Transmog-Diamond-Solid.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Diamond - Plus", [[Interface\AddOns\ArkInventory\Images\Transmog-Diamond-Plus.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Diamond - Hollow", [[Interface\AddOns\ArkInventory\Images\Transmog-Diamond-Hollow.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Tick", [[Interface\AddOns\ArkInventory\Images\Transmog-Tick.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.Transmog, "Cross", [[Interface\AddOns\ArkInventory\Images\Transmog-Cross.tga]] )
 		
 		-- empty slot icons
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, ArkInventory.Const.SharedMedia.Name.None, "" )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, ArkInventory.Const.SharedMedia.Name.Solid, [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Solid.tga]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 1", [[Interface\PaperDoll\UI-Backpack-EmptySlot]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 2", [[Interface\PaperDoll\UI-PaperDoll-Slot-Generic.blp]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 3", [[Interface\PaperDoll\UI-PaperDoll-Slot-Bag]] )
-		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 4", [[Interface\AddOns\ArkInventory\Images\Slot-VoidStorage.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, ArkInventory.Const.SharedMedia.Name.None, "" )
+		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, ArkInventory.Const.SharedMedia.Name.Solid, [[Interface\AddOns\ArkInventory\Images\Transmog-Square-Solid.tga]] )
+		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 1", [[Interface\PaperDoll\UI-Backpack-EmptySlot]] )
+		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 2", [[Interface\PaperDoll\UI-PaperDoll-Slot-Generic.blp]] )
+		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 3", [[Interface\PaperDoll\UI-PaperDoll-Slot-Bag]] )
+		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 4", [[Interface\AddOns\ArkInventory\Images\Slot-VoidStorage.tga]] )
 --		local atlas = C_Texture.GetAtlasInfo( "warband-bank-slot" )
---		ArkInventory.Lib.SharedMedia:Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 5", atlas.file )
+--		Register( ArkInventory.Const.SharedMedia.Type.EmptySlot, "Icon 5", atlas.file )
 		
 		
 		--refresh media if more are added after mod is loaded

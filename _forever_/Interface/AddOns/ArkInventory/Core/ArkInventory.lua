@@ -327,10 +327,12 @@ ArkInventory.Const.Tradeskill = {
 
 ArkInventory.Const.Slot.Data = {
 	[ArkInventory.Const.Slot.Type.Unknown] = {
+		ClientCheck = true,
 		name = ArkInventory.Localise["UNKNOWN"],
 		short = ArkInventory.Localise["UNKNOWN"],
 	},
 	[ArkInventory.Const.Slot.Type.Bag] = {
+		ClientCheck = true,
 		name = ArkInventory.Localise["WOW_ITEM_CLASS_CONTAINER_BAG"],
 		short = ArkInventory.Localise["STATUS_SHORTNAME_BAG"],
 	},
@@ -346,10 +348,12 @@ ArkInventory.Const.Slot.Data = {
 		short = ArkInventory.Localise["STATUS_SHORTNAME_WEARING"],
 	},
 	[ArkInventory.Const.Slot.Type.Herbalism] = {
+		ClientCheck = true,
 		name = ArkInventory.Localise["WOW_SKILL_HERBALISM"],
 		short = ArkInventory.Localise["STATUS_SHORTNAME_HERBALISM"],
 	},
 	[ArkInventory.Const.Slot.Type.Enchanting] = {
+		ClientCheck = true,
 		name = ArkInventory.Localise["WOW_SKILL_ENCHANTING"],
 		short = ArkInventory.Localise["STATUS_SHORTNAME_ENCHANTING"],
 	},
@@ -2901,6 +2905,10 @@ function ArkInventory.OnLoad( )
 			for x = 1, ArkInventory.Const.BLIZZARD.GLOBAL.BANK.NUM_BAGS do
 				ArkInventory.Util.MapAddBag( { blizzard_id = ArkInventory.ENUM.BAG.INDEX["BANKBAG_" .. x], loc_id_window = ArkInventory.Const.Location.Bank } )
 			end
+			
+			if ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID == ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
+				ArkInventory.Util.MapAddBag( { blizzard_id = ArkInventory.ENUM.BAG.INDEX.BANK_FOREVER, loc_id_window = ArkInventory.Const.Location.Bank, loc_id_storage = ArkInventory.Const.Location.Bank, hidden = true } )
+			end
 
 		end
 
@@ -3089,7 +3097,7 @@ function ArkInventory.OnInitialize( )
 	ArkInventory.LoadConnectedRealmData( )
 
 	ArkInventory.PlayerInfoSet( )
-	ArkInventory.MediaRegister( )
+	ArkInventory.RegisterSharedMedia( )
 
 	local me = ArkInventory.Codex.GetPlayer( )
 
@@ -3295,7 +3303,7 @@ function ArkInventory.OnInitialize( )
 		if event and event ~= "" then
 			if func_name and func_name ~= "" then
 				if ArkInventory[func_name] then
-					-- use pcall to register them as events can be removed at any time which will cause this to fail
+					-- use pcall to register them, as events can be removed at any time which will cause this to fail
 					local ok, msg = pcall( ArkInventory.RegisterEvent, ArkInventory, event, func_name )
 					if ok then
 						--ArkInventory.OutputDebug( "registered: ", event, " to ", func_name )
@@ -13937,7 +13945,7 @@ function ArkInventory.BlizzardAPIHook( disable, reload )
 		ArkInventory.LoadAddOn( "Blizzard_GuildBankUI" )
 
 		-- WORKAROUND to fix blizzard code issue in 12.1 guild bank
-		if ArkInventory.ClientCheck( ArkInventory.ENUM.EXPANSION.MIDNIGHT ) then
+		if ArkInventory.ClientCheck( ArkInventory.ENUM.EXPANSION.MIDNIGHT ) or ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID == ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
 
 			local function ShowGuildBankFrame_New( )
 				if GuildBankFrame_LoadUI( ) then
@@ -14163,12 +14171,37 @@ function ArkInventory.BlizzardAPIHook( disable, reload )
 
 	-- bank
 	if disable or not ArkInventory.isLocationControlled( ArkInventory.Const.Location.Bank ) then
+		
 		BankFrame:SetParent( UIParent )
+		
 		--BankFrame:RegisterEvent( "BANKFRAME_OPENED" )
+
+		-- forever
+		if BankFrame and BankFrame.BankPanel then
+			local moneyDisplay = BankFrame.BankPanel.MoneyDisplay
+			if moneyDisplay and moneyDisplay.RegisterEvent then
+				--ArkInventory.OutputWarning( "registering PLAYER_MONEY with BankFrame.BankPanel.MoneyDisplay")
+				moneyDisplay:RegisterEvent( "PLAYER_MONEY" )
+			end
+		end
+
 	else
+		
 		ArkInventory.CrossClient.CloseBankFrame( )
+		
 		BankFrame:SetParent( ARKINV_Hidden )
+		
 		--BankFrame:UnregisterEvent( "BANKFRAME_OPENED" )
+
+		-- forever
+		if BankFrame and BankFrame.BankPanel then
+			local moneyDisplay = BankFrame.BankPanel.MoneyDisplay
+			if moneyDisplay and moneyDisplay.UnregisterEvent then
+				--ArkInventory.OutputWarning( "unregistering PLAYER_MONEY from BankFrame.BankPanel.MoneyDisplay")
+				moneyDisplay:UnregisterEvent( "PLAYER_MONEY" )
+			end
+		end
+
 	end
 
 

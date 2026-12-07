@@ -30,11 +30,27 @@ f:SetPoint("CENTER")
 f:Hide()
 
 f:EnableKeyboard(true)
+local function DFResetKeyboardPropagate()
+    if not f then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if type(f.SetPropagateKeyboardInput) == "function" then
+        pcall(f.SetPropagateKeyboardInput, f, true)
+    end
+end
+DFResetKeyboardPropagate()
 f:SetScript("OnKeyDown", function(self, key)
     local isCombat = type(InCombatLockdown) == "function" and InCombatLockdown()
     if key == "ESCAPE" and self:IsShown() then
         if not isCombat then
             self:SetPropagateKeyboardInput(false)
+            if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+                C_Timer.After(0, DFResetKeyboardPropagate)
+            end
+        end
+        local sw = ns.SettingsWindow
+        if sw and type(sw.IsOpen) == "function" and sw.IsOpen() then
+            if type(sw.Close) == "function" then pcall(sw.Close) else if sw.Hide then sw:Hide() end end
+            return
         end
         local up = ns.UpdatePopup
         if up and up:IsShown() then
@@ -54,6 +70,7 @@ f:SetScript("OnKeyDown", function(self, key)
         self:SetPropagateKeyboardInput(true)
     end
 end)
+f:HookScript("OnShow", DFResetKeyboardPropagate)
 
 ns.MainFrame = f
 ns.TalentSimFrame = f
@@ -105,10 +122,13 @@ do
         end
         toast.__ver = (toast.__ver or 0) + 1
         local ver = toast.__ver
+        local wasVisible = toast:IsShown() and not toast.__fadingOut and (toast:GetAlpha() or 0) > 0.95
         toast.__fadingOut = false
         toastText:SetText(text)
-        toast:SetAlpha(0)
-        toast:Show()
+        if not wasVisible then
+            toast:SetAlpha(0)
+            toast:Show()
+        end
         C_Timer.After(5, function()
             if toast.__ver ~= ver then return end
             toast.__fadingOut = true
@@ -117,6 +137,10 @@ do
                 toast:Hide()
             end)
         end)
+    end
+
+    function ns.HideTopToast()
+        if toast then toast.__ver = (toast.__ver or 0) + 1; toast.__fadingOut = true end
     end
 end
 
@@ -973,6 +997,7 @@ settingsBtn:SetScript("OnLeave", function()
 end)
 settingsBtn:SetScript("OnClick", function()
     ns.PlaySound(1)
+    if ns.SettingsWindow and ns.SettingsWindow.Toggle then ns.SettingsWindow.Toggle() return end
     local show = not settingsPop:IsShown()
     if show then
         about:Hide()
@@ -1615,6 +1640,7 @@ function BuildTipCard()
         { key = "matPrice", label = L["配方"] .. " · " .. L["材料"] .. " " .. L["价格"] },
         { key = "prodPrice", label = L["产物"] .. " · " .. L["材料"] .. " " .. L["价格"], sub = true },
         { key = "vendorRec", label = L["推荐直接卖商人"] },
+        { key = "disenchant", label = L["分解预测"] },
     }
 
     local TIP_PROD_ITEMS = {
@@ -2431,6 +2457,8 @@ local function ChipCalibReset()
     ChipCalibRefresh()
 end
 
+ns.ChipCalib = { step = ChipCalibStep, reset = ChipCalibReset, dy = ChipCalibDy, lineH = ChipCalibLineH }
+
 function ns.OpenChipCalib()
     if not chipCalib then
         local p = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
@@ -2455,6 +2483,7 @@ function ns.OpenChipCalib()
             p:SetBackdropBorderColor(1, 1, 1, 0.12)
         end
         chipCalib = p
+        pcall(p.SetFrameLevel, p, 200)
 
         local title = p:CreateFontString(nil, "OVERLAY")
         title:SetFont(ns.FONT, 16, "")

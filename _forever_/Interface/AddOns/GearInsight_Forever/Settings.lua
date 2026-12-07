@@ -446,7 +446,7 @@ end
 local PANEL_W = 646
 function ns.PageSettingsGroups(key)
     local out = {}
-    for _, g in ipairs(GROUPS) do if g.page == key and not g.jumpOnly then out[#out + 1] = g.key end end
+    for _, g in ipairs(GROUPS) do if (g.page or g.alsoPage) == key and not g.jumpOnly then out[#out + 1] = g.key end end   -- 12-06 alsoPage：组住在设置页，功能页的「本页设置」也画（清背包）
     return out
 end
 
@@ -1044,6 +1044,9 @@ ns.RegisterSettings({ key = "camp", order = 60, page = "xp", avail = function() 
         -- 11-10 用户「主动发私聊就行，申请加入功能放到设置，默认关闭」
         { type = "check", id = "camp.reqJoin", indent = 18, text = function() return L("求组时同时发系统入队申请（对方会弹「申请加入」框）", "Also send a system join request") end,
           get = function() return CP().DB().reqJoin == true end, set = function(v) CP().DB().reqJoin = v or nil end },
+        -- 12-03 GI-413：强化休息（1 小时拿不到帐篷经验）结束时提醒；默认开，跟上面「弹窗」开关无关
+        { type = "check", id = "camp.ready", text = function() return L("强化休息冷却好了提醒我（屏幕中间 + 提示音）", "Tell me when Empowered Rest is over (tents give XP again)") end,
+          get = function() return CP().DB().ready ~= false end, set = function(v) if v then CP().DB().ready = nil else CP().DB().ready = false end end },
         { type = "label", id = "camp.reqLabel", h = 26, text = function() return L("别人申请加入我的队伍时：", "When others ask to join my group:") end },
         { type = "check", id = "camp.acceptSolo", indent = 18, text = function() return L("单人（没组队）时自动同意", "Auto-accept when solo") end,
           get = function() return CP().DB().reqAcceptSolo == true end, set = function(v) CP().DB().reqAcceptSolo = v or nil end },
@@ -1078,14 +1081,18 @@ local xpItems = {
     { type = "label", id = "xp.checkLabel", w = 60, text = function() return L("查哪些：", "Check:") end },
 }
 -- 11-17 加第 6 项「药剂/武器油」：一行 6 个放不下 640 宽 → 第 5 个起换一行（缩进对齐「查哪些：」后面）；同日第 7 项「经验药剂/活动」
-for i = 1, 7 do
+for i = 1, 8 do
     xpItems[#xpItems + 1] = { type = "check", inline = i ~= 5 or nil, indent = (i == 5) and 60 or nil, id = "xp.item" .. i, step = function() return ns.zh and 104 or 112 end,
         avail = function() return XC().KEYS and XC().KEYS[i] ~= nil end,
         text = function() local t = XC().TITLE[XC().KEYS[i]]; return ns.L(t[1], t[2]) end,
         get = function() return XC().ItemOn(XC().KEYS[i]) end, set = function(v) XC().SetItem(XC().KEYS[i], v) end }
 end
+-- 12-01 缺木柴提醒（不在 KEYS 里，单独一行；默认开）
+xpItems[#xpItems + 1] = { type = "check", id = "xp.wood", avail = function() return XC().NeedWood ~= nil end,
+    text = function() return L("缺木柴提醒（有帐篷、学了烹饪，包里没营火工具包也没木柴）", "No-wood reminder (tent + Cooking, no campfire kit or wood)") end,
+    get = function() return XC().ItemOn("wood") end, set = function(v) XC().SetItem("wood", v) end }
 ns.RegisterSettings({ key = "xp", order = 70, page = "xp", avail = function() return ns.XpCheck ~= nil end,
-    title = function() return L("经验加成检查（帐篷 / 营火 / 睡袋 / 经验食物 / 经验药剂·活动 / 药剂武器油 / 休息经验）", "XP bonus check (tent / fire / bag / food / XP potion & events / elixir & oil / rested)") end, short = function() return L("经验加成", "XP check") end,
+    title = function() return L("经验加成检查（帐篷 / 营火 / 睡袋 / 经验食物 / 经验药剂·活动 / 药剂 / 磨刀石武器油 / 休息经验）", "XP bonus check (tent / fire / bag / food / XP potion & events / elixir / stone & oil / rested)") end, short = function() return L("经验加成", "XP check") end,
     items = xpItems })
 
 -- ---------- 升级 → 升级规划：两扇小窗 ----------

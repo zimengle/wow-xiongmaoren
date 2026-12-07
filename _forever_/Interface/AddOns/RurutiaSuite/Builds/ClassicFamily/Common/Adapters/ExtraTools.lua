@@ -16,8 +16,8 @@ local Adapter = {
         tinyInspect = false,
         minimapVolume = buildId == "classic-infinite",
         addonCompartment = false,
-        minimapEventButton = buildId == "classic-titan"
-            and type(_G.GetCurrentRegion) == "function" and _G.GetCurrentRegion() == 5,
+        minimapEventButton = buildId == "classic-infinite" or (buildId == "classic-titan"
+            and type(_G.GetCurrentRegion) == "function" and _G.GetCurrentRegion() == 5),
         backpack = buildId == "classic-infinite",
         bagKeyring = buildId == "classic-infinite",
         endCaps = buildId == "classic-infinite",

@@ -105,6 +105,7 @@ function O.State()
     if l and t - (l.t or -1e9) < O.RESULT then return l.ok and "ok" or "fail" end
     if LY.InCombat() then return "combat" end
     if why == "afterinst" or why == "ingroup" or why == "nolayer" or why == "cooldown" then return why end
+    if d.pub and ns.LayerCredit and ns.LayerCredit.Blocked() then return "nocredit" end
     return "ready"
 end
 -- 我这层：第几层（认出了才有）, 地图, 层码
@@ -114,6 +115,23 @@ function O.MyLayer()
     return LY.LayerNo(m, z), m, z
 end
 function O.AutoOn() local d = LY.DB(); return (d.autoHelp == true and d.helper) or LH.autoAll end
+-- 11-24 用户「还剩多少次也展示，然后鼓励互助，打开自动帮人」：
+--   公会外额度还剩几次（球右下角标）→ 次数；不限（Gearinsight 公会）/ 公共频道关着（不用额度）/ 没有额度模块 → nil
+function O.Credits()
+    local LC = ns.LayerCredit
+    if not (LC and LY.DB().pub) or LC.Unlimited() then return nil end
+    return (LC.Left())
+end
+-- 开着自动帮别人：下一次 +1 还差几分钟（攒满 = 0）；关着 = nil（计时在主插件 LayerHop.lua 的 cr.s，规则在 LayerCredit.lua）
+function O.AhMinutes()
+    local LC = ns.LayerCredit
+    if not (LC and LC.AhOn and LC.AhOn()) then return nil end
+    local c = LC.State()
+    if c.b >= LC.MAX then return 0 end
+    return math.max(1, math.ceil(((LC.AH_SEC or 600) - (tonumber(c.s) or 0)) / 60))
+end
+O.AH_TEXT = function() return L("打开自动帮别人：在线每 10 分钟额度 +1，帮拉成一次再 +1 · Ctrl+左键 一键打开",
+    "Turn on auto-help: +1 credit every 10 min online, +1 per pull - Ctrl-click to turn on") end
 
 -- ---------- 框体（单个 Button，一次建好，只改颜色 / 显隐）----------
 local function disc(parent, layer, sub, size)
@@ -371,14 +389,20 @@ function O.Paint(st, sec)
     local _, _, z = O.MyLayer()
     local no = z and (z % 100 + 1)
     local solid = SOLID[st]
-    local tr, br = "", ""
+    local tr, br, brCol = "", "", nil
     if st == "ask" then
         local ch = LH.pending and LH.pending.chain
-        if ch and ch.n then tr = ch.n .. "/" .. LH.CHAIN_MAX end
+        if ch and ch.n and ch.n > 0 then tr = ch.n .. "/" .. LH.CHAIN_MAX end
     elseif st == "asked" then
         tr = tostring(O.Asks())
     elseif BR[st] then
         br = L(BR[st][1], BR[st][2])
+    elseif st == "nocredit" then
+        br = "0"; brCol = (IsInGuild and IsInGuild()) and { 1, 0.6, 0.2 } or C.fail
+    else
+        -- 11-24 右下角标 = 公会外额度还剩几次（金色；只剩 1 次橙色；0 次红 / 橙见上）；不限 / 不用额度不显示
+        local n = O.Credits()
+        if n then br = tostring(n); brCol = n <= 1 and { 1, 0.6, 0.2 } or { 1, 0.82, 0 } end
     end
     local l = LH.last
     local notch = not solid and l and not l.ok and now() - (l.t or -1e9) < O.RECENT
@@ -419,7 +443,7 @@ function O.Paint(st, sec)
     b.tr:SetText(tr); b.tr:SetTextColor(1, 1, 1)
     b.code:SetText(code); b.code:SetTextColor(codeC[1], codeC[2], codeC[3])
     b.br:SetText(br)
-    b.br:SetTextColor(0.85, 0.85, 0.85)
+    if brCol then b.br:SetTextColor(brCol[1], brCol[2], brCol[3]) else b.br:SetTextColor(0.85, 0.85, 0.85) end
     b.notch:SetShown(notch and true or false)
     -- 左上小点：绿实心 = 自动帮别人开着；灰淡 = 关着（提示可以打开攒额度；只在这次登录第一次看到时闪一下，不常驻闪）
     if auto then b.dot:SetVertexColor(C.ok[1], C.ok[2], C.ok[3]); b.dot:SetAlpha(1)
@@ -490,6 +514,9 @@ function O.StatusText(st, sec)
     elseif st == "ingroup" then return why("ingroup"), C.grey
     elseif st == "nolayer" then return why("nolayer"), C.grey
     elseif st == "cooldown" then return string.format(L("刚求助过，%s后可再求", "Just asked - again in %s"), left(LH.CooldownLeft())), C.grey
+    elseif st == "nocredit" then
+        return L("公会外换层额度 0：只能找公会会员 / 帮别人拉一次 +1", "No out-of-guild credits: guildmates only / help someone (+1)")
+            .. (O.AutoOn() and "" or L(" · 打开自动帮别人就能攒（Ctrl+左键）", " - turn on auto-help to earn (Ctrl-click)")), { 1, 0.6, 0.2 }
     end
     local _, _, z = O.MyLayer()
     return string.format(L("层码 %s · 可以求助", "Code %s - ready"), LY.Tail(z)), C.ok
@@ -498,7 +525,7 @@ end
 function O.LeftText(st)
     if st == "asked" then local _, _, q = O.Asks(); return string.format(L("左键：邀请 %s", "Left: invite %s"), short(q and q.from)) end
     if st == "ask" or st == "confirm" or st == "pull" then return L("左键：看进度（不重复求助）", "Left: show progress (no re-ask)") end
-    if st == "ready" or st == "fail" then
+    if st == "ready" or st == "fail" or st == "nocredit" then
         if LY.DB().orbClick == false then return L("左键：打开位面页", "Left: open the Layers tab") end
         return L("左键：我想换一层", "Left: switch layer")
     end
@@ -519,7 +546,11 @@ function O.Tip(self)
     end
     local s, c = O.StatusText(st, sec)
     tt:AddLine(s, c[1], c[2], c[3], true)
-    local auto = O.AutoOn()
+    local cr, auto = O.Credits(), O.AutoOn()
+    local low = cr ~= nil and cr <= 1
+    if low and not auto then   -- 11-24 额度用完 / 快用完：最先说「打开自动帮别人就能攒」
+        tt:AddLine(string.format(L("公会外额度只剩 %d 次 —— 打开自动帮别人就能攒（Ctrl+左键）", "Only %d credit(s) left - turn on auto-help to earn more (Ctrl-click)"), cr), 1, 0.82, 0, true)
+    end
     tt:AddLine(" ")
     -- 同图公会会员分层（_LayerUI 的 LH.GuildByLayer，最多列 4 层）
     local okG, _, _, groups = pcall(LH.GuildByLayer or function() return nil, nil, {} end)
@@ -547,11 +578,33 @@ function O.Tip(self)
     else
         tt:AddLine(L("公共频道关着：只和公会会员互通", "Public channel off: guild only"), 0.6, 0.6, 0.6)
     end
+    local LC = ns.LayerCredit
+    if LC then
+        if LC.Unlimited() then
+            -- 12-02 用户「要」：在位面名单里（不在 Gearinsight 公会）写成和位面页卡片一样的「不限次数 · 求助优先（到 日期）」，别写成公会
+            local lx = ns.LayerLx and ns.LayerLx.Self and ns.LayerLx.Self()
+            if lx and not (LY.InGIGuild and LY.InGIGuild() == true) then
+                tt:AddLine(string.format(L("公会外换层：不限次数 · 求助优先（到 %s）", "Out-of-guild moves: unlimited - priority (until %s)"), date("%Y-%m-%d", lx)), 0.2, 1, 0.4)
+            else
+                tt:AddLine(L("换层次数：不限（已解除次数限制）", "Layer moves: unlimited"), 0.2, 1, 0.4)
+            end
+        else
+            local lf, _, bank = LC.Left()
+            tt:AddLine(string.format(L("公会外换层额度：还剩 %d 次（每天送 %d · 攒下 %d）", "Out-of-guild credits: %d left (%d free daily - %d saved)"), lf, LC.FREE, bank),
+                1, lf > 0 and 0.82 or 0.4, lf > 0 and 0 or 0.35)
+        end
+    end
     if auto then
         tt:AddLine(L("自动帮别人：开（没组队时直接拉）", "Auto-help: ON (invite when solo)") .. (LH.autoAll and L(" · 这次登录全自动", " - all this session") or ""), 0.2, 1, 0.4)
+        local mins = O.AhMinutes()
+        if mins and mins > 0 then
+            tt:AddLine(string.format(L("正在攒额度：再在线 %d 分钟 +1（帮拉成一次另外 +1）", "Earning: +1 in %d min online (+1 more per pull)"), mins), 0.2, 1, 0.4, true)
+        elseif mins == 0 then
+            tt:AddLine(L("攒满了（用掉一次再接着攒）", "At max - resumes after you spend one"), 0.2, 1, 0.4, true)
+        end
     else
         tt:AddLine(L("自动帮别人：关", "Auto-help: OFF"), 0.6, 0.6, 0.6)
-        tt:AddLine(L("Ctrl+左键打开自动帮别人", "Ctrl-click to turn on auto-help"), 1, 0.82, 0, true)
+        if not low then tt:AddLine(O.AH_TEXT(), 1, 0.82, 0, true) end   -- 11-24 鼓励互助：醒目金色一行（额度快用完时上面已经先说了）
     end
     local l, h, t = LH.last, LH.lastHop, now()
     if l and t - (l.t or -1e9) < O.RECENT then
@@ -583,7 +636,7 @@ local function say(ok, w, sent, detail)
     if LP and LP.Msg then return LP.Msg(ok, w, sent, detail) end
     ns.Print(tostring(detail or sent or w))
 end
-O.SENT = function() return L("已向公会和同图的插件用户求助：别的层的人一邀请你就自动进队，换过去后自动退队", "Asked guildmates and nearby GI users - you'll auto-join, then leave once moved") end
+O.SENT = function() return L("已向公会和同图的插件用户求助：收到邀请后请手动点「接受」进队", "Asked guildmates and nearby GI users - click Accept when invited") end
 -- 「我想换一层」：走 LH.Request（_LayerUI 的 LayerCredit.lua 包过：公会外额度在这里扣 / 只找公会）
 function O.Request()
     local ok, w, detail = LH.Request(nil)
@@ -604,7 +657,7 @@ end
 -- 第一次左键：问一次「以后点球就直接求助吗」（存档 layer.orbClick；× = 这次先不定，下次再问）
 function O.AskFirst()
     return LY.AskOnce("orbClick", {
-        text = L("点位面小球 = 直接「我想换一层」（向公会会员和同图插件用户求助，有人一邀请你就自动进队换过去）。以后点球都直接求助吗？",
+        text = L("点位面小球 = 直接「我想换一层」（向公会会员和同图插件用户求助，收到邀请后手动点「接受」进队）。以后点球都直接求助吗？",
             "Clicking the layer orb = \"Switch layer\" (asks guildmates and nearby GI users). Always do that on click?"),
         yes = L("以后点球直接求助", "Always ask on click"), no = L("点球只打开位面页", "Just open the Layers tab"),
         onYes = function() O.Request() end,
@@ -631,7 +684,7 @@ function O.Click(self, btn)
         O.OpenPage()
         return "progress"
     end
-    if st == "ready" or st == "fail" then
+    if st == "ready" or st == "fail" or st == "nocredit" then
         local a = LY.DB().orbClick
         if a == false then O.OpenPage(); return "page" end
         if a == nil then O.AskFirst(); return "ask-first" end
@@ -676,11 +729,11 @@ local GREY = "|cff888888"
 function O.MenuItems()
     local st = O.State()
     local no = O.MyLayer()
-    local can = st == "ready" or st == "fail"
+    local can = st == "ready" or st == "fail" or st == "nocredit"
     local items = {
         -- 11-24 鼓励互助：「自动帮别人」放第一项；关着时写清楚好处
         { text = O.AutoOn() and ("|cff33ff66√|r " .. L("自动帮别人（没组队时）· 点了关掉", "Auto-help (when solo) - click to turn off"))
-            or ("|cffffd100" .. L("打开自动帮别人", "Turn on auto-help") .. "|r"), fn = function() O.ToggleAuto() end },
+            or ("|cffffd100" .. L("打开自动帮别人（每 10 分钟额度 +1）", "Turn on auto-help (+1 credit / 10 min)") .. "|r"), fn = function() O.ToggleAuto() end },
         { text = can and L("我想换一层", "Switch layer") or (GREY .. L("我想换一层（现在不能，点了看原因）", "Switch layer (not now - click for why)") .. "|r"),
             fn = function() O.Request() end },
         { text = L("打开位面页", "Open the Layers tab"), fn = function() O.OpenPage() end },
@@ -746,7 +799,7 @@ O.Win = {
 }
 
 -- 引导一句（位面页勾的悬停 + 额度卡片悬停里，球没显示时才写）
-function O.GUIDE() return L("位面页勾上「屏幕上显示位面小球」可在屏幕上随时看层号", "Tick \"Show the layer orb on screen\" in the Layers tab to see your layer anytime") end
+function O.GUIDE() return L("位面页勾上「屏幕上显示位面小球」可在屏幕上随时看层号和剩余次数", "Tick \"Show the layer orb on screen\" in the Layers tab to see your layer and credits anytime") end
 -- 位面页设置区多一个勾「屏幕上显示位面小球」（页面的勾在 PageLayer.lua 的 p.checks 里排版；不加内核代码）
 function O.MountCheck(p)
     if not p or rawget(p, "orbCk") or type(rawget(p, "checks")) ~= "table" or not rawget(p, "body") then return end

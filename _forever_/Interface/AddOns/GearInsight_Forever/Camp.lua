@@ -16,7 +16,7 @@ ns.Camp = CP
 CP.ASK_CD = 1800       -- 同一个主人多久再问
 CP.NEAR = 180          -- 见到帐篷后多久内记增益变化（探针）
 CP.TENT = { "帐篷", "帳篷", "[Tt]ent" }
-CP.OWNER = { "由%s*(.-)%s*放置", "[Pp]laced by[:%s]+([^>]-)%s*>?$" }
+CP.OWNER = { "由%s*(.-)%s*放置", "[Pp]laced by%s+([^>]-)%s*>?$" }
 CP.BUFF = { "露营", "露營", "帐篷", "帳篷", "[Cc]amp" }   -- 露营增益名字关键词（只当线索：名字对上还得提示里写着经验才算）
 -- 11-09 用户截图：「强化休息」1229451 = 1 小时内不能再从营地帐篷拿充分休息经验 → 有它就别弹（蹭了也白蹭）
 CP.LOCK_IDS = { [1229451] = true }
@@ -68,7 +68,6 @@ function CP.Parse(lines)
     for i = 1, #lines do
         local s = str(lines[i])
         if s then
-            s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
             for _, p in ipairs(CP.OWNER) do
                 local who = s:match(p)
                 who = who and who:gsub("^[<%s]+", ""):gsub("[>%s]+$", "")
@@ -196,6 +195,29 @@ function CP.OnAura()
         for k in pairs(lastBuffs) do if not cur[k] then probeAdd("buff- " .. k) end end
     end
     lastBuffs = cur
+    CP.LockWatch()
+end
+
+-- 12-03 GI-413「帐篷经验冷却好了，最好能提示，有的时候可能打怪的时候就给忘了」：
+--   看得见强化休息时记下到期时间，定时到点再看一眼 —— 没了就屏幕中间 + 聊天框 + 提示音一次（ns.LootNotice）
+--   ⛔ 不按「这次 UNIT_AURA 看不见」判结束：战斗中增益可能是保密值读不到，会误报；满级 / 设置「强化休息冷却好了提醒我」关掉不提示
+local function isLock(n, s, _, _, exp)
+    if (s and CP.LOCK_IDS[s]) or (n and anyMatch(n, CP.LOCK)) then CP.lockExp = exp; return true end
+    return false
+end
+function CP.LockWatch()
+    CP.lockExp = nil
+    if not (eachBuff(isLock) or eachBuff(isLock, "HARMFUL")) then return end
+    local e = CP.lockExp
+    if e and e > now() and e ~= CP.lockAt and C_Timer then
+        CP.lockAt = e   -- 强化休息被刷新（又蹭了一次）：换新的到期时间，旧定时到点对不上就不管
+        C_Timer.After(e - now() + 1, function() if CP.lockAt == e then CP.lockAt = nil; pcall(CP.LockDone) end end)
+    end
+end
+function CP.LockDone()
+    if CP.DB().ready == false or (tonumber(UnitLevel and UnitLevel("player")) or 0) >= CP.MAX_LV then return end
+    if eachBuff(isLock) or eachBuff(isLock, "HARMFUL") then return end
+    if ns.LootNotice then ns.LootNotice(L("帐篷经验冷却好了（强化休息结束）：现在放帐篷 / 蹭帐篷又有经验加成了", "Empowered Rest is over: tents give bonus XP again")) end
 end
 
 -- 11-09 用户截图「为啥不弹了？」：不弹时第二个返回值说原因（ReadTooltip 在聊天框提示一次，免得以为坏了）
@@ -203,11 +225,13 @@ function CP.CanOffer(who)
     if not who or isMe(who) then return false end
     if not on("on") then return false, "off" end
     local d = CP.DB()
-    if not d.maxLv and (tonumber(UnitLevel and UnitLevel("player")) or 0) >= CP.MAX_LV then return false end
+    if not d.maxLv and (tonumber(UnitLevel and UnitLevel("player")) or 0) >= CP.MAX_LV then return false, "max" end   -- GI-409：满级不弹也说一句
     if d.ctrl == true and not (CP.ctrlHeld or (IsControlKeyDown and IsControlKeyDown())) then return false, "ctrl" end
     if InCombatLockdown and InCombatLockdown() then return false end
     if IsInInstance then local inst = IsInInstance(); if inst then return false end end
-    if now() - (CP.asked[who] or -1e9) < CP.ASK_CD then return false, "asked" end
+    -- GI-384 / GI-407：求组窗正开着（提示框会连着刷好几次）不再说「问过」；经验页自己点「附近 XX 的帐篷」不受 30 分钟限制
+    if CP.pop and CP.pop.owner == who and CP.pop:IsShown() then return false end
+    if not CP.click and now() - (CP.asked[who] or -1e9) < CP.ASK_CD then return false, "asked" end
     if CP.InGroupWith(who) then return false end
     local has, buff, kind, nonxp = CP.HasCampBuff()
     if has then return false, (kind == "lockout") and "lockout" or "buff", buff end
@@ -221,7 +245,7 @@ CP.WHY_CD = 1800
 CP.whyNoted = {}
 function CP.NoteWhy(who, why, extra)
     if not why then return end
-    if why == "off" or why == "ctrl" then
+    if why == "off" or why == "ctrl" or why == "max" then
         if CP.whyNoted[why] then return end
     elseif now() - (CP.whyNoted[why] or -1e9) < CP.WHY_CD then return end
     CP.whyNoted[why] = now()
@@ -233,6 +257,10 @@ function CP.NoteWhy(who, why, extra)
     elseif why == "ctrl" then
         msg = string.format(L("看到 %s 的帐篷：按住 Ctrl 再指帐篷才弹求组窗（设置 → 升级 → 经验加成 可改成路过就弹；本次登录不再说）",
             "Saw %s's tent: hold Ctrl while pointing at a tent to get the prompt (change in Settings; won't repeat this session)"), who)
+    elseif why == "max" then
+        -- GI-409 玩家「1.8.0 鼠标移动到帐篷上没有蹭帐篷提示，设置里已经打开了」：满级默认不弹原来一声不吭，像坏了
+        msg = string.format(L("看到 %s 的帐篷，没弹：满级拿不到帐篷经验，默认不弹（「升级 · 经验加成」页的帐篷设置里勾「满级（60 级）也弹」；本次登录不再说）",
+            "Saw %s's tent, not prompting: no tent XP at max level (Settings: \"Also at max level\"; won't repeat this session)"), who)
     elseif why == "buff" then
         msg = string.format(L("看到 %s 的帐篷，没弹：你身上已有带经验加成的帐篷效果「%s」（不用再蹭）",
             "Saw %s's tent, not prompting: you already have the tent XP bonus \"%s\""), who, extra or "?")
@@ -241,8 +269,8 @@ function CP.NoteWhy(who, why, extra)
             "Saw %s's tent, not prompting: you have \"%s\" (no tent XP for 1 hour)"), who, extra or "?")
     elseif why == "asked" then
         local left = math.ceil((CP.ASK_CD - (now() - (CP.asked[who] or 0))) / 60)
-        msg = string.format(L("看到 %s 的帐篷，没弹：30 分钟内已经问过这个主人（还有 %d 分钟）",
-            "Saw %s's tent, not prompting: already asked this owner (%d min left)"), who, left)
+        msg = string.format(L("看到 %s 的帐篷，没弹：30 分钟内弹过这个主人的求组窗（还有 %d 分钟）",
+            "Saw %s's tent, not prompting: already prompted for this owner (%d min left)"), who, left)
     end
     if msg then ns.Print(msg) end
 end
@@ -257,6 +285,8 @@ function CP.Offer(who)
     local can, why, extra = CP.CanOffer(who)
     if not can then CP.NoteWhy(who, why, extra); return false end
     if not CP.Load() then return false end
+    -- GI-384 / GI-407 玩家「所有新发现的帐篷都报 30 分钟内已经问过这个主人」「显示 30 分钟问过，但是并没有」：
+    --   原来先记「问过」再弹，窗没弹出来（今天点过「今天不弹」）也记上了 → 之后每顶新帐篷都说问过。真弹出来才记
     if not CP.Show(who) then return false end
     CP.asked[who] = now()
     return true
@@ -264,7 +294,7 @@ end
 
 
 -- ---------- 读提示框 ----------
-function CP.ReadTooltip(tt, data)
+function CP.ReadTooltip(tt)
     tt = tt or GameTooltip
     if tt ~= GameTooltip or not tt.NumLines then return end
     -- 自己插件的提示（经验加成提醒条的「帐篷经验」图标）不是世界里的帐篷，别当成帐篷记探针
@@ -274,18 +304,12 @@ function CP.ReadTooltip(tt, data)
     local p = owner and owner.GetParent and owner:GetParent()
     local pname = p and p.GetName and p:GetName()
     if type(pname) == "string" and pname:find("^GearInsight") then return end
-    local rows = data and data.lines
-    local n = math.max(tonumber(tt:NumLines()) or 0, rows and #rows or 0)
+    local n = tonumber(tt:NumLines()) or 0
+    if n == 0 then return end
     local lines = {}
-    for i = 1, n do
-        local row = rows and rows[i]
-        local s = row and str(row.leftText)
-        if not s then
-            local fs = _G["GameTooltipTextLeft" .. i]
-            s = fs and fs.GetText and str(fs:GetText())
-        end
-        if i == 1 and (not s or not anyMatch(s, CP.TENT)) then return end
-        if s then lines[#lines + 1] = s end
+    for i = 1, math.min(n, 6) do
+        local fs = _G["GameTooltipTextLeft" .. i]
+        lines[i] = fs and fs.GetText and fs:GetText() or nil
     end
     local tent, who = CP.Parse(lines)
     if not tent then return end
@@ -294,24 +318,16 @@ function CP.ReadTooltip(tt, data)
     local raw = {}
     for i = 1, #lines do raw[#raw + 1] = str(lines[i]) or "?" end
     probeAdd("tip " .. table.concat(raw, " | "))
-    if who then
-        CP.Offer(who)
-        return true
-    end
+    if who then CP.Offer(who) end
 end
 
 table.insert(ns.modules, function()
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
         local t = TooltipDataProcessor.AllTypes or (Enum and Enum.TooltipDataType and Enum.TooltipDataType.Object)
-        if t then TooltipDataProcessor.AddTooltipPostCall(t, function(tt, data) pcall(CP.ReadTooltip, tt, data) end) end
+        if t then TooltipDataProcessor.AddTooltipPostCall(t, function(tt) pcall(CP.ReadTooltip, tt) end) end
     end
     if GameTooltip and GameTooltip.HookScript then
-        GameTooltip:HookScript("OnShow", function(tt)
-            local ok, identified = pcall(CP.ReadTooltip, tt)
-            if ok and not identified and C_Timer and C_Timer.After then
-                C_Timer.After(0, function() if tt:IsShown() then pcall(CP.ReadTooltip, tt) end end)
-            end
-        end)
+        GameTooltip:HookScript("OnShow", function(tt) pcall(CP.ReadTooltip, tt) end)
     end
 end)
 

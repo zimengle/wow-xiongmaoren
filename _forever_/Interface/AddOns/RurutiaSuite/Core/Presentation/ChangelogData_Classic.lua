@@ -7,14 +7,37 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "classic-infinite" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-infinite",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "none:forever-product-starts-at-4.x",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.0.0",
-            date = "2026-11-28",
-            noticeKey = "5.0.0:de83501030f37439128d",
-            content = [=[%sv5.0.0（2026-11-28）|r
+            version = "5.0.4",
+            date = "2026-12-03",
+            noticeKey = "5.0.4:c8f3f2040a404cc217e6",
+            content = [=[%sv5.0.4（2026-12-03）|r
+
+%s[界面增强]|r
+• 小地图活动按钮，默认隐藏，可在界面增强中恢复显示。
+
+%sv5.0.3（2026-12-03）|r
+
+%s[消耗品动作条]|r
+• 法师卷轴，补充灾厄烈焰注入卷轴和五种46级卷轴。
+• 卷轴总图标，显示当前魔宠增益和武器注入的剩余时间。
+
+%sv5.0.2（2026-12-02）|r
+
+%s[暴雪界面增强]|r
+• 商人窗口，修复新版 Elles 商品重叠、无法购买和搜索框重复的问题。
+• 四列商人窗口，回购图标归位，翻页箭头和搜索框改用原生样式。
+• 批量购买和试穿按钮仅在手柄模式显示，键鼠仍可用快捷键。
+
+%sv5.0.1（2026-12-02）|r
+
+%s[战斗提醒]|r
+• 战斗计时改为与正式服一致的屏幕默认位置，不再绑定头像。
+
+%sv5.0.0（2026-11-28）|r
 
 %s[任务与拾取]|r
 • 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。
@@ -1086,7 +1109,7 @@ end
 if buildID == "classic-era" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-era",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
@@ -1725,7 +1748,7 @@ end
 if buildID == "classic-anniversary" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-anniversary",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
@@ -2364,7 +2387,7 @@ end
 if buildID == "classic-wrath-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-wrath-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
@@ -2974,7 +2997,7 @@ end
 if buildID == "classic-cata-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-cata-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
@@ -3594,7 +3617,7 @@ end
 if buildID == "classic-mists" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-mists",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
@@ -4225,7 +4248,7 @@ end
 if buildID == "classic-titan" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-titan",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {

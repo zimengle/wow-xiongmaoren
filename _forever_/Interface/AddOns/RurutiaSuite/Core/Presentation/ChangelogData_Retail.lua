@@ -7,14 +7,24 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:042488d5ad8454ffb15614af431fcc8a22c38d4f8fca14283e1b13845d1c517d",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.0.0",
-            date = "2026-11-28",
-            noticeKey = "5.0.0:ff9a2c4e67f4d5d56152",
-            content = [=[%sv5.0.0（2026-11-28）|r
+            version = "5.0.5",
+            date = "2026-12-03",
+            noticeKey = "5.0.5:e4ace226480d9f57a55c",
+            content = [=[%sv5.0.5（2026-12-03）|r
+
+%s[界面增强]|r
+• 国服小地图活动按钮，默认隐藏，可在界面增强中恢复显示。
+
+%sv5.0.1（2026-12-02）|r
+
+%s[版本兼容]|r
+• 适配正式服 12.1.7 版本。
+
+%sv5.0.0（2026-11-28）|r
 
 %s[任务与拾取]|r
 • 自动修理，新增个人与公会资金修理，同类插件开启时自动避让。

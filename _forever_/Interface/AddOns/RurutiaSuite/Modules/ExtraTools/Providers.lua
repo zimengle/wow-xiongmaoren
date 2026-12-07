@@ -15,8 +15,7 @@ end
 local function SafeCall(provider, method, ...)
     local callback = provider and provider[method]
     if type(callback) ~= "function" then return false, nil end
-    local ok, result = pcall(callback, provider, ...)
-    return ok, result
+    return pcall(callback, provider, ...)
 end
 
 -- 自动修理占用由各 Integration 读取第三方实际开关判定；未接管时返回 nil。
@@ -266,8 +265,8 @@ end
 function Registry:OwnsMerchantLayout()
     local index
     for index = 1, #self.providers do
-        local ok, owned = SafeCall(self.providers[index], "OwnsMerchantLayout")
-        if ok and owned == true then return true end
+        local ok, owned, ownsSearch = SafeCall(self.providers[index], "OwnsMerchantLayout")
+        if ok and owned == true then return true, ownsSearch == true end
     end
     return false
 end

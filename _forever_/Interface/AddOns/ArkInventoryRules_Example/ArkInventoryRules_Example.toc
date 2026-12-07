@@ -1,6 +1,6 @@
 ## License: LGPL v2.1 (this file specifically)
 
-## Interface: 120105
+## Interface: 120107
 
 ## Title: ArkInventory [Rules] Example
 ## Notes: Example rule for ArkInventory

@@ -14,8 +14,12 @@ local SpellsCategory = AB.SpellsCategory
 
 function AB.InitializeCategories()
 
+	AutoBarCategoryList["Spell.Mount"] = SpellsCategory:new("Spell.Mount", "ability_druid_challangingroar", nil)
+
 	AutoBarCategoryList["Muffin.Poison.Lethal"] = ItemsCategory:new("Muffin.Poison.Lethal", "INV_Misc_Food_95_Grainbread", "Muffin.Poison.Lethal")
+	AutoBarCategoryList["Muffin.Poison.Lethal"]:SetTargeted("WEAPON")
 	AutoBarCategoryList["Muffin.Poison.Nonlethal"] = ItemsCategory:new("Muffin.Poison.Nonlethal", "INV_Misc_Food_95_Grainbread", "Muffin.Poison.Nonlethal")
+	AutoBarCategoryList["Muffin.Poison.Nonlethal"]:SetTargeted("WEAPON")
 
 	AutoBarCategoryList["Muffin.Mounts.Item"] = ItemsCategory:new("Muffin.Mounts.Item", "ability_mount_ridinghorse", "Muffin.Mounts.Item")
 	AutoBarCategoryList["Muffin.Mounts.Item"]:SetNonCombat(true)
@@ -25,6 +29,13 @@ function AB.InitializeCategories()
 	AutoBarCategoryList["Muffin.Mounts.Warlock"]:SetNonCombat(true)
 
 	AutoBarCategoryList["Muffin.Misc.Hearth"] = ItemsCategory:new("Muffin.Misc.Hearth", "INV_Misc_Rune_01", "Muffin.Misc.Hearth")
+
+	AutoBarCategoryList["Muffin.Stones.Soulstone"] = ItemsCategory:new("Muffin.Stones.Soulstone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Soulstone")
+	AutoBarCategoryList["Muffin.Stones.Soulstone"]:SetTargeted(true)
+	AutoBarCategoryList["Muffin.Stones.Firestone"] = ItemsCategory:new("Muffin.Stones.Firestone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Firestone")
+	AutoBarCategoryList["Muffin.Stones.Firestone"]:SetTargeted("WEAPON")
+	AutoBarCategoryList["Muffin.Stones.Spellstone"] = ItemsCategory:new("Muffin.Stones.Spellstone", "INV_Misc_Food_95_Grainbread", "Muffin.Stones.Spellstone")
+	AutoBarCategoryList["Muffin.Stones.Spellstone"]:SetTargeted("WEAPON")
 
 	AutoBarCategoryList["Spell.Warlock.Create Healthstone"] = SpellsCategory:new( "Spell.Warlock.Create Healthstone", spellIconList["Create Healthstone"],
 	{
@@ -38,6 +49,11 @@ function AB.InitializeCategories()
 	AutoBarCategoryList["Spell.Warlock.Create Firestone"] = SpellsCategory:new( "Spell.Warlock.Create Firestone", spellIconList["Create Healthstone"],
 	{
 		"WARLOCK", code.get_spell_name_by_name("Create Firestone"),
+	})
+
+	AutoBarCategoryList["Spell.Warlock.Create Spellstone"] = SpellsCategory:new( "Spell.Warlock.Create Spellstone", spellIconList["Create Spellstone"],
+	{
+		"WARLOCK", code.get_spell_name_by_name("Create Spellstone"),
 	})
 
 	AutoBarCategoryList["Spell.Warlock.Create Soulstone"] = SpellsCategory:new( "Spell.Warlock.Create Soulstone", spellIconList["Create Soulstone"],
@@ -358,6 +374,7 @@ function AB.InitializeCategories()
 	{
 		"DRUID", code.get_spell_name_by_name("Feral Charge"),
 		"DRUID", code.get_spell_name_by_name("Skull Bash"),
+		"ROGUE", code.get_spell_name_by_name("Sprint"),
 		"WARRIOR", code.get_spell_name_by_name("Charge"),
 		"WARRIOR", code.get_spell_name_by_name("Intercept"),
 	})

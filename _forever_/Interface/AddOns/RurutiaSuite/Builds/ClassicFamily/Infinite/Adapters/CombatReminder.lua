@@ -2,63 +2,29 @@ local _, ns = ...
 
 if not (ns.Build and ns.Build.Is and ns.Build.Is("classic-infinite")) then return end
 
-local Adapter = { family = "classic" }
-
-Adapter.timerDefaults = { x = 0, y = 30, anchorToPlayer = true }
-
-local PLAYER_FRAMES = { "EllesmereUIUnitFrames_Player", "oUF_Player", "ElvUF_Player" }
-
-function Adapter:GetPlayerFrame()
-    for index = 1, #PLAYER_FRAMES do
-        local frame = _G[PLAYER_FRAMES[index]]
-        if frame and type(frame.IsShown) == "function" and frame:IsShown() then return frame end
-    end
-    return _G.PlayerFrame or self:GetRootFrame()
-end
+local Adapter = { family = "classic", timerDefaults = { x = -186, y = -104 } }
 
 function Adapter:GetTimerAnchorTarget(profile)
-    if profile.anchorToPlayer then
-        return self:GetPlayerFrame()
-    end
     return self:GetRootFrame()
 end
 
 function Adapter:MigrateTimerPosition(profile)
-    if profile.positionVersion == 1 then return end
+    if profile.positionVersion == 2 then return end
     local x, y = rawget(profile, "x"), rawget(profile, "y")
-    -- Preserve saved custom screen positions; omitted/default coordinates adopt
-    -- the new player-frame anchor without writing the user's SavedVariables file.
-    if (x == nil or x == -190) and (y == nil or y == -110) then
-        profile.x, profile.y = 0, 30
-        profile.anchorToPlayer = true
+    if profile.positionVersion == 1 then
+        -- v1 used player-frame offsets unless anchorToPlayer was explicitly false.
+        if rawget(profile, "anchorToPlayer") ~= false then
+            rawset(profile, "x", nil)
+            rawset(profile, "y", nil)
+        end
+    elseif (x == nil or x == -186 or x == -190) and (y == nil or y == -104 or y == -110) then
+        rawset(profile, "x", nil)
+        rawset(profile, "y", nil)
     elseif x ~= nil or y ~= nil then
-        profile.x, profile.y = x or -190, y or -110
-        profile.anchorToPlayer = false
+        profile.x, profile.y = x or -186, y or -104
     end
-    profile.positionVersion = 1
-end
-
-local function NativeOffsetX(target)
-    return target == _G.PlayerFrame and -20 or 0
-end
-
-function Adapter:ApplyTimerAnchor(frame, profile)
-    if profile.anchorToPlayer then
-        local target = self:GetPlayerFrame()
-        frame:SetPoint("BOTTOMRIGHT", target, "TOPRIGHT", profile.x + NativeOffsetX(target) + 3, profile.y - 25)
-    else
-        frame:SetPoint("CENTER", self:GetRootFrame(), "CENTER", profile.x, profile.y)
-    end
-end
-
-function Adapter:GetTimerPositionOffset(frame, profile)
-    if not profile.anchorToPlayer then return nil end
-    local target = self:GetPlayerFrame()
-    local right, bottom = frame:GetRight(), frame:GetBottom()
-    local targetRight, targetTop = target:GetRight(), target:GetTop()
-    if not right or not bottom or not targetRight or not targetTop then return profile.x, profile.y end
-    local scale = target:GetEffectiveScale() / frame:GetEffectiveScale()
-    return right - targetRight * scale - NativeOffsetX(target) - 3, bottom - targetTop * scale + 25
+    rawset(profile, "anchorToPlayer", nil)
+    profile.positionVersion = 2
 end
 
 function Adapter:GetRootFrame()

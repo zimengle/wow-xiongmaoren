@@ -23,11 +23,11 @@ local PUB = "GIForeverLY"
 LY.PREFIX, LY.PUB = PREFIX, PUB
 LY.EXPIRE = 150           -- 秒：这么久没心跳 = 离线
 LY.BEAT = 60              -- 秒：心跳间隔
-LY.MIN_GAP = 5            -- 秒：层变了立即补发，但最少隔这么久
+LY.MIN_GAP = 2            -- 秒：层变了立即补发，但最少隔这么久（优化加速：5 → 2）
 LY.SEEN_WINDOW = 180      -- 秒：「看到的怪」只算最近这么久
 LY.MAX_PEERS = 300
-LY.HOLD = 6               -- 秒：原来那层多久没见到才认新层（照 Guild Master Forever Layers.HOLD）
-LY.BOUNCE = 60            -- 秒：11-20 换回这么久以内刚离开的层，不走进退队后的放宽门槛
+LY.HOLD = 2               -- 秒：原来那层多久没见到才认新层（优化加速：6 → 2）
+LY.BOUNCE = 10            -- 秒：换回这么久以内刚离开的层，不走进退队后的放宽门槛（优化加速：60 → 10）
 -- 11-19 用户截图「展示还是有误」：小辛恶魔刚把我拉到第 10 层（0029），列表里他却在第 8 层（0020）、我那层写「没有别的公会会员」。
 --   ① 心跳里的层码没有「多久前读到的」：对方几分钟没读到怪，报的还是旧层，页面当成确定的事实 → 心跳带 za（读到距今秒数）/ zi（按队长推断），
 --      读到超过 STALE 秒的显示「N 分钟前 · 可能已变」；
@@ -64,14 +64,16 @@ function LY.DB()
     if d.on == nil then d.on = true end                -- 读层 + 公会 / 集合频道心跳
     -- autoAccept（会长 / 官员的邀请自动接受）：10-28 起默认 true 写进存档；11-13 起不再给默认值（nil = 第一次碰到时问）
     if d.officerMax == nil then d.officerMax = 1 end    -- 会阶序号 ≤ 这个算「官员」（0 = 会长）
-    if d.pub == nil then d.pub = true end              -- B：在公共频道报层（只报地图 / 层 / 任务 ID / 怪的数量）
+    -- B：在公共频道报层（只报地图 / 层 / 任务 ID / 怪的数量）。12-01 起默认不进：nil = 还没问过（= 关），第一次求换层时问一次（LayerHop LH.Request）
     if d.helper == nil then d.helper = true end        -- B：愿意帮别人换到我这层（收到请求弹提示，点了才邀）
     -- 11-06 用户「我的目的是给练级过程中的会员用的，互相互助切位面」+「设置都可以关闭，默认打开」：
     --   帮手默认开；旧存档里自动写进去的 false 一次性改成 true（helperV=2 记已迁，之后玩家自己关的不再动）
     if d.helperV ~= 2 then d.helper = true; d.helperV = 2 end
     -- 11-28 用户截图冬泉谷「同图插件用户 0 人」（同图 2 个会员也不在公共频道）+「三条都先改了」：1.6.1 及以前频道被动退掉（YOU_LEFT）就把 pub 永久写成 false、
     --   没提示 → 很多人公共频道早被悄悄关了。存档里的 false 分不出是自己关的还是被误关的 → 一次性改回 true（pubV=2 记已迁），之后 /gi layer pub off / 设置里关的不再动
-    if d.pubV ~= 2 then d.pub = true; d.pubV = 2 end
+    -- 12-01 GI-397「GIFM 频道退不掉」（服务器停用的旧频道 /leave 退不掉、越攒越多）+ 用户「默认关吧」：老存档一次性改成关（pubV=3），
+    --   + 「需要的时候提示他们，点击确认再开始」→ 改成 nil（还没问过），第一次求换层时弹框问，点「打开」才进；之后自己开关的不再动
+    if (d.pubV or 0) < 3 then d.pub = nil; d.pubV = 3 end
     -- 11-06 照 Guild Master Forever（无限外服公会插件，MIT）的真机做法：会员求助自动拉、到了新层自动退队（都能关，默认开）
     --   autoHelp（公会会员求助：我没在队伍里就直接邀请，不弹框；路人求助照旧弹框）/ autoLeave（求助换层：进队、看到层变了就自动退队）同上，不给默认值
     -- 11-13 老存档迁移（askV=1 记已迁，只跑一次）：1.1.1 及以前 DB() 一打开就把默认值 true 写进存档，没有「玩家改过」的记号，
@@ -140,7 +142,7 @@ end
 
 -- 11-20 用户录像「为啥这里狂刷」（被拉层、自动退队后一串「位面已切换：第 17 层 → 第 4 层」「第 8 层 → 第 4 层」…）：
 --   屏幕提示等层稳住 FLASH_SETTLE 秒再出，中间来回换几次只出一行「最早那层 → 最后那层」；换回原层 = 不出
-LY.FLASH_SETTLE = 4
+LY.FLASH_SETTLE = 1
 local function flashChange(old, new, map)
     local q = LY._flashQ
     if q and q.map == map then q.to = new else q = { map = map, from = old, to = new }; LY._flashQ = q end
@@ -567,7 +569,7 @@ end
 -- GI-215「加入聊天频道导致原有频道顺序错乱……能否往后加」：刚上线时系统频道（综合 / 交易 / 本地防务 / 寻求组队）还在一个个加，
 --   插件这时加频道会占掉前面的编号，系统频道被挤到后面、颜色跟着乱 → 真正上线（不是 /reload）后等 CHAN_WAIT 秒再加；
 --   /reload 时系统频道早就在了，不用等
-LY.CHAN_WAIT = 30
+LY.CHAN_WAIT = 10
 function LY.ChanReady()
     if not LY.loginAt then return true end
     return now() - LY.loginAt >= LY.CHAN_WAIT
@@ -663,9 +665,20 @@ end
 function LY.SyncPub()
     local d = LY.DB()
     local want = (d.on and d.pub and not pubPaused and not inInstance()) and LY.PubChannel() or nil
-    local g = LY.GatherChannel()
+    local g, stuck = LY.GatherChannel(), 0
     for _, nm in ipairs(chanList()) do
-        if nm ~= want and nm ~= g and LY.IsOurChannel(nm) then leave(nm, true) end
+        if nm ~= want and nm ~= g and LY.IsOurChannel(nm) then
+            if leftAt[nm] and now() - leftAt[nm] > 30 then stuck = stuck + 1 end   -- 上回退过、30 秒后还在
+            leave(nm, true)
+        end
+    end
+    -- 12-01 GI-397「GIFM 频道退出不了」「一直报最多加入20个频道」：服务器停用的旧频道（disabled）/leave 也退不掉、跨登录一直挂着，
+    --   换图 / 换备用名 x1..x3 每次都是新名字 → 越攒越多。退过 30 秒还在的 ≥ 2 个 = 退不掉 → 这次登录不再加新的（位面照样走公会）
+    -- 12-05 用户「为啥又0了」探针（河林 GIFM2548：50 秒收到 152 个插件用户）：身上挂 3 个以前去过的图的停用旧频道（暴风城 1453 等）、总共才 12 个频道，
+    --   照上面「≥ 2 个退不掉就停」把正常的本图频道也退了 → 整次登录 0 人。退不掉的旧频道只是占格子：离客户端 20 格上限还远就照常加本图的，真快满了（≥ 19）才停
+    if stuck >= 2 and want and LY.ChanCount() >= 19 then
+        pubPaused, want = true, nil
+        ns.Print(string.format(L("GI 位面：%d 个旧位面频道（GIFM）服务器不让退，聊天频道快满了，这次登录不再加新的；位面照样走公会", "GI layer: %d stale GIFM channels and channel list nearly full, public channel paused"), stuck))
     end
     leave(PUB)   -- 旧的全服频道
     if LY.pubJoined and LY.pubJoined ~= want then LY.pubAlt[LY.pubJoined] = nil; leave(LY.pubJoined); LY.pubJoined = nil end   -- 11-29 顺手清回声计时：回到这个频道时别拿旧时间立刻判 NOECHO
@@ -714,7 +727,9 @@ function LY.OnNotice(kind, chan)
         local a, base = LY.pubAlt, chan:gsub("^%d+%.%s*", "")
         if base ~= LY.PubChannel() then return true end
         local k = base .. "!"
-        if not a[k] then
+        -- 12-05 探针：刚进 / 重进频道时服务器常先回一次 NOT_ALLOWED（随后照样收发：河林 GIFM2548 50 秒 152 人），原来第二次 NOT_ALLOWED 就换 x1 → 和主频道的人分开、又是 0。
+        --   NOT_ALLOWED 过了 30 秒再来也只重进；发送真的返回 7（INVALID）才换备用名，发得出去却没回声的交给回声看门狗（150 秒）
+        if not a[k] or kind == "NOT_ALLOWED_IN_CHANNEL" and now() - a[k] >= 30 then
             a[k] = now(); leave(base); LY.pubJoined = nil
             LY.Log("频道 " .. kind .. " 重进 " .. base)
             if C_Timer and C_Timer.After then C_Timer.After(5, LY.SyncPub) end
@@ -1251,10 +1266,10 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4, a5, a6, a7, a8)
             LY.groupAt = inG and now() or nil   -- 11-12：进队时刻（rosterAt 在队里会被名单小变动反复刷新，不能拿来算「进队多久」）
             LY.fastUntil = now() + 90
             if C_Timer and C_Timer.After then
-                for _, d in ipairs({ 3, 8, 15 }) do
+                for _, d in ipairs({ 1, 3, 6, 10 }) do
                     C_Timer.After(d, function()
                         pcall(LY.ReadAll)
-                        if d == 15 then pcall(LY.Beat, true) end   -- 11-09 同队的人在页面上显示成不同层：进退队后补一次心跳，别等 60 秒
+                        if d == 6 then pcall(LY.Beat, true) end
                     end)
                 end
             end
@@ -1270,7 +1285,7 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4, a5, a6, a7, a8)
             -- GI-215：真正上线（isInitialLogin）记时间，等系统频道加完（CHAN_WAIT 秒后）再加公共频道；/reload、进出副本照旧 8 秒
             if a1 == true then LY.loginAt = now() end
             C_Timer.After(3, orbLoad)   -- 11-24 位面悬浮小球
-            local wait = LY.ChanReady() and 8 or (LY.CHAN_WAIT - (now() - LY.loginAt) + 1)
+            local wait = LY.ChanReady() and 2 or (LY.CHAN_WAIT - (now() - LY.loginAt) + 1)
             C_Timer.After(wait, function() pcall(LY.SyncPub); LY.Beat(true) end)
         else
             -- 换图：停稳 1 秒再换频道（11-28 用户「刚到哪个地图就加入」5 → 1；只防地图边上来回闪）
@@ -1295,10 +1310,10 @@ function LY.OnTick(fn) LY.tickHooks[#LY.tickHooks + 1] = fn end
 local function onUpdate(_, el)
     el = el or 0
     pumpAcc, scanAcc, uiAcc = pumpAcc + el, scanAcc + el, uiAcc + el
-    if pumpAcc >= 0.4 and #queue > 0 and now() >= (ns.GroupSendAt or 0) then
+    if pumpAcc >= 0.2 and #queue > 0 and now() >= (ns.GroupSendAt or 0) then
         pumpAcc = 0
         local item = queue[1]
-        ns.GroupSendAt = now() + 0.4   -- 和组队插件共用发包节奏，别撞客户端限流
+        ns.GroupSendAt = now() + 0.2   -- 和组队插件共用发包节奏，别撞客户端限流（优化加速：0.4 → 0.2）
         if rawSend(item[1], item[2]) then table.remove(queue, 1); LY.sendError = nil
         else
             item.tries = (item.tries or 0) + 1
@@ -1306,7 +1321,7 @@ local function onUpdate(_, el)
             if item.tries >= 3 then table.remove(queue, 1) end
         end
     end
-    if scanAcc >= 5 or (LY.scanAt and now() >= LY.scanAt) then
+    if scanAcc >= 2 or (LY.scanAt and now() >= LY.scanAt) then
         scanAcc = 0; LY.scanAt = nil
         pcall(LY.ScanPlates)
     end
@@ -1329,6 +1344,8 @@ function LY.SetAuto(key, on)
     if key ~= "autoHelp" and key ~= "autoAccept" and key ~= "autoLeave" then return false end
     LY.DB()[key] = on and true or false
     LY.DB().giAuto[key] = nil   -- 玩家自己定的：不再算「公会自动开的」
+    -- 12-01 群友「关了都不顶用，照样进我队伍」：关自动帮人时「这次登录全自动」（LH.autoAll）没跟着关 → 照样谁求都拉。关 = 两个一起关
+    if key == "autoHelp" and not on and ns.LayerHop then ns.LayerHop.autoAll = nil end
     if askFrame and askFrame.key == key then askFrame.key, askFrame.opts = nil, nil; askFrame:Hide(); LY.AskNext() end
     for i = #LY.askQ, 1, -1 do if LY.askQ[i].key == key then table.remove(LY.askQ, i) end end
     if ns.RefreshSettings then pcall(ns.RefreshSettings) end

@@ -1,10 +1,10 @@
-## Interface: 16001, 120100, 120105
+## Interface: 16001, 120100, 120105, 120107
 ## Title: |cffff559aRurutiaSuite Setup|r
 ## Title-zhCN: |cffff559a[露露]|r 配置安装器
 ## Notes: RurutiaSuite configuration installer.
 ## Notes-zhCN: 为新 RurutiaSuite 安装并适配露露的整套配置。
 ## Author: Rurutia
-## Version: 5.0.0
+## Version: 5.0.5
 ## X-ModUs-UID: 88
 ## X-License: All Rights Reserved
 ## RequiredDeps: RurutiaSuite

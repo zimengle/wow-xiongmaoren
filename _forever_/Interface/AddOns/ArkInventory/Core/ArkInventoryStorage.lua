@@ -114,7 +114,7 @@ function ArkInventory.PlayerInfoSet( )
 	--ArkInventory.Output( "PlayerInfoSet" )
 	
 	local n1, n2 = UnitName( "player" )
-	local r = GetRealmName( )
+	local r = ArkInventory.CrossClient.GetRealmName( )
 	local id = ArkInventory.PlayerIDSelf( )
 	
 	local player = ArkInventory.db.player.data[id].info
@@ -219,7 +219,12 @@ function ArkInventory.VaultInfoSet( )
 			local guild = ArkInventory.db.player.data[id].info
 			
 			guild.name = n
-			guild.realm = r or player_info.realm
+			
+			guild.realm = r
+			if guild.realm == "" or not guild.realm then
+				guild.realm = player_info.realm
+			end
+
 			guild.player_id = id
 			guild.faction = player_info.faction
 			guild.faction_local = player_info.faction_local
@@ -772,10 +777,17 @@ function ArkInventory:EVENT_ARKINV_BANK_ENTER( ... )
 	
 	if not ArkInventory:IsEnabled( ) then return end
 	
+	if ArkInventory.isLocationControlled( loc_id ) then
+		if ArkInventory.CrossClient.IsCharacterBankUnclaimed( ) then
+			ArkInventory.Lib.StaticDialog:Spawn( "PROTECTED_BANK_TAB_PURCHASE" )
+			return
+		end
+	end
+
 
 	local frame = ArkInventory.CrossClient.GetBankPanel( )
 	if frame then
-		-- the bankpanel needs to be shown when entering the bank as it was hidden when we left.  if we dont show it (especially in forever) the bank frame will fail to load properly as it expect this to be shown
+		-- the bankpanel needs to be shown when entering the bank as it was hidden when we left.  if we dont show it (especially in forever) the bank frame will fail to load properly as it expects this to be shown
 		frame:Show( )
 	end
 
@@ -1415,7 +1427,7 @@ function ArkInventory.HookMailSend( ... )
 	
 	local recipient, subject, body = ...
 	local n, r = strsplit( "-", recipient )
-	r = r or GetRealmName( )
+	r = r or ArkInventory.CrossClient.GetRealmName( )
 	
 	local player_id = string.format( "%s%s%s", n, ArkInventory.Const.PlayerIDSep, r )
 	if ArkInventory.db.player.data[player_id].info.player_id ~= player_id then
@@ -1460,7 +1472,7 @@ function ArkInventory.HookMailReturn( index )
 	local _, _, recipient = GetInboxHeaderInfo( index )
 	
 	local n, r = strsplit( "-", recipient )
-	r = r or GetRealmName( )
+	r = r or ArkInventory.CrossClient.GetRealmName( )
 	
 	local player_id = string.format( "%s%s%s", n, ArkInventory.Const.PlayerIDSep, r )
 	if ArkInventory.db.player.data[player_id].info.player_id ~= player_id then
@@ -1982,7 +1994,9 @@ function ArkInventory.BagType( blizzard_id )
 	elseif loc_id == ArkInventory.Const.Location.Bag and bag_id == 1 then
 		return ArkInventory.Const.Slot.Type.Bag
 	elseif loc_id == ArkInventory.Const.Location.ReagentBag then
-		return ArkInventory.Const.Slot.Type.Reagent
+		if ArkInventory.Const.BLIZZARD.CLIENT.CLASSICSEASONID ~= ArkInventory.ENUM.CLASSICSEASONID.FOREVER then
+			return ArkInventory.Const.Slot.Type.Reagent
+		end
 	elseif loc_id == ArkInventory.Const.Location.Bank and bag_id == 1 then
 		return ArkInventory.Const.Slot.Type.Bag
 	elseif loc_id == ArkInventory.Const.Location.ReagentBank then
@@ -5316,17 +5330,17 @@ end
 
 function ArkInventory.ScanAuction_Threaded( blizzard_id, thread_id, massive )
 	
-	if ArkInventory.Const.BLIZZARD.TOC >= 80300 then
-		ArkInventory.ScanAuction_Threaded_80300( blizzard_id, thread_id, massive )
+	if C_AuctionHouse and C_AuctionHouse.GetNumOwnedAuctions then
+		ArkInventory.ScanAuction_Threaded_B( blizzard_id, thread_id, massive )
 	else
-		ArkInventory.ScanAuction_Threaded_80205( blizzard_id, thread_id, massive )
+		ArkInventory.ScanAuction_Threaded_A( blizzard_id, thread_id, massive )
 	end
 	
 end
 
-function ArkInventory.ScanAuction_Threaded_80300( blizzard_id, thread_id, massive )
+function ArkInventory.ScanAuction_Threaded_B( blizzard_id, thread_id, massive )
 	
-	ArkInventory.OutputThread( "ScanAuction_Threaded_80300( ", blizzard_id, " ) START" )
+	ArkInventory.OutputThread( "ScanAuction_Threaded_B( ", blizzard_id, " ) START" )
 	
 	if not ArkInventory.Util.MapCheckBlizzard( blizzard_id ) then
 		ArkInventory.OutputDebug( "aborted scan of unmapped bag id [", blizzard_id, "]" )
@@ -5462,13 +5476,13 @@ function ArkInventory.ScanAuction_Threaded_80300( blizzard_id, thread_id, massiv
 	
 	ArkInventory.ScanCleanup( codex.player, loc_id_storage, bag_id_storage, bag )
 	
-	ArkInventory.OutputThread( "ScanAuction_Threaded_80300( ", blizzard_id, " ) END" )
+	ArkInventory.OutputThread( "ScanAuction_Threaded_B( ", blizzard_id, " ) END" )
 	
 end
 
-function ArkInventory.ScanAuction_Threaded_80205( blizzard_id, thread_id, massive )
+function ArkInventory.ScanAuction_Threaded_A( blizzard_id, thread_id, massive )
 	
-	ArkInventory.OutputThread( "ScanAuction_Threaded_80205( ", blizzard_id, " ) START" )
+	ArkInventory.OutputThread( "ScanAuction_Threaded_A( ", blizzard_id, " ) START" )
 	
 	if not ArkInventory.Util.MapCheckBlizzard( blizzard_id ) then
 		ArkInventory.OutputDebug( "aborted scan of unmapped bag id [", blizzard_id, "]" )
@@ -5593,19 +5607,19 @@ function ArkInventory.ScanAuction_Threaded_80205( blizzard_id, thread_id, massiv
 	
 	ArkInventory.ScanCleanup( codex.player, loc_id_storage, bag_id_storage, bag )
 	
-	ArkInventory.OutputThread( "ScanAuction_Threaded_80205( ", blizzard_id, " ) END" )
+	ArkInventory.OutputThread( "ScanAuction_Threaded_A( ", blizzard_id, " ) END" )
 	
 end
 
 function ArkInventory.ScanAuctionExpire( )
-	if ArkInventory.Const.BLIZZARD.TOC >= 80300 then
-		ArkInventory.ScanAuctionExpire_80300( )
+	if C_AuctionHouse and C_AuctionHouse.GetNumOwnedAuctions then
+		ArkInventory.ScanAuctionExpire_B( )
 	else
-		ArkInventory.ScanAuctionExpire_80205(  )
+		ArkInventory.ScanAuctionExpire_A(  )
 	end
 end
 
-function ArkInventory.ScanAuctionExpire_80300( )
+function ArkInventory.ScanAuctionExpire_B( )
 	
 	local blizzard_id = ArkInventory.Const.Offset.Auction + 1
 	
@@ -5669,7 +5683,7 @@ function ArkInventory.ScanAuctionExpire_80300( )
 	
 end
 
-function ArkInventory.ScanAuctionExpire_80205( )
+function ArkInventory.ScanAuctionExpire_A( )
 	
 	local blizzard_id = ArkInventory.Const.Offset.Auction + 1
 	

@@ -524,7 +524,14 @@ function EG.CountInBags(id)
     return n
 end
 
-function EG.ScanAuto()
+function EG.ScanAuto(force)
+    local now = GetTime and GetTime() or 0
+    if not force then
+        if EG.__scanCache and EG.__scanDirty ~= true then return end
+        if EG.__scanAt and (now - EG.__scanAt) < 1.0 then return end
+    end
+    EG.__scanDirty = false
+    EG.__scanAt = now
     local t = {}
     if C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
         for _, rec in ipairs(B) do
@@ -542,6 +549,23 @@ function EG.ScanAuto()
         end
     end
     EG._auto = t
+    EG.__scanCache = true
+end
+
+function EG.PersistAutoFound()
+    if type(EG._auto) ~= "table" then return false end
+    local f = EG.found
+    if type(f) ~= "table" then f = Found(); EG.found = f end
+    local seed = EG.seed
+    local changed = false
+    for id in pairs(EG._auto) do
+        if f[id] == nil and not (type(seed) == "table" and seed[id] ~= nil) then
+            f[id] = true
+            changed = true
+        end
+    end
+    if changed and EG.RequestRender then EG.RequestRender() end
+    return changed
 end
 
 local function IsFound(id)
@@ -3660,6 +3684,7 @@ function EG.Render()
     EG.seed = EG.LegacyFound()
     EG.view = View()
     EG.ScanAuto()
+    EG.PersistAutoFound()
     EG.PickFilter()
 
     local sub = CurSub()
@@ -6229,7 +6254,8 @@ Y()
         if ev.RegisterEvent then
             pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
             pcall(ev.RegisterEvent, ev, "QUEST_LOG_UPDATE")
-            ev:SetScript("OnEvent", function()
+            ev:SetScript("OnEvent", function(_, event)
+                if event == "BAG_UPDATE_DELAYED" then EG.__scanDirty = true end
                 C_Timer.After(0, function()
                     if not EG.built or not ns.PageVisible(EG.page) then return end
                     EG.ScanAuto()

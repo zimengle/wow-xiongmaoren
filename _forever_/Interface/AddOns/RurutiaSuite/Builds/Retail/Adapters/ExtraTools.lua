@@ -16,10 +16,19 @@ local Adapter = {
         backpack = true,
         windowDrag = true,
         minimapVolume = true,
+        minimapEventButton = type(_G.GetCurrentRegion) == "function" and _G.GetCurrentRegion() == 5,
         lfgTools = false,
         celestialBar = false,
     },
 }
+
+function Adapter:GetMinimapEventButton()
+    if not self.features.minimapEventButton then return nil end
+    local button = _G.MinimapBackdrop and _G.MinimapBackdrop.ExternalEventURLButton
+    if button then return button end
+    local container = _G.MinimapCluster and _G.MinimapCluster.MinimapContainer
+    return container and container.MinimapBackdrop and container.MinimapBackdrop.ExternalEventURLButton
+end
 
 local function SafeCall(callback, ...)
     if type(callback) ~= "function" then return false end

@@ -15,8 +15,9 @@ local function Combat() return type(_G.InCombatLockdown) == "function" and _G.In
 local function SetShown(f, on) if on then f:Show() else f:Hide() end end
 
 function Widget:LayoutOwned()
-    local r = ns.ExtraToolsProviderRegistry
-    return r and type(r.OwnsMerchantLayout) == "function" and r:OwnsMerchantLayout() == true
+    local registry = ns.ExtraToolsProviderRegistry
+    if registry and registry.OwnsMerchantLayout then return registry:OwnsMerchantLayout() end
+    return false
 end
 function Widget:Wanted()
     local m = self.module
@@ -113,27 +114,37 @@ function Widget:EnsureSlots()
         self.buttons[tile.ItemButton] = true
         self:CreateInput(tile, i)
     end
-    local function arrow(name, delta, x)
-        local b = m:CreateFrame("Button", nil, f, "UIPanelButtonTemplate", function(v) v:Hide() end, name)
-        b:SetSize(64, 22); b:SetPoint("BOTTOM", f, "BOTTOM", x, 86)
-        b:SetText(delta < 0 and "上一页" or "下一页")
+    local function arrow(name, direction, delta, x)
+        local b = m:CreateFrame("Button", nil, f, nil, function(v) v:Hide() end, name)
+        b:SetSize(32, 32)
+        b:SetPoint("CENTER", f, "BOTTOM", x, 96)
+        local bg = b:CreateTexture(nil, "BACKGROUND")
+        bg:SetTexture("Interface\\Buttons\\UI-PageButton-Background")
+        bg:SetSize(32, 32)
+        bg:SetPoint("CENTER", b, "CENTER", 0, 1)
+        local art = "Interface\\Buttons\\UI-SpellbookIcon-" .. direction .. "Page-"
+        b:SetNormalTexture(art .. "Up")
+        b:SetPushedTexture(art .. "Down")
+        b:SetDisabledTexture(art .. "Disabled")
+        b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
         b:SetScript("OnClick", function() self:StepPage(delta) end)
         return b
     end
-    self.prev, self.next = arrow("merchant-prev", -1, -90), arrow("merchant-next", 1, 90)
+    self.prev = arrow("merchant-prev", "Prev", -1, -50)
+    self.next = arrow("merchant-next", "Next", 1, 50)
     self.pageText = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    self.pageText:SetPoint("BOTTOM", f, "BOTTOM", 0, 91)
+    self.pageText:SetPoint("CENTER", f, "BOTTOM", 0, 96)
     local function action(label, x, fn)
         local b = m:CreateFrame("Button", nil, f, "UIPanelButtonTemplate", function(v) v:Hide() end, label)
-        b:SetSize(80, 22); b:SetPoint("BOTTOM", f, "BOTTOM", x, 60); b:SetText(label)
+        b:SetSize(80, 22); b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", x, 89); b:SetText(label)
         b:SetScript("OnClick", function()
             local item = self.selectedItem
             if not Combat() and self.applied and item and Shown(item) and item.hasItem then fn(item) end
         end)
         return b
     end
-    self.bulk = action("批量购买", -46, function(item) _G.MerchantItemButton_BuyMultipleStacks(item) end)
-    self.inspect = action("试穿", 46, function(item) _G.DressUpLink(_G.GetMerchantItemLink(item:GetID())) end)
+    self.bulk = action("批量购买", -110, function(item) _G.MerchantItemButton_BuyMultipleStacks(item) end)
+    self.inspect = action("试穿", -22, function(item) _G.DressUpLink(_G.GetMerchantItemLink(item:GetID())) end)
     self:SelectItem(nil)
 end
 
@@ -263,8 +274,7 @@ function Widget:EnsureSearchBox()
     if self.searchBox then return self.searchBox end
     local module, parent = self.module, _G.MerchantFrame
     if not module or not IsFrame(parent) or type(module.CreateFrame) ~= "function" then return nil end
-    -- No stock template: a flat dark fill with a thin black border drawn from solid textures.
-    local box = module:CreateFrame("EditBox", "RurutiaMerchantSearchBox", parent, nil, function(frame)
+    local box = module:CreateFrame("EditBox", "RurutiaMerchantSearchBox", parent, "SearchBoxTemplate", function(frame)
         if IsFrame(frame) and type(frame.Hide) == "function" then frame:Hide() end
     end, "merchant-search")
     if not IsFrame(box) then return nil end
@@ -273,50 +283,20 @@ function Widget:EnsureSearchBox()
     box:SetSize(SEARCH_WIDTH, SEARCH_HEIGHT)
     box:SetMaxLetters(40)
     box:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -SEARCH_RIGHT, SEARCH_Y)
-    local function paint(layer, r, g, b, a)
-        local tex = box:CreateTexture(nil, layer)
-        if type(tex.SetColorTexture) == "function" then tex:SetColorTexture(r, g, b, a)
-        else tex:SetTexture(r, g, b, a) end
-        return tex
-    end
-    paint("BACKGROUND", 0.05, 0.05, 0.05, 0.9):SetAllPoints(box)
-    local top = paint("BORDER", 0, 0, 0, 1)
-    top:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0); top:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0); top:SetHeight(1)
-    local bottom = paint("BORDER", 0, 0, 0, 1)
-    bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0); bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0); bottom:SetHeight(1)
-    local left = paint("BORDER", 0, 0, 0, 1)
-    left:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0); left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0); left:SetWidth(1)
-    local right = paint("BORDER", 0, 0, 0, 1)
-    right:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0); right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0); right:SetWidth(1)
-    local placeholder = box:CreateFontString(nil, "ARTWORK", "GameFontDisable")
-    placeholder:SetPoint("LEFT", box, "LEFT", 6, 0)
-    placeholder:SetText("搜索商品")
-    self.placeholder = placeholder
+    box.instructionText = "搜索商品"
+    self.placeholder, self.clear = box.Instructions, box.clearButton
+    self.placeholder:SetText(box.instructionText)
     local counter = box:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     counter:SetPoint("RIGHT", box, "LEFT", -SEARCH_GAP, 0)
     self.counter = counter
-    box:SetTextInsets(6, 20, 0, 0)
-    -- Clear button inside the right edge; only visible while there is text.
-    local clear = module:CreateFrame("Button", nil, box, nil, function(frame)
-        if IsFrame(frame) and type(frame.Hide) == "function" then frame:Hide() end
-    end, "merchant-search-clear")
-    if IsFrame(clear) then
-        clear:SetSize(16, 16)
-        clear:SetPoint("RIGHT", box, "RIGHT", -3, 0)
-        clear:SetNormalTexture("Interface\\FriendsFrame\\ClearBroadcastIcon")
-        clear:SetAlpha(0.6)
-        clear:SetScript("OnEnter", function(button) button:SetAlpha(1) end)
-        clear:SetScript("OnLeave", function(button) button:SetAlpha(0.6) end)
-        clear:SetScript("OnClick", function()
-            box:SetText("")
-            box:SetFocus()
-        end)
-        clear:Hide()
-        self.clear = clear
-    end
-    box:SetScript("OnTextChanged", function(edit) self:OnSearchChanged(edit) end)
-    box:SetScript("OnEditFocusGained", function() placeholder:Hide() end)
-    box:SetScript("OnEditFocusLost", function(edit) self:OnSearchChanged(edit) end)
+    self.clear:SetScript("OnClick", function()
+        box:SetText("")
+        box:SetFocus()
+    end)
+    local sync = function(edit) self:OnSearchChanged(edit) end
+    box:HookScript("OnTextChanged", sync)
+    box:HookScript("OnEditFocusGained", sync)
+    box:HookScript("OnEditFocusLost", sync)
     box:SetScript("OnEscapePressed", function(edit) edit:SetText(""); edit:ClearFocus() end)
     box:SetScript("OnEnterPressed", function(edit) edit:ClearFocus() end)
     self.searchBox = box
@@ -518,12 +498,13 @@ end
 
 -- Ignore the display buttons through the supported secure navigation API.
 -- Only context-free input buttons participate in navigation and footer selection.
-function Widget:SyncNavigation(count)
+function Widget:SyncNavigation(count, gamepad)
     local jump, dirs = _G.SmartNavigation_AddJumpNavigationOverride, _G.SMART_NAV_INPUT_DIRECTION
     if type(jump) ~= "function" or not dirs or not _G.SmartNavigationSecureHelper then return end
     for _, tile in ipairs(self.tiles) do
         if _G.SmartNavigation_MarkFrameIgnored then _G.SmartNavigation_MarkFrameIgnored(tile.ItemButton) end
     end
+    if not gamepad then return end
     local function button(i) return self.tiles[math.max(1, math.min(count, i))].input end
     local n = math.min(PAGE_SIZE, count)
     if n == 0 then return end
@@ -544,8 +525,10 @@ function Widget:SyncNavigation(count)
     jump(self.inspect, dirs.UP, button(n))
     jump(self.bulk, dirs.RIGHT, self.inspect)
     jump(self.inspect, dirs.LEFT, self.bulk)
-    jump(self.bulk, dirs.DOWN, self.pages > 1 and self.prev or search or button(1))
-    jump(self.inspect, dirs.DOWN, self.pages > 1 and self.next or search or button(1))
+    local prev = self.page > 1 and self.prev
+    local nextPage = self.page < self.pages and self.next
+    jump(self.bulk, dirs.DOWN, prev or nextPage or search or button(1))
+    jump(self.inspect, dirs.DOWN, nextPage or prev or search or button(1))
 end
 
 function Widget:Restore()
@@ -578,13 +561,15 @@ function Widget:OnMerchantUpdate()
     local ok, err = pcall(function()
         self:CloseSplit()
         local db = self.module:GetBlizzardUIDB()
-        if not db.merchantSearch and self.query ~= "" then
+        local layoutOwned, searchOwned = self:LayoutOwned()
+        local useSearch = db.merchantSearch and not searchOwned
+        if not useSearch and self.query and self.query ~= "" then
             self:ResetSearch()
             self.page, self.resultPage = 1, 1
         end
-        if not db.merchantExpansion or self:LayoutOwned() then
-            if self.applied or not db.merchantSearch then self:Restore() end
-            if db.merchantSearch then self:UpdateOwnedSearch() end
+        if not db.merchantExpansion or layoutOwned then
+            if self.applied or (not useSearch and Shown(self.searchBox)) then self:Restore() end
+            if useSearch then self:UpdateOwnedSearch() end
             return
         end
         if Shown(self.results) then
@@ -595,13 +580,15 @@ function Widget:OnMerchantUpdate()
         if not self.applied then
             self.stockWidth = f:GetWidth()
             local bb = _G.MerchantBuyBackItem
-            if bb and bb:GetNumPoints() > 0 then self.buybackPoint = {bb:GetPoint(1)} end
+            if bb and bb:GetNumPoints() > 0 then
+                self.buybackPoint = {bb:GetPoint(1)}
+                -- Tile 10 + (30, -53) in the stock 336 x 444 layout. The footer art stays at the left.
+                bb:ClearAllPoints()
+                bb:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 206, 70)
+            end
         end
         self.applied = true
         if f:GetWidth() ~= self:ExpandedWidth() then f:SetWidth(self:ExpandedWidth()) end
-        -- Recent buyback is normally anchored to native tile 10, which is parked.
-        local bb = _G.MerchantBuyBackItem
-        if bb then bb:ClearAllPoints(); bb:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -8, 33) end
         self:Park(true)
         local list = self:BuildList(self.query or "")
         self.pages = math.max(1, math.ceil(#list / PAGE_SIZE))
@@ -610,13 +597,14 @@ function Widget:OnMerchantUpdate()
         local selectedID = selected and selected:GetID()
         for i = 1, PAGE_SIZE do self:FillTile(i, list[(self.page - 1) * PAGE_SIZE + i]) end
         if not (selected and selected.hasItem and selected:GetID() == selectedID) then self:SelectItem(nil) end
-        self.bulk:Show(); self.inspect:Show()
+        local gamepad = _G.InputUtil and _G.InputUtil.IsGamepadUIEnabled and _G.InputUtil.IsGamepadUIEnabled()
+        SetShown(self.bulk, gamepad); SetShown(self.inspect, gamepad)
         self.prev:SetEnabled(self.page > 1); self.next:SetEnabled(self.page < self.pages)
         SetShown(self.prev, self.pages > 1); SetShown(self.next, self.pages > 1)
         self.pageText:SetText(self.page .. " / " .. self.pages); SetShown(self.pageText, self.pages > 1)
         self:SkinExtraSlots()
-        self:SyncSearchBox((self.query or "") ~= "" and list or nil, db.merchantSearch)
-        self:SyncNavigation(#list - (self.page - 1) * PAGE_SIZE)
+        self:SyncSearchBox((self.query or "") ~= "" and list or nil, useSearch)
+        self:SyncNavigation(#list - (self.page - 1) * PAGE_SIZE, gamepad)
     end)
     self.busy = false
     if not ok then self:Restore(); error(err) end
@@ -631,6 +619,9 @@ function Widget:Install(module)
     if self.hooks then return end
     self.hooks = {}
     self:RegisterElles()
+    module:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION", function()
+        if Shown(_G.MerchantFrame) then self:OnMerchantUpdate() end
+    end)
     for _, name in ipairs({"MerchantFrame_Update", "MerchantFrame_UpdateItemQualityBorders"}) do
         if type(_G[name]) == "function" then
             self.hooks[#self.hooks + 1] = module:HookSecureFunction(name, function() self:OnMerchantUpdate() end, "rs-grid-" .. name)
@@ -647,7 +638,10 @@ function Widget:Install(module)
 end
 function Widget:Shutdown()
     self:Restore(); self:ResetSearch()
-    if self.hooks and self.module then for _, token in ipairs(self.hooks) do self.module:RemoveHook(token) end end
+    if self.hooks and self.module then
+        self.module:UnregisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
+        for _, token in ipairs(self.hooks) do self.module:RemoveHook(token) end
+    end
     self.hooks = nil
 end
 function Widget:Sync(module)

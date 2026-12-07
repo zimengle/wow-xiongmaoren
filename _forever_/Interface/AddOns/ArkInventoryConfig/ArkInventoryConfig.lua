@@ -13176,10 +13176,14 @@ function ArkInventory.ConfigInternalAccountDataRealm( path )
 	for id, data in pairs( ArkInventory.db.player.data ) do
 		if data.info.player_id then
 			
-			local k = data.info.realm
+			local k = data.info.realm or ""
+			if k == "" then
+				k = ArkInventory.Localise["UNKNOWN"]
+			end
+			
 			local o = 500
-			local n = data.info.realm
-			local a = data.info.realm
+			local n = k
+			local a = k
 			
 			if data.info.class == ArkInventory.Const.Class.Account then
 				k = data.info.player_id
@@ -13228,6 +13232,7 @@ function ArkInventory.ConfigInternalAccountDataCharacter( path )
 				local player_id = ConfigGetNodeArg( info, #info - 3 )
 				--ArkInventory.Output( "erase [", player_id, "] [", loc_id, "]" )
 				ArkInventory.EraseSavedData( player_id, loc_id )
+				ArkInventory.ConfigRefresh( )
 			end,
 		},
 	}
@@ -13247,6 +13252,7 @@ function ArkInventory.ConfigInternalAccountDataCharacter( path )
 				local player_id = ConfigGetNodeArg( info, #info - 1 )
 				--ArkInventory.Output( "erase [", player_id, "] [everything]" )
 				ArkInventory.EraseSavedData( player_id, nil )
+				ArkInventory.ConfigRefresh( )
 			end,
 		},
 		location = {

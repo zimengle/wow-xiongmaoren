@@ -225,8 +225,12 @@ ArkInventory.Lib.StaticDialog:Register( "PROTECTED_BANK_TAB_PURCHASE", {
 	
 	on_show = function( self, data )
 		
-		local text = "Purchasing bank tabs is a protected action that addons can no longer run.\n\nClick on the Reload button to reload with ArkInventory partially disabled and then use the default bank interface to purchase any bank tabs.\n\nOnce you have made your purchases you can either use /reload, or click on the small green bag icon at the top right of the blizzard bank window, to re-enable ArkInventory."
+		local text = "Purchasing bank tabs is a protected action that addons can no longer run.\n\nClick on the Reload button to reload with ArkInventory partially disabled and then use the default bank interface to purchase any bank tabs.\n\nWhen you are finished you can either use /reload, or click on the small green bag icon at the top right of the blizzard bank window, to re-enable ArkInventory."
 		
+		if ArkInventory.CrossClient.IsCharacterBankUnclaimed( ) then
+			text = "Accessing the initial bank tab is a protected action that addons can no longer run.\n\nClick on the Reload button to reload with ArkInventory partially disabled and then open the default bank interface to initialise the basic bank bag.\n\nWhen you are finished you can either use /reload, or click on the small green bag icon at the top right of the blizzard bank window, to re-enable ArkInventory."
+		end
+
 		self.text:SetText( text )
 		
 	end,

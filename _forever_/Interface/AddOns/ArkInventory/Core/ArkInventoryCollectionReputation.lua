@@ -258,6 +258,7 @@ function ArkInventory.Collection.Reputation.LevelText( ... )
 			end
 			
 		end
+
 	end
 	
 	result = string.gsub( result, "%*nn%*", name )
@@ -764,56 +765,50 @@ local function Scan_Threaded( thread_id )
 							
 							rankMax = MAX_REPUTATION_REACTION or 8
 							standingText = _G["FACTION_STANDING_LABEL" .. rankValue] or ArkInventory.Localise["UNKNOWN"]
+
+						end
+
+
+						-- any rep type can have a paragon stage
+						if ArkInventory.CrossClient.IsFactionParagonForCurrentPlayer( id ) then
 							
-							if ArkInventory.CrossClient.IsFactionParagonForCurrentPlayer( id ) then
-								
-								-- highmountain
-								-- /dump C_Reputation.GetFactionInfoByID( 1828 )
-								-- /dump C_Reputation.GetFactionParagonInfo( 1828 )
-								
-								-- 2510 = valdrakken accord C_Reputation.GetFactionParagonInfo(2510)
-								
-								-- the ascended
-								-- /dump C_Reputation.GetFactionParagonInfo( 2407 )
-								-- /dump C_QuestLog.GetLogIndexForQuestID(61097)
-								
-								local paragonInfo = ArkInventory.CrossClient.GetFactionParagonInfo( id )
-								if paragonInfo.value and paragonInfo.threshold and not paragonInfo.tooLowLevel then
-									
-									standingText = ArkInventory.Localise["PARAGON"]
+							-- 1828 = highmountain
+							-- 2510 = valdrakken accord
+							-- 2407 = the ascended
+							-- 2696 = amani (renown paragon)
+							
+							local paragonInfo = ArkInventory.CrossClient.GetFactionParagonInfo( id )
 
-									if paragonInfo.storageLevel then
-										paragonLevel = paragonInfo.storageLevel
-									else
-										 paragonLevel = math.floor( paragonInfo.value / paragonInfo.threshold )
-									end
+							if paragonInfo.value and paragonInfo.threshold and not paragonInfo.tooLowLevel then
+								
+								standingText = ArkInventory.Localise["PARAGON"]
 
-									if paragonLevel > 0 then
-										standingText = string.format( "%s %s", standingText, paragonLevel )
-									end
+								if paragonInfo.storageLevel then
+									paragonLevel = paragonInfo.storageLevel
+								else
+									paragonLevel = math.floor( paragonInfo.value / paragonInfo.threshold )
+								end
 
+								barMin = 0
+								barMax = paragonInfo.threshold
+								barValue = mod( paragonInfo.value, paragonInfo.threshold )
+								
+								paragonRewardPending = paragonInfo.rewardPending and 1 or 0
+								if paragonRewardPending == 1 then
 									
-									barMin = 0
-									barMax = paragonInfo.threshold
-									barValue = mod( paragonInfo.value, paragonInfo.threshold )
+									icon = [[Interface\ICONS\INV_Misc_Coin_01]]
 									
-									paragonRewardPending = paragonInfo.rewardPending and 1 or 0
-									if paragonRewardPending == 1 then
-										
-										icon = [[Interface\ICONS\INV_Misc_Coin_01]]
-										
-										if not cache[id].notify then
-											ArkInventory.Output( GREEN_FONT_COLOR_CODE, "ALERT> A paragon reward for ", cache[id].name, " is ready for collection" )
-											cache[id].notify = true
-										end
-										
+									if not cache[id].notify then
+										ArkInventory.Output( GREEN_FONT_COLOR_CODE, "ALERT> A paragon reward for ", cache[id].name, " is ready for collection" )
+										cache[id].notify = true
 									end
 									
 								end
 								
 							end
-
+							
 						end
+
 						
 						if factionInfo.atWarWith then
 							icon = [[Interface\Calendar\UI-Calendar-Event-PVP]]

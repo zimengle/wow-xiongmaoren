@@ -2552,6 +2552,7 @@ if not PD.built then
     PD.moneyKey = nil
     PD.specKey = nil
     PD.qualityKey = nil
+    PD.favOnly = nil
     PD.perkOpen = {}
     PD.rows, PD.toolBtns = {}, {}
     PD.specs = nil
@@ -2936,13 +2937,22 @@ function PD.Row(i)
             end
             if not self.__routePolicy then return end
         end
+        if button == "LeftButton" and PD.tab == "recipe"
+           and type(IsAltKeyDown) == "function" and IsAltKeyDown()
+           and self.__spec and PD.RecipeFavFlip then
+            local _, handled = PD.RecipeFavFlip(self.__spec)
+            if handled then return end
+        end
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
-            if self.__spell and PD.InsertSpellLink(self.__spell) then return end
             if self.__it then
                 local hb = getHostBridge()
-                if hb and hb.ItemShiftClick then hb.ItemShiftClick(self, button) end
-                return
+                if hb and hb.ItemShiftClick and hb.ItemShiftClick(self, button) then
+                    playSoundSafe(1)
+                    return
+                end
             end
+            if self.__spell and PD.InsertSpellLink(self.__spell) then return end
+            if self.__it then return end
         end
         if self.__act then self.__act(self, button) end
         playSoundSafe(1)
@@ -5469,6 +5479,26 @@ function PD.BindRow(r, spec, h)
     if spec.recipeCols then PD.BoundRecipeColumns(r,spec,padL) end
     if spec.priceCols then PD.PaintCrateColumns(r,spec,h,padL) end
     if spec.watchCols then PD.PaintWatchColumns(r,spec,h,padL) end
+    if PD.tab == "recipe" and PD.RecipeFavOn and PD.FavKeyOfSpec then
+        local favOn = PD.RecipeFavOn(spec)
+        if favOn then
+            local fm = PD.FavMark(r)
+            local flags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
+            fm.lab:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 15, flags)
+            fm.lab:SetText("★")
+            fm.lab:SetTextColor(1, 0.82, 0)
+            fm.__fav = true
+            fm.__tipLines = { { L["收藏"] } }
+            fm.__it = nil
+            fm.__spell = nil
+            fm.__act = function() PD.RecipeFavFlip(spec) end
+            fm:ClearAllPoints()
+            fm:SetPoint("TOPLEFT", r, "TOPLEFT", 1, -1)
+            fm:SetSize(16, 16)
+            fm:SetFrameLevel((r:GetFrameLevel() or 0) + 3)
+            fm:Show()
+        end
+    end
 end
 
 local CAMP_STATION_EXCLUDED = {
@@ -5634,6 +5664,7 @@ function PD.FilterByCampStation(slug, stationKey)
     PD.moneyKey = nil
     PD.specKey = nil
     PD.qualityKey = nil
+    PD.favOnly = nil
     PD.searchQ = ""
     if PD.searchBox then
         PD.searchBox.eb:SetText("")
@@ -5734,27 +5765,131 @@ end
 function PD.FillTrainerBoard()
     local root = PD.trainerBoard
     if not root then return 0 end
-    local ds = getDS()
-    local ranks = (ds and ds.Ranks and ds.Ranks(PD.cur)) or {}
-    local cols = {}
-    for _, rk in ipairs(ranks) do
-        if type(rk) == "table" and type(rk.trainers) == "table" and #rk.trainers > 0 then
-            cols[#cols + 1] = rk
-        end
-    end
-    if #cols == 0 then
+    local ensure = getFrom("EnsureProfTrainers")
+    local all = (type(ensure) == "function") and ensure() or nil
+    local d = all and all[PD.cur] or nil
+    if not (d and d.list and #d.list > 0) then
         for _, c in ipairs(root.__chips) do c:Hide() end
         for _, f in pairs(root.__fs) do f:Hide() end
+        if root.__bookChip then root.__bookChip:Hide() end
         return 0
     end
-    table.sort(cols, function(a, b)
-        return (a.rankIndex or a.skillCap or 0) < (b.rankIndex or b.skillCap or 0)
-    end)
+    local hui = getHui() or {}
+    local RAmod = getRA()
+    local ds = getDS()
+    local locale
+    if ds and ds.GetLocale then locale = ds.GetLocale() end
+    if not locale then locale = hostLocale() end
+    local function RngLow(rng) return tonumber(rng:match("^(%d+)")) or 0 end
+    local function RankFor(dd, rng)
+        local ranks = dd and dd.ranks or {}
+        local hi, lo = tonumber(rng:match("(%d+)$")), RngLow(rng)
+        for i, r in ipairs(ranks) do
+            if tonumber(r.cap) == hi then
+                local prev = ranks[i - 1]
+                local pcap = prev and tonumber(prev.cap)
+                if pcap and lo < pcap then return r, prev end
+                return r
+            end
+        end
+    end
+    local function NameOf(t)
+        local nm = (locale == "zhTW") and t.tw or (locale == "enUS") and t.en or t.zh
+        return (nm and nm ~= "") and nm or t.en
+    end
+    local function ZoneOf(mapID)
+        if not mapID then return nil end
+        local nm
+        if C_Map and C_Map.GetMapInfo then
+            local ok, info = pcall(C_Map.GetMapInfo, mapID)
+            if ok and info then nm = info.name end
+        end
+        return nm
+    end
+    local function LocOf(t)
+        local zone = ZoneOf(t.map)
+        if zone and zone ~= "" then return zone end
+        local txt = (locale == "zhTW") and t.loc_tw or (locale == "enUS") and t.loc_en or t.loc_zh
+        if not txt then txt = t.loc_en end
+        if not txt then return nil end
+        local big = txt:match("· ([^·]+)$")
+        if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
+        big = txt:match(", ([^,]+)$")
+        if big then return (big:gsub("^%s+", ""):gsub("%s+$", "")) end
+        return txt
+    end
+    local function InsertLink(id)
+        local EX = getEX()
+        if EX then
+            local f = EX.InsertItemLink or EX.InsertLink
+            if type(f) == "function" then pcall(f, id); return end
+        end
+        if type(_G.DungeonsForeverInsertItemLink) == "function" then pcall(_G.DungeonsForeverInsertItemLink, id) end
+    end
     local fac = PD.trFac or "all"
-    local COLS = #cols
+    local rngs, seen = {}, {}
+    for _, t in ipairs(d.list) do
+        local r = t.rng or "?"
+        if not seen[r] then seen[r] = true; rngs[#rngs + 1] = r end
+    end
+    table.sort(rngs, function(a, b) return RngLow(a) < RngLow(b) end)
+    local COLS = #rngs
+    if COLS == 0 then return 0 end
     local W = PD.GRID_W
     local GAP = 8
     local COL_W = math.floor((W - (COLS - 1) * GAP) / COLS)
+    local bookID, bookRank, bookLo, bookHi
+    if ds and ds.Ranks then
+        local allr = ds.Ranks(PD.cur) or {}
+        for i, rk in ipairs(allr) do
+            if type(rk) == "table" and rk.method == "book" and rk.bookItemID then
+                local prev = allr[i - 1]
+                bookID = rk.bookItemID
+                bookRank = (ds.RawText and ds.RawText("rank", rk.rankKey)) or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
+                bookLo = (prev and prev.skillCap) or rk.reqSkill or 0
+                bookHi = rk.skillCap or 0
+                break
+            end
+        end
+    end
+    if bookID and not root.__bookChip then
+        local bc = CreateFrame("Button", nil, root)
+        bc:EnableMouse(true)
+        if hui.HuiCardFX then hui.HuiCardFX(bc, 6, 3) end
+        bc.n = MakeFS(bc, 14, C_GOLD, "LEFT")
+        bc.l = MakeFS(bc, 12, C_WHITE, "LEFT")
+        bc:SetScript("OnClick", function(self)
+            if self.__bookID then InsertLink(self.__bookID) end
+        end)
+        bc:SetScript("OnEnter", function(self)
+            if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            local lines = { { self.__bookName, 1, 0.82, 0 },
+                { L["拍卖行出售的教材与商人出售的完全相同，阅读后上限同样提升。"], 0.7, 0.7, 0.7 } }
+            if RAmod and RAmod.AHPriceOf then
+                local p = RAmod.AHPriceOf(self.__bookID)
+                if type(p) == "number" and p > 0 then
+                    lines[#lines + 1] = { format(L["当前拍卖参考：%s"], RAmod.MoneyStr and RAmod.MoneyStr(p, "copper") or tostring(p)), 0.95, 0.75, 0.4 }
+                end
+            end
+            lines[#lines + 1] = { L["点击：把教材链接插入聊天框"], 1, 0.82, 0 }
+            PD.TipShow(self, lines)
+        end)
+        bc:SetScript("OnLeave", function(self)
+            if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            GameTooltip:Hide()
+        end)
+        root.__bookChip = bc
+    end
+    if bookID then
+        local bc = root.__bookChip
+        local nm = PD.VendorItemName(bookID) or L["教材"]
+        bc.__bookID, bc.__bookName = bookID, nm
+        bc.n:SetText(L["拍卖行可直接购买"])
+        bc.l:SetText(format("《%s》", nm))
+        bc:Hide()
+    elseif root.__bookChip then
+        root.__bookChip:Hide()
+    end
     if root.__bands then
         for i = COLS + 1, #root.__bands do root.__bands[i]:Hide() end
     end
@@ -5762,30 +5897,31 @@ function PD.FillTrainerBoard()
     for _, c in ipairs(root.__chips) do c:Hide() end
     local chipN, fsN = 0, 0
     local maxH = 0
-    for ci, rk in ipairs(cols) do
+    for ci, rng in ipairs(rngs) do
         local x0 = (ci - 1) * (COL_W + GAP)
+        local rk, rkLo = RankFor(d, rng)
         local rc = TR_RANK_COLOR[ci] or TR_RANK_COLOR[#TR_RANK_COLOR]
         fsN = fsN + 1
         local h1 = root.__fs[fsN]
         if not h1 then h1 = MakeFS(root, 14, C_GOLD, "LEFT"); root.__fs[fsN] = h1 end
         h1:ClearAllPoints()
         h1:SetPoint("TOPLEFT", root, "TOPLEFT", x0, 0)
-        local rkName = (ds and ds.RawText and ds.RawText("rank", rk.rankKey))
-            or TR_RANK_DEFAULT[rk.rankKey] or rk.rankKey or ""
-        local rng = format("%d–%d", rk.reqSkill or 0, rk.skillCap or 0)
-        h1:SetText((rkName ~= "" and (rkName .. " ") or "") .. rng)
+        local rkName = rk and ((locale == "zhTW") and rk.tw or rk.zh) or nil
+        if rkLo then
+            local loName = (locale == "zhTW") and rkLo.tw or rkLo.zh
+            if loName and loName ~= "" then rkName = loName .. "/" .. (rkName or "") end
+        end
+        h1:SetText((rkName and (rkName .. " ") or "") .. rng)
         h1:Show()
         fsN = fsN + 1
         local h2 = root.__fs[fsN]
         if not h2 then h2 = MakeFS(root, 12, C_GREY, "LEFT"); root.__fs[fsN] = h2 end
         h2:ClearAllPoints()
         h2:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -20)
-        if rk.reqSkill or rk.reqLevel then
-            h2:SetText(format("%s %s · %s %s", L["进阶"],
-                rk.reqSkill and tostring(rk.reqSkill) or "-", L["角色等级"],
-                rk.reqLevel and tostring(rk.reqLevel) or "-"))
-        elseif rk.skillCap then
-            h2:SetText(format(L["上限 %d"], rk.skillCap))
+        if rk and (rk.sk or rk.lv) then
+            h2:SetText(format("%s %s · %s %s", L["进阶"], rk.sk and tostring(rk.sk) or "-", L["角色等级"], rk.lv and tostring(rk.lv) or "-"))
+        elseif rk and rk.cap then
+            h2:SetText(format(L["上限 %d"], rk.cap))
         else
             h2:SetText("")
         end
@@ -5803,72 +5939,75 @@ function PD.FillTrainerBoard()
         band:SetPoint("RIGHT", root, "TOPLEFT", x0 + COL_W, -40)
         band:Show()
         local yCur = -46
+        if bookID and rng == (bookLo .. "-" .. bookHi) and root.__bookChip then
+            local bc = root.__bookChip
+            if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
+            bc:ClearAllPoints()
+            bc:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
+            bc:SetSize(COL_W, PD.TR_CARD_H)
+            bc.n:ClearAllPoints()
+            bc.n:SetPoint("TOPLEFT", bc, "TOPLEFT", 8, -3)
+            bc.n:Show()
+            bc.l:ClearAllPoints()
+            bc.l:SetPoint("TOPLEFT", bc, "TOPLEFT", 8, -22)
+            bc.l:Show()
+            bc:Show()
+            yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP + 6)
+        end
         for _, g in ipairs({ "A", "H", "B" }) do
             if fac == "all" or fac == g or g == "B" then
                 local rows = {}
-                for _, tr in ipairs(rk.trainers or {}) do
-                    local tfac = TrEntryFaction(tr, rk)
-                    if tfac == g and (fac == "all" or fac == tfac or tfac == "B") then
-                        rows[#rows + 1] = tr
+                for _, t in ipairs(d.list) do
+                    if (t.rng or "?") == rng and (t.fac == g or (g == "B" and t.fac == "B"))
+                        and (fac == "all" or fac == t.fac or t.fac == "B") then
+                        rows[#rows + 1] = t
                     end
                 end
                 if #rows > 0 then
-                    for _, tr in ipairs(rows) do
-                        local npcID = tr.npcID
-                        local npc = ds and ds.Npc and ds.Npc(npcID)
-                        local sp = npc and npc.spawns and npc.spawns[1]
-                        local locTxt = sp and TrZoneOf(sp.uiMapID, sp.areaID or sp.zoneID) or ""
-                        local npcName = (ds and ds.NpcName and ds.NpcName(npcID)) or ("NPC #" .. tostring(npcID))
+                    for _, t in ipairs(rows) do
                         chipN = chipN + 1
                         local c = root.__chips[chipN]
                         if not c then
                             c = CreateFrame("Button", nil, root)
                             c:EnableMouse(true)
                             root.__chips[chipN] = c
-                            if getHui() and getHui().HuiCardFX then getHui().HuiCardFX(c, 6, 3) end
+                            if hui.HuiCardFX then hui.HuiCardFX(c, 6, 3) end
                             c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
                             c.l = MakeFS(c, 12, C_GREY, "LEFT")
                             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
                         end
-                        if c.__huiCard and getHui() and getHui().HuiCardState then getHui().HuiCardState(c, "norm") end
+                        if c.__huiCard and hui.HuiCardState then hui.HuiCardState(c, "norm") end
                         c:SetSize(COL_W, PD.TR_CARD_H)
                         c:ClearAllPoints()
                         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
                         c.n:ClearAllPoints()
                         c.n:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -3)
-                        c.n:SetText(npcName)
+                        c.n:SetText(NameOf(t))
                         c.n:Show()
                         c.l:ClearAllPoints()
                         c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -22)
-                        c.l:SetText(locTxt or "")
+                        c.l:SetText(LocOf(t) or "")
                         c.l:Show()
                         c.xy:ClearAllPoints()
                         c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -22)
-                        if sp and sp.x and sp.y then
-                            c.xy:SetText(format("%g, %g", sp.x, sp.y))
-                        else
-                            c.xy:SetText("")
-                        end
+                        c.xy:SetText(format("%g, %g", t.x or 0, t.y or 0))
                         c.xy:Show()
-                        c.__tr = tr
+                        c.__tr = t
                         c:SetScript("OnClick", function()
-                            if sp and sp.uiMapID and sp.x and sp.y then
-                                PD.MarkVendorLoc({ nil, sp.uiMapID, sp.x, sp.y })
-                            end
+                            if PD.MarkVendorLoc then pcall(PD.MarkVendorLoc, { t.map, t.x, t.y }) end
                         end)
                         c:SetScript("OnEnter", function(self)
-                            if self.__huiCard and getHui() and getHui().HuiCardState then getHui().HuiCardState(self, "hover") end
-                            local enName = (ds and ds.RawText and ds.RawText("npc", npcID)) or npcName
-                            local lines = { { enName, 1, 0.82, 0 } }
-                            if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
-                            if sp and sp.uiMapID and sp.x and sp.y then
-                                lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
-                            end
+                            if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+                            local lines = { { t.en, 1, 0.82, 0 } }
+                            local loc2 = LocOf(t)
+                            if loc2 and loc2 ~= "" then lines[#lines + 1] = { loc2 } end
+                            if t.note and t.note ~= "" then lines[#lines + 1] = { t.note, 0.7, 0.7, 0.7 } end
+                            lines[#lines + 1] = { L["点击：在地图上标记该 NPC"], 1, 0.82, 0 }
                             PD.TipShow(self, lines)
                         end)
                         c:SetScript("OnLeave", function(self)
-                            if self.__huiCard and getHui() and getHui().HuiCardState then getHui().HuiCardState(self, "norm") end
-                            if GameTooltip then GameTooltip:Hide() end
+                            if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+                            GameTooltip:Hide()
                         end)
                         c:Show()
                         yCur = yCur - (PD.TR_CARD_H + PD.TR_CARD_GAP)
@@ -5883,6 +6022,7 @@ function PD.FillTrainerBoard()
     PD.trainerBoardH = maxH
     return maxH
 end
+
 
 function PD.placeTrainerBoard(y)
     local h = PD.FillTrainerBoard()
@@ -7491,6 +7631,10 @@ function PD.Build(page)
             PD.qualityKey = nil
             dirty = true
         end
+        if PD.favOnly then
+            PD.favOnly = nil
+            dirty = true
+        end
         if dirty then
             if PD.scroll then PD.scroll:SetVerticalScroll(0) end
             PD.RequestRender(true)
@@ -8269,6 +8413,9 @@ function PD.PaintTool(list, handler, yoff)
         if def.icon then
             wid[i] = PD.TOOL_H
             txt[i] = ""
+        elseif type(def.w) == "number" then
+            wid[i] = math.max(1, math.floor(def.w))
+            txt[i] = def.text or ""
         elseif def.plain then
             wid[i] = math.ceil(PD.TextW(def.text, 14)) + 6
             txt[i] = def.text
@@ -11054,6 +11201,12 @@ function PD.WireTipZone(z, r)
     end)
     z:SetScript("OnClick", function(self, button)
         local hb = getHostBridge()
+        if button == "LeftButton" and PD.tab == "recipe"
+           and type(IsAltKeyDown) == "function" and IsAltKeyDown()
+           and r and r.__spec and PD.RecipeFavFlip then
+            local _, handled = PD.RecipeFavFlip(r.__spec)
+            if handled then return end
+        end
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
             local sp = self.__spell
             if sp and PD.InsertSpellLink(sp) then return end
@@ -13436,6 +13589,12 @@ function PD.EnchantSpec(en)
         tipExtra = function()
             local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
             tipLines = PD.RecipeSourceLines(tipLines, resolved)
+            local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
+            if favIsOn then
+                tipLines[#tipLines + 1] = { L["已收藏 · 按住 ALT 点击移出收藏"], 1, 0.82, 0 }
+            else
+                tipLines[#tipLines + 1] = { L["按住 ALT 点击加入收藏"], 0.65, 0.75, 0.85 }
+            end
             return tipLines
         end,
         lines = lines,
@@ -14153,6 +14312,12 @@ function PD.RecipeSpec(r)
                     lines[#lines + 1] = { L["右键加入自定义易卖清单"], 0.65, 0.75, 0.85 }
                 end
             end
+            local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
+            if favIsOn then
+                lines[#lines + 1] = { L["已收藏 · 按住 ALT 点击移出收藏"], 1, 0.82, 0 }
+            else
+                lines[#lines + 1] = { L["按住 ALT 点击加入收藏"], 0.65, 0.75, 0.85 }
+            end
             return lines
         end,
         sub = subText,
@@ -14279,9 +14444,63 @@ PD.DD_TYPE = "__ddtype"
 PD.DD_MONEY = "__ddmoney"
 PD.DD_SPEC = "__ddspec"
 PD.DD_QUALITY = "__ddquality"
+PD.DD_FAV = "__ddfav"
 PD.SPEC_NONE_KEY = "__nospec"
 PD.SPEC_ANY_KEY = "__anyspec"
 PD.DD_WRIT_ZONE = "__ddwritzone"
+
+function PD.RecipeFavBucket()
+    local prof = ProfDB()
+    if type(prof) ~= "table" then return nil end
+    if type(prof.recipeFav) ~= "table" then prof.recipeFav = {} end
+    local slug = PD.cur
+    if type(slug) ~= "string" or slug == "" or slug == "__index" then return nil end
+    local bucket = prof.recipeFav[slug]
+    if type(bucket) ~= "table" then bucket = {}; prof.recipeFav[slug] = bucket end
+    return bucket
+end
+
+function PD.FavKeyOfSpec(spec)
+    if type(spec) ~= "table" then return nil end
+    local id = spec.qItem
+    if type(id) ~= "number" or id <= 0 then
+        id = spec.it and spec.it[1]
+    end
+    if type(id) == "number" and id > 0 then return "i" .. id end
+    if type(spec.spell) == "number" and spec.spell > 0 then return "s" .. spec.spell end
+    if spec.entryKey ~= nil and spec.entryKey ~= "" then return "e" .. tostring(spec.entryKey) end
+    return nil
+end
+
+function PD.RecipeFavGet(key)
+    if type(key) ~= "string" then return nil end
+    local bucket = PD.RecipeFavBucket()
+    return (bucket and bucket[key]) and true or nil
+end
+
+function PD.RecipeFavOn(spec)
+    local key = PD.FavKeyOfSpec(spec)
+    if not key then return nil end
+    return PD.RecipeFavGet(key)
+end
+
+function PD.RecipeFavFlip(spec)
+    local key = PD.FavKeyOfSpec(spec)
+    if not key then return nil, false end
+    local bucket = PD.RecipeFavBucket()
+    if not bucket then return nil, false end
+    local nowOn
+    if bucket[key] then
+        bucket[key] = nil
+        nowOn = nil
+    else
+        bucket[key] = true
+        nowOn = true
+    end
+    playSoundSafe(1)
+    PD.RequestRender(true)
+    return nowOn, true
+end
 
 PD.__curOfFid = {}
 
@@ -14732,12 +14951,6 @@ function PD.RecipeTypeItems(d)
         end
         if wn > 0 then items[#items + 1] = { v = "__writ", text = format(L["工匠文书 %d"], wn) } end
     end
-    if #items > PD.TOOL_MAX then
-        local keep = PD.TOOL_MAX - 1
-        local rest = #items - keep
-        for i = #items, keep + 1, -1 do table.remove(items, i) end
-        items[#items + 1] = { v = "__rest", text = format(L["其他 %d"], rest) }
-    end
     local campStations = (ds and ds.CampStationsByProfession and ds.CampStationsByProfession(PD.cur)) or {}
     if #campStations > 0 then
         local stCounts = {}
@@ -14866,7 +15079,9 @@ function PD.RecipeMenu(items, owner, cur, pick)
         end
         list[#list + 1] = row
     end
-    hui.ShowMenu(list, { owner = owner, anchor = owner })
+    local opts = { owner = owner, anchor = owner }
+    if #list > 18 then opts.columns = math.min(3, math.ceil(#list / 18)) end
+    hui.ShowMenu(list, opts)
 end
 
 do
@@ -15104,7 +15319,7 @@ function PD.RecipeTool(d)
     local scrolls = sortedCatalogOf(d, "scroll")
     local total = #rows + #enchants + #scrolls
     local tool = {}
-    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.specKey == nil and PD.qualityKey == nil) or false
+    local allOn = (PD.moneyKey == nil and PD.toolKey == "all" and PD.specKey == nil and PD.qualityKey == nil and PD.favOnly == nil) or false
     tool[#tool + 1] = { key = "all", text = format(L["全部 %d"], total), on = allOn }
     if showType then
         local txt = L["类型"]
@@ -15146,6 +15361,8 @@ function PD.RecipeTool(d)
         local def = { key = PD.DD_QUALITY, text = PD.RecipeChipText(txt, L["品质"]), on = qOn, dd = true }
         tool[#tool + 1] = def
     end
+    tool[#tool + 1] = { key = PD.DD_FAV, text = L["收藏"], on = (PD.favOnly and true or nil),
+                        w = math.ceil(PD.TextW(L["收藏"], 14)) + PD.TOOL_PADX }
     return tool, function(k)
         if k == PD.DD_TYPE then
             PD.RecipeMenu(tItems, PD.RecipeChip(PD.DD_TYPE), PD.toolKey or "all", function(v)
@@ -15185,10 +15402,18 @@ function PD.RecipeTool(d)
             end)
             return
         end
+        if k == PD.DD_FAV then
+            PD.favOnly = (not PD.favOnly) and true or nil
+            if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+            playSoundSafe(1)
+            PD.RequestRender(true)
+            return
+        end
         PD.toolKey = k
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
+        if k == "all" then PD.favOnly = nil end
         if PD.scroll then PD.scroll:SetVerticalScroll(0) end
         PD.RequestRender(true)
     end
@@ -15268,7 +15493,7 @@ function PD.RecipeList(limit, q)
         end
         return out
     end
-    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+    if #enchants > 0 and #rows == 0 then
         local want = (key and key ~= "all") and tostring(key) or nil
         local hasSlot, hasScroll = false, false
         if want then
@@ -15324,7 +15549,7 @@ function PD.RecipeList(limit, q)
         end
     end
     if #scrolls > 0 and allowNoSpecCatalog and #out < cap then
-        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        local want = (fk and fk ~= "all") and tostring(fk) or nil
         for _, sc in ipairs(scrolls) do
             local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
             if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
@@ -15387,7 +15612,7 @@ end
 
 function PD.EffKeyFilter(d, rows, scrolls, enchants)
     local key = PD.toolKey
-    if not key or key == "all" or key == "__rest" then return nil end
+    if not key or key == "all" then return nil end
     if not rows then rows = sortedRecipesOf(d) end
     if not scrolls then scrolls = sortedCatalogOf(d, "scroll") end
     if type(key) == "string" and key:sub(1, #STATION_KEY_PREFIX) == STATION_KEY_PREFIX then
@@ -15498,7 +15723,7 @@ function PD.ScanRecipe()
         end
         return n, maxW
     end
-    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+    if #enchants > 0 and #rows == 0 then
         return nil
     end
     local fk = PD.EffKeyFilter(d, rows, scrolls, enchants)
@@ -15521,7 +15746,7 @@ function PD.ScanRecipe()
         end
     end
     if #scrolls > 0 and allowNoSpecCatalog then
-        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        local want = (fk and fk ~= "all") and tostring(fk) or nil
         for _, sc in ipairs(scrolls) do
             local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
             if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
@@ -15628,13 +15853,16 @@ function PD._BuildLazyRecipeList(d, cap, q)
     local allowEnch = (PD.qualityKey == nil)
 
     local function pushStub(kind, raw, recMap)
+        local stub = PD._MakeLazyRecipeStub(kind, raw, slug, recMap)
+        if PD.favOnly and not PD.RecipeFavOn(stub) then return end
         realN = realN + 1
         if #out < cap then
-            out[#out + 1] = PD._MakeLazyRecipeStub(kind, raw, slug, recMap)
+            out[#out + 1] = stub
         end
     end
 
     local function pushSpec(sp)
+        if PD.favOnly and not PD.RecipeFavOn(sp) then return end
         realN = realN + 1
         if #out < cap then
             out[#out + 1] = sp
@@ -15712,7 +15940,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         return out, realN
     end
 
-    if #enchants > 0 and #rows == 0 and key ~= "__rest" then
+    if #enchants > 0 and #rows == 0 then
         local want = (key and key ~= "all") and tostring(key) or nil
         local hasSlot, hasScroll = false, false
         if want then
@@ -15762,7 +15990,7 @@ function PD._BuildLazyRecipeList(d, cap, q)
         end
     end
     if #scrolls > 0 and allowNoSpecCatalog then
-        local want = (fk and fk ~= "all" and fk ~= "__rest") and tostring(fk) or nil
+        local want = (fk and fk ~= "all") and tostring(fk) or nil
         for _, sc in ipairs(scrolls) do
             local tk = (type(sc.categoryKey) == "string" and sc.categoryKey ~= "") and sc.categoryKey or "__other"
             if ((not want) or tk == want) and PD.QualityHit(sc.itemID) and PD.LvStartHit(sc.reqSkill) then
@@ -15836,6 +16064,11 @@ function PD.RowsRecipe(rows)
         end
     end
     PD.FitRecipeCols(list)
+    if realN == 0 and (not PD.searchQ or PD.searchQ == "") and PD.favOnly then
+        PushGap(rows)
+        PushText(rows, L["还没有收藏的配方 —— 在配方上按住 ALT 点击即可收藏。"], 12, C_GOLD)
+        return
+    end
     if realN == 0 and PD.searchQ and PD.searchQ ~= "" then
         PushGap(rows)
         PushText(rows, format(L["没有名称或材料匹配「%s」的配方 —— 换个关键词再试试。"],
@@ -15855,6 +16088,9 @@ function PD.RowsRecipe(rows)
     end
     local trunc = 0
     if realN > cap then trunc = realN - cap end
+    if realN > 0 and PD.favOnly then
+        PushText(rows, L["这里是收藏的配方 · 按住 ALT 点击任意配方即可加入或移出收藏。"], 12, C_GOLD)
+    end
     if realN > 0 then
         rows[#rows + 1] = { kind = "rechead", h = 26, col = 1, noTip = true, noHover = true }
     end
@@ -22160,7 +22396,8 @@ function PD.PaintCrateColumns(r, spec, h, padL)
 end
 PD.crateSel = nil
 PD.writSel = nil
-PD.writZone = nil
+PD.writZones = {}
+PD.writFavOnly = false
 PD.crateSort = "favor"
 PD.writSort = "rep"
 PD.plunderSel = nil
@@ -22915,14 +23152,39 @@ local function WritOwnList(list)
     return filtered, ownMap
 end
 
-function PD.WritZoneItems()
+local function writKeyOf(w)
+    return w.questID or w.writItemID or w.targetItemID
+end
+
+local function writZoneKeyOf(w)
+    local key = writKeyOf(w)
+    local z = key and PD.WritZoneOf(key)
+    if type(z) == "number" and z > 0 then return z end
+    return "unknown"
+end
+
+function PD.WritFavSet()
+    local db = ProfDB()
+    local s = db.writFavZones
+    if type(s) ~= "table" then s = {}; db.writFavZones = s end
+    return s
+end
+
+function PD.WritFavToggle(key)
+    if key == nil then return end
+    local s = PD.WritFavSet()
+    if s[key] then s[key] = nil else s[key] = true end
+end
+
+function PD.WritZoneCounts()
     local list = sortedWritsList()
     if PD.Setting("writOwnProfessionsOnly") then list = WritOwnList(list) end
-    local counts, order = {}, {}
+    local counts, order, unknown = {}, {}, 0
     for _, w in ipairs(list) do
-        local key = w.questID or w.writItemID or w.targetItemID
-        local z = key and PD.WritZoneOf(key)
-        if z then
+        local z = writZoneKeyOf(w)
+        if z == "unknown" then
+            unknown = unknown + 1
+        else
             if not counts[z] then counts[z] = 0; order[#order + 1] = z end
             counts[z] = counts[z] + 1
         end
@@ -22931,27 +23193,115 @@ function PD.WritZoneItems()
         if counts[a] ~= counts[b] then return counts[a] > counts[b] end
         return (PD.ZoneNameOf(a) or tostring(a)) < (PD.ZoneNameOf(b) or tostring(b))
     end)
-    local items = { { text = format(L["全部地点 %d"], #list) } }
-    for _, z in ipairs(order) do
-        items[#items + 1] = { v = z, text = format("%s %d", PD.ZoneNameOf(z) or tostring(z), counts[z]) }
+    return order, counts, unknown, #list
+end
+
+function PD.WritZoneCleanup()
+    local order, counts, unknown = PD.WritZoneCounts()
+    local valid = {}
+    for _, z in ipairs(order) do valid[z] = true end
+    if unknown > 0 then valid["unknown"] = true end
+    if type(PD.writZones) ~= "table" then PD.writZones = {}; return end
+    for k in pairs(PD.writZones) do
+        if not valid[k] then PD.writZones[k] = nil end
     end
-    return items
+end
+
+function PD.WritZoneMenu(anchor)
+    local hui = getHui()
+    if not (hui and hui.ShowMenu) then return end
+    local order, counts, unknown, total = PD.WritZoneCounts()
+    local sel = PD.writZones or {}
+    local fav = PD.WritFavSet()
+    local function reopen()
+        local h = getHui()
+        if h and h.HideDFMenu then h.HideDFMenu() end
+        PD.RequestRender(true)
+        local chip = PD.RecipeChip(PD.DD_WRIT_ZONE)
+        if chip then PD.WritZoneMenu(chip) end
+    end
+    local function favSelectedAll()
+        local any = false
+        for k in pairs(PD.WritFavSet()) do
+            any = true
+            if not sel[k] then return false end
+        end
+        return any
+    end
+    local items = {}
+    items[#items + 1] = {
+        text = L["勾选收藏"],
+        checked = favSelectedAll(),
+        func = function()
+            if favSelectedAll() then
+                PD.writZones = {}
+            else
+                local nz = {}
+                for k in pairs(PD.WritFavSet()) do nz[k] = true end
+                PD.writZones = nz
+            end
+            reopen()
+        end,
+    }
+    items[#items + 1] = {
+        text = format(L["全部地点 %d"], total),
+        checked = (next(sel) == nil),
+        func = function()
+            PD.writZones = {}
+            if PD.scroll then PD.scroll:SetVerticalScroll(0) end
+            reopen()
+        end,
+    }
+    for _, z in ipairs(order) do
+        local nm = PD.ZoneNameOf(z) or tostring(z)
+        items[#items + 1] = {
+            text = format("%s %d", nm, counts[z]),
+            checked = sel[z] and true or false,
+            star = { on = fav[z] and true or false,
+                     func = function() PD.WritFavToggle(z); reopen() end },
+            func = function()
+                if sel[z] then sel[z] = nil else sel[z] = true end
+                reopen()
+            end,
+        }
+    end
+    if unknown > 0 then
+        items[#items + 1] = {
+            text = format("%s %d", L["未知地点"], unknown),
+            checked = sel["unknown"] and true or false,
+            star = { on = fav["unknown"] and true or false,
+                     func = function() PD.WritFavToggle("unknown"); reopen() end },
+            func = function()
+                if sel["unknown"] then sel["unknown"] = nil else sel["unknown"] = true end
+                reopen()
+            end,
+        }
+    end
+    hui.ShowMenu(items, { owner = anchor, anchor = anchor, columns = 2 })
+end
+
+function PD.WritZoneActive()
+    return next(PD.writZones or {}) ~= nil
+end
+
+function PD.WritZoneChipText()
+    local n, last = 0, nil
+    for k in pairs(PD.writZones or {}) do
+        n = n + 1
+        last = (k == "unknown") and L["未知地点"] or (PD.ZoneNameOf(k) or tostring(k))
+    end
+    if n == 0 then return L["全部地点"] end
+    if n == 1 then return last end
+    return format(L["已选 %d 个地点"], n)
 end
 
 function PD.WritTool()
     local x1 = (PD.subTabEndX or (2 * PD.SUB_STEP)) + 6
     local w1 = PD.ToolSize(L["仅显示本角色专业"], false)
     local x2 = x1 + w1 + PD.TOOL_GAP
-    local zItems = PD.WritZoneItems()
-    if PD.writZone then
-        local ok = false
-        for i = 2, #zItems do
-            if zItems[i].v == PD.writZone then ok = true; break end
-        end
-        if not ok then PD.writZone = nil end
-    end
-    local ztxt = L["全部地点"]
-    if PD.writZone then ztxt = PD.RecipeItemText(zItems, PD.writZone) or L["全部地点"] end
+    if type(PD.writZones) ~= "table" then PD.writZones = {} end
+    PD.WritZoneCleanup()
+    local ztxt = PD.WritZoneChipText()
     local favW = (PD.favBtn and PD.favBtn.GetWidth and PD.favBtn:GetWidth()) or 148
     local room = math.min(PD.TOOL_MAX_W, math.max(76, PD.RIGHT_W - (PD.LIST_PAD + PD.SEARCH_EB_W + favW + 24) - x2))
     return {
@@ -22959,15 +23309,10 @@ function PD.WritTool()
           subRow = x1,
           tip = {{L["按本角色已学专业筛选文书，不要求已学会对应配方。"], 0.85, 0.85, 0.85}} },
         { key = PD.DD_WRIT_ZONE, text = PD.RecipeChipText(ztxt, L["全部地点"], room),
-          on = (PD.writZone ~= nil), dd = true, subRow = x2 },
+          on = PD.WritZoneActive(), dd = true, subRow = x2 },
     }, function(k)
         if k == PD.DD_WRIT_ZONE then
-            PD.RecipeMenu(zItems, PD.RecipeChip(PD.DD_WRIT_ZONE), PD.writZone, function(v)
-                PD.writZone = v
-                if PD.scroll then PD.scroll:SetVerticalScroll(0) end
-                playSoundSafe(1)
-                PD.RequestRender(true)
-            end)
+            PD.WritZoneMenu(PD.RecipeChip(PD.DD_WRIT_ZONE))
             return
         end
         if k ~= "writ_professions" then return end
@@ -23303,12 +23648,12 @@ function PD.WritRows(rows)
             end
         end
     end
-    local zoneKey = PD.writZone
-    if zoneKey then
+    if PD.WritZoneActive() then
         local f = {}
+        local sel = PD.writZones or {}
         for _, w in ipairs(list) do
-            local key = w.questID or w.writItemID or w.targetItemID
-            if key and PD.WritZoneOf(key) == zoneKey then f[#f + 1] = w end
+            local z = writZoneKeyOf(w)
+            if sel[z] then f[#f + 1] = w end
         end
         list = f
     end
@@ -23445,7 +23790,7 @@ function PD.WritRows(rows)
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
     end
-    if zoneKey and #order == 0 then
+    if PD.WritZoneActive() and #order == 0 then
         PD.__writSelState = nil
         PushText(rows, L["没有匹配的条目"], 12, C_GREY, 1)
         return
@@ -23993,6 +24338,7 @@ function PD.Show(slug, tab, subTab)
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
+        PD.favOnly = nil
         PD.tab = "overview"
         PD.setOpen = false
         PD.searchQ = nil
@@ -24067,6 +24413,7 @@ function PD.EnsureCur()
         PD.moneyKey = nil
         PD.specKey = nil
         PD.qualityKey = nil
+        PD.favOnly = nil
         PD.tab = (type(db.lastTab) == "string") and db.lastTab or "overview"
         PD.setOpen = false
     end

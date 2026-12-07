@@ -23,7 +23,29 @@ local function FormatAuraTime(expirationTime)
     return tostring(math.floor(remaining + 0.5))
 end
 
+local function EarlierExpiration(best, expiration, now)
+    if expiration and expiration > now and (not best or expiration < best) then return expiration end
+    return best
+end
+
+function Definition:GetScrollEnchantExpiration(enchantID)
+    local now, best = Adapter:GetTime()
+    for _, state in ipairs(self.weaponEnchants or {}) do
+        local temporary, imbue = state.temporary, state.imbue
+        if temporary.id and (temporary.id == enchantID or not enchantID and self.scrollEnchantIDs[temporary.id]) then
+            best = EarlierExpiration(best, temporary.expiration, now)
+        end
+        if imbue.id and (imbue.id == enchantID or not enchantID and self.scrollEnchantIDs[imbue.id]) then
+            best = EarlierExpiration(best, imbue.expiration, now)
+        end
+    end
+    return best
+end
+
 function Definition:GetBuffTimeText(info)
+    if info and info.weaponEnchantID then
+        return FormatAuraTime(self:GetScrollEnchantExpiration(info.weaponEnchantID))
+    end
     local expirations = self.foodBuffExpirations
     if info and info.buffID then
         return FormatAuraTime(expirations and expirations[info.buffID])
@@ -172,7 +194,9 @@ local function SyncEnchant(module, slot, generation, snapshot, record, knownCate
         snapshot.category, snapshot.classified, snapshot.itemID, snapshot.poisonFamily = nil, nil, nil, nil
     end
     snapshot.id, snapshot.classifiedID, snapshot.icon = record.id or snapshot.id, record.id, record.icon
-    if not snapshot.classified then
+    if record.id and module.scrollEnchantIDs[record.id] then
+        snapshot.category, snapshot.classified = "scroll", true
+    elseif not snapshot.classified then
         -- Cache classification & item identity for this hand, enchant ID and icon until the snapshot changes.
         local category, itemID, poisonFamily = module:IdentifyWeaponEnchant(slot, record.icon, knownCategory)
         snapshot.category = category or knownCategory or false
@@ -257,6 +281,13 @@ function Definition:GetCategoryEffect(category)
         return main, off, dual
     end
     local best
+    if category == "scroll" then
+        local itemID = self:GetRememberedItemID(category)
+        local item = self.categoryItemIDs[category] and self.categoryItemIDs[category][itemID]
+        local text = self:GetBuffTimeText(item)
+        if text ~= "" then return text, "", false end
+        best = self:GetScrollEnchantExpiration()
+    end
     for id in pairs(self.categoryBuffIDs[category] or {}) do
         local expiration = self.foodBuffExpirations[id]
         if expiration and expiration > now then

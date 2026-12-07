@@ -966,6 +966,7 @@ LSM:Register("sound", "【露露S】剩余2次", [[Interface\Addons\SharedMedia_
 LSM:Register("sound", "【露露S】剩余3次", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】剩余3次.ogg]])
 LSM:Register("sound", "【露露S】升腾", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】升腾.ogg]])
 LSM:Register("sound", "【露露S】升腾好了", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】升腾好了.ogg]])
+LSM:Register("sound", "【露露S】十字军", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】十字军.ogg]])
 -- LSM:Register("sound", "【露露S】双厄射击点你", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】双厄射击点你.ogg]])
 LSM:Register("sound", "【露露S】嗜血好啦", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】嗜血好啦.ogg]])
 -- LSM:Register("sound", "【露露S】四季祝福：减CD", [[Interface\Addons\SharedMedia_Rurutia\Rurutia\【露露】四季祝福：减CD.ogg]])

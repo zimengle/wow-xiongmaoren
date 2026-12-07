@@ -707,10 +707,73 @@ function QM.TryAutoFFA()
         "Group from Group up: loot set to free-for-all (not in dungeons; /gi ffa off to disable)"))
     return true
 end
+-- 12-01 组队做完任务报「节约时间 X%」（用户「完成任务后再发一个，使用GI插件节约时间百分之X，根据实际情况计算」）
+-- 按真实进度算，不按人数估：组队前 接任务→进队 用时 Ts、做到 p0%（单刷速度）；进队→目标完成 用时 Tg。
+--   单刷全程估计 = Ts × 100 / p0；节约 = 1 − (Ts + Tg) / 单刷全程。
+-- 算不出来就不发：接任务时间不知道（超过 1 天）、进队时一点进度都没有 / 已过 95%、Ts < 60 秒、节约 < 5%。上限按 90% 封顶。
+-- 12-05 用户「任务完成为啥没在小队报告效率提升？」：① 原来 p0 要 ≥ 10%（16 个目标做了 1 个 = 6% 就不报）→ 有进度就算；
+--   ② 原来只有组队工具邀请进来的人进队才记快照（别人拉我 / 聊天组的不算）、且整段在按需加载的 _GroupUI 里（没开过抽屉就不跑）
+--   → 挪到这里，任何方式进队都记（QM.SnapGroup，常驻的 GROUP_ROSTER_UPDATE）
+-- 接任务时间由内核 QuestMates.lua 的 QUEST_ACCEPTED 记；目标完成由内核 QUEST_LOG_UPDATE 调 QM.CheckGroupDone。
+QM.gq = {}   -- [任务ID] = { title, joinAt, p0, acceptAt }
+function QM.AcceptAt(qid)
+    local a, t = dbq().qAccept, wallNow()
+    for k, v in pairs(a or {}) do if t - (tonumber(v) or 0) > 86400 then a[k] = nil end end   -- 超 1 天的清掉
+    return a and tonumber(a[(UnitName and UnitName("player") or "?") .. ":" .. tostring(qid)]) or nil
+end
+-- 进队那一刻：记下这个任务的进度快照（同一任务只记第一次进队）
+function QM.SnapGroupQuest(qid)
+    if not qid or QM.gq[qid] then return end
+    for _, mq in ipairs(QM.MyQuests()) do
+        if mq.id == qid and not mq.done then
+            QM.gq[qid] = { title = mq.title, joinAt = wallNow(), p0 = mq.p or 0, acceptAt = QM.AcceptAt(qid) }
+            return
+        end
+    end
+end
+-- 进队（任何方式）：我所有没做完的任务各记一份进队快照（已记过的不动）；离队清空
+function QM.SnapGroup()
+    if not (GetNumGroupMembers and (GetNumGroupMembers() or 0) > 1) then QM.gq = {}; return end
+    for _, mq in ipairs(QM.MyQuests()) do QM.SnapGroupQuest(mq.id) end
+end
+function QM.SavedPct(g, doneAt)
+    local ts, p0 = (g.joinAt or 0) - (g.acceptAt or 0), tonumber(g.p0) or 0
+    if not g.acceptAt or ts < 60 or ts > 86400 or p0 <= 0 or p0 > 95 then return nil end
+    local solo = ts * 100 / p0
+    local tg = math.max(0, doneAt - g.joinAt)
+    local saved = 1 - (ts + tg) / solo
+    if saved < 0.05 then return nil end
+    return math.floor(math.min(saved, 0.9) * 100 + 0.5), tg, solo - ts
+end
+function QM.DoneText(title, pct, tg, rest)
+    local m = function(sec) return math.max(1, math.floor(sec / 60 + 0.5)) end
+    return string.format(ns.ChatL("<Gearinsight插件组队提示>「%s」完成！组队后 %d 分钟做完，按组队前的速度单刷还要约 %d 分钟 —— 用 GI 插件组队节约时间约 %d%%",
+        "<GearInsight Group> \"%s\" done! Finished in %d min as a group; solo at my earlier pace would take ~%d more min - GearInsight grouping saved ~%d%% time"),
+        title, m(tg), m(rest), pct)
+end
+function QM.CheckGroupDone()
+    local t = wallNow()
+    local live = {}
+    for _, mq in ipairs(QM.MyQuests()) do live[mq.id] = mq end
+    for qid, g in pairs(QM.gq) do
+        local mq = live[qid]
+        if not mq or t - g.joinAt > 10800 then
+            QM.gq[qid] = nil                       -- 交掉 / 放弃 / 3 小时没做完：不发
+        elseif mq.done then
+            QM.gq[qid] = nil
+            local pct, tg, rest = QM.SavedPct(g, t)
+            local inGroup = (GetNumGroupMembers and (GetNumGroupMembers() or 0) > 1)
+            if pct and inGroup and not dbq().welcomeOff then
+                local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+                if send then pcall(send, QM.DoneText(g.title, pct, tg, rest), (IsInRaid and IsInRaid()) and "RAID" or "PARTY") end
+            end
+        end
+    end
+end
 do
     local f = CreateFrame("Frame")
     pcall(f.RegisterEvent, f, "GROUP_ROSTER_UPDATE")
-    f:SetScript("OnEvent", function() pcall(QM.TryAutoFFA) end)
+    f:SetScript("OnEvent", function() pcall(QM.TryAutoFFA); pcall(QM.SnapGroup) end)
 end
 ns.ExtraSlash = ns.ExtraSlash or {}
 ns.ExtraSlash["拾取"] = function(rest, rawRest)
@@ -1069,7 +1132,7 @@ if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then pcall(C_ChatInfo.Re
 elseif RegisterAddonMessagePrefix then pcall(RegisterAddonMessagePrefix, PREFIX) end
 -- 11-13 第 5 期：CHAT_MSG_SYSTEM（邀请结果）/ GROUP_ROSTER_UPDATE（进队记结果、重画）/ GUILD_ROSTER_UPDATE（同公会标注）只有抽屉界面用得上，
 --   界面加载时（QuestMatesUI.lua 末尾）再挂到这个框上；处理函数还是下面这一个。共享 / 回包 / 身边说话的人照旧登录就注册
-for _, e in ipairs({ "CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP",
+for _, e in ipairs({ "CHAT_MSG_ADDON", "PLAYER_ENTERING_WORLD", "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "ZONE_CHANGED_NEW_AREA", "PLAYER_LEVEL_UP",
     "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_EMOTE", "CHAT_MSG_TEXT_EMOTE" }) do
     local valid = not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(e)
     if valid then pcall(ev.RegisterEvent, ev, e) end
@@ -1088,7 +1151,10 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, _, a4, ...)
         QM.dirty = true   -- 有人进队 / 退队：列表和一键组人的人数跟着变
         -- 10 分钟内邀请过、现在在队里的 → 记录结果「进队了」
         for sn, t in pairs(QM.invited) do
-            if now() - t <= 600 and UnitInParty and UnitInParty(sn) and QM.SetResult then pcall(QM.SetResult, sn, "joined") end
+            if now() - t <= 600 and UnitInParty and UnitInParty(sn) and QM.SetResult then
+                pcall(QM.SetResult, sn, "joined")
+                if QM.OnJoined then pcall(QM.OnJoined, sn) end   -- 12-01 进队欢迎（每次邀请只发一次）
+            end
         end
     elseif e == "CHAT_MSG_SAY" or e == "CHAT_MSG_YELL" or e == "CHAT_MSG_EMOTE" or e == "CHAT_MSG_TEXT_EMOTE" then
         if not QM.CityPaused() then pcall(QM.Heard, a2, e, (select(8, ...))) end   -- 聊天事件第 12 个参数 = 说话人 GUID
@@ -1106,6 +1172,12 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, _, a4, ...)
             if (ns.DungeonChat and ns.GroupSync) or not (C_Timer and C_Timer.After) then restore() else C_Timer.After(0, restore) end
         end
     else
+        if e == "QUEST_ACCEPTED" then   -- 12-01 记接任务时间（组队做完报节约时间用；参数可能是 任务ID 或 日志序号, 任务ID → 两个都记，清理 / 计算在 QuestMatesUI.lua）
+            local q, k = dbq(), UnitName("player") .. ":"
+            q.qAccept = q.qAccept or {}
+            q.qAccept[k .. tostring(a1)] = time()
+            if a2 then q.qAccept[k .. tostring(a2)] = time() end
+        elseif e == "QUEST_LOG_UPDATE" and next(QM.gq) then pcall(QM.CheckGroupDone) end   -- 12-01 组队任务做完报节约时间
         dirtyAt = dirtyAt or (now() + 3)   -- 任务进度 / 区域 / 等级变了：3 秒后（且距上次 ≥10 秒）发一轮
         QM.dirty = true
     end

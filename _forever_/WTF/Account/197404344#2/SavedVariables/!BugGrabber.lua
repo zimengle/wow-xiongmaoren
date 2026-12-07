@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
+["session"] = 214,
 ["lastSanitation"] = 3,
-["session"] = 199,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",
@@ -221,8 +221,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/Spy/Spy.toc:68 Error loading Interface/AddOns/Spy/PetKills.lua",
-["session"] = 108,
 ["time"] = 1794882840,
+["session"] = 108,
 ["counter"] = 1,
 },
 {
@@ -267,8 +267,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Questie'\nLua Taint: Questie\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["time"] = 1795495911,
 ["session"] = 147,
+["time"] = 1795495911,
 ["counter"] = 1,
 },
 {
@@ -328,28 +328,6 @@ BugGrabberDB = {
 ["counter"] = 5,
 },
 {
-["message"] = ".../AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua:43: bad argument #1 to 'FetchNumPurchasedBankTabs' (Usage: local numPurchasedBankTabs = C_Bank.FetchNumPurchasedBankTabs(bankType))",
-["time"] = 1796104313,
-["locals"] = "self=BankFrame <BankFrame.xml:59>{\n accountBankTabID=2\n bankPageTabPool=<table>\n itemButtonBagPool=<table>\n LeftJumpHint=Frame <SharedUIPanelTemplates.xml:618>\n TitleContainer=Frame <SharedUIPanelTemplates.xml:600>\n TabIDToBankType=<table>\n callbackRegistrantHandlers=<table>\n deferredCallbacks=<table>\n executingEvents=<table>\n BagText=FontString <BankFrame.xml:68>\n BankPanel=BankPanel <BankFrame.xml:86>\n BankItemSearchBox=BankItemSearchBox <BankFrameTemplates.xml:689>\n Bg=BankFrameBg <SharedUIPanelTemplates.xml:627>\n NineSlice=Frame <SharedUIPanelTemplates.xml:573>\n Event=<table>\n FocusJumpHint=Frame <SharedUIPanelTemplates.xml:620>\n RightJumpHint=Frame <SharedUIPanelTemplates.xml:619>\n characterBankTabID=1\n callbackTables=<table>\n FrameGlow=Frame <SharedUIPanelTemplates.xml:599>\n layoutType=\"PortraitFrameTemplate\"\n BagCost=FontString <BankFrame.xml:62>\n PortraitContainer=Frame <SharedUIPanelTemplates.xml:574>\n Background=Texture <BankFrameTemplates.xml:671>\n TopTileStreaks=Texture <SharedUIPanelTemplates.xml:635>\n CloseButton=BankFrameCloseButton <SharedUIPanelTemplates.xml:660>\n}\nbankType=nil\n",
-["stack"] = "[Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua]:43: in function <.../AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua:41>\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:210: in function <...e/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:209>\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua]:404: in function 'Refresh'\n[Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua]:426: in function <.../AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua:424>\n",
-["session"] = 194,
-["counter"] = 200,
-},
-{
-["message"] = "Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:29: '<eof>' expected near 'end'",
-["time"] = 1796130656,
-["locals"] = "force=nil\nm=<table>{\n LayerPub.lua=true\n LayerOrb.lua=true\n LayerCredit.lua=true\n}\no=<table>{\n pos=<table>\n}\nns=<table>{\n modules=<table>\n _SettingsItems=<table>\n ItemRecommendIds=<table>\n LANGS=<table>\n _planReady=true\n db=<table>\n MerchantDock=<table>\n SpecGear=<table>\n TALENT_EVENTS=<table>\n Perf=<table>\n LootIndex=<table>\n CLASSES=<table>\n WhatsNew=<table>\n ROLE_NAME=<table>\n TW_CHAR=<table>\n TalentWclData=<table>\n W=<table>\n PetTameObs=<table>\n InviteMenu=<table>\n Keys=<table>\n _BagStubEv=Frame <BagStub.lua:234>\n LayerGuild=<table>\n Dura=<table>\n VerNotice=<table>\n CLASS_ICON=<table>\n _LazySpecs=<table>\n inviteMenu=true\n _BagMod=<table>\n MacroSpellNames=<table>\n _Features=<table>\n Layer=<table>\n Prof=<table>\n ProfAssistData=<table>\n LowRank=<table>\n _ProfMod=<table>\n _BagFull=<table>\n SellAH=<table>\n MageConjure=<table>\n zh=true\n KeysForms=<table>\n _TabGroups=<table>\n BisData=<table>\n _Pages=<table>\n SlashHint=\"/gi\"\n RareCall=<table>\n MageAskMenu=<table>\n CALL_PRESETS=<table>\n Ammo=<table>\n CLASS_COLOR=<table>\n TrainNow=<table>\n Camp=<table>\n SideChains=<table>\n _ClassMod=<table>\n TrainNowData=<table>\n PetData=<table>\n ProfAssist=<table>\n BagButtons=<table>\n Obs=<table>\n LevelShare=<table>\n _played=<table>\n DungeonChat=<table>\n GIOpenMacro=<table>\n Windows=<table>\n Trainers=<table>\n TipZh=<table>\n DQ=<table>\n ProfShop=<table>\n _InfoMod=<table>\n SCALES=<table>\n ExtraSlash=<table>\n KeysHud=<table>\n PetTame=<table>\n DefaultBuildsData=<table>\n Data=<table>\n _PlanLazyKeys=<table>\n BisCorner=<table>\n WHISPER_VARS=<table>\n AmmoRemind=<table>\n CityPlates=<table>\n ProfCandData=<table>\n QR=<table>\n WhatsNewData=<table>\n _SettingsGroups=<table>\n ProfData=<table>\n AutoBuff=<table>\n TrainerData=<table>\n GroupSendAt=36566.640000\n _playerGUID=\"Player-6749-17BD3A3C\"\n SoulstoneAsk=<table>\n MageWater=<table>\n LayerHop=<table>\n BisShare=false\n BuffAsk=<table>\n TW_ADDON=\"GearInsight_Forever_LocaleTW\"\n _ModRegen=Frame <ModStub.lua:46>\n QM=<table>\n MountTrinket=<table>\n _Modules=<table>\n _modReady=<table>\n Report=<table>\n _bisTipHooked=true\n ObsPet=<table>\n SideChainsData=<table>\n Broker=<table>\n SpecGearData=<table>\n ProfRecipes=<table>\n SoulstoneParty=<table>\n TW_PHRASE=<table>\n SysMacros=<table>\n SUPPORTERS=<table>\n Prices=<table>\n RouteData=<table>\n News=<table>\n ClassGuideLinks=<table>\n ClassGuides=<table>\n KeysProbe=<table>\n SellCfg=<table>\n TalentIdx=<table>\n _thLoader=Frame <UI.lua:562>\n DungeonNavMap=<table>\n KeysCellTip=<table>\n PvPShout=<table>\n TrashCfg=<table>\n KeysKb=<table>\n KeysRot=<table>\n KeysRotData=<table>\n KeysCdm=<table>\n TW_NAME=<table>\n PetTameData=<table>\n _PageHooks=<table>\n AuraRemind=<table>\n PallyBless=<table>\n AmmoVendorData=<table>\n AUTOBUFF_CLS=<table>\n CHAT_TAG=\"[Gearinsight插件]\"\n ReagentSrcTip=<table>\n ReagentSrc=<table>\n Macros=<table>\n _sim=<table>\n clientTw=false\n _ModFiles=<table>\n CHAT_TAG_EN=\"[GearInsight]\"\n XpCheck=<table>\n ProfBooks=<table>\n MinimapButton=GearInsightForeverMinimap <UI.lua:1281>\n UPLOAD_HINT_EN=\"1. Ctrl+C to copy the link below\"\n _ProfUI=<table>\n ProfSolve=<table>\n ItemMissingIds=<table>\n DungeonNav=<table>\n LootIdx=<table>\n ProfCore=<table>\n UPLOAD_HINT_ZH=\"① Ctrl+C 复制下面这行网址\"\n GuildChatLevel=<table>\n KeysCast=<table>\n _ProfLibNames=<table>\n _modEv=Frame <UI.lua:118>\n FEATURE_CATS=<table>\n LevelMute=<table>\n ItemLevel=<table>\n TradeReceipt=<table>\n tw=false\n clientZh=true\n CALL_DEFAULT=\"老哥\"\n}\nLY=<table>{\n _queue=<table>\n PREFIX=\"GIFLY1\"\n askQ=<table>\n STALE=180\n ORDER_TTL=1200\n XTTL=43200\n ASK_FRESH=60\n seen=<table>\n eventHooks=<table>\n dirty=true\n XMIN=2\n MAX_PEERS=300\n listeners=<table>\n HOLD=6\n names=<table>\n leftInstanceAt=-1000000000\n XPARTY=30\n changes=<table>\n MIN_GAP=5\n XWIN=300\n acceptRules=<table>\n fieldHooks=<table>\n ASK_KEYS=<table>\n TENT_KEEP=1800\n GI_GUILD=\"gearinsight\"\n _inInst=false\n BOUNCE=60\n CHAN_LIMIT=18\n CHAN_WAIT=30\n loginAt=36563.645000\n CHAN_FULL_CD=600\n EXPIRE=150\n BEAT=60\n _ev=Frame <Layer.lua:1203>\n PROBE_UNITS=<table>\n pewAt=36563.645000\n SEEN_WINDOW=180\n pubAlt=<table>\n _cont=<table>\n PUB=\"GIForeverLY\"\n tickHooks=<table>\n invi",
-["stack"] = "[Interface/AddOns/GearInsight_Forever/Layer.lua]:1193: in function <Interface/AddOns/GearInsight_Forever/Layer.lua:1190>\n",
-["session"] = 199,
-["counter"] = 6,
-},
-{
-["message"] = "LUA_WARNING: Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:1 Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:29: '<eof>' expected near 'end'",
-["session"] = 199,
-["time"] = 1796130656,
-["counter"] = 6,
-},
-{
 ["message"] = "[ADDON_ACTION_BLOCKED] 插件 'OpenMap' 尝试调用保护功能 'QuestLogPushQuest()'。",
 ["time"] = 1796133129,
 ["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"OpenMap\"\naddonFunc=\"QuestLogPushQuest()\"\nname=\"OpenMap\"\nbadAddons=<table>{\n OpenMap=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
@@ -366,17 +344,9 @@ BugGrabberDB = {
 ["counter"] = 1,
 },
 {
-["message"] = "[ADDON_ACTION_BLOCKED] 插件 'GearInsight_Forever_Gate' 尝试调用保护功能 'UNKNOWN()'。",
-["time"] = 1796136723,
-["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"GearInsight_Forever_Gate\"\naddonFunc=\"UNKNOWN()\"\nname=\"GearInsight_Forever_Gate\"\nbadAddons=<table>{\n GearInsight_Forever_Gate=true\n OpenMap=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
-["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: ?\n[C]: in function 'pcall'\n[Interface/AddOns/GearInsight_Forever_Gate/CampAsk.lua]:193: in function 'Request'\n[Interface/AddOns/GearInsight_Forever_Gate/CampAsk.lua]:39: in function <...nterface/AddOns/GearInsight_Forever_Gate/CampAsk.lua:39>\n",
-["session"] = 199,
-["counter"] = 9,
-},
-{
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["time"] = 1796140643,
 ["session"] = 199,
+["time"] = 1796140643,
 ["counter"] = 3,
 },
 {
@@ -394,6 +364,36 @@ BugGrabberDB = {
 ["stack"] = "[Interface/AddOns/RurutiaSuite/Builds/Retail/Integrations/EllesmereUI/Compat.lua]:55: in function <...te/Builds/Retail/Integrations/EllesmereUI/Compat.lua:46>\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:210: in function <...e/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:209>\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:389: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:388>\n[C]: in function 'Show'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:547: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
 ["session"] = 199,
 ["counter"] = 282,
+},
+{
+["message"] = "Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:29: '<eof>' expected near 'end'",
+["time"] = 1796310272,
+["locals"] = "force=nil\nm=<table>{\n LayerPub.lua=true\n LayerOrb.lua=true\n LayerCredit.lua=true\n}\no=<table>{\n pos=<table>\n}\nns=<table>{\n modules=<table>\n _SettingsItems=<table>\n ItemRecommendIds=<table>\n LANGS=<table>\n _planReady=true\n db=<table>\n MerchantDock=<table>\n SpecGear=<table>\n TALENT_EVENTS=<table>\n Perf=<table>\n LootIndex=<table>\n CLASSES=<table>\n WhatsNew=<table>\n ROLE_NAME=<table>\n TW_CHAR=<table>\n TalentWclData=<table>\n W=<table>\n PetTameObs=<table>\n InviteMenu=<table>\n Keys=<table>\n _BagStubEv=Frame <BagStub.lua:234>\n LayerGuild=<table>\n Dura=<table>\n VerNotice=<table>\n CLASS_ICON=<table>\n _LazySpecs=<table>\n inviteMenu=true\n _BagMod=<table>\n MacroSpellNames=<table>\n _Features=<table>\n Layer=<table>\n Prof=<table>\n ProfAssistData=<table>\n LowRank=<table>\n _ProfMod=<table>\n _BagFull=<table>\n SellAH=<table>\n MageConjure=<table>\n zh=true\n KeysForms=<table>\n _TabGroups=<table>\n BisData=<table>\n _Pages=<table>\n SlashHint=\"/gi\"\n RareCall=<table>\n MageAskMenu=<table>\n CALL_PRESETS=<table>\n Ammo=<table>\n CLASS_COLOR=<table>\n TrainNow=<table>\n Camp=<table>\n SideChains=<table>\n _ClassMod=<table>\n TrainNowData=<table>\n PetData=<table>\n ProfAssist=<table>\n BagButtons=<table>\n Obs=<table>\n LevelShare=<table>\n _played=<table>\n DungeonChat=<table>\n GIOpenMacro=<table>\n Windows=<table>\n Trainers=<table>\n TipZh=<table>\n DQ=<table>\n ProfShop=<table>\n _InfoMod=<table>\n SCALES=<table>\n ExtraSlash=<table>\n KeysHud=<table>\n PetTame=<table>\n DefaultBuildsData=<table>\n Data=<table>\n _PlanLazyKeys=<table>\n BisCorner=<table>\n WHISPER_VARS=<table>\n AmmoRemind=<table>\n CityPlates=<table>\n ProfCandData=<table>\n QR=<table>\n WhatsNewData=<table>\n _SettingsGroups=<table>\n ProfData=<table>\n AutoBuff=<table>\n TrainerData=<table>\n GroupSendAt=8707.212000\n _playerGUID=\"Player-6749-17BD3A3C\"\n SoulstoneAsk=<table>\n LayerHop=<table>\n MageWater=<table>\n BisShare=false\n BuffAsk=<table>\n TW_ADDON=\"GearInsight_Forever_LocaleTW\"\n _ModRegen=Frame <ModStub.lua:46>\n QM=<table>\n _Modules=<table>\n _modReady=<table>\n Report=<table>\n _bisTipHooked=true\n ObsPet=<table>\n SideChainsData=<table>\n Broker=<table>\n SpecGearData=<table>\n ProfRecipes=<table>\n SoulstoneParty=<table>\n TW_PHRASE=<table>\n SysMacros=<table>\n SUPPORTERS=<table>\n Prices=<table>\n RouteData=<table>\n News=<table>\n ClassGuideLinks=<table>\n ClassGuides=<table>\n KeysProbe=<table>\n SellCfg=<table>\n TalentIdx=<table>\n _thLoader=Frame <UI.lua:562>\n DungeonNavMap=<table>\n KeysCellTip=<table>\n PvPShout=<table>\n TrashCfg=<table>\n KeysKb=<table>\n KeysRot=<table>\n KeysRotData=<table>\n KeysCdm=<table>\n TW_NAME=<table>\n PetTameData=<table>\n _PageHooks=<table>\n AuraRemind=<table>\n PallyBless=<table>\n AmmoVendorData=<table>\n AUTOBUFF_CLS=<table>\n CHAT_TAG=\"[Gearinsight插件]\"\n ReagentSrcTip=<table>\n ReagentSrc=<table>\n Macros=<table>\n _sim=<table>\n clientTw=false\n _ModFiles=<table>\n CHAT_TAG_EN=\"[GearInsight]\"\n XpCheck=<table>\n ProfBooks=<table>\n MinimapButton=GearInsightForeverMinimap <UI.lua:1281>\n UPLOAD_HINT_EN=\"1. Ctrl+C to copy the link below\"\n _ProfUI=<table>\n ProfSolve=<table>\n ItemMissingIds=<table>\n DungeonNav=<table>\n LootIdx=<table>\n ProfCore=<table>\n UPLOAD_HINT_ZH=\"① Ctrl+C 复制下面这行网址\"\n GuildChatLevel=<table>\n KeysCast=<table>\n _ProfLibNames=<table>\n _modEv=Frame <UI.lua:118>\n FEATURE_CATS=<table>\n LevelMute=<table>\n ItemLevel=<table>\n TradeReceipt=<table>\n tw=false\n clientZh=true\n CALL_DEFAULT=\"老哥\"\n}\nLY=<table>{\n _queue=<table>\n PREFIX=\"GIFLY1\"\n askQ=<table>\n STALE=180\n ORDER_TTL=1200\n XTTL=43200\n ASK_FRESH=60\n seen=<table>\n eventHooks=<table>\n dirty=true\n XMIN=2\n MAX_PEERS=300\n listeners=<table>\n HOLD=6\n names=<table>\n leftInstanceAt=-1000000000\n XPARTY=30\n changes=<table>\n MIN_GAP=5\n XWIN=300\n acceptRules=<table>\n fieldHooks=<table>\n ASK_KEYS=<table>\n TENT_KEEP=1800\n GI_GUILD=\"gearinsight\"\n _inInst=false\n BOUNCE=60\n CHAN_LIMIT=18\n CHAN_WAIT=30\n loginAt=8704.205000\n CHAN_FULL_CD=600\n EXPIRE=150\n BEAT=60\n _ev=Frame <Layer.lua:1203>\n PROBE_UNITS=<table>\n pewAt=8704.205000\n SEEN_WINDOW=180\n pubAlt=<table>\n _cont=<table>\n PUB=\"GIForeverLY\"\n tickHooks=<table>\n invited=<table>\n _tentEv=Fram",
+["stack"] = "[Interface/AddOns/GearInsight_Forever/Layer.lua]:1193: in function <Interface/AddOns/GearInsight_Forever/Layer.lua:1190>\n",
+["session"] = 204,
+["counter"] = 11,
+},
+{
+["message"] = "LUA_WARNING: Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:1 Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:29: '<eof>' expected near 'end'",
+["time"] = 1796310273,
+["session"] = 204,
+["counter"] = 11,
+},
+{
+["message"] = ".../AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua:43: bad argument #1 to 'FetchNumPurchasedBankTabs' (Usage: local numPurchasedBankTabs = C_Bank.FetchNumPurchasedBankTabs(bankType))",
+["time"] = 1796312545,
+["locals"] = "self=BankFrame <BankFrame.xml:59>{\n accountBankTabID=2\n bankPageTabPool=<table>\n itemButtonBagPool=<table>\n LeftJumpHint=Frame <SharedUIPanelTemplates.xml:618>\n TitleContainer=Frame <SharedUIPanelTemplates.xml:600>\n TabIDToBankType=<table>\n callbackRegistrantHandlers=<table>\n deferredCallbacks=<table>\n executingEvents=<table>\n BagText=FontString <BankFrame.xml:68>\n BankPanel=BankPanel <BankFrame.xml:86>\n BankItemSearchBox=BankItemSearchBox <BankFrameTemplates.xml:689>\n Bg=BankFrameBg <SharedUIPanelTemplates.xml:627>\n NineSlice=Frame <SharedUIPanelTemplates.xml:573>\n Event=<table>\n FocusJumpHint=Frame <SharedUIPanelTemplates.xml:620>\n RightJumpHint=Frame <SharedUIPanelTemplates.xml:619>\n characterBankTabID=1\n callbackTables=<table>\n FrameGlow=Frame <SharedUIPanelTemplates.xml:599>\n layoutType=\"PortraitFrameTemplate\"\n BagCost=FontString <BankFrame.xml:62>\n PortraitContainer=Frame <SharedUIPanelTemplates.xml:574>\n Background=Texture <BankFrameTemplates.xml:671>\n TopTileStreaks=Texture <SharedUIPanelTemplates.xml:635>\n CloseButton=BankFrameCloseButton <SharedUIPanelTemplates.xml:660>\n}\nbankType=nil\n",
+["stack"] = "[Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua]:43: in function <.../AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua:41>\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:210: in function <...e/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua:209>\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua]:404: in function 'Refresh'\n[Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua]:426: in function <.../AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua:424>\n",
+["session"] = 204,
+["counter"] = 224,
+},
+{
+["message"] = "[ADDON_ACTION_BLOCKED] 插件 'GearInsight_Forever_Gate' 尝试调用保护功能 'UNKNOWN()'。",
+["time"] = 1796366744,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"GearInsight_Forever_Gate\"\naddonFunc=\"UNKNOWN()\"\nname=\"GearInsight_Forever_Gate\"\nbadAddons=<table>{\n GearInsight_Forever_Gate=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: ?\n[C]: in function 'pcall'\n[Interface/AddOns/GearInsight_Forever_Gate/CampAsk.lua]:201: in function 'Request'\n[Interface/AddOns/GearInsight_Forever_Gate/CampAsk.lua]:39: in function <...nterface/AddOns/GearInsight_Forever_Gate/CampAsk.lua:39>\n",
+["session"] = 208,
+["counter"] = 11,
 },
 },
 }

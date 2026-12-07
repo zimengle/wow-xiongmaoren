@@ -2477,7 +2477,6 @@ function ArkInventory.MenuBagOpen( frame )
 								end
 
 							else
-
 								
 								local cost = ArkInventory.CrossClient.FetchNextPurchasableBankTabCost( ArkInventory.ENUM.BANKTYPE.CHARACTER )
 								if cost > 0 then
@@ -4197,11 +4196,14 @@ function ArkInventory.MenuLDBTrackingCurrencyListEntries( value, showTitle, code
 				
 				if currencyHeader or not entry.isHeader then
 					
-					local checked = codex.player.data.ldb.tracking.currency.watched[data.id]
+					local checked1 = codex.player.data.ldb.tracking.currency.watched[data.id]
+					local checked2 = codex.player.data.ldb.tracking.currency.tracked[data.id]
 					local text1 = entry.name
 					
-					if checked then
+					if checked1 and checked2 then
 						text1 = string.format( "%s%s", GREEN_FONT_COLOR_CODE, text1 )
+					elseif checked1 or checked2 then
+						text1 = string.format( "%s%s", BLUE_FONT_COLOR_CODE, text1 )
 					end
 					
 					ArkInventory.Lib.Dewdrop:AddLine(

@@ -248,6 +248,29 @@ if type(Registry) == "table" then
         local ok, loaded = pcall(probe, "EllesmereUIBlizzardSkin")
         return ok and loaded and true or false
     end
+    local function MerchantOwnership()
+        if not SkinLoaded() then return false end
+        local saved = _G.EllesmereUIDB
+        local elles = _G.EllesmereUI
+        if saved and saved.reskinMerchant == false then return false end
+        if elles and elles.GetBlizzWindowStyle and elles.GetBlizzWindowStyle("merchant") == "off" then return false end
+        local list = saved and saved.merchantShowAsList == true
+        if elles and type(elles._Merchant_CustomGridPerPage) == "function" then
+            -- 10.0.4 builds a name search for both views. Its keyboard grid can
+            -- switch to private tiles after opening, even with expansion off.
+            if list or not (elles.PadGamepadUI and elles.PadGamepadUI()) then return true, true end
+            return false
+        end
+        if list then return true end
+        if not elles or type(elles._Merchant_ExpandActive) ~= "function" then return false end
+        local frame = _G.MerchantFrame
+        if frame and (frame.selectedTab or 1) == 1 then return elles._Merchant_ExpandActive() == true end
+        -- The settings page can open before the vendor UI or on its buyback tab.
+        -- Report the configured sell layout there; Elles uses 2 x 5 as stock.
+        return saved and saved.merchantExpand == true and
+            (math.floor(tonumber(saved.merchantCols) or 2) > 2 or math.floor(tonumber(saved.merchantRows) or 5) > 5)
+    end
+
     -- Elles repaints icon vertex colors after the item-quality callback, including
     -- on its private page flips. Keep our tint on a separate, mouse-free texture.
     if ns.Build.GetID and ns.Build.GetID() == "classic-infinite" then
@@ -289,6 +312,9 @@ if type(Registry) == "table" then
                 local icon
                 if name:match("^EUI_MerchantPage%d+$") then icon = GridIcon(row.ItemButton)
                 elseif name:match("^EUI_MerchantItem%d+$") then icon = row.SlotTexture
+                elseif name:match("^MerchantItem%d+$") then
+                    local _, modern = MerchantOwnership()
+                    if modern then icon = GridIcon(row.ItemButton) end
                 else return end
                 self:PaintRow(ns.ExtraToolsKnownRecipe, row, self:Shown() and link, icon)
             end, "elles-known-recipe")
@@ -302,11 +328,18 @@ if type(Registry) == "table" then
                 end
             else
                 local i = 1
-                local row = _G["EUI_MerchantPage1"]
+                local prefix = "EUI_MerchantPage"
+                local row = _G[prefix .. i]
+                if not (row and row:IsVisible()) then
+                    local _, modern = MerchantOwnership()
+                    if not modern then return end
+                    prefix = "MerchantItem"
+                    row = _G[prefix .. i]
+                end
                 while row and row:IsVisible() do
                     self:PaintRow(service, row, row.ItemButton.link, GridIcon(row.ItemButton))
                     i = i + 1
-                    row = _G["EUI_MerchantPage" .. i]
+                    row = _G[prefix .. i]
                 end
             end
         end
@@ -318,21 +351,7 @@ if type(Registry) == "table" then
         id = "ellesmereui-merchant",
         priority = 20,
         addonNames = { EllesmereUIBlizzardSkin = true },
-        OwnsMerchantLayout = function()
-            if not SkinLoaded() then return false end
-            local saved = _G.EllesmereUIDB
-            local elles = _G.EllesmereUI
-            if saved and saved.reskinMerchant == false then return false end
-            if elles and elles.GetBlizzWindowStyle and elles.GetBlizzWindowStyle("merchant") == "off" then return false end
-            if type(saved) == "table" and saved.merchantShowAsList == true then return true end
-            if not elles or type(elles._Merchant_ExpandActive) ~= "function" then return false end
-            local frame = _G.MerchantFrame
-            if frame and (frame.selectedTab or 1) == 1 then return elles._Merchant_ExpandActive() == true end
-            -- The settings page can open before the vendor UI or on its buyback tab.
-            -- Report the configured sell layout there; Elles uses 2 x 5 as stock.
-            return saved and saved.merchantExpand == true and
-                (math.floor(tonumber(saved.merchantCols) or 2) > 2 or math.floor(tonumber(saved.merchantRows) or 5) > 5)
-        end,
+        OwnsMerchantLayout = MerchantOwnership,
         -- EllesmereUI skins MerchantItem1-12 only; tiles added by the merchant
         -- expansion are painted through its public third-party skin API.
         RegisterMerchantSkin = function(_, callback)

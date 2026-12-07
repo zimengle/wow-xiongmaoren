@@ -39,10 +39,6 @@ end
 -- ---------- 列表数据：按当前选的任务 / 全部共同任务 ----------
 -- 返回 rows = { { key, e, shared = {{q, mine, his}}, behind, dist, sameZone }, … } 已排序
 QM._rank = {}   -- 上一次显示的先后（Render 写），排序同档时照旧
-local function distBucket(d)
-    if not d then return 1e6 end
-    return math.floor(d / 100)
-end
 -- 显示用距离：100 码内取 5 码整，往外取 10 码整（数字不跟着每一步跳）
 function QM.RoundYd(d)
     if not d then return nil end
@@ -52,6 +48,8 @@ end
 
 local GUILD_TAG = "|cff40ff40<" .. L("公会", "Guild") .. ">|r "
 
+-- 他这个任务做完了没有：{ 百分比, 已完成, 需要 }
+function QM.HisDone(h) return type(h) == "table" and (tonumber(h[1]) or 0) >= 100 or type(h) == "table" and ((h[3] or 0) > 0 and (h[2] or 0) >= h[3]) end
 function QM.Rows(selQid)
     local mine = QM.MyQuests()
     local byId = {}
@@ -63,7 +61,8 @@ function QM.Rows(selQid)
         local shared, behind, ahead, open = {}, 0, 0, 0
         for qid, h in pairs(e.quests or {}) do
             local q = byId[qid]
-            if q and (not selQid or selQid == qid) then
+            -- 12-01 用户截图邀请私聊「你20/20，我0/20」→「20/20做完了的就过滤掉」：他已做完的任务不算共同任务（列表 / 邀请说明 / 一键组人都不再拿它）
+            if q and (not selQid or selQid == qid) and not QM.HisDone(h) then
                 shared[#shared + 1] = { q = q, his = h }
                 if h[1] < q.p then behind = behind + 1 elseif h[1] > q.p then ahead = ahead + 1 end
                 if h[1] < 100 then open = open + 1 end
@@ -78,23 +77,25 @@ function QM.Rows(selQid)
         local inRange = (rg < 0) or (rg == 0 and same) or (rg > 0 and dist ~= nil and dist <= rg)
         -- 11-11 用户截图「任务组队怎么很多人扫描不进来了」：原来只留进度比我低的，我 3/20 时几乎人人都比我快 → 64 人全被筛掉。
         --   杀怪任务只要他还没做完，组上就一起算 → 这个开关改成「只看没做完」（做完的才筛掉），进度比我低的照旧排前面
-        local keep = #shared > 0 and inRange and (open > 0 or not cfg.onlyBehind) and not QM.IsDeclined(key) and not QM.IsBusy(key)
+        -- 12-05 用户截图「加入队伍的不要展示在这里」：已经在我队伍 / 团队里的人不列
+        local inGrp = UnitInParty and (UnitInParty(short) or UnitInParty(e.name or key)) or UnitInRaid and (UnitInRaid(short) or UnitInRaid(e.name or key))
+        local keep = #shared > 0 and inRange and (open > 0 or not cfg.onlyBehind) and not QM.IsDeclined(key) and not QM.IsBusy(key) and not inGrp
         if keep then
             table.sort(shared, function(a, b) return a.q.id < b.q.id end)
             rows[#rows + 1] = { key = key, e = e, shared = shared, behind = behind, ahead = ahead, same = same, dist = dist, approx = approx,
                 guild = QM.IsGuildmate(e.name or key) }
         end
     end
-    -- 同公会的置顶（10-18）→ 进度比我低的在前（用户「优先筛选完成进度低于自己的」）→ 比我低的任务多的在前 → 共同任务多 → 近的在前
+    -- 12-05 用户截图（970 / 1090 / 1070 码）「这里排序一定是从近到远」：距离第一（按显示出来的码数比，和那一列对得上）；距离不知道的（别的区域）排最后
+    --   距离一样再看：同公会（10-18 置顶）→ 进度比我低的在前 → 比我低的任务多 → 共同任务多 → 上一次的先后（10-17 防闪）
     table.sort(rows, function(a, b)
+        if a.same ~= b.same then return a.same end   -- 同区域的在别的区域前（没有世界坐标时距离都是空的）
+        local da, db = QM.RoundYd(a.dist) or 1e6, QM.RoundYd(b.dist) or 1e6
+        if da ~= db then return da < db end
         if a.guild ~= b.guild then return a.guild end
         if (a.behind > 0) ~= (b.behind > 0) then return a.behind > 0 end
         if a.behind ~= b.behind then return a.behind > b.behind end
         if #a.shared ~= #b.shared then return #a.shared > #b.shared end
-        if a.same ~= b.same then return a.same end   -- 同区域的在别的区域前（没有世界坐标时距离都是空的）
-        -- 10-17 用户「频繁刷新闪烁…可以稳定点不」：距离按 100 码一档比，同档保持上一次的先后（走两步不换位置）
-        local da, db = distBucket(a.dist), distBucket(b.dist)
-        if da ~= db then return da < db end
         local ra, rb = QM._rank[a.key] or 1e6, QM._rank[b.key] or 1e6
         if ra ~= rb then return ra < rb end
         return a.key < b.key
@@ -115,7 +116,7 @@ function QM.FilteredPeers(shownKeys, selQid)
             local nShared, behind = 0, 0
             for qid, h in pairs(e.quests or {}) do
                 local q = byId[qid]
-                if q then nShared = nShared + 1; if h[1] < 100 then behind = behind + 1 end end
+                if q then nShared = nShared + 1; if not QM.HisDone(h) then behind = behind + 1 end end
             end
             local same = (map and e.map == map) and true or false
             local dist, approx
@@ -132,7 +133,7 @@ function QM.FilteredPeers(shownKeys, selQid)
             elseif not same and rg >= 0 then why = L("在别的区域", "other zone")
             elseif rg > 0 and dist == nil then why = L("距离未知", "distance unknown")
             elseif rg > 0 and dist > rg then why = string.format(L("超出 %d 码", "beyond %d yd"), rg)
-            elseif behind == 0 and cfg.onlyBehind then why = L("他已经做完了", "already finished")
+            elseif behind == 0 then why = L("他已经做完了", "already finished")
             else why = L("不符合筛选", "filtered") end
             out[#out + 1] = { key = key, e = e, why = why, dist = dist, approx = approx, same = same, nShared = nShared }
         end
@@ -219,17 +220,118 @@ function QM.TipLastInvite(name)
     end
 end
 
+-- 12-01 用户「这里需要提示，就是因为GI插件，然后跨位面任务，一起做，然后组你，这个说明给到被组方」：
+--   点「邀请」/ 一键组人：装了插件、和我有共同任务的人 → 邀请前先密一句说明（任务名 + 双方进度；同一人 10 分钟内只说一次）
+--   私聊不带 [Gearinsight插件] 标识（11-19 私聊规则，走 DC.Whisper 裁 255 字节 + 隐藏自发）；正文提「GI插件」——
+--   3 秒没回显（疑被服务器过滤）→ 换不提插件的说法重发一次，本次登录之后都用这个说法。设置页「邀请一起做任务」填了自己的话 → 用自己的
+QM.explained, QM.echoAt = {}, {}
+local function progTxt(p, f, r)
+    if r and r > 0 then return (f or 0) .. "/" .. r end
+    return p and (p .. "%") or nil
+end
+function QM.InviteExplain(q, his, plain)
+    local mine = q and ns.MyWhisper and ns.MyWhisper("qm", { ["任务"] = q.title })
+    if mine then return mine, true end
+    local hp, mp = his and progTxt(his[1], his[2], his[3]), q and progTxt(q.p, q.f, q.r)
+    local pg = (hp and mp) and string.format(ns.ChatL("（你%s，我%s）", " (you %s, me %s)"), hp, mp) or ""
+    local head = plain and ns.ChatL("你好，我们都在做", "Hi, we're both on ") or ns.ChatL("你好，GI插件显示我们都在做", "Hi, the GI addon shows we're both on ")
+    return head .. string.format(ns.ChatL("【%s】%s，可能不在同一个位面，组一下一起做，接受邀请就会同步到一个位面～",
+        "\"%s\"%s - we may be on different layers. Inviting you to do it together; accepting puts us on the same layer."), q and q.title or "?", pg)
+end
+local echoF
+function QM.SendExplain(name, q, his)
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if not send then return false end
+    local DC = ns.DungeonChat
+    local function go(plain)
+        local t, custom = QM.InviteExplain(q, his, plain)
+        t = (DC and DC.Whisper) and DC.Whisper(t, DC.MAX_BYTES) or t
+        return pcall(send, t, "WHISPER", nil, name), custom
+    end
+    local ok, custom = go(QM.explainPlain)
+    if not ok or custom or QM.explainPlain or not (CreateFrame and C_Timer and C_Timer.After) then return ok end
+    local sn, at = shortName(name), now()
+    if not echoF then
+        echoF = CreateFrame("Frame")
+        echoF:SetScript("OnEvent", function(_, _, _, to) if type(to) == "string" and not ns.Secret(to) then QM.echoAt[shortName(to)] = now() end end)
+        pcall(echoF.RegisterEvent, echoF, "CHAT_MSG_WHISPER_INFORM")
+    end
+    C_Timer.After(3, function()
+        if (QM.echoAt[sn] or -1) >= at then return end
+        QM.explainPlain = true
+        go(true)
+    end)
+    return ok
+end
+
 function QM.Invite(name, quiet)
     local fn = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     if not fn then return false end
+    local sn = shortName(name)
+    if now() - (QM.explained[sn] or -9999) > 600 then
+        local e
+        for k, v in pairs(peers) do if shortName(k) == sn then e = v; break end end
+        local q = e and e.quests and QM.FocusQuest(e)
+        if q and e.quests[q.id] and not QM.HisDone(e.quests[q.id]) and QM.SendExplain(name, q, e.quests[q.id]) then QM.explained[sn] = now() end
+    end
     local ok = pcall(fn, name)
     if ok then
         QM.invited[shortName(name)] = now()
         QM.toolInviteAt = now()   -- 11-06 自动自由拾取：只管组队工具邀请来的队
         pcall(QM.RecordInvite, name)
+        -- 12-01 进队欢迎要说缘由：记下邀请时锁定 / 共同的任务名
+        local e
+        local sn = shortName(name)
+        for k, v in pairs(peers) do if shortName(k) == sn then e = v; break end end
+        local fq = QM.FocusQuest(e)
+        QM.invQuest[sn] = { at = now(), name = name, quest = fq and fq.title or nil, qid = fq and fq.id or nil }
         if not quiet then ns.Print(L("已邀请 ", "Invited ") .. name) end
     end
     return ok
+end
+
+-- ---------- 12-01 进队欢迎（用户截图大脚「<大脚组队提示>欢迎新的小队成员 [圣骑士] 枫叶」「类似的，提示Gearinsight插件」「然后说明缘由」）----------
+-- 组队工具 10 分钟内邀请的人进队 → 队伍频道（团队里走 RAID）发一句，每次邀请只发一次；缘由 = 邀请时锁定 / 共同的任务。
+-- 对外说话走 ns.ChatL；关：/gif qm welcome（存 dbq().welcomeOff）
+QM.invQuest = {}
+function QM.WelcomeOn() return not dbq().welcomeOff end
+function QM.SetWelcome(on) dbq().welcomeOff = (not on) or nil end
+function QM.WelcomeText(name, file, quest)
+    local cls = ""
+    if type(file) == "string" and file ~= "" then
+        local key = file:sub(1, 1):upper() .. file:sub(2):lower()
+        local cn = ns.Data and ns.Data.classCn and ns.Data.classCn[key]
+        cls = "[" .. (cn and ns.ChatL(cn, key) or key) .. "] "
+    end
+    local head = string.format(ns.ChatL("<Gearinsight插件组队提示>欢迎新的小队成员 %s%s", "<GearInsight Group> Welcome to the party, %s%s"), cls, name)
+    if quest and quest ~= "" then
+        return head .. string.format(ns.ChatL(" —— 我们都在做「%s」，一起组队做更快", " - we're all on \"%s\", let's finish it together"), quest)
+    end
+    return head .. ns.ChatL(" —— 都在附近做任务，一起组队做更快", " - we're all questing nearby, let's team up")
+end
+local function unitOf(sn)
+    if UnitInRaid and UnitInRaid(sn) and IsInRaid and IsInRaid() then
+        for i = 1, 40 do local u = "raid" .. i; if UnitName(u) == sn then return u end end
+    end
+    for i = 1, 4 do local u = "party" .. i; if UnitName(u) == sn then return u end end
+end
+-- 12-01 组队做完报节约时间：12-05 挪到 _Group 的 QuestMates.lua（界面没打开过也要报）
+
+function QM.OnJoined(sn)
+    local rec = QM.invQuest[sn]
+    if not rec or rec.sent or now() - (rec.at or 0) > 600 then return end
+    rec.sent = true
+    if QM.SnapGroupQuest then pcall(QM.SnapGroupQuest, rec.qid) end   -- 做完时报节约时间用的进度快照
+    if not QM.WelcomeOn() then return end
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if not send then return end
+    local u = unitOf(sn)
+    local file = u and UnitClass and select(2, UnitClass(u)) or nil
+    if ns.Secret and file and ns.Secret(file) then file = nil end
+    local msg = QM.WelcomeText(sn, file, rec.quest)
+    local ch = (IsInRaid and IsInRaid()) and "RAID" or "PARTY"
+    pcall(send, msg, ch)
+    return msg, ch
 end
 
 -- 一键组人（10-12 用户「来个一键组人功能，直接能邀请附近的玩家」）：
@@ -369,11 +471,14 @@ local WHISPER_MAX, WHISPER_GAP = 5, 600
 function QM.FocusQuest(peerE)
     local mine = QM.MyQuests()
     -- 12-01 用户截图「上面锁定的是斯塔文的传说，下面为啥还问别的？」：原来先挑共同任务里日志最靠前的，锁定的反倒排后面 → 锁定了就先用锁定的
-    local sq = QM.SelectedQuest(mine)
-    if sq then return sq end
-    if peerE and peerE.quests then
-        for _, q in ipairs(mine) do if not q.done and peerE.quests[q.id] then return q end end
+    -- 12-01「20/20做完了的就过滤掉」：他已做完的任务不拿来说（锁定的也一样）→ 换一个他也没做完的共同任务
+    local sq, pq = QM.SelectedQuest(mine), peerE and peerE.quests
+    local function open(q) return pq[q.id] and not QM.HisDone(pq[q.id]) end
+    if sq and (not pq or open(sq)) then return sq end
+    if pq then
+        for _, q in ipairs(mine) do if not q.done and open(q) then return q end end
     end
+    if sq then return sq end
     for _, q in ipairs(mine) do if not q.done then return q end end
     return nil
 end
@@ -1936,7 +2041,12 @@ end
 -- /gi qm 里要动抽屉的子命令（信标的 /gi qm 转过来）
 function QM.SlashUI(rest, rawRest)
     rest = rest or ""
-    if rest == "say" or rest == "yell" or rest == "local" or rest == "lfg" or rest == "guild" or rest == "party" then
+    if rest == "welcome" or rest == "welcome on" or rest == "welcome off" then   -- 12-01 进队欢迎 + 完成报节约时间
+        local on = rest == "welcome on" or (rest == "welcome" and dbq().welcomeOff and true or false)
+        dbq().welcomeOff = (not on) or nil
+        ns.Print(on and L("组队：有人进队 / 一起做完任务时在队伍频道发提示（qm welcome 关）", "Group up: party welcome / quest-done notes on")
+            or L("组队：不再在队伍频道发进队欢迎和完成提示", "Group up: party welcome / quest-done notes off"))
+    elseif rest == "say" or rest == "yell" or rest == "local" or rest == "lfg" or rest == "guild" or rest == "party" then
         local k = (rest == "party") and "group" or rest   -- 11-19 加 lfg（寻求组队）/ guild / party；单选，多选用右键菜单
         QM.SetShoutOnly(k)
         ns.Print(L("喊人频道：", "Call channel: ") .. QM.ShoutChannelName(k))

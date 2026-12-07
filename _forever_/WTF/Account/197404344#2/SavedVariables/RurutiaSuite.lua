@@ -2,9 +2,9 @@
 RurutiaSuiteDB = {
 ["global"] = {
 ["lastSeenChangelogViews"] = {
-["classic-infinite"] = "5.0.0:de83501030f37439128d",
+["classic-infinite"] = "5.0.4:c8f3f2040a404cc217e6",
 },
-["lastSeenVersion"] = "5.0.0",
+["lastSeenVersion"] = "5.0.5",
 },
 ["namespaces"] = {
 ["VersionDisplay"] = {
@@ -14,22 +14,62 @@ RurutiaSuiteDB = {
 },
 },
 },
-["ExtraTools"] = {
-["profiles"] = {
-["Default"] = {
-["blizzardUI"] = {
-["infiniteDefaultsV2"] = true,
-["merchantExpansion"] = true,
-["merchantSearch"] = true,
-["knownRecipeTint"] = true,
+["ExperienceBar"] = {
+["char"] = {
+["吴彦祖 - 李家沱"] = {
+["session"] = {
+["lastXP"] = 1523,
+["gainedXP"] = 2826,
+["playedAt"] = 1795872214,
+["lastXPMax"] = 2100,
+["totalPlayed"] = 1164,
+["startTime"] = 1795871802,
 },
-["ellesmereKeyringInitialized"] = true,
-["featureOwnersV1"] = {
-["BlizzardEnhancements"] = true,
-["PluginEnhancements"] = true,
-["LootTools"] = true,
-["LFGTools"] = true,
-["CelestialBar"] = true,
+},
+["露露缇娅 - 嗷呜"] = {
+["session"] = {
+["lastXP"] = 33,
+["gainedXP"] = 67,
+["playedAt"] = 1791934064,
+["startTime"] = 1791934038,
+["lastXPMax"] = 2800,
+},
+},
+["露露缇娅 - 啾啾"] = {
+["session"] = {
+["lastXP"] = 114,
+["gainedXP"] = 375,
+["playedAt"] = 1791925235,
+["lastXPMax"] = 2100,
+["startTime"] = 1791925009,
+},
+},
+["巴菲特 - 李家沱"] = {
+["session"] = {
+["lastXP"] = 89460,
+["gainedXP"] = 22372,
+["levelPlayed"] = 3165,
+["playedAt"] = 1796650698,
+["lastXPMax"] = 180800,
+["totalPlayed"] = 305301,
+["startTime"] = 1796650697,
+},
+},
+["露露缇娅 - 喵呜"] = {
+["session"] = {
+["lastXP"] = 25176,
+["lastXPMax"] = 27300,
+["startTime"] = 1792641253,
+},
+},
+["仓库 - 存放"] = {
+["session"] = {
+["lastXP"] = 55,
+["levelPlayed"] = 2565,
+["playedAt"] = 1796564261,
+["startTime"] = 1796563261,
+["totalPlayed"] = 2565,
+["lastXPMax"] = 400,
 },
 },
 },
@@ -37,8 +77,8 @@ RurutiaSuiteDB = {
 ["ConsumableBar"] = {
 ["profiles"] = {
 ["Default"] = {
-["positionLayoutVersion"] = 8,
 ["layoutSettingsVersion"] = 2,
+["positionLayoutVersion"] = 8,
 },
 },
 },
@@ -55,8 +95,8 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["spacing"] = 1,
 ["slot"] = "LAST",
+["menuDirection"] = "AUTO",
 ["order"] = {
 1494,
 19883,
@@ -75,10 +115,10 @@ RurutiaSuiteDB = {
 ["x"] = 0,
 ["alignment"] = "CENTER",
 ["iconHeight"] = 30,
-["iconWidth"] = 30,
-["perLine"] = 9,
 ["useAspectStyle"] = true,
-["menuDirection"] = "AUTO",
+["perLine"] = 9,
+["iconWidth"] = 30,
+["spacing"] = 1,
 },
 },
 },
@@ -108,67 +148,27 @@ RurutiaSuiteDB = {
 ["profiles"] = {
 ["Default"] = {
 ["timer"] = {
-["positionVersion"] = 1,
+["positionVersion"] = 2,
 },
 },
 },
 },
-["ExperienceBar"] = {
-["char"] = {
-["仓库 - 存放"] = {
-["session"] = {
-["lastXP"] = 55,
-["lastXPMax"] = 400,
-["levelPlayed"] = 409,
-["startTime"] = 1794621408,
-["totalPlayed"] = 409,
-["playedAt"] = 1794621409,
+["ExtraTools"] = {
+["profiles"] = {
+["Default"] = {
+["blizzardUI"] = {
+["infiniteDefaultsV2"] = true,
+["merchantExpansion"] = true,
+["merchantSearch"] = true,
+["knownRecipeTint"] = true,
 },
-},
-["露露缇娅 - 嗷呜"] = {
-["session"] = {
-["lastXP"] = 33,
-["gainedXP"] = 67,
-["playedAt"] = 1791934064,
-["startTime"] = 1791934038,
-["lastXPMax"] = 2800,
-},
-},
-["露露缇娅 - 啾啾"] = {
-["session"] = {
-["lastXP"] = 114,
-["gainedXP"] = 375,
-["playedAt"] = 1791925235,
-["lastXPMax"] = 2100,
-["startTime"] = 1791925009,
-},
-},
-["露露缇娅 - 喵呜"] = {
-["session"] = {
-["lastXP"] = 25176,
-["lastXPMax"] = 27300,
-["startTime"] = 1792641253,
-},
-},
-["巴菲特 - 李家沱"] = {
-["session"] = {
-["lastXP"] = 36401,
-["gainedXP"] = 182414,
-["levelPlayed"] = 1695,
-["playedAt"] = 1796142338,
-["startTime"] = 1796130654,
-["totalPlayed"] = 255730,
-["lastXPMax"] = 147500,
-},
-},
-["吴彦祖 - 李家沱"] = {
-["session"] = {
-["lastXP"] = 1523,
-["gainedXP"] = 2826,
-["playedAt"] = 1795872214,
-["lastXPMax"] = 2100,
-["totalPlayed"] = 1164,
-["startTime"] = 1795871802,
+["ellesmereKeyringInitialized"] = true,
+["featureOwnersV1"] = {
+["BlizzardEnhancements"] = true,
+["PluginEnhancements"] = true,
+["LootTools"] = true,
+["CelestialBar"] = true,
+["LFGTools"] = true,
 },
 },
 },
@@ -194,14 +194,14 @@ RurutiaSuiteDB = {
 },
 },
 ["profileKeys"] = {
-["仓库 - 存放"] = "Default",
-["露露缇娅 - 啾啾"] = "Default",
-["重庆 - 智能体"] = "Default",
+["吴彦祖 - 李家沱"] = "Default",
 ["露露缇娅 - 嗷呜"] = "Default",
+["重庆 - 智能体"] = "Default",
+["巴菲特 - 李家沱"] = "Default",
 ["露露缇娅 - 喵呜"] = "Default",
 ["Rurumage Minazuki - Classic Beta PvE"] = "Default",
-["巴菲特 - 李家沱"] = "Default",
-["吴彦祖 - 李家沱"] = "Default",
+["露露缇娅 - 啾啾"] = "Default",
+["仓库 - 存放"] = "Default",
 },
 ["profiles"] = {
 ["Default"] = {

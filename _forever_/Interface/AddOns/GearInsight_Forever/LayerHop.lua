@@ -21,32 +21,45 @@ local L = function(cn, en) return ns.L(cn, en) end
 
 local LH = {}
 ns.LayerHop = LH
-LH.COOLDOWN = 15          -- 秒：发起换层请求的冷却（11-07 用户「3分钟是不是时间太长了？」：180 → 60；11-19 用户「这个锁定多久，时间简短」「剪短」：60 → 15；帮手那边有 10 分钟 5 次 / 弹框 3 次 / 同人 2 分钟的保护）
-LH.AFTER_INST = 600       -- 秒：出副本后多久内不推荐
+-- 12-01 群友「排个副本组队，两分钟就进来一个切位面的，每次都要重新排」：排着队（集合石挂了队伍 / 申请了别人的队 / 地下城排队）= 当成在队伍里，
+--   群发求助不理、不自动拉、心跳不报可帮忙；点名请我的照旧只弹框（由我自己点）
+function LH.Queued()
+    local G = C_LFGList
+    if G and G.HasActiveEntryInfo and G.HasActiveEntryInfo() then return true end
+    local a = G and G.GetApplications and G.GetApplications()
+    for _, id in ipairs(type(a) == "table" and a or {}) do
+        local _, st, ps = G.GetApplicationInfo(id)
+        if st == "applied" or st == "invited" or ps then return true end
+    end
+    return GetLFGMode and LE_LFG_CATEGORY_LFD and GetLFGMode(LE_LFG_CATEGORY_LFD) and true or false
+end
+local function queued() local ok, q = pcall(LH.Queued); return ok and q end
+LH.COOLDOWN = 0           -- 秒：发起换层请求的冷却（已去掉冷却限制，可随时切换）
+LH.AFTER_INST = 0         -- 秒：出副本后多久内不推荐（已去掉出本 10 分钟限制）
 LH.FRESH = 300            -- 秒：报告多新算满分
 LH.RATIO = 1.5
 LH.HELP_MAX, LH.HELP_WIN = 5, 600
-LH.ACCEPT_WIN = 30        -- 秒：发起后多久内接受帮手的邀请
+LH.ACCEPT_WIN = 8         -- 秒：发起后多久没人邀请就自动换人 / 点名（优化加速：30 → 8）
 LH.POP_DELAY = 3          -- 秒：要弹框问的帮手晚这么久再弹（11-14 自动帮忙的人 0~1.5 秒就认领，弹框的这边别闪一下就没）
 LH.CLAIMED_LINGER = 4     -- 秒：框弹着时被别人认领，「XX 已经在拉他了」留多久再收
 LH.POP_LIVE = 90          -- 秒：帮手这边「XX 想换到你这层」框留多久（11-14 用户「让我组的窗口太短暂了」：30 → 90；对方到了别处 / 被别人认领就提前收）
-LH.CHAIN_MAX = 3          -- 11-10 用户「这里如果一个人没接，会自动换一个人？」「自动换人要做啊」：点名请人 30 秒没邀请 → 自动换下一位，一轮最多请几个人
+LH.CHAIN_MAX = 10         -- 一轮最多请几个人（放宽限制：3 → 10）
 -- 11-23 用户「连续切换不成功，看看是不是有BUG」，存档日志三次「成功」全是误判：
 --   08:00 / 08:32 进队 11 秒 / 2 秒读到 1 只怪的层码既不是原层也不是队长报的层（隔壁图 / 刚刷的怪；进退队 90 秒放宽期 1 只就换）→ 判成功、4 秒后退队 = 服务器还没传就走了；
 --   10:41 进队 16 秒没读到怪 → 按队长报的层「推断」成功、扣额度、给他 +1、180 秒不再请他（同图唯一帮手）→ 退队后读到 5201974（≠ 队长层），4 次群发全把他排除、白等 3 分钟。
 --   现在：① 只有亲眼读到的层 = 队长那层才算换成（他心跳是我进队前读的 = 可能旧了 → 新层要 2 只不同的怪都给出才认）；不再按队长推断；
 --   ② 进队后留在队里等，最多 CONFIRM 秒；读到原层要「进队 ≥ SAME_AFTER 秒且最近 SAME_FRESH 秒内还读到原层」才判没换成（传层要几秒到几十秒，早退 = 白拉）；
 --   ③ 没换成 / 确认不了 / 换成后读回原层（回弹）：不算请过他（见 undo）
-LH.SAME_AFTER = 20        -- 秒：（11-24 用户「90秒太久了，最多30秒」：60 → 20）进队这么久后还在原层才判「没换成」（45 → 60：传层常要 10~30 秒，战斗中更久）
-LH.SAME_FRESH = 10        -- 秒：（11-24：15 → 10）判「没换成」时最近一次亲眼读到原层要在这么久内（只读到过一次旧怪不算）
-LH.CONFIRM = 30           -- 秒：（11-24 用户「90秒太久了，最多30秒」：90 → 30）进队后最多等这么久亲眼认层（原来 15 秒就推断；现 30 = 20 秒判没换成 + 10 秒给读不到怪的人去指一下；原 90 = 60 + 30）
+LH.SAME_AFTER = 10        -- 秒：进队这么久后还在原层才判「没换成」（优化加速：20 → 10）
+LH.SAME_FRESH = 5         -- 秒：判「没换成」时最近一次亲眼读到原层要在这么久内（优化加速：10 → 5）
+LH.CONFIRM = 15           -- 秒：进队后最多等这么久亲眼认层（优化加速：30 → 15）
 LH.JOIN_WIN = 300         -- 秒：进队后这么久内亲眼读到队长那层都算到了（确认不了之后才指到怪也照样出结果）
-LH.PROBE_AT = { 2, 4, 6, 8, 11, 14, 17, 20, 24, 28 }   -- 进队后这些秒主动把目标 / 焦点 / 软目标 / 队友目标 / 姓名板读一遍，读完顺带判一次
-LH.RECENT_WIN = 180       -- 秒：拉过我的人（和他那层）这么久内「我想换一层」不再找（11-19 用户「剪短」：600 → 180）；没换成的那次不算（undo）
+LH.PROBE_AT = { 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 14 }   -- 进队后高频主动读取单位与姓名板，加快认层
+LH.RECENT_WIN = 20        -- 秒：拉过我的人（和他那层）这么久内「我想换一层」不再找（优化加速：180 → 20）
 -- 11-24 用户「位面插件都切换成功了，还不退队」：页面上的层码早变了，确认却要「队长心跳那层」或「新层 2 只怪」→ 城里友方姓名板关着（CityPlates）只能指到 1 只 → 90 秒判确认不了。
 --   现在进队后亲眼读到的层码 ≠ 原层（同图、读数在进队后）：新层稳住 SETTLE 秒（期间没再见原层的怪）就算换成；CONFIRM 秒到点 / 玩家又点「我想换一层」不等 SETTLE
 --   确认不了收尾后 REREAD 秒内不发新求助（先重读层，层已变 = 其实换成了）；没换成的帮手 UNDO_CD 秒内不再点名（额度照退）
-local SETTLE, REREAD, UNDO_CD = 5, 8, 600   -- 11-24 确认窗 30 秒：SETTLE 10 → 5   -- 11-24 local：LH 表再加字段会整表扩容（内核内存）
+local SETTLE, REREAD, UNDO_CD = 2, 0, 15   -- 优化加速：SETTLE 5→2, REREAD 8→0, UNDO_CD 600→15
 LH.VERIFY_WIN = 180       -- 秒：换成之后这么久内亲眼读回原来那层 = 回弹（600 → 180：回弹都在退队后一两分钟内，太长会把之后正常的换层当回弹）
 -- 11-19 用户截图：小辛恶魔刚把我拉到第 10 层（0029），列表里他却在第 8 层（0020）、我那层「没有别的公会会员」——
 --   拉人那一刻他一定在我现在这层（进队就到队长那层），他心跳里的层码是旧的。这么久内：他还没「换层以后重新读到的」心跳 →
@@ -201,7 +214,7 @@ LY.AddFields(function(t, scope)
     -- 11-06 用户截图「（没开帮忙）」：帮手标记原来只在公共频道心跳里带，公会心跳没带 → 会员个个显示没开帮忙。现在所有心跳都带
     -- 11-22 点过「不再弹」/「这次上线别弹」（又没开会员求助自动拉）的人求他也不会弹框 → 不报可帮忙，别被优先点名白等 30 秒
     local d = LY.DB()
-    if d.helper and (LH.PopOn() and not (ns.QuietToday and ns.QuietToday()) or d.autoHelp == true or LH.autoAll) then t.hp = 1 end
+    if d.helper and not queued() and (LH.PopOn() and not (ns.QuietToday and ns.QuietToday()) or d.autoHelp == true or LH.autoAll) then t.hp = 1 end
     t.hc = LH.HelpCount()   -- 最近 30 分钟帮过几次（大家都去找帮得少的；带 0 也带，好和 0.7.0 区分）
     if scope ~= "pub" then return end
     local qs = LH.MyQuests()
@@ -242,10 +255,7 @@ end
 function LH.CooldownLeft() return math.max(0, math.ceil(LH.COOLDOWN - (now() - LH.lastReq))) end
 -- 11-19 用户「锁定期间要让人看得到还剩多久」：这个人还要几秒才能再请（0 = 现在就能请）：
 --   我刚点名请过他（他那边 REASK 内会忽略）/ 他刚拉过我（RECENT_WIN 内不再找）。按钮上的倒计时在 _LayerUI 的 LayerPub.lua
-function LH.AskLeft(name)
-    local r, t = LH.RecentHelper(name), now()
-    return math.max(0, math.ceil(math.max(LH.REASK - (t - (LH.askedAt[name] or -1e9)), r and (LH.RECENT_WIN - (t - (r.t or 0))) or 0)))
-end
+function LH.AskLeft() return 0 end
 
 -- ---------- 发起：求邀请 ----------
 -- 11-06 用户「给练级过程中的会员用的，互相互助切位面」：
@@ -311,21 +321,33 @@ function LH.SetResult(ok, text, m, z, tpl)
     LY.Flash(text, ok and 0.2 or 1, ok and 1 or 0.45, ok and 0.6 or 0.35)
     LY.dirty = true
 end
+local function sendFast(dist, msg)
+    if LY._rawSend and LY._rawSend(dist, msg) then return true end
+    LY.Queue(dist, msg, true)
+    return false
+end
 local function watch(p)
     LH.last = nil
     if not (C_Timer and C_Timer.After) then return end
-    C_Timer.After(LH.ACCEPT_WIN + 1, function()
-        if LH.pending ~= p or p.joinedAt then return end   -- 到了 / 已进队在等层变化：别处收尾（11-09 原来只有「别的图」求助记进队）
+    local function check()
+        if LH.pending ~= p or p.joinedAt then return end
+        -- 暴雪组队邀请框还开着（等待玩家手动点接受 / 拒绝）：先别切下一个人或判超时
+        if StaticPopup_Visible and StaticPopup_Visible("PARTY_INVITE") and now() - p.t < LH.POP_LIVE then
+            C_Timer.After(3, check)
+            return
+        end
         LH.pending = nil
+        local c = LH.ctx
+        if c and c.miss and StaticPopup_Visible and not StaticPopup_Visible("PARTY_INVITE") then c.miss = nil end
         local who = p.helper and tostring(p.helper):gsub("%-.*$", "")
+        if who and p.chain then p.chain.tried[p.helper] = true; p.chain.tried[who] = true end
         if who and p.chain and LH.ChainNext and LH.ChainNext(p.chain, who) then return end
-        -- 11-22 群发 30 秒没人认领 → 自动挨个点名（密语，比公共频道稳）；群发那轮的邀请 90 秒内照样接（ctx.bp）
-        if p == (LH.ctx and LH.ctx.bp) and not who and LH.AutoChain and LH.AutoChain(p) then return end
-        -- 11-22 超时文字（各种原因）搬到 _LayerUI 的 LayerPub.lua LH.MissText，省主插件登录内存
+        if p == (c and c.bp) and not who and LH.AutoChain and LH.AutoChain(p) then return end
         local text = LH.MissText and LH.MissText(p, who) or L("没换成：没有人邀请你", "No move: nobody invited you")
         res("t")
         LH.SetResult(false, text)
-    end)
+    end
+    C_Timer.After(LH.ACCEPT_WIN + 1, check)
 end
 LH.Watch = watch
 
@@ -346,14 +368,20 @@ function LH.Request(z)
         for i = 1, math.min(3, #names) do xn[i] = toName(names[i]) end
         if #zs > 0 then xz = table.concat(zs, ","); xset = zset end
     end
-    LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset }
+    LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset, g = LH.gOnly }
     newCtx(); LY.Stat("r"); LH.ctx.bp = LH.pending
     watch(LH.pending)
     LH.Track(n)
     local msg = LY.Encode("R", { m = m, z = z, f = myZ, q = firstQuest(), n = n, x = (#xn > 0) and table.concat(xn, ",") or nil, xz = xz })
     LY.Log("我求换层 z=" .. tostring(z or "任意") .. " from=" .. tostring(myZ))
-    if IsInGuild and IsInGuild() then LY.Queue("GUILD", msg) end
-    LY.Queue("PUB", msg)
+    if IsInGuild and IsInGuild() then sendFast("GUILD", msg) end
+    if not LH.gOnly then sendFast("PUB", msg) end   -- 立即发送，不等队列节流
+    -- 12-01 GI-397 公共频道默认不进 + 用户「需要的时候提示他们，点击确认再开始」：还没问过（nil）→ 这时问一次，点「打开」才进频道、这条请求补发
+    if not LH.gOnly and LY.DB().pub == nil then
+        LY.AskOnce("pub", { text = L("只在公会里找人帮你换层。要不要也找别的公会的插件用户？\n需要进一个位面公共频道（聊天频道里多一个 GIFM 编号，消息不显示）", "Also ask other guilds' addon users? This joins a hidden public channel (GIFM)"),
+            yes = L("打开公共频道", "Join channel"), no = L("只找公会", "Guild only"),
+            onYes = function() LY.SetPub(true); LY.Queue("PUB", msg) end })
+    end
     return true
 end
 -- 11-22 内存：RequestFrom / RequestAny 合成一个（any = 别的图的会员：只发给他，他那边不比地图 / 层）
@@ -370,7 +398,7 @@ local function reqTo(name, any)
     watch(LH.pending)
     LH.askedAt[name] = now()
     LH.Track(n, peer.full or name)
-    LY.Queue("WHISPER:" .. (peer.full or name), LY.Encode("R", { any = any and 1, m = peer.m, z = peer.z, f = myZ, q = not any and firstQuest() or nil, n = n, to = toName(name) }))
+    sendFast("WHISPER:" .. (peer.full or name), LY.Encode("R", { any = any and 1, m = peer.m, z = peer.z, f = myZ, q = not any and firstQuest() or nil, n = n, to = toName(name) }))
     LY.Log((any and "我请别图的 " or "我请 ") .. tostring(name) .. " 拉我 z=" .. tostring(peer.z))
     return true
 end
@@ -410,12 +438,18 @@ function LH.AskChain(list, far, z)
     local why = LH.Blocked()
     if why then return nil, why end
     local ch = { list = list or {}, far = far or {}, tried = {}, n = 0 }
-    -- 11-12：刚拉过我的人不再请（本轮当成问过）
-    local skipped
-    for _, lst in ipairs({ ch.list, ch.far }) do
-        for _, pe in ipairs(lst) do
-            -- 11-19：我 REASK 内刚点名过的人他那边会忽略 → 也跳过（原来白等 30 秒）
-            if pe.name and LH.AskLeft(pe.name) > 0 then ch.tried[pe.name] = true; skipped = skipped or pe.name end
+    -- 指定层且该层有开启帮忙的玩家：直接发定向广播给该层全部帮手（比逐个密语更快且不受对方 2 小时密语冷却限制），超时再自动逐个点名
+    if z then
+        local hasHp = false
+        for _, pe in ipairs(ch.list) do if pe.hp then hasHp = true; break end end
+        if hasHp then
+            local ok, rwhy, rtxt = LH.Request(z)
+            if ok then
+                if LH.pending then LH.pending.chain = ch end
+                return L("该层帮手", "helpers on that layer"), nil,
+                    L("已向该层全部帮手广播求助：收到邀请后请手动点「接受」换层；未收到将自动逐个点名", "Broadcast to all helpers on that layer - click Accept when invited; will whisper helpers if no reply")
+            end
+            if rwhy and rwhy ~= "same" then return nil, rwhy, rtxt end
         end
     end
     local old = LH.ctx
@@ -423,10 +457,6 @@ function LH.AskChain(list, far, z)
     local who, why2 = chainAsk(ch)
     if not who then
         LH.ctx = old
-        if skipped and not why2 then
-            return nil, "dup", string.format(L("只剩刚请过 / 刚拉过你的 %s，%d 分钟后可再请；或换别的层", "Only %s (just asked) - again in %dm, or try another layer"),
-                (tostring(skipped):gsub("%-.*$", "")), math.ceil(LH.AskLeft(skipped) / 60))
-        end
         return nil, why2 or "nobody"
     end
     LY.Stat("r")
@@ -440,39 +470,16 @@ LY.ExpectZ = function(map)
     return nil
 end
 
--- 自动接受：只认自己刚发起的那次请求的帮手（指定了人 / 认领了就只认他），30 秒内
---   指定层：那层上开了帮忙的；「随便换一层」：同图、和我原来不同层、开了帮忙的
-LY.AddAcceptRule(function(s)
+-- 切位面期间不自动接受任何组队邀请（包括帮手与公会官员），交由玩家手动点「接受」/「拒绝」
+table.insert(LY.acceptRules, 1, function()
     local p, c = LH.pending, LH.ctx
-    -- 11-14：帮手框留到 90 秒 → 本轮自动换人前面问过、当时没点的，晚点了邀请也接（他点的就是我这一轮的求助）
-    -- 11-22：这一轮点名过 / 认领过的帮手，各自 POP_LIVE（90 秒）内都接（不管 pending 30 秒清没清）；群发没点名的照旧 30 秒
-    if c and c.res ~= "o" then
-        for nm, at in pairs(c.a) do
-            if now() - at <= LH.POP_LIVE and sameName(nm, s) then return L("换层帮手", "layer helper") end
-        end
+    if p or (c and c.res ~= "o" and now() - (c.t or 0) <= LH.POP_LIVE) then
+        LY.noWhy = "切位面不自动接受"
+        return true, "no"
     end
-    -- 11-22 用户「老是过30秒没人组」：群发求助原来要他在名单里 + 开了帮忙 + 层码读到了 + 30 秒内才接，邀请常比他的心跳 / 认领先到 → 没接。
-    --   现在群发那轮 POP_LIVE（90 秒，和帮手的框一样长）内：插件用户（名单里有他）邀请就接，只有「明确和我同层 / 不是我点的那层 / 刚拉过我」才不接
-    local bp = c and c.res ~= "o" and c.bp
-    if bp and now() - bp.t <= LH.POP_LIVE then
-        if bp.helper then return sameName(bp.helper, s) and L("换层帮手", "layer helper") or nil end   -- 已有人认领：只认他（11-19 别被第二个人拉走）
-        local peer = LH.PeerByName(s)
-        if not peer then LY.noWhy = "不在插件名单"; return nil end
-        -- 11-12：随便换一层时，刚拉过我的人 / 他们那层的人邀请也不自动接（他们是没认出 x / xz 的旧版本）
-        if LH.RecentHelper(peer.name or s) or (bp.xset and peer.z and bp.xset[peer.z]) then LY.noWhy = "刚拉过我"; return nil end
-        if peer.z and peer.m == bp.m and (bp.z and peer.z ~= bp.z or not bp.z and peer.z == bp.from) then LY.noWhy = "和我同层"; return nil end
-        return L("换层帮手", "layer helper")
-    end
-    if not p or now() - p.t > LH.ACCEPT_WIN then LY.noWhy = LY.noWhy or "不在求助窗口"; return nil end
-    if p.helper then return sameName(p.helper, s) and L("换层帮手", "layer helper") or nil end
+    return nil
 end)
--- 11-22 邀请先到、他的认领 C / 心跳后到（Layer.lua 记 LY.missInv）：暴雪邀请框还挂着就再判一次，这回认出来就接
-function LY.Recheck(s)
-    local v = LY.missInv
-    if not (v and sameName(s, v.who)) then return end
-    if now() - v.t > 60 or IsInGroup and IsInGroup() or StaticPopup_Visible and not StaticPopup_Visible("PARTY_INVITE") then LY.missInv = nil; return end
-    if LY.AcceptReason(v.who) then LY.OnInvite(v.who) end
-end
+function LY.Recheck() LY.missInv = nil end
 
 -- 到了 / 收尾
 -- 11-09 用户截图「进组了，说没邀请」「怎么判断是不是换成功了」「切换完也没有自动退队」：
@@ -573,7 +580,7 @@ local function giveUp(c)
     local auto = LY.DB().autoLeave == true
     local left = auto and IsInGroup and IsInGroup() and inHop(c)
     if left then doLeave(nil, c) elseif auto then LY.Log("不退队：" .. (IsInGroup and IsInGroup() and "队长 / 帮手 / 进队时的队友都不在队里（不是换层进的队）" or "已不在队里")) end
-    LH.SetResult(false, string.format(L("进了 %s 的队，%d 秒没亲眼读到新层：不算换成（可马上再请他）%s", "Joined %s's group but no layer read in %ds - not counted%s"), helperOf(c), LH.CONFIRM,
+    LH.SetResult(false, string.format(L("进了 %s 的队，%d 秒没亲眼读到新层：不算换成（不扣额度，可马上再请他）%s", "Joined %s's group but no layer read in %ds - not counted%s"), helperOf(c), LH.CONFIRM,
         left and L("；已自动退队（层没读到：退队后鼠标指一下附近的怪，看看在哪层）", "; left group - mouse over a mob to see your layer") or L("；指一下附近 NPC / 怪能看出换没换", "")))
 end
 -- 11-09 帮手关了公共频道也要收到「到了」→ 频道 + 公会 + 密语帮手；11-19 改成整轮一起发（LH.Finish）
@@ -594,7 +601,7 @@ end
 --   ② 自动退队晚 LH.LEAVE_DELAY 秒：抢答慢一步的邀请这时会被服务器直接挡掉（对方看到「已在队伍中」），不弹到我这
 --   ③ 换好 LH.DONE_WIN 秒内，这轮的帮手（心跳里开了帮忙的插件用户 / 点名过的人，拉我的那位除外）再邀请：不自动接（会长官员那条也压住），
 --      聊天框说一句「已经换好了，可以拒绝」。⛔ 不替玩家点拒绝（DeclineGroup 无限客户端没实测过），也不撤回 / 不踢（UninviteUnit 对已进队的人就是踢人）
-LH.DONE_WIN, LH.LEAVE_DELAY = 120, 4
+LH.DONE_WIN, LH.LEAVE_DELAY = 120, 1
 function LH.Track(n, to)
     local r = LH.round
     if not r or r.done or now() - r.t > LH.POP_LIVE + 10 then r = { ns = {}, to = {}, bc = {} }; LH.round = r end
@@ -675,7 +682,6 @@ local function arrive(p, map, new)
     LH.SetResult(true, string.format(L("换层成功：%s 把你拉到了 %s", "Moved: %s pulled you to %s"), who, where) .. tail, map, new, tpl)
     -- 11-19：两边层码记进 /gi layer log，下次对不上有据可查
     local pe = LH.PeerByName(p.leader or p.helper)
-    if pe then LH.askedAt[pe.name] = now() end   -- 11-24 换成了：2 小时内不再请他（REASK）
     LY.Log("核对：拉我的 " .. tostring(pe and pe.name or who) .. " 报 z=" .. tostring(pe and pe.z) .. " / 我读到 z=" .. tostring(new))
 end
 
@@ -699,8 +705,6 @@ late = function(_, new, map, force)   -- 参数同 OnChange（old, new, map）
     LH.Finish(true, c.leader)
     LH.lastHop = { ok = true, who = helperOf(c), leader = c.leader, m = map, z = new, from = c.from, fm = c.m, t = now() }
     LH.MarkRecent(c)
-    local pe = LH.PeerByName(c.leader)
-    if pe then LH.askedAt[pe.name] = now() end
     local left = leaveIfAuto(true, c)
     LH.SetResult(true, string.format(L("换层成功：%s 把你拉到了 %s", "Moved: %s pulled you to %s"), helperOf(c), LY.LayerName(map, new))
         .. (left and L("，已自动退队", ", left group") or ""))
@@ -717,7 +721,7 @@ LY.OnChange(function(_, new, map)
     local c = LH.ctx
     if c and c.res == "o" then c.res = "b" end
     undo(h, true)
-    LH.SetResult(false, string.format(L("没换成：读到附近的怪，你又回到了原来那层（%s）。不算请过 %s，可马上再请", "Bounced back to %s - not counted, ask %s again"), LY.LayerName(map, new), tostring(h.who)))
+    LH.SetResult(false, string.format(L("没换成：读到附近的怪，你又回到了原来那层（%s）。不算请过 %s（不扣额度），可马上再请", "Bounced back to %s - not counted, ask %s again"), LY.LayerName(map, new), tostring(h.who)))
 end)
 
 function LH.CheckJoined(p, final)
@@ -733,7 +737,7 @@ function LH.CheckJoined(p, final)
         undo(p)
         LH.lastHop = nil
         local left = leaveIfAuto(false, p)
-        LH.SetResult(false, string.format(L("没换成：在 %s 的队里等了 %d 秒，你还在原来那层（%s）——他可能和你同层，或服务器没传你。不算请过他%s", "No move: in %s's group %ds, still on %s - not counted%s"),
+        LH.SetResult(false, string.format(L("没换成：在 %s 的队里等了 %d 秒，你还在原来那层（%s）——他可能和你同层，或服务器没传你。不算请过他（不扣额度）%s", "No move: in %s's group %ds, still on %s - not counted%s"),
             helperOf(p), math.floor(now() - p.joinedAt), LY.LayerName(m, z), left and L("，已自动退队，可马上再试", ", left group") or L("，可退队再试", "")))
         return
     end
@@ -781,9 +785,24 @@ end
 -- 11-24 pending 已清（确认不了 / 没换成 / 迟到的邀请）：每秒也看一眼层稳住没有（late，SETTLE）
 LY.OnTick(function()
     local p, c = LH.pending, LH.ctx
-    if p and p.joinedAt then return LH.CheckJoined(p) end
-    if c and c.joinedAt and c.res ~= "o" and c.res ~= "b" then local m, z = LY.Mine(); late(nil, z, m) end   -- 11-24 判了没换成（f）之后层才变也看
+    if p and p.joinedAt then pcall(LY.ReadAll); return LH.CheckJoined(p) end
+    if c and c.joinedAt and c.res ~= "o" and c.res ~= "b" then
+        if now() - c.joinedAt < LH.CONFIRM + 5 then pcall(LY.ReadAll) end
+        local m, z = LY.Mine(); late(nil, z, m)
+    end
 end)
+-- 11-24 用户「打开自动帮助，超过10分钟加一次，每10分钟加一次，最多次数总数不变」：开着「自动帮别人」在线每满 600 秒攒下的额度 +1
+--   累计秒数记存档 layer.cr.s（/reload 不清零也不翻倍；关掉就停、再开接着算）；攒满上限（_LayerUI LC.MAX，没加载按 5）不计时；规则文字在 LayerCredit.lua
+LY.OnTick(function()
+    local d = LY.DB()
+    if not (d.on and d.helper and d.autoHelp == true) then return end
+    local c = type(d.cr) == "table" and d.cr or {}; d.cr = c
+    local b = tonumber(c.b) or 0
+    if b >= (ns.LayerCredit and ns.LayerCredit.MAX or 5) then return end
+    c.s = (tonumber(c.s) or 0) + 1
+    if c.s >= 600 then c.s, c.b = 0, b + 1 end
+end)
+
 -- 11-12「再点一次『我想换一层』还是选中同一个人」：已经被某人拉过 / 正在他的队里 / 已在他那层 → 先说清楚，不再发求助
 --   返回 nil（可以发起）或 why, 给玩家看的整句
 -- 11-20 用户截图「还想换为啥不行」：被拉到 0011 后点别的层「过去」，一直红字「已经换过来了…第 2 层（层码 0011）」——
@@ -853,7 +872,12 @@ LY.OnEvent("GROUP_ROSTER_UPDATE", function()
             c.joinedAt, c.leader = now(), ld or p.helper
             addMates(c)
             LY.Stat("i")
-            if not p then C_Timer.After(LH.CONFIRM, function() if LH.ctx == c and not LH.pending then giveUp(c) end end) end
+            if not p and C_Timer and C_Timer.After then
+                for _, d in ipairs(LH.PROBE_AT) do C_Timer.After(d, function()
+                    if LH.ctx == c and not LH.pending and c.res ~= "o" then pcall(LY.ReadAll); local m, z = LY.Mine(); late(nil, z, m) end
+                end) end
+                C_Timer.After(LH.CONFIRM, function() if LH.ctx == c and not LH.pending then giveUp(c) end end)
+            end
         end
     end
     if not p then return end
@@ -874,14 +898,14 @@ LY.OnEvent("GROUP_ROSTER_UPDATE", function()
     if C_Timer and C_Timer.After then
         for _, d in ipairs(LH.PROBE_AT) do C_Timer.After(d, function() LH.Probe(p) end) end
         -- 11-09 用户「但是如果不提示用户不回去指吧？」：插件自己重读过了还没读到怪 → 10 / 20 秒各主动提示一次（屏幕中间 + 聊天框；11-24 确认窗 30 秒：原 10 / 40 / 70）
-        for _, d in ipairs({ 10, 20 }) do C_Timer.After(d, function() LH.NudgeRead(p) end) end
+        for _, d in ipairs({ 4, 9 }) do C_Timer.After(d, function() LH.NudgeRead(p) end) end
         C_Timer.After(LH.CONFIRM, function() LH.CheckJoined(p, true) end)
     end
 end)
 
 -- ---------- 帮手侧 ----------
 function LH.CanHelp(any)
-    if not LY.DB().on or not LY.DB().helper or LY.InInstance() or LY.InCombat() then return false end
+    if not LY.DB().on or not LY.DB().helper or LY.InInstance() or LY.InCombat() or queued() then return false end
     if not any and not LY.Confirmed() then return false end   -- 别的图来的求助（any）不用先认出我的层
     local t, n = now(), 0
     for i = #LH.helped, 1, -1 do
@@ -970,8 +994,8 @@ LY.handlers.R = function(t, s, via, sender)
     end
     -- 11-10 用户截图公会频道「老大，我在FB队伍里」：「我想换一层」是群发的，在队伍里的会员也弹框 → 他邀请了只会把人拉进自己的副本队，
     --   帮不上还被打扰。群发的求助：我在队伍里就不理（点名请我的照旧弹框问，由我自己决定）
-    if t.to == nil and IsInGroup and IsInGroup() then
-        LY.Log("收到群发求助 from=" .. tostring(s) .. "：我在队伍里，不打扰")
+    if t.to == nil and (IsInGroup and IsInGroup() or queued()) then
+        LY.Log("收到群发求助 from=" .. tostring(s) .. "：我在队伍里 / 排队中，不打扰")
         return
     end
     -- 11-24 用户「同意」：我自己正在换层（求助中 / 进了帮手的队等确认）→ 群发、点名都不帮（我一邀请就把他拉进别人的队）
@@ -1034,13 +1058,10 @@ LY.handlers.D = function(t, s)
     if t.h and not LY.IsMe(t.h) and not sameName(t.h, me()) then
         return ns.Print(string.format(L("%s 已经被 %s 拉过去了，你的邀请不用管（对方会拒绝）", "%s was already pulled by %s - ignore your invite"), who, (t.h:gsub("%-.*$", ""))))
     end
-    if t.ok == "1" then
-        local d = LY.DB()
-        if type(d.cr) ~= "table" then d.cr = {} end
-        d.cr.n = (tonumber(d.cr.n) or 0) + 1
-        LY.Stat("k")
-    end
-    LY.Flash(string.format(L("%s 已换到你这层", "%s is now on your layer"), who))
+    -- 11-21 互助额度：帮人换成一次 +1（存档 layer.cr：b 攒下的 / n 累计帮过；上限、每日赠送、扣法和显示都在 _LayerUI 的 LayerCredit.lua）
+    local ok1 = t.ok == "1"
+    if ok1 then local d = LY.DB(); local c = type(d.cr) == "table" and d.cr or {}; d.cr = c; c.b, c.n = (c.b or 0) + 1, (c.n or 0) + 1; LY.Stat("k") end
+    LY.Flash(string.format(L("%s 已换到你这层", "%s is now on your layer"), who) .. (ok1 and L("（互助额度 +1）", " (+1 help credit)") or ""))
     -- 11-19：他拿我的层当成他的新层 → 我这边马上重读一遍、补发心跳，别让他页面上看到我还在几分钟前那层
     local ok, changed = pcall(LY.ReadAll)
     if not (ok and changed) then LY.Beat(true) end
@@ -1100,7 +1121,7 @@ function LH.ShowPopup(n)
     if ns.QuietToday and ns.QuietToday() then LH.popups[n] = nil; return end   -- GI-371 今天不弹（组队信标 GroupParts.lua；不补弹）
     -- 11-21 互助额度：正弹着的那位帮过别人更多（hn）→ 不被后来的顶掉（帮得多的人求助优先被看到；被挡下的那位 30 秒后会自动换人）
     local cur = pop and pop:IsShown() and pop.n and pop.n ~= n and LH.popups[pop.n]
-    if cur and (cur.hn or 0) > (p.hn or 0) then return end
+    if cur and (cur.pr or cur.hn or 0) > (p.pr or p.hn or 0) then return end   -- 12-01 pr：_LayerUI/LayerLx.lua 核对过名单的排前面
     if not pop then
         pop = CreateFrame("Frame", nil, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
         pop:SetSize(530, 34); pop:SetPoint("TOP", UIParent, "TOP", 0, -120); pop:SetFrameStrata("HIGH")

@@ -4,7 +4,7 @@ local faction = UnitFactionGroup("player")
 local FM = ns.nodeMaker{
 	label=MINIMAP_TRACKING_FLIGHTMASTER, -- Flight Master
 	group=TUTORIAL_TITLE35, -- Travel
-	atlas="FlightMaster",
+	atlas="Taxi_Frame_Gray", scale=1.4,
 	minimap=false,
 }
 local FLIGHTMASTER = FM{}
@@ -16,7 +16,7 @@ if faction == "Alliance" then
 		[37803040] = {note="{npc:2941}"}, -- Lanie Reed
 	}, FLIGHTMASTER)
 	ns.RegisterPoints(1434, { -- Stranglethorn Vale
-		[38200400] = {note="{npc:24366}"}, -- Nizzle
+		-- [38200400] = {note="{npc:24366}"}, -- Nizzle
 		[27407780] = {note="{npc:2859}"}, -- Gyll
 	}, FLIGHTMASTER)
 	ns.RegisterPoints(1451, { -- Silithus

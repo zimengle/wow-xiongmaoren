@@ -2,7 +2,7 @@
 ## Title: HandyNotes: WoW Forever
 ## Notes: Where are the hidden treasures in WoW Forever?
 ## Author: Kemayo
-## Version: v5
+## Version: v6
 ## IconTexture: Interface\Icons\Ability_Spy
 ## DefaultState: enabled
 ## X-Category: Map
@@ -19,7 +19,9 @@ constants.lua
 forever.lua
 
 shared\books.lua
+shared\dungeonentrances.lua
 shared\flightmaster.lua
+shared\scarletbanner.lua
 
 zones\AlteracMountains.lua
 zones\ArathiHighlands.lua
