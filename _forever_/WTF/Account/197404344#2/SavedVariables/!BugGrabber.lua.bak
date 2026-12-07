@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
 ["lastSanitation"] = 3,
-["session"] = 213,
+["session"] = 215,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",

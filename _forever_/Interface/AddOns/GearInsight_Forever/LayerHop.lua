@@ -246,7 +246,7 @@ function LH.Blocked()
     if LH.pending and LH.pending.joinedAt and now() - LH.pending.joinedAt < LH.JOIN_WIN then return "confirming" end
     if IsInGroup and IsInGroup() then return "ingroup" end   -- 在队伍里接不了别人的邀请（11-06）
     if now() - (LY.leftInstanceAt or -1e9) < LH.AFTER_INST then return "afterinst" end
-    if LY.InCombat() then return "combat" end
+    -- 允许战斗中发起切位面（进队后若仍在战斗，确认与退队会在脱战后自动完成）
     if not LY.Confirmed() then return "nolayer" end
     if now() - LH.lastReq < LH.COOLDOWN then return "cooldown" end
     if LH.pending and now() - LH.pending.t < LH.ACCEPT_WIN then return "pending" end

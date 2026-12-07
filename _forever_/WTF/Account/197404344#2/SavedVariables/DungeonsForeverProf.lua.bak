@@ -33,7 +33,7 @@ DungeonsForeverProfDB = {
 },
 ["Player-6749-17BD3A3C"] = {
 ["nextID"] = 0,
-["observerSession"] = 25,
+["observerSession"] = 27,
 ["version"] = 2,
 ["active"] = {
 },
@@ -72,7 +72,7 @@ DungeonsForeverProfDB = {
 ["clientInputRevision"] = 7,
 ["recipeRosters"] = {
 },
-["recipeBuild"] = "1.60.1:71139",
+["recipeBuild"] = "1.60.1:71309",
 ["recipes"] = {
 },
 },
@@ -127,8 +127,8 @@ DungeonsForeverProfDB = {
 [18560] = "tailoring",
 [17559] = "alchemy",
 [17563] = "alchemy",
-[19566] = "leatherworking",
 [11480] = "alchemy",
+[19566] = "leatherworking",
 [17560] = "alchemy",
 [17564] = "alchemy",
 [17187] = "alchemy",

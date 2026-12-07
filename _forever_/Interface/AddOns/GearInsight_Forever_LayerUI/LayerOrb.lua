@@ -103,7 +103,7 @@ function O.State()
     if O.Pulling() then return "pull" end
     local l = LH.last
     if l and t - (l.t or -1e9) < O.RESULT then return l.ok and "ok" or "fail" end
-    if LY.InCombat() then return "combat" end
+    -- 允许战斗中发起切位面：不再返回 "combat" 拦截状态
     if why == "afterinst" or why == "ingroup" or why == "nolayer" or why == "cooldown" then return why end
     if d.pub and ns.LayerCredit and ns.LayerCredit.Blocked() then return "nocredit" end
     return "ready"
@@ -368,7 +368,8 @@ end
 function O.Combat(inC)
     local b = O.btn
     if not b then return end
-    b:SetAlpha(inC and 0.35 or 1)
+    local busy = O.st == "ask" or O.st == "confirm"
+    b:SetAlpha((inC and not busy) and 0.35 or 1)
     local was = O.inC
     O.inC = inC
     if inC == was or (not inC and was == nil) then return end   -- 没变 / 刚进新状态又不在战斗（本来就在播）
@@ -376,7 +377,7 @@ function O.Combat(inC)
         local g = A[k]
         local on = (k == "arc" and O.arcOn) or (k == "breath" and O.breathOn)
         if g and on then
-            if inC then pcall(g.Pause, g) else pcall(g.Play, g) end
+            if inC and not busy then pcall(g.Pause, g) else pcall(g.Play, g) end
         end
     end
 end

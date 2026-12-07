@@ -1,5 +1,10 @@
 VER 3 0000000000000001 "RXPTargeting" "Ability_eyeoftheowl"
-/targetexact 炼金师匹斯特苏格
+/targetexact Bloodpetal Flayer
+/targetexact Bloodpetal Lasher
+/targetexact Bloodpetal Thresher
+/targetexact Elder Diemetradon
+/targetexact Young Diemetradon
+/targetexact Diemetradon
 /tm !7
 /targetlasttarget [dead]
 END

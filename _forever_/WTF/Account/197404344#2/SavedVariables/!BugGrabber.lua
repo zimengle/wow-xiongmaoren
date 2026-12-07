@@ -1,6 +1,6 @@
 
 BugGrabberDB = {
-["session"] = 214,
+["session"] = 216,
 ["lastSanitation"] = 3,
 ["errors"] = {
 {
