@@ -491,6 +491,8 @@ L["Mechagnome"] = "기계노움"
 L["Vulpera"] = "불페라"
 L["Dracthyr"] = "드랙티르"
 L["Earthen"] = "토석인"
+L["High Order Skyborne"] = "고등 마법원 스카이본"
+L["Windshaper Skyborne"] = "바람구체자 스카이본"
 
 -- Stealth abilities
 L["Stealth"] = "은신"

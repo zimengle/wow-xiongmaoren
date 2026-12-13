@@ -400,6 +400,8 @@ end
 
 function MicroMenu:ApplyPosition(position)
     if not self.frame then return false end
+    local record = self.frame.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     Call(self.frame, "ClearAllPoints")
     Call(self.frame, "SetPoint", position.point, self.adapter:GetRootFrame(), position.relativePoint, position.x, position.y)
     return true

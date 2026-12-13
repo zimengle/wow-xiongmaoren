@@ -78,6 +78,7 @@ ns.TalentSimFrame = f
 do
     local toast
     local toastText
+    local holdWanted
 
     function ns.ShowTopToast(text)
         if not f then return end
@@ -85,8 +86,9 @@ do
         if not toast then
             toast = CreateFrame("Frame", nil, f, "BackdropTemplate")
             toast:SetHeight(28)
-            toast:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 10, 8)
-            toast:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -10, 8)
+            local ty = ns.topToastOffset or 8
+            toast:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 10, ty)
+            toast:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -10, ty)
             toast:SetFrameLevel(f:GetFrameLevel() + 200)
             toast:EnableMouse(false)
             toast:SetAlpha(0)
@@ -122,9 +124,20 @@ do
         end
         toast.__ver = (toast.__ver or 0) + 1
         local ver = toast.__ver
+        if holdWanted then toast.__hold = true end
+        toastText:SetText(text)
+        if toast.__hold then
+            toast.__fadingOut = false
+            if not toast:IsShown() then
+                toast:SetAlpha(1)
+                toast:Show()
+            elseif (toast:GetAlpha() or 0) < 1 then
+                toast:SetAlpha(1)
+            end
+            return
+        end
         local wasVisible = toast:IsShown() and not toast.__fadingOut and (toast:GetAlpha() or 0) > 0.95
         toast.__fadingOut = false
-        toastText:SetText(text)
         if not wasVisible then
             toast:SetAlpha(0)
             toast:Show()
@@ -139,8 +152,36 @@ do
         end)
     end
 
+    function ns.SetTopToastHold(on)
+        holdWanted = on and true or nil
+        if toast then toast.__hold = holdWanted end
+    end
+
     function ns.HideTopToast()
-        if toast then toast.__ver = (toast.__ver or 0) + 1; toast.__fadingOut = true end
+        holdWanted = nil
+        if not toast then return end
+        toast.__ver = (toast.__ver or 0) + 1
+        local ver = toast.__ver
+        toast.__hold = nil
+        toast.__fadingOut = true
+        if type(C_Timer) == "table" and C_Timer.After then
+            C_Timer.After(0.4, function()
+                if toast.__ver ~= ver then return end
+                toast:Hide()
+            end)
+        else
+            toast:Hide()
+        end
+    end
+
+    function ns.SetTopToastOffset(y)
+        y = tonumber(y) or 8
+        ns.topToastOffset = y
+        if toast then
+            toast:ClearAllPoints()
+            toast:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 10, y)
+            toast:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", -10, y)
+        end
     end
 end
 
@@ -1366,7 +1407,7 @@ function BuildEnhCard()
                      L["两个插件不能同时往技能书里加页；关掉对方的技能页增强并重载后，这里会自动恢复。"] }
         end)
     talentToggle = EnhCell(card, 113, -30, L["天赋页增强"], L["在原生天赋界面增加天赋模拟页与加点序号"])
-    mapToggle = EnhCell(card, 2, -50, L["地图增强"], L["在世界地图上标出各副本入口，并在副本内用手册地图替换原生副本地图"])
+    mapToggle = EnhCell(card, 2, -50, L["地图增强"], L["在世界地图上标出各副本入口"])
     zoneToggle = EnhCell(card, 113, -50, L["地图待办"], L["进入地图时在屏幕左侧显示待办角标"])
     legacyToggle = EnhCell(card, 2, -70, L["传承点增强"], L["在原生传承界面增加推荐加点卡片与方案页"])
     instanceMapToggle = EnhCell(card, 113, -70, L["副本内地图"], L["进入副本后用手册地图替换原生副本地图，关闭则保留原生副本地图"])
@@ -1631,7 +1672,8 @@ function BuildTipCard()
     local TIP_ITEMS = {
         { key = "src",      label = L["掉落来源"] },
         { key = "bis",      label = L["BIS 推荐"] },
-        { key = "bisScore", label = L["BIS 评分"] },
+        { key = "bisAllClass", label = L["显示全职业"], sub = true },
+        { key = "bisScore", label = L["装备评分"] },
         { key = "wish",     label = L["心愿标记"] },
         { key = "quest",    label = L["任务来源"] },
         { key = "ilvl",     label = L["物品等级"] },

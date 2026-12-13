@@ -585,8 +585,27 @@ local OptimizerCore = (function()
         end
         if not conds_satisfied(npc.accessConditions) then return false end
         if not opts.allow_quest_rep_recipes then
-          local area_ids = npc.areaIDs
-          if area_ids and #area_ids > 0 then
+          local area_ids = {}
+          local seen_aids = {}
+          if type(npc.areaIDs) == "table" then
+            for i = 1, #npc.areaIDs do
+              local aid = npc.areaIDs[i]
+              if aid and not seen_aids[aid] then
+                seen_aids[aid] = true
+                area_ids[#area_ids + 1] = aid
+              end
+            end
+          end
+          if type(npc.spawns) == "table" then
+            for i = 1, #npc.spawns do
+              local aid = type(npc.spawns[i]) == "table" and npc.spawns[i].areaID or nil
+              if aid and not seen_aids[aid] then
+                seen_aids[aid] = true
+                area_ids[#area_ids + 1] = aid
+              end
+            end
+          end
+          if #area_ids > 0 then
             local all_inst = true
             for i = 1, #area_ids do
               local aid = area_ids[i]
@@ -5670,7 +5689,6 @@ local function bagMaterialsEnabled(slug, opts)
         and not opts.procurementDemands
         and opts.scheme ~= "fixed"
         and opts.scheme ~= "fishing"
-        and slug ~= "first-aid"
         and slug ~= "poisons"
 end
 

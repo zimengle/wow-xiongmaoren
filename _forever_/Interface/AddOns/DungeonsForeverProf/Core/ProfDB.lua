@@ -48,16 +48,24 @@ DB.SETTING_DEF = {
     auctionRecoveryEnabled = true,
     recoveryFeePercent = (type(pricingCfg) == "table" and type(pricingCfg.DEFAULT_RECOVERY_FEE_PCT) == "number" and pricingCfg.DEFAULT_RECOVERY_FEE_PCT) or 5,
     recoveryBudgetCopper = 0,
+    matLowestPrice = false,
+    productLowestPrice = true,
     autoCraftTools = true,
     autoFromCurrent = true,
     autoStartSkill = 1,
     writOwnProfessionsOnly = false,
+    writHideCompleted = false,
     autoSnapshot = false,
 }
 
 DB.PROF_SETTING_DEF = {
     enchanting = {
         autoExcludeInstanceTrainers = false,
+    },
+    ["first-aid"] = {
+        autoExcludeQuestRecipes = false,
+        autoExcludeQuestTrainers = false,
+        autoExcludeQuestVendors = false,
     },
     mining = {
         autoRoute = true,
@@ -94,6 +102,8 @@ DB.PROF_SETTING_KEYS = {
     recoveryBudgetCopper = true,
     autoRouteRiskMode = true,
     autoReserveMode = true,
+    matLowestPrice = true,
+    productLowestPrice = true,
 }
 
 local RETIRED_SETTINGS = {
@@ -315,7 +325,7 @@ local function isFixedOnly(slug)
     if type(entry) == "table" then
         return entry.fixedOnly == true
     end
-    return slug == "first-aid" or slug == "poisons"
+    return slug == "poisons"
 end
 
 function DB.TargetSkill(slug)

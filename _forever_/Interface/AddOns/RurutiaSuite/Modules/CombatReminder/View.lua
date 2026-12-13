@@ -93,15 +93,21 @@ local function FrameIsVisible(frame)
     return frame.shown == true
 end
 
+function View:SetTargetStrata(frame, strata)
+    if ns.MoveOverlay and ns.MoveOverlay.SetTargetStrata then ns.MoveOverlay:SetTargetStrata(frame, strata)
+    elseif Call(frame, "GetFrameStrata") ~= strata then Call(frame, "SetFrameStrata", strata) end
+end
+
 function View:ApplyAlert(profile)
     self:EnsureAlert()
     local strata = self.module.previewMode and "FULLSCREEN_DIALOG" or profile.frameStrata or "HIGH"
-    if Call(self.alertFrame, "GetFrameStrata") ~= strata then
-        Call(self.alertFrame, "SetFrameStrata", strata)
-    end
+    self:SetTargetStrata(self.alertFrame, strata)
     self.adapter:ApplyFont(self.alertText, self.adapter:GetAlertFontPath(), profile.fontSize, "OUTLINE")
-    Call(self.alertFrame, "ClearAllPoints")
-    Call(self.alertFrame, "SetPoint", "CENTER", self.adapter:GetRootFrame(), "CENTER", profile.x, profile.y)
+    local record = self.alertFrame.__rsMoveOverlayRecord
+    if not (record and record.dragActive) then
+        Call(self.alertFrame, "ClearAllPoints")
+        Call(self.alertFrame, "SetPoint", "CENTER", self.adapter:GetRootFrame(), "CENTER", profile.x, profile.y)
+    end
     self:SizeToText(self.alertFrame, self.alertText)
     return true
 end
@@ -109,18 +115,10 @@ end
 function View:ApplyTimer(profile)
     self:EnsureTimer()
     local strata = self.module.previewMode and "FULLSCREEN_DIALOG" or profile.frameStrata or "HIGH"
-    if Call(self.timerFrame, "GetFrameStrata") ~= strata then
-        Call(self.timerFrame, "SetFrameStrata", strata)
-    end
+    self:SetTargetStrata(self.timerFrame, strata)
     self.adapter:ApplyFont(self.timerText, self.adapter:GetTimerFontPath(), profile.fontSize, "OUTLINE")
-    Call(self.timerFrame, "ClearAllPoints")
-    if self.adapter.ApplyTimerAnchor then
-        self.adapter:ApplyTimerAnchor(self.timerFrame, profile)
-    else
-        Call(self.timerFrame, "SetPoint", "CENTER", self.adapter:GetRootFrame(), "CENTER", profile.x, profile.y)
-    end
+    self:ApplyTimerAnchorOnly(profile)
     self:SizeToText(self.timerFrame, self.timerText)
-    self:_CacheTimerAnchorTarget(profile)
     return true
 end
 
@@ -137,6 +135,8 @@ end
 
 function View:ApplyTimerAnchorOnly(profile)
     if not self.timerFrame then return false end
+    local record = self.timerFrame.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     Call(self.timerFrame, "ClearAllPoints")
     if self.adapter.ApplyTimerAnchor then
         self.adapter:ApplyTimerAnchor(self.timerFrame, profile)
@@ -209,7 +209,8 @@ function View:EnsureOverlay(kind, profile)
     if not self.nudgeConfigs[kind] then
         local owner = self
         self.nudgeConfigs[kind] = {
-            label = kind == "alert" and "进出战斗提醒" or "战斗计时器",
+            label = kind == "alert" and "进出战斗" or "战斗计时器",
+            resetPosition = function() return owner.module:ResetPosition(kind) end,
             getPosition = function()
                 local target = owner.module:GetProfile()[kind]
                 return target.x, target.y
@@ -224,21 +225,18 @@ function View:EnsureOverlay(kind, profile)
                 return owner:ApplyTimer(target)
             end,
             onSettings = function() return owner.module:OpenSettings() end,
-            onLock = function()
-                if type(ns.SetRsMoveMode) == "function" then return ns:SetRsMoveMode(false) end
-                return owner.module:SetUnlocked(false)
-            end,
         }
     end
     local overlay = service:Ensure(frame, {
-        label = kind == "alert" and "进出战斗提醒" or "战斗计时器",
+        id = "CombatReminder/" .. kind,
+        label = kind == "alert" and "进出战斗" or "战斗计时器",
         createFrame = function(parent)
             return self:Track(self.module:CreateFrame(
                 "Button", nil, parent, "BackdropTemplate", Hide, "CombatReminder " .. kind .. " overlay"
             ))
         end,
         canInteract = function() return not self.adapter:IsInCombatLockdown() end,
-        onDragStop = function() self.module:CommitPosition(kind) end,
+        onDragStop = function() return self.module:CommitPosition(kind, ns.MoveGeometry.RoundCoordinate) end,
         onSettings = function() return self.module:OpenSettings() end,
         nudgeConfig = self.nudgeConfigs[kind],
     })

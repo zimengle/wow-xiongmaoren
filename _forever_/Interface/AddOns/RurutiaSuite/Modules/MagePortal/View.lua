@@ -109,6 +109,10 @@ function View:Ensure(profile)
             HideFrame,
             "MagePortal button " .. index
         ))
+        -- The flyout consists of these sibling buttons, with the first as its anchor.
+        Call(button, "SetFrameStrata", layout.frameStrata)
+        Call(button, "SetFrameLevel", index == 1 and layout.frameLevel + 1
+            or self.buttons[1]:GetFrameLevel() + 10)
         if not self.adapter:RegisterSecureClicks(button) then
             self.unavailableReason = "secure click registration failed"
             self.secureClicksReady = false
@@ -126,7 +130,7 @@ function View:Ensure(profile)
             "Frame", nil, button, "BackdropTemplate", HideFrame, "MagePortal border " .. index
         ))
         Call(border, "SetAllPoints", button)
-        Call(border, "SetFrameLevel", (Call(button, "GetFrameLevel") or 1) + 2)
+        Call(border, "SetFrameLevel", button:GetFrameLevel() + 1)
         if PixelBorder then
             border.pixelBorder = PixelBorder:Ensure(border, border, "OVERLAY", 7)
             PixelBorder:Update(border.pixelBorder, { 0, 0, 0, 1 }, true)
@@ -174,6 +178,8 @@ function View:ApplyPosition(profile)
         return false
     end
     if not self.bar then return false end
+    local record = self.bar.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     local position = profile.position
     local point = position and position[1] or self.adapter.layout.anchor
     local relativePoint = position and position[3] or point
@@ -331,6 +337,7 @@ function View:EnsureOverlay(profile)
     if not self:Ensure(profile) or type(ns.MoveOverlay) ~= "table" then return nil end
     self:AcquireOwnership()
     local overlay = ns.MoveOverlay:Ensure(self.bar, {
+        id = "MagePortal",
         label = "法师动作条",
         createFrame = function(parent)
             return self:TrackFrame(self.module:CreateFrame(
@@ -338,7 +345,7 @@ function View:EnsureOverlay(profile)
         end,
         layout = function(owner) self:LayoutOverlay(owner) end,
         canInteract = function() return not self.adapter:IsInCombat() end,
-        onDragStop = function() self.module:SaveCurrentPosition() end,
+        onDragStop = function() return self.module:SaveCurrentPosition(ns.MoveGeometry.RoundCoordinate) end,
         onSettings = function() return self.module:OpenSettings() end,
         nudgeConfig = function() return self.module:GetMoveNudgeConfig() end,
         frameLevelOffset = 50,

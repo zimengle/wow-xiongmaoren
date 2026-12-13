@@ -1,6 +1,7 @@
 local _, ns = ...
 
 local Data = ns.ExtraToolsData
+local PTRFeedback = ns.ExtraToolsPTRFeedback
 -- 保留两套旧主界面共同使用的稳定 key；同一页只注册一次，避免别名页重复建 Frame。
 local Settings = { pageId = "extratools", registered = false }
 local SettingsBuilder = ns.UI and ns.UI.SettingsBuilder
@@ -115,6 +116,14 @@ local function BuildQuestAutomation(container, page, module)
         })
     end
     BuildFastLootCheckbox(convenience, page, module)
+    if module.adapter.buildId == "classic-infinite" then
+        convenienceSection:Row():Checkbox("autoConfirmOwnEnchant", {
+            text = "自动确认附魔",
+            getValue = function() return module:GetProfile().autoConfirmOwnEnchant == true end,
+            tooltip = "给自己装备覆盖附魔时自动确认弹窗（仅对自己生效，交易栏给他人附魔仍需手动确认）",
+            onChange = function(_, value) module:SetBoolean(nil, "autoConfirmOwnEnchant", value) end,
+        })
+    end
     if type(module.GetActiveExternalAutoLootSources) == "function" or type(module.GetBypassingAutoLootSources) == "function" then
         local function HasAutoLootConflict()
             if module:GetSystemAutoLoot() then return false end
@@ -313,8 +322,8 @@ local function BuildPluginsEllesmere(page, module)
         end
 
         ellesmereOptions:Checkbox("ellesmerePartyPetText", {
-            text = "小队宠物文字",
-            tooltip = "居中显示小队宠物姓名，隐藏血量数字，保留血条。关闭后跟随 Elles。",
+            text = "队伍宠物文字",
+            tooltip = "居中显示小队和团队宠物姓名，隐藏血量数字，保留血条。关闭后跟随 Elles。",
             getValue = PetTextEnabled,
             onChange = function(_, value)
                 module:GetProfile().ellesmerePartyPetText = value == true
@@ -645,16 +654,14 @@ local function BuildBlizzard(page, module, features)
             onChange = function(_, value) SetSectionBoolean(module, "blizzardUI", "hideGryphons", value) end,
         })
     end
-    if features.hidePTRFeedback then
+    if PTRFeedback and PTRFeedback.IsAvailable() then
         optionRow():Checkbox("hidePTRFeedback", {
             text = "隐藏测试服窗口",
-            tooltip = "隐藏暴雪内置的测试服反馈窗口和它附带的虫子按钮，默认开启；"
-                .. "它们只在 beta 或测试服客户端存在。",
+            tooltip = "发现暴雪的测试服反馈窗口时，自动隐藏窗口和虫子按钮。",
             value = blizzard.hidePTRFeedback,
             getValue = function() return module:GetBlizzardUIDB().hidePTRFeedback end,
             onChange = function(_, value)
                 SetSectionBoolean(module, "blizzardUI", "hidePTRFeedback", value)
-                module:ApplyPTRFeedbackVisibility()
             end,
         })
     end
@@ -726,7 +733,7 @@ local function BuildLFG(page, module)
         })
     end
     lfgTools:ActionRow():Popover("lfgAppearance", {
-        title = "随机本工具外观", button = { text = "样式调整" }, rows = {
+        title = "组队工具外观", button = { text = "样式调整" }, rows = {
             { kind = "slider", key = "lfgScale",
                 text = "缩放", min = 0.5, max = 2, step = 0.05, value = lfg.scale,
                 getValue = function() return module:GetLFGToolsDB().scale end,
@@ -748,6 +755,20 @@ local function BuildLFG(page, module)
     if ns.RoleGuardSettings and ns.RoleGuard then
         ns.RoleGuardSettings:BuildSection(page, ns.RoleGuard)
     end
+    if ns.AutoRole then
+        local function IsAutoRoleEnabled() return ns.Assembly:IsModuleEnabled("AutoRole") end
+        page:Section("小队职责"):QuadRow():Checkbox("autoRoleEnabled", {
+            text = "自动设置队伍职责",
+            tooltip = "组队后按当前天赋设置你的职责。手动改过后，会保留到天赋变化。已加载 ForeverAutoRole 时由它处理。",
+            value = IsAutoRoleEnabled(),
+            getValue = IsAutoRoleEnabled,
+            onChange = function(control, value)
+                if not ns.Assembly:SetModuleEnabled("AutoRole", value) then
+                    control:SetValue(IsAutoRoleEnabled(), true)
+                end
+            end,
+        })
+    end
     local actions = page:FooterActions({ columns = 3 })
     local visible = function() return true end
     actions:Button("lfgPreview", { action = "preview", onDeactivate = function() if ns.LFGTools.lfgToolsPreviewMode then ns.LFGTools:SetLFGToolsPreview(false) end end,
@@ -764,12 +785,12 @@ local function BuildLFG(page, module)
     })
     actions:Button("lfgResetDefaults", { action = "restoreDefaults",
         text = "恢复默认", getVisible = visible,
-        tooltip = "仅恢复随机本工具的显示、位置与外观设置。",
+        tooltip = "仅恢复组队工具的显示、位置与外观设置。",
         onAction = function()
             page:ClosePopovers()
             page:ShowTextDialog({
-                title = "恢复随机本工具默认设置", confirmLabel = "恢复默认",
-                description = "仅作用于随机本工具。",
+                title = "恢复组队工具默认设置", confirmLabel = "恢复默认",
+                description = "仅作用于组队工具。",
                 value = "恢复该工具的显示、位置与外观；不影响本页其他工具。",
                 onConfirm = function()
                     module:ResetLFGToolsDefaults()
@@ -860,13 +881,18 @@ end
 
 local function FeatureSwitch(module)
     return {
+        allowToggleWhilePending = module.GetPendingReloadReason ~= nil,
         GetState = function(out)
             out.available = module ~= nil
             out.enabled = module and ns.Assembly:IsModuleEnabled(module:GetName()) or false
             out.mutable = out.available and not module.adapter:IsInCombat()
             out.active = module and module.runtimeActive == true or false
-            out.pending = false
-            out.reason = not out.mutable and "战斗结束后可更改。" or nil
+            local reloadReason
+            if module and not out.enabled and module.GetPendingReloadReason then
+                reloadReason = module:GetPendingReloadReason()
+            end
+            out.pending = reloadReason ~= nil
+            out.reason = not out.mutable and "战斗结束后可更改。" or reloadReason
             return out
         end,
         SetEnabled = function(value) return module:SetEnabled(value) end,
@@ -921,12 +947,12 @@ function Settings:Register(module, features)
         },
         {
             id = "lfg-tools",
-            title = "随机本工具",
+            title = "组队工具",
             group = "qol",
             order = 70,
-            description = "配置随机副本退队、传送、显示样式与进组职责保护。",
+            description = "配置退队、传送快捷按钮的显示样式与队伍职责设置。",
             searchKeywords = {
-                "随机本工具", "随机本", "传送", "退队", "进组职责保护",
+                "组队工具", "组队", "职责", "随机本工具", "随机本", "传送", "退队", "进组职责保护",
                 "NDui 独立坐标", "ElvUI 独立坐标", "体验优化",
             },
             builder = function(page, module)

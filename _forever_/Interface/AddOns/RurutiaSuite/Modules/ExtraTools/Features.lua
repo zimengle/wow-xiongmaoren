@@ -81,17 +81,16 @@ Register("BlizzardEnhancements", {
     "OpenBackpackOptionSettings", "_SetTrackedFrameShown", "_TryVisibilityRestore",
     "RetryVisibilityRestores", "_ReleaseVisibilityState", "_CreateVisibilityState",
     "_ApplyFrameVisibility", "ApplyBlizzardMicroMenuVisibility", "ApplyBlizzardEndCapsVisibility",
-    "GetPTRFeedbackDB", "ShouldHidePTRFeedback", "HidePTRFeedbackButtons", "SetupPTRFeedbackButtonHook",
-    "ApplyPTRFeedbackVisibility", "RefreshPTRFeedbackVisibility", "ApplyBlizzardBackpackButtonVisibility",
+    "RefreshPTRFeedbackVisibility", "ApplyBlizzardBackpackButtonVisibility",
     "_RestoreVisibility", "ApplyAddonCompartmentVisibility", "ApplyMinimapEventButtonVisibility", "GetLayoutString",
     "OnImportDialogShown", "ApplyEditModeState",
     "ApplyLootSparkles", "RestoreLootSparkles", "OnLootSparkleCVar",
 }, {
-    Apply = function(self)
+    Apply = function(self, event, addonName)
         if not self.runtimeActive then return false end
         self:ApplyBlizzardMicroMenuVisibility()
         self:ApplyBlizzardBackpackButtonVisibility()
-        self:ApplyPTRFeedbackVisibility()
+        self:RefreshPTRFeedbackVisibility(event, addonName)
         self:ApplyAddonCompartmentVisibility()
         self:ApplyMinimapEventButtonVisibility()
         self:ApplyEditModeState()
@@ -124,7 +123,7 @@ Register("BlizzardEnhancements", {
         if ns.ExtraToolsBagWindowOption then ns.ExtraToolsBagWindowOption:Detach() end
         self:_RestoreVisibility()
         View:HideRetailUI(self)
-        self._importHook, self._ptrButtonHook, self._ptrEventHook = nil, nil, nil
+        self._importHook, self._ptrFeedbackReporter = nil, nil
     end,
 })
 
@@ -135,6 +134,11 @@ Register("PluginEnhancements", {
     "HideBWHideDungeonNames", "RestoreBWHideDungeonNames", "CancelMinimapVolumeRetry",
     "ApplyMinimapVolumeState", "IsExternalUpdateText", "ShouldBlockExternalUpdatePopup", "ApplyExternalUpdateBlockers",
 }, {
+    GetPendingReloadReason = function()
+        if ns.IsEllesmereWowSimsSkinApplied and ns.IsEllesmereWowSimsSkinApplied() then
+            return "WowSims 按钮将在重载后恢复。"
+        end
+    end,
     Apply = function(self)
         if not self.runtimeActive then return false end
         local p = self:GetProfile()
@@ -161,16 +165,22 @@ Register("PluginEnhancements", {
     PLAYER_LOGIN = function(self)
         self:UnregisterEvent("PLAYER_LOGIN")
         self._loginApplied = true
+        if ns.RegisterEllesmereWowSimsSkin then ns.RegisterEllesmereWowSimsSkin(self) end
         if ns.EnableMailLoggerWhisper then
             if self.runtimeActive and self:GetProfile().mailLoggerLoginWhisper then ns.EnableMailLoggerWhisper() end
             return
         end
-        self:Schedule(2, function() Adapter:AllowOutOfDateAddons() end, "Plugin enhancements login preference")
+        if Adapter.family == "retail" then
+            self:Schedule(2, function() Adapter:AllowOutOfDateAddons() end, "Plugin enhancements login preference")
+        end
     end,
     Enable = function(self)
         self.runtimeActive = true
         local p = self:GetProfile()
-        if not self._loginApplied and (Adapter.family == "retail" or
+        -- WowSimsExporter creates its button during addon initialization, before PLAYER_LOGIN.
+        local registerWowSims = ns.RegisterEllesmereWowSimsSkin
+        local waitForWowSims = registerWowSims and not registerWowSims(self) and not IsLoggedIn()
+        if not self._loginApplied and (waitForWowSims or Adapter.family == "retail" or
             (ns.EnableMailLoggerWhisper and p.mailLoggerLoginWhisper and not IsLoggedIn())) then
             self:RegisterEvent("PLAYER_LOGIN", self.PLAYER_LOGIN)
         end
@@ -208,6 +218,33 @@ Register("PluginEnhancements", {
         self._detailsHook, self._bigWigsHook = nil, nil
     end,
 })
+
+local OWN_ENCHANT_POPUP = "REPLACE_ENCHANT"
+
+local function ConfirmOwnEnchant(self, which)
+    if which ~= OWN_ENCHANT_POPUP or self:GetProfile().autoConfirmOwnEnchant ~= true then return end
+
+    for index = 1, 4 do
+        local popup = _G["StaticPopup" .. index]
+        if popup and popup.which == OWN_ENCHANT_POPUP and popup:IsVisible() then
+            local dialog = _G.StaticPopupDialogs and _G.StaticPopupDialogs[OWN_ENCHANT_POPUP]
+            local accept = dialog and dialog.OnAccept
+            local confirmed
+            if type(accept) == "function" then
+                -- Mirror the native accept callback. A truthy result keeps the popup open.
+                local ok, keepOpen = pcall(accept, popup, popup.data, popup.data2)
+                confirmed = ok and not keepOpen
+            elseif accept == nil and _G.C_Item and type(_G.C_Item.ReplaceEnchant) == "function" then
+                local ok, result = pcall(_G.C_Item.ReplaceEnchant)
+                confirmed = ok and result ~= false
+            end
+            if confirmed and popup.which == OWN_ENCHANT_POPUP and popup:IsVisible() then
+                popup:Hide()
+            end
+            return
+        end
+    end
+end
 
 Register("LootTools", {
     "IsFastLootAvailable", "GetFastLootStatus", "OnFastLootProfileChanged", "ResetFastLootDefaults",
@@ -251,6 +288,10 @@ Register("LootTools", {
     Enable = function(self)
         self.runtimeActive = true
         local p = self:GetProfile()
+        if Adapter.buildId == "classic-infinite" and p.autoConfirmOwnEnchant == true
+            and type(_G.StaticPopup_Show) == "function" then
+            self:HookSecureFunction("StaticPopup_Show", ConfirmOwnEnchant)
+        end
         local wantSell = p.autoSellJunk and Adapter:CanSellJunk()
         local wantRepair = p.autoRepair and type(Adapter.CanAutoRepair) == "function" and Adapter:CanAutoRepair()
         if wantSell or wantRepair then
@@ -277,26 +318,25 @@ Register("LFGTools", {
 }, {
     Apply = function(self) return self:UpdateLFGTools() end,
     RunLFGAction = function(self, action)
-        -- A secure button can remain visible until lockdown ends.
-        if not self:IsLFGToolsEnabled() then return false end
+        if not self.runtimeActive or not self:IsLFGToolsEnabled() then return false end
         return Methods.RunLFGAction(self, action)
     end,
     Enable = function(self)
         if not Adapter.features.lfgTools then return end
         self.runtimeActive = true
-        for _, event in ipairs({"PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "CVAR_UPDATE", "ADDON_LOADED"}) do
+        for _, event in ipairs({"PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "GROUP_ROSTER_UPDATE", "LFG_UPDATE", "ADDON_LOADED"}) do
             self:RegisterEvent(event, self.QueueUpdateLFGTools)
         end
         self:UpdateLFGTools()
     end,
     Disable = function(self)
         self.runtimeActive, self.isUnlocked, self.lfgToolsPreviewMode = false, false, false
-        self.lfgRegenSyncPending, self.lfgButtonsOwned = nil, false
-        -- During lockdown, Runtime releases the frames and defers secure cleanup.
+        self.lfgButtonsOwned = false
         View:ReleaseLFGOwnership(self)
     end,
     SetUnlocked = function(self, value)
-        if Combat() or not self.runtimeActive then return false end
+        if not self.runtimeActive then return not value and not self.isUnlocked end
+        if Combat() then return false end
         self.isUnlocked = value == true
         -- UpdateLFGTools reports visibility, not whether the move state changed.
         self:UpdateLFGTools()
@@ -341,11 +381,19 @@ Register("CelestialBar", {
         View:RestoreNativeAltPower(self)
     end,
     SetUnlocked = function(self, value)
-        if Combat() or not self.runtimeActive then return false end
+        if not self.runtimeActive then return not value and not self.isUnlocked end
+        if Combat() then return false end
         self.isUnlocked = value == true
         self:RefreshCelestialBar()
-        if self.isUnlocked then View:EnsureCelestialMover(self, self:GetCelestialBarDB()):Show()
-        elseif self.celestialMover then self.celestialMover:Hide() end
+        if self.isUnlocked then
+            local profile = self:GetCelestialBarDB()
+            View:EnsureCelestialMover(self, profile):Show()
+            View:PositionCelestialBar(self, profile)
+        elseif self.celestialMover then
+            if self.celestialMoveOverlay then self.celestialMoveOverlay:Hide() end
+            self.celestialMover:Hide()
+            View:PositionCelestialBar(self, self:GetCelestialBarDB())
+        end
         return true
     end,
 }, "celestialBar")

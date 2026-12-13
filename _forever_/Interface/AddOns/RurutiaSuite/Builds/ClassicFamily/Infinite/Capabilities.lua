@@ -14,6 +14,8 @@ ns.ClassicBuildCommon.Register({
         FastFocus = true,
         ClassReminders = true,
         HunterAspects = true,
+        PlayerStats = true,
+        AutoRole = true,
         CombatReminder = true,
         QuestAutomation = true,
         MapEnhancement = true,

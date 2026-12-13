@@ -221,8 +221,10 @@ end
 
 function View:ApplyPosition(profile)
     local frame = self:Ensure()
+    local record = frame.__rsMoveOverlayRecord
+    if record and record.dragActive then return end
     frame:ClearAllPoints()
-    frame:SetPoint("TOP", _G.UIParent, "TOP", profile.x, profile.y)
+    frame:SetPoint("TOP", _G.UIParent, "TOP", profile.x or Data.layout.defaultX, profile.y or Data.layout.defaultY)
 end
 
 function View:SavePosition(profile)
@@ -356,9 +358,10 @@ function View:_EnsureOverlay()
         local owner = self
         self.nudgeConfig = {
             label = "顶部经验条",
+            resetPosition = function() return owner.module:ResetPosition() end,
             getPosition = function()
                 local profile = owner.module:GetProfile()
-                return profile.x, profile.y
+                return profile.x or Data.layout.defaultX, profile.y or Data.layout.defaultY
             end,
             setPosition = function(x, y)
                 local profile = owner.module:GetProfile()
@@ -367,13 +370,10 @@ function View:_EnsureOverlay()
             applyPosition = function() return owner:ApplyPosition(owner.module:GetProfile()) end,
             -- setPosition already persists offsets; drag saving would read the old frame here.
             onSettings = function() return owner.module:OpenSettings() end,
-            onLock = function()
-                if type(ns.SetRsMoveMode) == "function" then return ns:SetRsMoveMode(false) end
-                return owner.module:SetUnlocked(false)
-            end,
         }
     end
     local overlay = service:Ensure(frame, {
+        id = "ExperienceBar",
         label = "顶部经验条",
         createFrame = function(parent)
             return self.module:CreateFrame("Button", nil, parent, "BackdropTemplate")
@@ -381,7 +381,10 @@ function View:_EnsureOverlay()
         canInteract = function()
             return type(_G.InCombatLockdown) ~= "function" or not _G.InCombatLockdown()
         end,
-        onDragStop = function() self.module:SavePosition() end,
+        onDragStop = function(_, x, y)
+            self.nudgeConfig.setPosition(x, y)
+            self.nudgeConfig.applyPosition()
+        end,
         onSettings = function() return self.module:OpenSettings() end,
         nudgeConfig = self.nudgeConfig,
     })

@@ -2,6 +2,7 @@
 local _, ns = ...
 if not ns.Build.Is("classic-infinite") or not ns.Build.HasModule("ClassReminders") then return end
 local Adapter, View = ns.ClassReminderAdapter, ns.ClassReminderView
+local TalentRole = ns.InfiniteTalentRole
 if type(Adapter) ~= "table" or type(View) ~= "table" then
     error("ClassReminders infinite core requires the infinite adapter and shared view", 2)
 end
@@ -23,13 +24,14 @@ local ClassRows = {
     },
     PRIEST = {
         {setting = "fortitude", label = "耐力提醒", key = "class.fortitude", order = 10,
+            staminaScrolls = {[8099] = true, [8100] = true, [8101] = true, [12178] = true},
             spellID = 1243, members = {{id = 1243, level = 1}, {id = 21562, level = 48}}, text = "耐力没了"},
         {setting = "innerFire", label = "心灵之火", key = "class.innerFire", order = 20,
             spellID = 588, members = {{id = 588, level = 12}}, text = "心火没了"},
     },
     PALADIN = {
         {setting = "righteousFury", label = "正义之怒", key = "class.righteousFury", order = 10,
-            spellID = 25780, members = {{id = 25780, level = 16}}, requiredTalent = 20468, text = "正义之怒没了"},
+            spellID = 25780, members = {{id = 25780, level = 16}}, requiredTalent = 20468, skipHealer = true, text = "正义之怒没了"},
     },
     DRUID = {
         {setting = "wild", label = "爪子提醒", key = "class.wild", order = 10,
@@ -81,6 +83,8 @@ end
 
 function Definition:ApplyBlastPosition()
     if self.blastIcon then
+        local record = self.blastIcon.__rsMoveOverlayRecord
+        if record and record.dragActive then return end
         self.blastIcon:ClearAllPoints()
         self.blastIcon:SetPoint("CENTER", UIParent, "CENTER", BlastPosition(self))
     end
@@ -98,7 +102,6 @@ function Definition:SetUnlocked(value)
     self.blastUnlocked = value == true
     if not value then
         if self.blastOverlay then
-            self.blastIcon:StopMovingOrSizing()
             self.blastOverlay:Hide()
             if ns.MoveNudge and ns.MoveNudge.target == self.blastIcon then ns.MoveNudge:Hide() end
         end
@@ -109,25 +112,30 @@ function Definition:SetUnlocked(value)
     self:ApplyBlastPosition()
     local function SetPosition(x, y)
         if Adapter:IsInCombat() then return false end
-        self.db.profile.blastX, self.db.profile.blastY = math.floor(x + 0.5), math.floor(y + 0.5)
+        self.db.profile.blastX, self.db.profile.blastY = x, y
         self:ApplyBlastPosition()
         return true
     end
     local function OpenSettings() return ns.UI:OpenMain("classreminders") end
     self.blastOverlay = ns.MoveOverlay:Ensure(self.blastIcon, {
-        label = "奥冲",
+        id = "ClassReminders",
+        label = "奥冲层数提醒",
         createFrame = function(parent) return self:CreateFrame("Button", nil, parent, "BackdropTemplate") end,
         canInteract = function() return self.blastUnlocked and not Adapter:IsInCombat() end,
         onDragStop = function(icon)
             local x, y = icon:GetCenter()
             local cx, cy = UIParent:GetCenter()
-            if x and y and cx and cy then SetPosition(x - cx, y - cy) end
+            if x and y and cx and cy then
+                local round = ns.MoveGeometry.RoundCoordinate
+                SetPosition(round(x - cx), round(y - cy))
+            end
         end,
         onSettings = OpenSettings,
         nudgeConfig = {
-            label = "奥冲", getPosition = function() return BlastPosition(self) end,
+            label = "奥冲层数提醒", resetPosition = function() return self:ResetBlastPosition() end,
+            getPosition = function() return BlastPosition(self) end,
             setPosition = SetPosition, applyPosition = function() self:ApplyBlastPosition() end,
-            onSettings = OpenSettings, onLock = function() self:SetUnlocked(false) end,
+            onSettings = OpenSettings,
         },
     })
     if not self.blastOverlay then self:SetUnlocked(false); return false end
@@ -154,8 +162,7 @@ function Definition:RenderBlast()
         border:SetAllPoints()
         border:SetColorTexture(0, 0, 0, 1)
         local art = icon:CreateTexture(nil, "ARTWORK")
-        art:SetPoint("TOPLEFT", 1, -1)
-        art:SetPoint("BOTTOMRIGHT", -1, 1)
+        ns.UI.PixelBorder:SetInset(icon, art, 1)
         art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         art:SetTexture(Adapter:GetTexture(400573))
         local cooldown = self:CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate", nil, "Arcane Blast sweep")
@@ -530,15 +537,28 @@ function Definition:Refresh()
     self:Render()
 end
 
+local function RefreshTalents(module)
+    module.states = nil
+    module:Refresh()
+end
+
+function Definition:OnTalentChanged(event, unit)
+    if event == "PLAYER_SPECIALIZATION_CHANGED" and not TalentRole.IsSecret(unit) and unit ~= nil and unit ~= "player" then return end
+    RefreshTalents(self)
+    if self:IsWatching() then
+        self:RequestRefresh("talentRecheck", RefreshTalents, TalentRole.recheckDelay)
+    end
+end
+
 function Definition:OnContextChanged(event)
     if event == "PLAYER_DEAD" and self.blastStacks then self:ClearBlast() end
     if self.blastUnlocked and event == "PLAYER_REGEN_DISABLED" then self:SetUnlocked(false) end
+    if event == "PLAYER_REGEN_DISABLED" and self:CancelRefresh("talentRecheck") then self.states = nil end
     if event == "PLAYER_ENTERING_WORLD" then self.carriedFood = nil end
     if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
         self.carriedPoison, self.shamanWeaponState = nil, nil
     end
-    if event == "SPELLS_CHANGED" or event == "PLAYER_ENTERING_WORLD"
-        or event == "PLAYER_TALENT_UPDATE" or event == "TRAIT_CONFIG_UPDATED" then self.states = nil end
+    if event == "SPELLS_CHANGED" or event == "PLAYER_ENTERING_WORLD" then self.states = nil end
     self:Refresh()
 end
 
@@ -585,9 +605,8 @@ function Definition:StartWork()
         self:RegisterEvent("PLAYER_CONTROL_GAINED", self.OnMovementChanged)
         self:RegisterEvent("PLAYER_ALIVE", self.OnContextChanged)
         self:RegisterEvent("PLAYER_UNGHOST", self.OnContextChanged)
-        if self.buffRows[1] and self.buffRows[1].requiredTalent then
-            self:RegisterEvent("PLAYER_TALENT_UPDATE", self.OnContextChanged)
-            self:RegisterEvent("TRAIT_CONFIG_UPDATED", self.OnContextChanged)
+        if self.watchBuffs and self.buffRows[1].requiredTalent then
+            for event in pairs(TalentRole.talentEvents) do self:RegisterEvent(event, self.OnTalentChanged) end
         end
     end
     self.states = nil
@@ -600,6 +619,7 @@ end
 
 function Definition:StopWork()
     self:UnregisterAllEvents()
+    self:CancelRefresh("talentRecheck")
     Cancel(self, "refreshTimer")
     Cancel(self, "weaponWarnTimer")
     self:HideFood()

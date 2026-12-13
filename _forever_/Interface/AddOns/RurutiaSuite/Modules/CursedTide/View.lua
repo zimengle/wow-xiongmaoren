@@ -283,6 +283,8 @@ end
 
 function View:ApplyProfile(profile)
     if not self.panel then return false end
+    local record = self.panel.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     Call(self.panel, "SetScale", self.adapter:ClampScale(profile.scale, self.data))
     return self.adapter:ApplyAttachment(self.panel, profile, self.data)
 end
@@ -292,23 +294,22 @@ function View:EnsureMoveOverlay()
     if self.moveOverlay then self.module:OwnFrame(self.moveOverlay, HideFrame) end
     local owner = self
     self.moveOverlay = ns.MoveOverlay:Ensure(self.panel, {
+        id = "CursedTide",
         label = "诅咒狂潮",
         createFrame = function(parent) return owner.module:CreateFrame(
             "Button", nil, parent, "BackdropTemplate", HideFrame, "CursedTide move overlay") end,
         canInteract = function() return not owner.adapter:IsInCombat() end,
-        onDragStop = function() owner.module:SavePosition() end,
+        onDragStop = function() return owner.module:SavePosition(ns.MoveGeometry.RoundCoordinate) end,
         onSettings = function() owner.module:OpenSettings() end,
         nudgeConfig = function() return {
             label = "诅咒狂潮",
+            resetPosition = function() return owner.module:ResetPosition() end,
             getPosition = function()
                 local p, d = owner.module:GetProfile(), owner.data.layout.defaultPosition
                 return tonumber(p.positionX) or d.x, tonumber(p.positionY) or d.y
             end,
             setPosition = function(x, y) return owner.module:SetPosition(x, y) end,
-            savePosition = function() return owner.module:SavePosition() end,
-            applyPosition = function() return owner:ApplyProfile(owner.module:GetProfile()) end,
             onSettings = function() return owner.module:OpenSettings() end,
-            onLock = function() return owner.module:SetUnlocked(false) end,
         } end,
     })
     return self.moveOverlay

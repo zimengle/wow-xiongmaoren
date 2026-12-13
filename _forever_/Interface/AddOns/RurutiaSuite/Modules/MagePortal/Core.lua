@@ -437,20 +437,39 @@ function Definition:SetPosition(x, y)
     return self.view and self.view:ApplyPosition(profile) or false
 end
 
-function Definition:SaveCurrentPosition()
+function Definition:SaveCurrentPosition(round)
     if Adapter:IsInCombat() or not (self.view and self.view.bar) then return false end
     local desired = self:GetProfile().position
     local anchor, x, y = Adapter:ComputePosition(self.view.bar, desired and desired[1])
     if not anchor then return false end
+    if round then x, y = round(x), round(y) end
     self:GetProfile().position = { anchor, nil, anchor, x, y }
     return self.view:ApplyPosition(self:GetProfile())
 end
 
 function Definition:ResetPosition()
-    rawset(self:GetProfile(), "position", nil)
-    local applied = self.view and self.view:ApplyPosition(self:GetProfile()) or true
+    local profile = self:GetProfile()
+    if not profile or Adapter:IsInCombat() then return false end
+    rawset(profile, "position", nil)
+    if self.view and self.view.bar then
+        self.view:ApplyPosition(profile)
+        if ns.RefreshMoveNudgeFrame then ns:RefreshMoveNudgeFrame(self.view.bar) end
+    end
     if self.db and type(self.db.PrepareForSave) == "function" then self.db:PrepareForSave() end
-    return applied
+    return true
+end
+
+function Definition:ResetDefaults()
+    if not self.db or Adapter:IsInCombat() then return false end
+    self.db:ResetProfile()
+    -- Resetting the namespace must not reimport discarded Consumables settings.
+    self:GetProfile().migratedFromConsumables = true
+    self:ResetPosition()
+    local ok, reason = self:ToggleSpellBar(self:IsFeatureEnabled())
+    if ok and ns.UI and type(ns.UI.RefreshNavigationSwitch) == "function" then
+        ns.UI:RefreshNavigationSwitch("portal")
+    end
+    return ok, reason
 end
 
 function Definition:RefreshClamp()
@@ -461,6 +480,7 @@ function Definition:RefreshClamp()
 end
 
 function Definition:SetUnlocked(unlocked)
+    if not unlocked and not self.isUnlocked and not self.runtimeActive then return true end
     unlocked = unlocked and true or false
     if not self.available or Adapter:IsInCombat() then return false end
     if unlocked and not (self:IsFeatureEnabled() or self.previewEnabled) then return false end
@@ -498,16 +518,14 @@ function Definition:GetMoveNudgeConfig()
     local owner = self
     self.moveNudgeConfig = {
         label = "法师动作条",
+        onLock = function() return ns:SetRsMoveMode(false) end,
+        resetPosition = function() return owner:ResetPosition() end,
         getPosition = function()
             local position = owner:GetProfile().position
             return position and position[4] or 0, position and position[5] or 0
         end,
-        setPosition = function(x, y) owner:SetPosition(x, y) end,
-        savePosition = function() owner:SaveCurrentPosition() end,
+        setPosition = function(x, y) return owner:SetPosition(x, y) end,
         onSettings = function() owner:OpenSettings() end,
-        onLock = function()
-            if type(ns.SetRsMoveMode) == "function" then ns:SetRsMoveMode(false) end
-        end,
     }
     return self.moveNudgeConfig
 end

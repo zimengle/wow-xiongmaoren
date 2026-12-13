@@ -4,6 +4,7 @@ if not (ns.Build and ns.Build.HasModule and ns.Build.HasModule("ExtraTools")) th
 
 local Data = ns.ExtraToolsData
 local Adapter = ns.ExtraToolsAdapter
+local PTRFeedback = ns.ExtraToolsPTRFeedback
 local View = ns.ExtraToolsView
 local Providers = ns.ExtraToolsProviderRegistry
 if type(Data) ~= "table" then error("ExtraTools Data.lua must load before Core.lua", 2) end
@@ -18,8 +19,14 @@ local function GetFastLoot()
 end
 
 -- Register effective per-build defaults so exact matches are stripped on save.
-local defaults = Data.CreateDefaults(Adapter.family)
+local lfgDefaultX, lfgDefaultY = Data.LFG.defaultX, Data.LFG.defaultY
+if Adapter.GetLFGDefaultPosition then
+    local x, y = Adapter:GetLFGDefaultPosition()
+    lfgDefaultX, lfgDefaultY = x or lfgDefaultX, y or lfgDefaultY
+end
+local defaults = Data.CreateDefaults(Adapter.family, lfgDefaultX, lfgDefaultY)
 if Adapter.buildId == "classic-infinite" then
+    defaults.profile.autoConfirmOwnEnchant = false
     defaults.profile.ellesmereStatFont = "14"
     defaults.profile.ellesmerePartyPetText = true
     defaults.profile.ellesmerePartyPetNameX = 0
@@ -31,7 +38,6 @@ if Adapter.family == "classic" then
     if features.minimapVolume then p.ellesmereMinimapVolume = true end
     if features.backpack then p.blizzardUI.hideBackpackButton = Adapter.buildId == "classic-infinite" end
     if features.endCaps then p.blizzardUI.hideGryphons = true end
-    if features.hidePTRFeedback then p.blizzardUI.hidePTRFeedback = true end
     if features.minimapEventButton then p.blizzardUI.hideMinimapEventButton = true end
     if features.lootSparkles then p.blizzardUI.lootSparkles = true end
     p.celestialBar.enabled = features.celestialBar == true
@@ -148,7 +154,7 @@ function Definition:GetBlizzardUIDB()
     end
     if Adapter.features.backpack then NormalizeBoolean(profile.blizzardUI, "hideBackpackButton", false) end
     if Adapter.features.endCaps then NormalizeBoolean(profile.blizzardUI, "hideGryphons", true) end
-    if Adapter.features.hidePTRFeedback then NormalizeBoolean(profile.blizzardUI, "hidePTRFeedback", true) end
+    NormalizeBoolean(profile.blizzardUI, "hidePTRFeedback", true)
     if Adapter.features.minimapEventButton then NormalizeBoolean(profile.blizzardUI, "hideMinimapEventButton", true) end
     if Adapter.features.lootSparkles then NormalizeBoolean(profile.blizzardUI, "lootSparkles", true) end
     if Adapter.features.windowDrag then NormalizeBoolean(profile.blizzardUI, "unlockWindowDrag", true) end
@@ -261,12 +267,12 @@ function Definition:GetLFGToolsDB()
     NormalizeBoolean(value, "showTeleportButton", true)
     NormalizeBoolean(value, "useNDuiPosition", true)
     NormalizeBoolean(value, "useElvUIPosition", true)
-    value.x = Data.SafeRound(value.x, Data.LFG.defaultX)
-    value.y = Data.SafeRound(value.y, Data.LFG.defaultY)
-    value.nduiX = Data.SafeRound(value.nduiX, Data.LFG.nduiX)
-    value.nduiY = Data.SafeRound(value.nduiY, Data.LFG.nduiY)
-    value.elvuiX = Data.SafeRound(value.elvuiX, Data.LFG.elvuiX)
-    value.elvuiY = Data.SafeRound(value.elvuiY, Data.LFG.elvuiY)
+    value.x = tonumber(value.x) or lfgDefaultX
+    value.y = tonumber(value.y) or lfgDefaultY
+    value.nduiX = tonumber(value.nduiX) or Data.LFG.nduiX
+    value.nduiY = tonumber(value.nduiY) or Data.LFG.nduiY
+    value.elvuiX = tonumber(value.elvuiX) or Data.LFG.elvuiX
+    value.elvuiY = tonumber(value.elvuiY) or Data.LFG.elvuiY
     value.scale = tonumber(value.scale) or Data.LFG.defaultScale
     if value.scale < 0.5 then value.scale = 0.5 elseif value.scale > 2 then value.scale = 2 end
     value.alpha = tonumber(value.alpha)
@@ -465,6 +471,7 @@ end
 
 function Definition:_SetTrackedFrameShown(state, shown)
     if not (state and state.frame) then return false end
+    if state.canSetShown and not state.canSetShown(state.frame) then return false end
     state.applying = true
     local result
     if shown then result = Adapter:Show(state.frame) else result = Adapter:Hide(state.frame) end
@@ -475,6 +482,7 @@ function Definition:_SetTrackedFrameShown(state, shown)
 end
 
 function Definition:_TryVisibilityRestore(state)
+    if state.canSetShown and not state.canSetShown(state.frame) then return false end
     local desired = state.desiredShown
     if desired == nil then desired = state.originalShown end
     return Adapter:IsShown(state.frame) == desired or self:_SetTrackedFrameShown(state, desired)
@@ -506,13 +514,14 @@ function Definition:_ReleaseVisibilityState(state)
     return restored
 end
 
-function Definition:_CreateVisibilityState(key, frame)
+function Definition:_CreateVisibilityState(key, frame, canSetShown)
     local original = Adapter:IsShown(frame)
     local state = {
         frame = frame,
         originalShown = original,
         desiredShown = original,
         appliedShown = original,
+        canSetShown = canSetShown,
         applying = false,
         mode = nil,
     }
@@ -520,6 +529,7 @@ function Definition:_CreateVisibilityState(key, frame)
 
     local function RecordExternal(desired)
         if state.applying then return end
+        if canSetShown and not canSetShown(state.frame) then return end
         state.desiredShown = desired and true or false
         if state.mode == "hide" and desired and Adapter:IsShown(state.frame) then
             self:_SetTrackedFrameShown(state, false)
@@ -534,23 +544,24 @@ function Definition:_CreateVisibilityState(key, frame)
         end
     end
 
+    local label = type(key) == "string" and key or "PTR feedback"
     state.showHook = self:HookSecureFunction(frame, "Show", function(_, owner)
         if owner == state.frame then RecordExternal(true) end
-    end, "ExtraTools " .. key .. " Show")
+    end, "ExtraTools " .. label .. " Show")
     if type(frame.Hide) == "function" then
         state.hideHook = self:HookSecureFunction(frame, "Hide", function(_, owner)
             if owner == state.frame then RecordExternal(false) end
-        end, "ExtraTools " .. key .. " Hide")
+        end, "ExtraTools " .. label .. " Hide")
     end
     if type(frame.SetShown) == "function" then
         state.setShownHook = self:HookSecureFunction(frame, "SetShown", function(_, owner, shown)
             if owner == state.frame then RecordExternal(shown) end
-        end, "ExtraTools " .. key .. " SetShown")
+        end, "ExtraTools " .. label .. " SetShown")
     end
     return state
 end
 
-function Definition:_ApplyFrameVisibility(key, frame, shouldHide, shouldForceShow)
+function Definition:_ApplyFrameVisibility(key, frame, shouldHide, shouldForceShow, canSetShown)
     local restored = true
     if self._visibilityRestorePending then
         restored = self:RetryVisibilityRestores()
@@ -579,7 +590,7 @@ function Definition:_ApplyFrameVisibility(key, frame, shouldHide, shouldForceSho
         return true
     end
 
-    state = state or self:_CreateVisibilityState(key, frame)
+    state = state or self:_CreateVisibilityState(key, frame, canSetShown)
     state.mode = shouldHide and "hide" or "force-show"
     local desired = not shouldHide
     if Adapter:IsShown(frame) ~= desired then return self:_SetTrackedFrameShown(state, desired) end
@@ -619,62 +630,59 @@ function Definition:ApplyBlizzardEndCapsVisibility()
     return leftResult and rightResult
 end
 
-function Definition:GetPTRFeedbackDB()
-    local profile = self:GetProfile()
-    if not profile or not Adapter.features.hidePTRFeedback then return nil end
-    return profile.blizzardUI
+local function HidePTRFeedbackFrame(module, frame)
+    if not PTRFeedback.CanHide(frame) then return false end
+    return module:_ApplyFrameVisibility(frame, frame, true, false, PTRFeedback.CanHide)
 end
 
-function Definition:ShouldHidePTRFeedback()
-    if not Adapter.features.hidePTRFeedback then return false end
-    local ui = self:GetPTRFeedbackDB()
-    return ui ~= nil and ui.hidePTRFeedback == true
+local function HidePTRFeedbackAlerts(module, reporter)
+    local _, alert = PTRFeedback.GetFrames()
+    local standalone = PTRFeedback.GetStandaloneAlert(reporter)
+    HidePTRFeedbackFrame(module, alert)
+    if standalone ~= alert then HidePTRFeedbackFrame(module, standalone) end
 end
 
-function Definition:HidePTRFeedbackButtons()
-    if not Adapter.features.hidePTRFeedback then return true end
-    local buttons = Adapter:GetPTRFeedbackButtons() or {}
-    local index
-    for index = 1, #buttons do Adapter:Hide(buttons[index]) end
+local function TrackPTRFeedback(module, reporter)
+    if module._ptrFeedbackReporter == reporter then return end
+    module._ptrFeedbackReporter = reporter
+
+    local function RefreshReporter(module)
+        if not module.runtimeActive then return end
+        HidePTRFeedbackAlerts(module, reporter)
+        PTRFeedback.ForEachButton(reporter, HidePTRFeedbackFrame, module)
+    end
+    for _, method in ipairs({ "RegisterUIPanelTabEvent", "TriggerEvent", "CreateSurveyFrame" }) do
+        if type(reporter[method]) == "function" then
+            module:HookSecureFunction(reporter, method, RefreshReporter, "ExtraTools PTR feedback " .. method)
+        end
+    end
+
+    -- Mainline creates the button inside the registered panel callback.
+    local events = PTRFeedback.GetPanelEvents()
+    if events and type(reporter.RegisterUIPanelTabEvent) == "function" then
+        module:HookSecureFunction(events, "TriggerEvent", function(owner, _, event, panel)
+            if not owner.runtimeActive then return end
+            local button = PTRFeedback.GetPanelButton(reporter, event, panel)
+            if button then HidePTRFeedbackFrame(owner, button) end
+        end, "ExtraTools PTR feedback panel event")
+    end
+end
+
+function Definition:RefreshPTRFeedbackVisibility(event, addonName)
+    if not self.runtimeActive or not PTRFeedback then return false end
+    if event == "ADDON_LOADED" and addonName ~= PTRFeedback.addonName then return false end
+    local reporter, alert = PTRFeedback.GetFrames()
+    if not (reporter or alert) or not self:GetBlizzardUIDB().hidePTRFeedback then return false end
+
+    if PTRFeedback.CanHide(reporter) then
+        HidePTRFeedbackFrame(self, reporter)
+        HidePTRFeedbackAlerts(self, reporter)
+        PTRFeedback.ForEachButton(reporter, HidePTRFeedbackFrame, self)
+        TrackPTRFeedback(self, reporter)
+    else
+        HidePTRFeedbackFrame(self, alert)
+    end
     return true
-end
-
--- 虫子按钮是按面板懒注册的：注册表和事件分发各占一个钩子，
--- 只要 PTR 反馈体系再冒出按钮就立刻重新隐藏，不做每帧轮询。
-function Definition:SetupPTRFeedbackButtonHook()
-    if not Adapter.features.hidePTRFeedback then return false end
-    if self._ptrButtonHook then return true end
-    local reporter = Adapter:GetPTRFeedbackFrame()
-    if not reporter then return false end
-    local function RegenerateButtons()
-        if not self:ShouldHidePTRFeedback() then return end
-        self:HidePTRFeedbackButtons()
-    end
-    self._ptrButtonHook = self:HookSecureFunction(
-        reporter, "RegisterUIPanelTabEvent", RegenerateButtons, "ExtraTools PTR feedback buttons")
-    self._ptrEventHook = self:HookSecureFunction(
-        reporter, "TriggerEvent", RegenerateButtons, "ExtraTools PTR feedback events")
-    return self._ptrButtonHook ~= nil
-end
-
-function Definition:ApplyPTRFeedbackVisibility()
-    if not Adapter.features.hidePTRFeedback then return false end
-    local hide = self:ShouldHidePTRFeedback()
-    local reporter = self:_ApplyFrameVisibility("ptr-feedback", Adapter:GetPTRFeedbackFrame(), hide, false)
-    local alert = self:_ApplyFrameVisibility(
-        "ptr-feedback-alert", Adapter:GetPTRFeedbackAlertFrame(), hide, false)
-    if hide then
-        self:SetupPTRFeedbackButtonHook()
-        self:HidePTRFeedbackButtons()
-    end
-    return reporter and alert
-end
-
--- 帧可能比模块晚到（beta 客户端的内置插件加载时机不受 RS 控制），
--- 提供一个显式刷新入口，供 ADDON_LOADED 与测试使用。
-function Definition:RefreshPTRFeedbackVisibility()
-    if not self.runtimeActive then return false end
-    return self:ApplyPTRFeedbackVisibility()
 end
 
 function Definition:ApplyBlizzardBackpackButtonVisibility()
@@ -863,7 +871,7 @@ end
 
 function Definition:GetActiveLFGToolsPosition()
     local profile = self:GetLFGToolsDB()
-    if not profile then return Data.LFG.defaultX, Data.LFG.defaultY end
+    if not profile then return lfgDefaultX, lfgDefaultY end
     local provider = Providers:GetPreferredLFGProvider(profile)
     if provider and type(provider.GetLFGPosition) == "function" then
         return provider:GetLFGPosition(profile)
@@ -874,7 +882,7 @@ end
 function Definition:SetActiveLFGToolsPosition(x, y)
     local profile = self:GetLFGToolsDB()
     if not profile then return false end
-    x, y = Data.SafeRound(x, Data.LFG.defaultX), Data.SafeRound(y, Data.LFG.defaultY)
+    x, y = tonumber(x) or lfgDefaultX, tonumber(y) or lfgDefaultY
     local provider = Providers:GetPreferredLFGProvider(profile)
     if provider and type(provider.SetLFGPosition) == "function" then
         provider:SetLFGPosition(profile, x, y)
@@ -883,15 +891,16 @@ function Definition:SetActiveLFGToolsPosition(x, y)
 end
 
 function Definition:RunLFGAction(action)
-    if self.lfgToolsPreviewMode then
+    if action ~= "leave" and action ~= "teleport" then return false end
+    local inParty, inPvP = Adapter:IsInInstanceParty()
+    if self.lfgToolsPreviewMode and not inPvP then
         Adapter:Print(action == "leave" and "预览模式：点击了离开副本队伍。" or "预览模式：点击了传送随机本。")
         return true
     end
-    if not Adapter:IsInInstanceParty() then
+    if not inParty then
         Adapter:Print(action == "leave" and "当前不在随机副本队伍，无法退出。" or "当前不在随机副本队伍，无法传送。")
         return false
     end
-    if action ~= "leave" and action ~= "teleport" then return false end
     if Adapter:PerformLFGAction(action) then return true end
     Adapter:Print(action == "leave" and "当前客户端不支持一键退出副本队伍。" or "当前客户端不支持随机本快速传送。")
     return false
@@ -899,29 +908,30 @@ end
 
 function Definition:UpdateLFGTools()
     if not (Adapter.features.lfgTools and self.runtimeActive) then return false end
-    if Adapter:IsInCombat() then
-        self.lfgRegenSyncPending = true
-        return false
-    end
-    self.lfgRegenSyncPending = nil
     local profile = self:GetLFGToolsDB()
-    local shouldShow = self:IsLFGToolsEnabled()
-        and (Adapter:IsInInstanceParty() or self.isUnlocked or self.lfgToolsPreviewMode)
+    local inParty, inPvP = Adapter:IsInInstanceParty()
+    local shouldShow = self:IsLFGToolsEnabled() and not inPvP
+        and (inParty or self.isUnlocked or self.lfgToolsPreviewMode)
     if not shouldShow then
         if self.lfgButtonsOwned or self.lfgToolsMover then View:ReleaseLFGOwnership(self) end
         self.lfgButtonsOwned = false
         return false
     end
     local x, y = self:GetActiveLFGToolsPosition()
-    local shown = View:ApplyLFGButtons(self, profile, x, y, shouldShow)
-    self.lfgButtonsOwned = true
+    local mover
     if self.isUnlocked and profile.enabled then
         local count = (profile.showLeaveButton and 1 or 0) + (profile.showTeleportButton and 1 or 0)
         local width = math.max(count, 1) * Data.LFG.buttonWidth
             + math.max(count - 1, 0) * Data.LFG.buttonSpacing
-        local mover = View:EnsureLFGMover(self, x, y, width)
-        View:PositionLFGMover(mover, x, y, width)
+        mover = View:EnsureLFGMover(self, x, y, width)
+        mover:SetScale(profile.scale)
+        local record = mover.__rsMoveOverlayRecord
+        if not (record and record.dragActive) then View:PositionLFGMover(mover, x, y, width) end
         mover:Show()
+    end
+    local shown = View:ApplyLFGButtons(self, profile, x, y, shouldShow, mover)
+    self.lfgButtonsOwned = true
+    if mover then
         local overlay = View:EnsureLFGMoveOverlay(self, mover)
         if overlay then overlay:Show() end
     elseif self.lfgToolsMover or self.lfgToolsMoveOverlay then
@@ -930,26 +940,15 @@ function Definition:UpdateLFGTools()
     return shown
 end
 
-function Definition:QueueUpdateLFGTools(event)
-    if not self.runtimeActive then return false end
-    if Adapter:IsInCombat() then
-        if self:IsLFGToolsEnabled() or self.lfgButtonsOwned then
-            self.lfgRegenSyncPending = true
-        end
-        return false
-    end
-    if event == "PLAYER_REGEN_ENABLED" then
-        if not self.lfgRegenSyncPending then return false end
-    elseif not self:IsLFGToolsEnabled() then
-        return false
-    end
+function Definition:QueueUpdateLFGTools()
+    if not self.runtimeActive or not (self:IsLFGToolsEnabled() or self.lfgButtonsOwned) then return false end
     self:RequestRefresh("extra-tools-lfg", OnLFGRefresh, Data.RETAIL_DELAY)
     return true
 end
 
 function Definition:ResetLFGToolsDefaults()
     local profile = self:GetProfile()
-    profile.lfgTools = Data.CreateDefaults("classic").profile.lfgTools
+    profile.lfgTools = Data.CreateDefaults("classic", lfgDefaultX, lfgDefaultY).profile.lfgTools
     self.lfgToolsPreviewMode = false
     self:UpdateLFGTools()
     if self.db and type(self.db.PrepareForSave) == "function" then self.db:PrepareForSave() end
@@ -961,7 +960,7 @@ function Definition:ResetLFGToolsPosition()
     local provider = Providers:GetPreferredLFGProvider(profile)
     if provider and type(provider.ResetLFGPosition) == "function" then
         provider:ResetLFGPosition(profile, Data.LFG)
-    else profile.x, profile.y = Data.LFG.defaultX, Data.LFG.defaultY end
+    else profile.x, profile.y = lfgDefaultX, lfgDefaultY end
     self:UpdateLFGTools()
     if self.db and type(self.db.PrepareForSave) == "function" then self.db:PrepareForSave() end
     return true
@@ -989,21 +988,24 @@ function Definition:ShouldOwnNativeAltPowerBar()
 end
 
 function Definition:RefreshCelestialBar()
-    if not self:ShouldOwnNativeAltPowerBar() then
-        View:HideCelestial(self)
-        View:RestoreNativeAltPower(self)
-        return false, false
+    local reason
+    if self:ShouldOwnNativeAltPowerBar() then
+        local state
+        state, reason = Adapter:GetAltPowerState(self.celestialPreviewMode)
+        if state then
+            local shown = View:ApplyCelestialState(self, self:GetCelestialBarDB(), state)
+            if shown then View:DisableNativeAltPower(self)
+            else View:RestoreNativeAltPower(self) end
+            return shown == true, false
+        end
     end
-    local state, reason = Adapter:GetAltPowerState(self.celestialPreviewMode)
-    if not state then
-        View:HideCelestial(self)
-        View:RestoreNativeAltPower(self)
-        return false, reason == "retry"
+    View:RestoreNativeAltPower(self)
+    if self.isUnlocked and self:IsCelestialBarEnabled() and not Adapter:IsInCombat() then
+        -- Show a sample in edit mode when no encounter bar is available.
+        return View:ApplyCelestialState(self, self:GetCelestialBarDB(), Adapter:GetAltPowerState(true)), false
     end
-    local shown = View:ApplyCelestialState(self, self:GetCelestialBarDB(), state)
-    if shown then View:DisableNativeAltPower(self)
-    else View:RestoreNativeAltPower(self) end
-    return shown == true, false
+    View:HideCelestial(self)
+    return false, reason == "retry"
 end
 
 function Definition:QueueApplyCelestialBarPosition()
@@ -1055,8 +1057,13 @@ function Definition:SetUnlocked(unlocked)
     self.isUnlocked = IsTrue(unlocked)
     if self.isUnlocked and self:IsCelestialBarEnabled() then
         self:RefreshCelestialBar()
-        View:EnsureCelestialMover(self, self:GetCelestialBarDB()):Show()
-    elseif self.celestialMover then self.celestialMover:Hide() end
+        local profile = self:GetCelestialBarDB()
+        View:EnsureCelestialMover(self, profile):Show()
+        View:PositionCelestialBar(self, profile)
+    elseif self.celestialMover then
+        self.celestialMover:Hide()
+        self:RefreshCelestialBar()
+    end
     self:UpdateLFGTools()
     return true
 end

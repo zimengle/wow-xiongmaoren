@@ -257,15 +257,15 @@ function Definition:SetPreview(enabled)
         self.view:SetTimer("01:23", true, self:GetProfile().timer)
         self.previewAlertLevel = self.view.alertFrame.GetFrameLevel and self.view.alertFrame:GetFrameLevel()
         self.previewTimerLevel = self.view.timerFrame.GetFrameLevel and self.view.timerFrame:GetFrameLevel()
-        self.view.alertFrame:SetFrameStrata("FULLSCREEN_DIALOG")
-        self.view.timerFrame:SetFrameStrata("FULLSCREEN_DIALOG")
         if self.view.alertFrame.SetFrameLevel then self.view.alertFrame:SetFrameLevel(200) end
         if self.view.timerFrame.SetFrameLevel then self.view.timerFrame:SetFrameLevel(200) end
+        self.view:SetTargetStrata(self.view.alertFrame, "FULLSCREEN_DIALOG")
+        self.view:SetTargetStrata(self.view.timerFrame, "FULLSCREEN_DIALOG")
     else
-        if self.view.alertFrame then self.view.alertFrame:SetFrameStrata(self:GetProfile().alert.frameStrata) end
-        if self.view.timerFrame then self.view.timerFrame:SetFrameStrata(self:GetProfile().timer.frameStrata) end
         if self.previewAlertLevel then self.view.alertFrame:SetFrameLevel(self.previewAlertLevel) end
         if self.previewTimerLevel then self.view.timerFrame:SetFrameLevel(self.previewTimerLevel) end
+        if self.view.alertFrame then self.view:SetTargetStrata(self.view.alertFrame, self:GetProfile().alert.frameStrata) end
+        if self.view.timerFrame then self.view:SetTargetStrata(self.view.timerFrame, self:GetProfile().timer.frameStrata) end
         self.previewAlertLevel, self.previewTimerLevel = nil, nil
         self.view:HideAlert()
         if self.isUnlocked then self.view:SetUnlocked(true, self:GetProfile().alert, self:GetProfile().timer)
@@ -274,7 +274,7 @@ function Definition:SetPreview(enabled)
     return true
 end
 
-function Definition:CommitPosition(kind)
+function Definition:CommitPosition(kind, round)
     if self:GuardCombat() then return false end
     local frame = kind == "alert" and self.view.alertFrame or self.view.timerFrame
     local target = self:GetProfile()[kind]
@@ -283,12 +283,14 @@ function Definition:CommitPosition(kind)
         x, y = Adapter:GetTimerPositionOffset(frame, target)
     end
     if x == nil then x, y = self.view:GetCenterOffset(frame) end
-    target.x, target.y = math.floor(x + 0.5), math.floor(y + 0.5)
+    if round then target.x, target.y = round(x), round(y)
+    else target.x, target.y = math.floor(x + 0.5), math.floor(y + 0.5) end
     if kind == "alert" then self.view:ApplyAlert(target) else self.view:ApplyTimer(target) end
     return true
 end
 
 function Definition:SetUnlocked(unlocked)
+    if not unlocked and not self.isUnlocked and not self:IsEnabled() then return true end
     if self:GuardCombat() then return false end
     self.isUnlocked = unlocked and true or false
     self.view:SetUnlocked(self.isUnlocked, self:GetProfile().alert, self:GetProfile().timer)
@@ -300,16 +302,23 @@ function Definition:ToggleAnchor()
     return self:SetUnlocked(not self.isUnlocked)
 end
 
-function Definition:ResetPositions()
+function Definition:ResetPosition(kind)
     if self:GuardCombat() then return false end
-    local profile = self:GetProfile()
-    rawset(profile.alert, "x", nil)
-    rawset(profile.alert, "y", nil)
-    rawset(profile.timer, "x", nil)
-    rawset(profile.timer, "y", nil)
-    rawset(profile.timer, "anchorToPlayer", nil)
-    if self.view.alertFrame then self.view:ApplyAlert(profile.alert) end
-    if self.view.timerFrame then self.view:ApplyTimer(profile.timer) end
+    local profile = self:GetProfile()[kind]
+    rawset(profile, "x", nil)
+    rawset(profile, "y", nil)
+    if kind == "timer" then
+        rawset(profile, "anchorToPlayer", nil)
+        if self.view.timerFrame then self.view:ApplyTimer(profile) end
+    elseif self.view.alertFrame then
+        self.view:ApplyAlert(profile)
+    end
+    return true
+end
+
+function Definition:ResetPositions()
+    if not self:ResetPosition("alert") then return false end
+    self:ResetPosition("timer")
     if self.db and type(self.db.PrepareForSave) == "function" then self.db:PrepareForSave() end
     return true
 end

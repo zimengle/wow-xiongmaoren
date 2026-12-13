@@ -282,6 +282,9 @@ local function Validate(metadata, cvar, value)
         return false, "未知的CVAR: " .. tostring(cvar)
     end
     if definition.type == "toggle" then
+        if definition.offDefaultFallback and type(value) == "string" and tonumber(value) then
+            return true
+        end
         if value ~= "0" and value ~= "1" then
             return false, string.format(
                 "开关类型CVAR %s 的值必须是 0 或 1，当前值: %s",
@@ -322,6 +325,17 @@ end
 function Factory:Build(policy)
     policy = policy or {}
     local metadata = CreateBaseMetadata()
+    if policy.supportsChannelCameraTracking then
+        metadata.cameraSmoothTrackingStyle = {
+            name = "禁用引导自动转向",
+            description = "禁用引导法术自动转向（cameraSmoothTrackingStyle = 0）。开启后，释放引导类法术时镜头不再自动旋转。取消勾选恢复游戏默认镜头追踪设置。",
+            category = "combat",
+            type = "toggle",
+            default = 0,
+            invert = true,
+            offDefaultFallback = "4",
+        }
+    end
     if policy.family == "retail" then
         local key
         local value
@@ -338,6 +352,8 @@ function Factory:Build(policy)
 
     if policy.isWrath then
         metadata.spellActivationOverlayOpacity = nil
+    elseif policy.preserveSpellActivationOverlay then
+        metadata.spellActivationOverlayOpacity.manualOnly = true
     end
     if not policy.supportsLossOfControl then
         metadata.lossOfControl = nil
@@ -382,7 +398,7 @@ function Factory:Build(policy)
     local cvar
     local definition
     for cvar, definition in pairs(metadata) do
-        if definition.default ~= nil and definition.preset ~= false then
+        if definition.default ~= nil and definition.preset ~= false and not definition.manualOnly then
             local skip = policy.isWoW12 and cvar == "spellActivationOverlayOpacity"
             if not skip then
                 preset[cvar] = definition.default

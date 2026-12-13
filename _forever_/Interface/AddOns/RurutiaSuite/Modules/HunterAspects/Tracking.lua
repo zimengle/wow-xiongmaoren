@@ -22,7 +22,7 @@ local TRACKING_ICON = 132328
 local CANCEL_ICON = 136813
 local CANCEL_ROW = {cancel = true, name = "取消追踪", icon = CANCEL_ICON}
 local NO_TRACKING_ROW = {name = "猎人追踪", icon = CANCEL_ICON}
-local POSITION_FRAMES = {"trackingBar", "trackingMoveTarget", "trackingPreviewBar"}
+local POSITION_FRAMES = {"trackingBar", "trackingPreviewBar"}
 
 -- Combat ends editing immediately. The restricted condition lets the live menu
 -- reopen before the addon can clear the edit gate out of combat.
@@ -349,9 +349,17 @@ end
 
 function Tracking.ApplyPosition(module)
     local p = module.db.profile.tracking
+    local mover = module.unlocked and module.trackingMoveTarget
+    local record = module.trackingMoveTarget and module.trackingMoveTarget.__rsMoveOverlayRecord
+    if module.trackingMoveTarget and not (record and record.dragActive) then
+        Place(module.trackingMoveTarget, p.alignment, UIParent, "CENTER", p.x, p.y)
+    end
     for _, key in ipairs(POSITION_FRAMES) do
         local frame = module[key]
-        if frame then Place(frame, p.alignment, UIParent, "CENTER", p.x, p.y) end
+        if frame then
+            Place(frame, p.alignment, mover or UIParent, mover and p.alignment or "CENTER",
+                mover and 0 or p.x, mover and 0 or p.y)
+        end
     end
 end
 

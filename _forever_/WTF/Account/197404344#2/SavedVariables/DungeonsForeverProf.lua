@@ -7,13 +7,13 @@ DungeonsForeverProfDB = {
 ["version"] = 2,
 ["active"] = {
 },
-["endedContracts"] = {
+["runs"] = {
 },
 ["continuation"] = {
 },
 ["preparing"] = {
 },
-["runs"] = {
+["endedContracts"] = {
 },
 },
 ["Player-6750-0800D8CA"] = {
@@ -22,62 +22,62 @@ DungeonsForeverProfDB = {
 ["version"] = 2,
 ["active"] = {
 },
-["runs"] = {
+["endedContracts"] = {
 },
 ["continuation"] = {
 },
 ["preparing"] = {
 },
-["endedContracts"] = {
+["runs"] = {
 },
 },
 ["Player-6749-17BD3A3C"] = {
 ["nextID"] = 0,
-["observerSession"] = 28,
+["observerSession"] = 35,
 ["version"] = 2,
 ["active"] = {
 },
-["endedContracts"] = {
+["runs"] = {
 },
 ["continuation"] = {
 },
 ["preparing"] = {
 },
-["runs"] = {
+["endedContracts"] = {
 },
 },
 },
-["routePlans"] = {
+["client"] = {
+["Player-6750-09507E70"] = {
+["recipeRosters"] = {
 },
-["cdWatch"] = {
-["records"] = {
+["recipes"] = {
 },
-["off"] = {
+["learningRequirements"] = {
 },
-["list"] = {
-[17561] = "alchemy",
-[17565] = "alchemy",
-[11479] = "alchemy",
-[17562] = "alchemy",
-[17566] = "alchemy",
-[18560] = "tailoring",
-[17559] = "alchemy",
-[17563] = "alchemy",
-[1317279] = "alchemy",
-[11480] = "alchemy",
-[17560] = "alchemy",
-[17564] = "alchemy",
-[25146] = "alchemy",
-[17187] = "alchemy",
-[19566] = "leatherworking",
+["recipeBuild"] = "1.60.1:71309",
 },
-["cls"] = {
+["Player-6750-0800D8CA"] = {
+["recipeRosters"] = {
 },
-["todoOn"] = {
+["recipes"] = {
 },
-["know"] = {
+["learningRequirements"] = {
+},
+["recipeBuild"] = "1.60.1:71139",
+},
+["Player-6749-17BD3A3C"] = {
+["learningRequirements"] = {
+},
+["clientInputRevision"] = 9,
+["recipeRosters"] = {
+},
+["recipeBuild"] = "1.60.1:71346",
+["recipes"] = {
 },
 },
+},
+["schemaVersion"] = 4,
 ["prof"] = {
 ["engChoice"] = "none",
 ["specChoices"] = {
@@ -111,54 +111,54 @@ DungeonsForeverProfDB = {
 ["cookingRoute"] = "fishing",
 ["gatherMode"] = "gather",
 },
-["client"] = {
-["Player-6750-09507E70"] = {
-["recipeRosters"] = {
+["routePlans"] = {
 },
-["recipes"] = {
+["cdWatch"] = {
+["records"] = {
 },
-["learningRequirements"] = {
+["off"] = {
 },
-["recipeBuild"] = "1.60.1:71309",
+["list"] = {
+[17561] = "alchemy",
+[17565] = "alchemy",
+[11479] = "alchemy",
+[17562] = "alchemy",
+[17566] = "alchemy",
+[18560] = "tailoring",
+[17559] = "alchemy",
+[17563] = "alchemy",
+[11480] = "alchemy",
+[19566] = "leatherworking",
+[17560] = "alchemy",
+[17564] = "alchemy",
+[17187] = "alchemy",
+[25146] = "alchemy",
+[1317279] = "alchemy",
 },
-["Player-6750-0800D8CA"] = {
-["recipeRosters"] = {
+["know"] = {
 },
-["recipes"] = {
+["todoOn"] = {
 },
-["learningRequirements"] = {
-},
-["recipeBuild"] = "1.60.1:71139",
-},
-["Player-6749-17BD3A3C"] = {
-["learningRequirements"] = {
-},
-["clientInputRevision"] = 7,
-["recipeRosters"] = {
-},
-["recipeBuild"] = "1.60.1:71309",
-["recipes"] = {
+["cls"] = {
 },
 },
-},
-["schemaVersion"] = 4,
 ["chars"] = {
 ["Player-6750-09507E70"] = {
-["classID"] = 3,
-["class"] = "HUNTER",
 ["name"] = "仓库",
+["class"] = "HUNTER",
+["classID"] = 3,
 ["guid"] = "Player-6750-09507E70",
 },
 ["Player-6750-0800D8CA"] = {
-["name"] = "重庆",
-["class"] = "SHAMAN",
 ["classID"] = 7,
+["class"] = "SHAMAN",
+["name"] = "重庆",
 ["guid"] = "Player-6750-0800D8CA",
 },
 ["Player-6749-17BD3A3C"] = {
-["classID"] = 5,
-["class"] = "PRIEST",
 ["name"] = "巴菲特",
+["class"] = "PRIEST",
+["classID"] = 5,
 ["guid"] = "Player-6749-17BD3A3C",
 },
 },

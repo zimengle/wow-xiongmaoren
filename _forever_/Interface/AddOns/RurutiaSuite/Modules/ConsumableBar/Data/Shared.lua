@@ -79,8 +79,7 @@ function H.ClassicPotionGroup(items)
         columnSpace = 0.8,
         rowSpace = 0.8,
         zoom = 0.3,
-        frameStrata = "LOW",
-        frameLevel = 100,
+        anchorFrameLevelOffset = 100,
         items = items,
     }
 end
@@ -104,8 +103,6 @@ function H.PreMopOtherGroup(items)
         rowSpace = 0,
         screenAnchorConfigurable = true,
         zoom = 0.3,
-        frameStrata = "MEDIUM",
-        frameLevel = 300,
         items = items,
     }
 end

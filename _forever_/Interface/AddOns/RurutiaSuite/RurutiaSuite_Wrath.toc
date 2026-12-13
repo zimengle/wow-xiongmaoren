@@ -4,7 +4,7 @@
 ## Notes: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Notes-zhCN: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Author: Rurutia
-## Version: 5.0.5
+## Version: 5.1.1
 ## X-ModUs-UID: 88
 ## X-License: All Rights Reserved
 ## SavedVariables: RurutiaSuiteDB
@@ -74,7 +74,9 @@ Core\Presentation\Init.lua
 Core\ClassicUI\TabRegistry.lua
 Core\ClassicUI\MoveProviderRegistry.lua
 Core\ClassicUI\ExternalAdapters.lua
+Core\ClassicUI\MoveGeometry.lua
 Core\ClassicUI\MoveNudge.lua
+Core\ClassicUI\MoveConsole.lua
 Core\ClassicUI\MoveManager.lua
 Core\ClassicUI\MoveManagerPage.lua
 Builds\ClassicFamily\Common\Integrations\NDui\SettingsCapture.lua
@@ -113,6 +115,7 @@ Modules\NativeTooltip\View.lua
 Modules\NativeTooltip\Settings.lua
 Modules\NativeTooltip\Core.lua
 Modules\ExtraTools\Data.lua
+Modules\ExtraTools\PTRFeedbackAdapter.lua
 Builds\ClassicFamily\Common\Adapters\ExtraTools.lua
 Modules\ExtraTools\Providers.lua
 Builds\Common\Integrations\Polestar\ExtraTools.lua
@@ -157,6 +160,7 @@ Modules\ExperienceBar\Core.lua
 Modules\Guide\Data.lua
 Modules\Guide\Window.lua
 Modules\Guide\Core.lua
+Builds\Common\Adapters\PlayerCity.lua
 Modules\CVarSettings\Data.lua
 Builds\ClassicFamily\Common\Adapters\CVarSettings.lua
 Modules\CVarSettings\Settings.lua

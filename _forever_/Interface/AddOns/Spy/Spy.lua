@@ -7,7 +7,7 @@ local fonts = SM:List("font")
 local _
 
 Spy = LibStub("AceAddon-3.0"):NewAddon("Spy", "AceConsole-3.0", "AceEvent-3.0", "AceComm-3.0", "AceTimer-3.0")
-Spy.Version = "0.1.31"
+Spy.Version = "0.1.33"
 Spy.DatabaseVersion = "1.1"
 Spy.Signature = "[Spy]"
 Spy.ButtonLimit = 15
@@ -803,6 +803,7 @@ Spy.options = {
 --								["Mechagnome"] = L["Mechagnome"],
 --								["Dracthyr"] = L["Dracthyr"],
 --								["Earthen"] = L["Earthen"],
+								["High Order Skyborne"] = L["High Order Skyborne"],
 							},
 							Horde = {
 								["None"] = L["None"],
@@ -820,6 +821,7 @@ Spy.options = {
 --								["Vulpera"] = L["Vulpera"],
 --								["Dracthyr"] = L["Dracthyr"],
 --								["Earthen"] = L["Earthen"],
+								["Windshaper Skyborne"] = L["Windshaper Skyborne"],
 							},
 						}
 						if Spy.EnemyFactionName == "Alliance" then
@@ -1898,6 +1900,8 @@ function Spy:OnInitialize()
 --		["Vulpera"] = true,
 --		["Dracthyr"] = true,
 --		["Earthen"] = true,
+		["High Order Skyborne"] = true,
+		["Windshaper Skyborne"] = true,
 	}
 
 	local acedb = LibStub:GetLibrary("AceDB-3.0")
@@ -2001,7 +2005,12 @@ end
 function Spy:ZoneChanged()
 	Spy.InInstance = false
 	-- Forever: GetZonePVPInfo moved to C_PvP.
-	local pvpType = Spy:GetZonePVPInfo()
+--	local pvpType = Spy:GetZonePVPInfo()
+	if C_PvP and C_PvP.GetZonePVPInfo then
+		local pvpType = C_PvP.GetZonePVPInfo()
+	else
+		local pvpType = GetZonePVPInfo()
+	end	
  	local zone = GetZoneText()
 	local subZone = GetSubZoneText()
 	local InFilteredZone = Spy:InFilteredZone(zone, subZone)

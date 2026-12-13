@@ -35,14 +35,14 @@ local LIBRARIAN = ns.nodeMaker{
 ns.RegisterPoints(ns.STORMWINDCITY, {
 	[49008640] = {npc=211033, requires=ALLIANCE}, -- Garion Wendell
 }, LIBRARIAN{translate={[ns.ELWYNNFOREST]=true}})
-ns.RegisterPoints(1458, { -- Undercity
+ns.RegisterPoints(ns.UNDERCITY, {
 	[73603300] = {npc=211022, requires=HORDE}, -- Owen Thadd
 }, LIBRARIAN{translate={[ns.TIRISFALGLADES]=true}})
 
-ns.RegisterPoints(1455, { -- Ironforge
+ns.RegisterPoints(ns.IRONFORGE, {
 	[75701050] = {quest=79091, loot={203754}, inbag=203754, requires=ALLIANCE}, -- Archmage Antonidas: The Unabridged Autobiography
 }, BK{translate={[ns.DUNMOROGH]=true}})
-ns.RegisterPoints(1454, { -- Orgrimmar
+ns.RegisterPoints(ns.ORGRIMMAR, {
 	[38707840] = {quest=79094, loot={207972}, inbag=207972, requires=HORDE, note="Trace the mural"}, -- The Lessons of Ta'zo
 }, BK{translate={[ns.DUROTAR]=true}})
 
@@ -102,7 +102,7 @@ ns.RegisterPoints(ns.DARKSHORE, {
 }, BOOK)
 ns.RegisterPoints(ns.THEBARRENS, {
 	[62703630] = {quest=79097, loot={208800}, inbag=208800}, -- Baxtan: On Destructive Magics
-	[46003650] = {quest=78143, loot={209846}, inbag=209846, note="In the caves at the Wailing Caverns entrance, on the left as you face the instance portal"}, -- Secrets of the Dreamers
+	[45363464] = {quest=78143, loot={209846}, inbag=209846, note="In the caves at the Wailing Caverns entrance, on the left as you face the instance portal"}, -- Secrets of the Dreamers
 	[56300880] = {quest=78145, loot={209847}, inbag=209847}, -- Arcanic Systems Manual
 }, BOOK)
 ns.RegisterPoints(ns.STONETALONMOUNTAINS, {

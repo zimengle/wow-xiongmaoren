@@ -118,8 +118,10 @@ function View:UpdateLayout(profile)
         frameWidth = frameWidth + visibleCount * width + (visibleCount - 1) * spacing + extraSpacing
     end
     self.frame:SetSize(frameWidth, padY * 2 + height)
-    self.frame:SetFrameStrata(profile.frameStrata or "LOW")
     self.frame:SetFrameLevel(tonumber(profile.frameLevel) or 5)
+    local strata = profile.frameStrata or "LOW"
+    if ns.MoveOverlay and ns.MoveOverlay.SetTargetStrata then ns.MoveOverlay:SetTargetStrata(self.frame, strata)
+    else self.frame:SetFrameStrata(strata) end
 
     local previous
     local classR, classG, classB = self.adapter:GetClassColor()
@@ -176,6 +178,8 @@ end
 
 function View:ApplyPositionUnlocked()
     if not self.frame then return false end
+    local record = self.frame.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     local left = self.frame:GetLeft()
     local bottom = self.frame:GetBottom()
     local parent = self.adapter:GetParent()
@@ -185,17 +189,26 @@ function View:ApplyPositionUnlocked()
     return true
 end
 
-function View:CommitPosition(profile)
+function View:CommitPosition(profile, round)
     if not self.frame then return false end
     local anchor = self.adapter:GetChatAnchorFrame()
-    if anchor == self.adapter:GetParent() then return false end
-    local barLeft = self.frame:GetLeft()
-    local barBottom = self.frame:GetBottom()
-    local anchorLeft = anchor and anchor:GetLeft()
-    local anchorTop = anchor and anchor:GetTop()
-    if not (barLeft and barBottom and anchorLeft and anchorTop) then return false end
-    profile.offsetX = barLeft - anchorLeft
-    profile.offsetY = barBottom - anchorTop
+    local frame = self.frame
+    local left, bottom = frame:GetLeft(), frame:GetBottom()
+    if not (anchor and left and bottom) then return false end
+    local frameScale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
+    local ratio = (anchor.GetEffectiveScale and anchor:GetEffectiveScale() or 1) / frameScale
+    local anchorLeft = anchor:GetLeft()
+    if anchor == self.adapter:GetParent() then
+        local anchorBottom = anchor:GetBottom()
+        if not (anchorLeft and anchorBottom) then return false end
+        profile.offsetX = left + frame:GetWidth()/2 - (anchorLeft + anchor:GetWidth()/2)*ratio
+        profile.offsetY = bottom - anchorBottom*ratio - 120
+    else
+        local anchorTop = anchor:GetTop()
+        if not (anchorLeft and anchorTop) then return false end
+        profile.offsetX, profile.offsetY = left - anchorLeft*ratio, bottom - anchorTop*ratio
+    end
+    if round then profile.offsetX, profile.offsetY = round(profile.offsetX), round(profile.offsetY) end
     self:ApplyPositionLocked(profile)
     return true
 end
@@ -209,31 +222,27 @@ function View:EnsureOverlay()
         local owner = self
         self.nudgeConfig = {
             label = "聊天条",
+            resetPosition = function() return owner.module:ResetPosition() end,
             getPosition = function()
-                local _, _, _, x, y = target:GetPoint(1)
-                return tonumber(x) or 0, tonumber(y) or 0
+                local profile = owner.module:GetProfile()
+                return owner.module.GetSafeNumber(profile.offsetX, 0), owner.module.GetSafeNumber(profile.offsetY, 28)
             end,
             setPosition = function(x, y)
-                local point, relativeTo, relativePoint = target:GetPoint(1)
-                target:ClearAllPoints()
-                target:SetPoint(point or "CENTER", relativeTo or owner.adapter:GetParent(),
-                    relativePoint or point or "CENTER", tonumber(x) or 0, tonumber(y) or 0)
+                local profile = owner.module:GetProfile()
+                profile.offsetX, profile.offsetY = x, y
             end,
-            savePosition = function() return owner.module:CommitPositionToChatFrame() end,
+            applyPosition = function() return owner:ApplyPositionLocked(owner.module:GetProfile()) end,
             onSettings = function() return owner.module:OpenSettings() end,
-            onLock = function()
-                if type(ns.SetRsMoveMode) == "function" then return ns:SetRsMoveMode(false) end
-                return owner.module:SetUnlocked(false)
-            end,
         }
     end
     local overlay = service:Ensure(target, {
+        id = "ChatBar",
         label = "聊天条",
         createFrame = function(parent)
             return self.module:CreateFrame("Button", nil, parent, "BackdropTemplate", nil, "ChatBar move overlay")
         end,
         canInteract = function() return not self.adapter:IsInCombat() end,
-        onDragStop = function() self.module:CommitPositionToChatFrame() end,
+        onDragStop = function() return self.module:CommitPositionToChatFrame(ns.MoveGeometry.RoundCoordinate) end,
         onSettings = function() return self.module:OpenSettings() end,
         nudgeConfig = self.nudgeConfig,
     })

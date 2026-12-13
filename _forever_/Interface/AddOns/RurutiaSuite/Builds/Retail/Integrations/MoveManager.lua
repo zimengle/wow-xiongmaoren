@@ -222,6 +222,16 @@ local function SetKiraMove(adapter, unlocked)
     return readOK and (not unlocked or active == true)
 end
 
+RS.ClassicUI.moveWindowAddon = "EllesmereUI"
+function RS.ClassicUI.CollectMoveWindows(adapter, add, listen)
+    local eui = adapter.globals.EllesmereUI
+    if eui and adapter.isAddonLoaded("EllesmereUI") and type(eui.GetUnlockModeTopBarAnchor) == "function" then
+        if listen then listen(eui, eui.RegisterUnlockModeListener, eui.UnregisterUnlockModeListener) end
+        local ok,frame = pcall(eui.GetUnlockModeTopBarAnchor,eui)
+        if ok then add(frame) end
+    end
+end
+
 local providers = {
     {
         id = "rtl", addon = "Rurutia_Timeline", name = "RTL时间轴", buttonLabel = "RTL",
@@ -241,6 +251,11 @@ local providers = {
     {
         id = "rsa-trinkets", addon = "RurutiaSA_Trinkets", name = "饰品模块",
         buttonLabel = "饰品", stateKey = "RurutiaSA_Trinkets", canMove = true,
+        checkMove = function(_, entry)
+            local host = RS.Extensions
+            local handle = host and host:GetAddon(entry.addon, "trinkets")
+            return not (handle and handle:IsEnabled())
+        end,
         unlock = function(adapter) return SetTrinketMove(adapter, true) end,
         lock = function(adapter) return SetTrinketMove(adapter, false) end,
         openLabel = "打开饰品模块", openSettings = OpenTrinkets,
@@ -253,7 +268,7 @@ local providers = {
     },
     {
         id = "ellesmereui", addon = "EllesmereUI", name = "EllesmereUI", buttonLabel = "EllesUI",
-        stateKey = "EllesmereUI", canMove = true,
+        stateKey = "EllesmereUI", canMove = true, getState = GetEllesmereUnlockState,
         unlock = function(adapter) return SetEllesmereMove(adapter, true) end,
         lock = function(adapter) return SetEllesmereMove(adapter, false) end,
         openLabel = "打开EllesUI", openSettings = OpenEllesmere,

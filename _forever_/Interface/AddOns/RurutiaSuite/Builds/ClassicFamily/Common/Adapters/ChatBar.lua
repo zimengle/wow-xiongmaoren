@@ -420,6 +420,9 @@ function Adapter:GetPopupItems()
     if self:IsAddOnLoaded("RurutiaSA_Class") then
         items[#items + 1] = { id = "class", label = "露露的职业模块", open = function() self:ToggleRSAClass() end }
     end
+    if self:IsAddOnLoaded("Rurutia_Timeline") then
+        items[#items + 1] = { id = "timeline", label = "露露的时间轴", open = function() return self:RunSlash("RURUTIATIMELINE", nil, false) end }
+    end
     if self:IsAddOnLoaded("RurutiaSA_Trinkets") then
         items[#items + 1] = { id = "trinkets", label = "露露的饰品模块", open = function() self:OpenRSATrinkets() end }
     end

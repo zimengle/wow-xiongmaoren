@@ -26,11 +26,10 @@ local function HideMoveTarget(target, overlay)
     if not target then return end
     if overlay then
         local record = overlay.__rsMoveOverlayRecord
-        if record.dragActive then target:StopMovingOrSizing() end
-        record.dragActive, record.dragged = false, false
+        ns.MoveOverlay:CancelDrag(record)
         overlay:Hide()
     end
-    target:Hide()
+    if not Adapter:InCombat() or (target.IsProtected and target:IsProtected()==false) then target:Hide() end
     if ns.MoveNudge and ns.MoveNudge.target == target then ns:HideMoveNudgeFrame() end
 end
 
@@ -100,8 +99,14 @@ end
 function Definition:ApplyPosition()
     if Adapter:InCombat() then return false end
     local p = self.db.profile
-    for _, frame in ipairs({self.bar, self.moveTarget, self.previewBar}) do
-        Place(frame, p.alignment, UIParent, "CENTER", p.x, p.y)
+    local mover = self.unlocked and self.moveTarget
+    local record = self.moveTarget and self.moveTarget.__rsMoveOverlayRecord
+    if self.moveTarget and not (record and record.dragActive) then
+        Place(self.moveTarget, p.alignment, UIParent, "CENTER", p.x, p.y)
+    end
+    for _, frame in pairs({self.bar, self.previewBar}) do
+        Place(frame, p.alignment, mover or UIParent, mover and p.alignment or "CENTER",
+            mover and 0 or p.x, mover and 0 or p.y)
     end
     Tracking.ApplyPosition(self)
     return true
@@ -331,6 +336,7 @@ function Definition:RefreshPreview(liveCount)
     self.previewBar:Show()
 end
 function Definition:SetUnlocked(value)
+    if not value and not self.unlocked and not self:IsEnabled() then return true end
     if Adapter:InCombat() or not self:IsEnabled() or not self.bar then return false end
     self.unlocked = value == true
     if self.unlocked then self.preview = false end
@@ -345,8 +351,12 @@ local function ShowMoveOverlay(module, target, overlay, label, getProfile)
         overlay:Show()
         return overlay
     end
+    local tracking = target == module.trackingMoveTarget
     overlay = ns.MoveOverlay:Ensure(target, {
+        id = tracking and "HunterAspects/tracking" or "HunterAspects/aspects",
         label = label,
+        relatedFrames = tracking and { live = module.trackingBar, preview = module.trackingPreviewBar }
+            or { module.bar, module.previewBar },
         createFrame = function(parent) return module:CreateFrame("Button", nil, parent, "BackdropTemplate", Hide) end,
         canInteract = function() return not Adapter:InCombat() end,
         onDragStop = function()
@@ -359,12 +369,19 @@ local function ShowMoveOverlay(module, target, overlay, label, getProfile)
             elseif alignment == "RIGHT" then x = x + target:GetWidth() / 2
             elseif alignment == "TOP" then y = y + target:GetHeight() / 2
             elseif alignment == "BOTTOM" then y = y - target:GetHeight() / 2 end
-            profile.x, profile.y = x - cx, y - cy
+            local round = ns.MoveGeometry.RoundCoordinate
+            profile.x, profile.y = round(x - cx), round(y - cy)
             module:ApplyPosition()
         end,
         onSettings = function() module:OpenSettings() end,
         nudgeConfig = {
             label = label,
+            resetPosition = function()
+                if Adapter:InCombat() then return false end
+                if tracking then Tracking.ResetPosition(module.db.profile)
+                else module.db.profile.x, module.db.profile.y = 0, -300 end
+                return module:ApplyPosition()
+            end,
             getPosition = function()
                 local p = getProfile(module)
                 return p.x, p.y
@@ -377,7 +394,6 @@ local function ShowMoveOverlay(module, target, overlay, label, getProfile)
             end,
             applyPosition = function() return module:ApplyPosition() end,
             onSettings = function() module:OpenSettings() end,
-            onLock = function() module:SetUnlocked(false) end,
         },
     })
     target:Show()

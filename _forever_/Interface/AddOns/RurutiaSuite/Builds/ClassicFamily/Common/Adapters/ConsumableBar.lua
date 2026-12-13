@@ -393,6 +393,23 @@ function Base:IsSpellKnown(spellID)
         or (_G.IsSpellKnown and _G.IsSpellKnown(spellID)) or false
 end
 
-function Base:WrapSecureScript(owner, script, snippet)
-    _G.SecureHandlerWrapScript(owner, script, owner, snippet)
+function Base:WrapSecureScript(owner, script, snippet, postSnippet, header)
+    _G.SecureHandlerWrapScript(owner, script, header or owner, snippet, postSnippet)
+end
+
+local OVERLAY_WINDOWS = {
+    "ContainerFrameCombinedBags", "BankFrame", "SettingsPanel", "InterfaceOptionsFrame",
+}
+
+function Base:IsOverlayAddon(name)
+    return name == "Blizzard_BankUI" or name == "Blizzard_Settings" or name == "Blizzard_Settings_Shared"
+        or name == "Blizzard_ContainerUI" or AnchorResolver:IsOverlayAddon(name)
+end
+
+function Base:VisitOverlayWindows(visit, module)
+    for _, name in ipairs(OVERLAY_WINDOWS) do visit(module, _G[name]) end
+    for index = 1, _G.NUM_CONTAINER_FRAMES or 13 do
+        visit(module, _G["ContainerFrame" .. index])
+    end
+    AnchorResolver:VisitOverlayWindows(visit, module)
 end

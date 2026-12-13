@@ -1,6 +1,6 @@
 # RurutiaSuite Setup
 
-**Version:** 5.0.2
+**Version:** 5.1.1
 
 露露配置安装器，需要与同版本的 `RurutiaSuite` 一起使用，支持正式服与无限。
 

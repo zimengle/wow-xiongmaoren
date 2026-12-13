@@ -1,6 +1,6 @@
 # SharedMedia_Rurutia
 
-版本：2.3.1
+版本：2.3.3
 
 本包供正式服和《魔兽世界：无限》共用，向 LibSharedMedia 注册露露的语音、音效、字体和材质。
 

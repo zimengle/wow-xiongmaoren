@@ -640,6 +640,7 @@ function Definition:SetPreview(enabled)
 end
 
 function Definition:SetUnlocked(unlocked)
+    if not unlocked and not self.isUnlocked and self.runtimeActive == false then return true end
     if not self.supported then
         return false
     end

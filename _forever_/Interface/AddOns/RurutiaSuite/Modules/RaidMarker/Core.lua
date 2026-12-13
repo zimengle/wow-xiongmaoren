@@ -550,8 +550,8 @@ function Definition:ToggleAnchor()
     return self.movement:ToggleAnchor()
 end
 
-function Definition:SavePosition()
-    return self.movement:SavePosition()
+function Definition:SavePosition(round)
+    return self.movement:SavePosition(round)
 end
 
 function Definition:SetPosition(x, y)

@@ -10,12 +10,14 @@ end
 
 -- 所有模块分片共享稳定外壳；未使用前不向 Adapter 请求大型目录。
 local Data = { catalog = {}, groups = {} }
+local DEFAULT_COOLDOWN_FONT_SIZE = 12
 local Definition = {
     defaults = {
         profile = {
             enabled = true,
             ownedOnly = true,
             cooldownDesaturate = false,
+            cooldownFontSize = DEFAULT_COOLDOWN_FONT_SIZE,
             positions = {},
             groupOverrides = {},
         },
@@ -24,6 +26,9 @@ local Definition = {
     DATA = Data,
     ADAPTER = Adapter,
     FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark",
+    DEFAULT_GROUP_STRATA = "MEDIUM",
+    DEFAULT_GROUP_LEVEL = 35,
+    PREVIEW_LEVEL_OFFSET = 10,
     POSITION_LAYOUT_VERSION = 8,
     LAYOUT_SETTINGS_VERSION = 2,
 }
@@ -130,6 +135,23 @@ end
 
 function Definition:GetProfile()
     return self.db and self.db.profile
+end
+
+local function NormalizeCooldownFontSize(value)
+    return math.max(8, math.min(24, math.floor((tonumber(value) or DEFAULT_COOLDOWN_FONT_SIZE) + 0.5)))
+end
+
+function Definition:GetCooldownFontSize()
+    local profile = self:GetProfile()
+    return NormalizeCooldownFontSize(profile and profile.cooldownFontSize)
+end
+
+function Definition:SetCooldownFontSize(value)
+    local size = NormalizeCooldownFontSize(value)
+    local profile = self:GetProfile()
+    if profile.cooldownFontSize == size then return end
+    profile.cooldownFontSize = size
+    self:ApplyFonts()
 end
 
 function Definition:IsAvailable()
@@ -564,21 +586,45 @@ function Definition:GetPointFrame(group, position)
     return root
 end
 
+function Definition:GetPotionAlignment(frame, group, anchor, point, relativePoint)
+    if group.key ~= "potions" or point ~= "TOPLEFT" or relativePoint ~= "BOTTOMLEFT"
+        or not Adapter.GetPotionAlignment then return end
+    local inset = Adapter:GetPotionAlignment(anchor, frame)
+    if inset then
+        -- Saved X remains relative to the original default, including when moved by hand.
+        return inset - (Adapter:GetGroupDefaultValue(group, "xOffset") or 0)
+    end
+end
+
 function Definition:ComputeAnchorPosition(frame, group, position)
+    if not frame then return nil end
     position = position or self:GetGroupPosition(group)
-    local point = position.point or group.selfPoint or "CENTER"
+    local point = frame.firstSlotCorner or position.point or group.selfPoint or "CENTER"
     local relativePoint = position.relativePoint or group.anchorPoint or "CENTER"
     local frameX, frameY = self:GetPointCoord(frame, point)
-    local anchorX, anchorY = self:GetPointCoord(self:GetPointFrame(group, position), relativePoint)
+    local anchor = self:GetPointFrame(group, position)
+    local anchorX, anchorY = self:GetPointCoord(anchor, relativePoint)
     if not frameX or not frameY or not anchorX or not anchorY then return nil end
-    return { point = point, relativePoint = relativePoint, x = frameX - anchorX, y = frameY - anchorY }
+    local frameScale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
+    local anchorScale = anchor.GetEffectiveScale and anchor:GetEffectiveScale() or 1
+    local ratio = anchorScale / frameScale
+    local correction = self:GetPotionAlignment(frame, group, anchor, point, relativePoint)
+    return { point = point, relativePoint = relativePoint, x = frameX - anchorX * ratio - (correction or 0), y = frameY - anchorY * ratio }
 end
 
 -- Fractions of the rectangle measured from its bottom-left corner.
 local anchorX = { LEFT = 0, TOPLEFT = 0, BOTTOMLEFT = 0, RIGHT = 1, TOPRIGHT = 1, BOTTOMRIGHT = 1 }
 local anchorY = { TOP = 1, TOPLEFT = 1, TOPRIGHT = 1, BOTTOM = 0, BOTTOMLEFT = 0, BOTTOMRIGHT = 0 }
 
+-- Frame geometry can round Lua's fractions at the client boundary.
+function Definition:GeometryChanged(actual, expected)
+    return actual == nil or math.abs(actual - expected) > 0.001
+end
+
 function Definition:ApplyGroupPosition(frame, group)
+    if Adapter:IsInCombat() then return false end
+    local record = frame.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     -- Position reads during layout do not need two temporary copied tables.
     local profile = self:GetProfile()
     local position, fallback = GetEffectiveStoredPosition(group, profile.positions and profile.positions[group.key], profile.positions)
@@ -604,25 +650,39 @@ function Definition:ApplyGroupPosition(frame, group)
     if not anchor or relativePoint ~= (group.anchorPoint or relativePoint) then anchor = Adapter:GetRootFrame() end
     if group.anchorFrame then
         -- A SetPoint anchor does not inherit strata. The player's extended hover
-        -- region can sit above a LOW bar while still allowing clicks through.
-        -- Apply to the owned bar only, on the existing layout/position path.
-        local strata, level = group.frameStrata or "HIGH", group.frameLevel or 100
+        -- region can cover the bar even if it still allows clicks through.
+        local strata, level = self.DEFAULT_GROUP_STRATA, self.DEFAULT_GROUP_LEVEL
         if anchor ~= Adapter:GetRootFrame() and type(anchor.GetFrameStrata) == "function" then
             strata = anchor:GetFrameStrata()
-            if type(anchor.GetFrameLevel) == "function" then level = level + anchor:GetFrameLevel() end
+            if type(anchor.GetFrameLevel) == "function" then
+                level = anchor:GetFrameLevel() + (group.anchorFrameLevelOffset or 100)
+            end
         end
-        if frame.isPreview then level = level + 10 end
-        if type(frame.GetFrameStrata) ~= "function" or frame:GetFrameStrata() ~= strata then
-            frame:SetFrameStrata(strata)
-        end
+        if frame.isPreview then level = level + self.PREVIEW_LEVEL_OFFSET end
         if type(frame.GetFrameLevel) ~= "function" or frame:GetFrameLevel() ~= level then
             frame:SetFrameLevel(level)
+            if frame.flyouts then
+                for _, entry in pairs(frame.flyouts) do
+                    self:ApplyCategoryMenuLevel(frame, entry.toggle, entry.menu)
+                end
+            end
+        end
+        if ns.MoveOverlay and ns.MoveOverlay.SetTargetStrata then ns.MoveOverlay:SetTargetStrata(frame, strata)
+        elseif type(frame.GetFrameStrata) ~= "function" or frame:GetFrameStrata() ~= strata then
+            frame:SetFrameStrata(strata)
         end
     end
-    frame:ClearAllPoints()
-    frame:SetPoint(point, anchor, relativePoint,
-        position and (position.x or 0) or Adapter:GetGroupDefaultValue(group, "xOffset") or 0,
-        position and (position.y or 0) or Adapter:GetGroupDefaultValue(group, "yOffset") or 0)
+    local x = position and (position.x or 0) or Adapter:GetGroupDefaultValue(group, "xOffset") or 0
+    local y = position and (position.y or 0) or Adapter:GetGroupDefaultValue(group, "yOffset") or 0
+    local correction = self:GetPotionAlignment(frame, group, anchor, point, relativePoint)
+    x = x + (correction or 0)
+    local oldPoint, oldAnchor, oldRelative, oldX, oldY = frame:GetPoint(1)
+    if point ~= oldPoint or anchor ~= oldAnchor or relativePoint ~= oldRelative
+        or self:GeometryChanged(oldX, x) or self:GeometryChanged(oldY, y) then
+        self:CloseCategoryMenus(frame)
+        frame:ClearAllPoints()
+        frame:SetPoint(point, anchor, relativePoint, x, y)
+    end
     return true
 end
 
@@ -802,6 +862,7 @@ end
 function Definition:ResetDefaults()
     if self.db and type(self.db.ResetProfile) == "function" then self.db:ResetProfile() end
     self:MigrateProfile()
+    self:ApplyFonts()
     self:QueueSecureRefresh()
     if self.db and type(self.db.PrepareForSave) == "function" then self.db:PrepareForSave() end
 end

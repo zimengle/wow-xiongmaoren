@@ -4,6 +4,10 @@ if ns.Build.GetID() ~= "classic-infinite" then return end
 local Adapter = ns.ConsumableBarAdapterBase.New("forever", "无限（Forever）")
 Adapter.supportsCategoryEffects = true
 
+function Adapter:GetPotionAlignment(anchor, bar)
+    return ns.ConsumableBarAnchorResolver:GetPotionAlignment(anchor, bar)
+end
+
 local function Read(query, ...)
     if type(query) ~= "function" then return end
     local ok, a, b, c, d, e, f, g, h, i, j = pcall(query, ...)

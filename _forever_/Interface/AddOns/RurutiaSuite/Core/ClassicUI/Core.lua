@@ -9,6 +9,8 @@ if type(ClassicUI) ~= "table" or type(ClassicUI.TabRegistry) ~= "table"
     or type(ClassicUI.MoveProviderRegistry) ~= "table"
     or type(ClassicUI.ExternalMoveAdapter) ~= "table"
     or type(ClassicUI.MoveNudge) ~= "table"
+    or type(RS.MoveGeometry) ~= "table"
+    or type(ClassicUI.MoveConsole) ~= "table"
     or type(ClassicUI.MoveOverlay) ~= "table"
     or type(ClassicUI.MoveManager) ~= "table"
     or type(ClassicUI.MoveManagerPage) ~= "table" then
@@ -78,10 +80,6 @@ function Definition:Initialize()
     self.nudge = ClassicUI.MoveNudge:New(system, {
         parent = _G.UIParent,
         print = Print,
-        getMainFrame = function()
-            local mainWindow = system.mainWindow
-            return mainWindow and mainWindow:GetFrame() or nil
-        end,
         onDefaultSettings = function()
             system:OpenMain("movemanager")
         end,
@@ -90,6 +88,35 @@ function Definition:Initialize()
         end,
     })
     self.manager = ClassicUI.MoveManager:New({
+        owner = self,
+        sessionEvents = function(active)
+            if active then
+                module:RegisterEvent("PLAYER_REGEN_DISABLED", function() module.manager:Interrupt() end)
+                local function resize()
+                    if module.manager.state == "active" or module.manager.state == "dragging" then
+                        module.manager:SortBindings()
+                        local nudge = module.manager.nudge
+                        if nudge:IsShown() then nudge:RefreshTheme() end
+                        module.manager.console:Refresh()
+                    end
+                end
+                module.externalAdapter:WatchWindows(function()
+                    local manager = module.manager
+                    if (manager.state == "active" or manager.state == "dragging")
+                        and manager.console.frame and manager.console.frame:IsShown() then
+                        manager.console:Position()
+                        if manager.nudge:IsShown() then manager.nudge:Place() end
+                    end
+                end)
+                module:RegisterEvent("DISPLAY_SIZE_CHANGED", resize)
+                module:RegisterEvent("UI_SCALE_CHANGED", resize)
+            else
+                module:UnregisterEvent("PLAYER_REGEN_DISABLED")
+                module.externalAdapter:StopWatchingWindows()
+                module:UnregisterEvent("DISPLAY_SIZE_CHANGED")
+                module:UnregisterEvent("UI_SCALE_CHANGED")
+            end
+        end,
         providers = self.providerRegistry,
         external = self.externalAdapter,
         nudge = self.nudge,
@@ -104,6 +131,9 @@ function Definition:Initialize()
         end,
         allCommandMode = RS.Build.GetCapability("moveAllCommandMode", "toggle"),
         onStateChanged = function(moveMode, externalState)
+            if system.mainWindow and system.mainWindow.moveButton then
+                system.mainWindow.moveButton:SetText(moveMode and "锁定移动" or "解锁移动")
+            end
             RS.isMoveMode = moveMode
             RS._extUnlockState = externalState
             if RS.OptionsPanel and type(RS.OptionsPanel._RefreshMoveButton) == "function" then
@@ -136,38 +166,78 @@ function Definition:Initialize()
 end
 
 function Definition:Enable()
+    self.manager.disabled = nil
     if self.externalSettingsCapture then self.externalSettingsCapture:Enable() end
+end
+
+-- Outlives the feature module's own event bag while a protected lock is pending.
+function Definition:DeferDragStop(target, finish)
+    self.deferredDragStops = self.deferredDragStops or {}
+    self.deferredDragStops[target] = finish or target.StopMovingOrSizing
+    self:DeferCleanup()
+end
+
+function Definition:FlushDeferredDragStops()
+    if not self.deferredDragStops or (self.manager.inCombat and self.manager.inCombat()) then return end
+    for target, finish in pairs(self.deferredDragStops) do
+        self.deferredDragStops[target] = nil
+        finish(target)
+    end
+end
+
+function Definition:DeferCleanup(movement, finishSession)
+    self.deferredMovements = self.deferredMovements or {}
+    if movement then self.deferredMovements[movement] = true end
+    if finishSession then self.cleanupGeneration = self.manager.generation end
+    if not self.cleanupOwner then
+        local module = self
+        self.cleanupOwner = RS.Runtime:RegisterModule("MoveSessionCleanup", {
+            Enable = function(owner)
+                owner:RegisterEvent("PLAYER_REGEN_ENABLED", function()
+                    local manager = module.manager
+                    if manager.inCombat and manager.inCombat() then return end
+                    RS.MoveOverlay:RestoreDeferredLayers()
+                    module:FlushDeferredDragStops()
+                    if module.cleanupGeneration == manager.generation then
+                        manager:Exit(nil,true)
+                        manager:LockExternalModules()
+                    end
+                    module.cleanupGeneration = nil
+                    for instance in pairs(module.deferredMovements) do
+                        module.deferredMovements[instance] = nil
+                        local ok, result = pcall(instance.SetUnlocked, instance, false)
+                        if not ok or result == false then Print("扩展移动模式锁定失败，请手动锁定。") end
+                    end
+                    RS.Runtime:DisableModule(owner)
+                end)
+            end,
+        })
+    end
+    if not self.cleanupOwner:IsEnabled() then RS.Runtime:EnableModule(self.cleanupOwner) end
 end
 
 function Definition:Disable()
     if self.externalSettingsCapture then self.externalSettingsCapture:Disable() end
-    if type(self.UnregisterEvent) == "function" then self:UnregisterEvent("PLAYER_REGEN_ENABLED") end
-    if self.manager then
-        self.manager.pendingRsMoveMode = nil
-        self.manager.pendingAllMove = nil
+    self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    local manager = self.manager
+    if not manager then return end
+    manager.disabled = true
+    manager.pendingRsMoveMode,manager.pendingAllMove = nil,nil
+    RS.MoveOverlay:EndStandalone()
+    if manager.inCombat and manager.inCombat() then
+        manager:Interrupt(true)
+        if manager.isMoveMode or next(manager.externalState) then self:DeferCleanup(nil,true) end
+    else
+        manager:Exit(nil,true)
+        manager:LockExternalModules()
     end
-    if self.nudge then self.nudge:Hide() end
-    if self.manager and self.manager.isMoveMode then
-        local modules = self.manager:GetRsMoveModules()
-        local index = 1
-        while index <= #modules do
-            modules[index]:SetUnlocked(false)
-            index = index + 1
-        end
-        self.manager.isMoveMode = false
-        self.manager:NotifyStateChanged()
-    end
-    if self.manager then self.manager:LockExternalModules() end
 end
 
 function Definition:PLAYER_REGEN_ENABLED()
-    if not self.manager then return false end
-    local hadPending = self.manager.pendingRsMoveMode ~= nil or self.manager.pendingAllMove ~= nil
-    local applied = self.manager:FlushPendingRsMoveMode()
-    if self.manager.pendingRsMoveMode == nil and type(self.UnregisterEvent) == "function" then
-        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
-    end
-    return hadPending and applied or false
+    if self.manager and self.manager.inCombat and self.manager.inCombat() then return false end
+    self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    self:FlushDeferredDragStops()
+    return self.manager and self.manager:FlushPendingRsMoveMode()
 end
 
 function Definition:IsOffscreenDragEnabled()
@@ -286,7 +356,6 @@ if module then
         end
         return true
     end
-    function RS:ShowMoveNudgeFrame(target, config) return module:ShowMoveNudgeFrame(target, config) end
     function RS:HideMoveNudgeFrame() module:HideMoveNudgeFrame() end
     function RS:RefreshMoveNudgeFrame(target) module:RefreshMoveNudgeFrame(target) end
 

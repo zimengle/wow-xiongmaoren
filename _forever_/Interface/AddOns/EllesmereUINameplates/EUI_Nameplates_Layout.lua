@@ -715,7 +715,7 @@ do
     end
     -- The unit's level difficulty color, r, g, b; nil while its level cannot be read.
     function ns.NP_UnitLevelColor(unit)
-        local lvl = UnitEffectiveLevel(unit)
+        local lvl = EllesmereUI.UnitShownLevel(unit)
         if type(lvl) ~= "number" or (issecretvalue and issecretvalue(lvl)) then return nil end
         return LevelRGB(unit, lvl)
     end
@@ -725,7 +725,7 @@ do
     -- "??"); "diffAll" does too and ranks friendly units as well (the friendly player
     -- plates' Color Level by Difficulty); any other value returns it plain.
     function ns.GetUnitLevelText(unit, color)
-        local lvl = UnitEffectiveLevel(unit)
+        local lvl = EllesmereUI.UnitShownLevel(unit)
         if type(lvl) ~= "number" or (issecretvalue and issecretvalue(lvl)) then
             return "??"
         end
@@ -760,11 +760,8 @@ do
             probe:SetFormattedText(fmt, name, lvl)
             return probe:GetUnboundedStringWidth()
         end
-        function ns.NP_FitNameBeforeLevel(fmt, name, lvl, slotKey, capW)
-            if not capW or capW <= 0 or (issecretvalue and issecretvalue(name))
-                or type(name) ~= "string" or name == "" or (p and p.enemyNameWrap) then
-                return name
-            end
+        -- The probe in the plate texts' face and outline at a size (built on first use).
+        local function ProbeAt(size)
             if not probe then
                 local host = CreateFrame("Frame", nil, UIParent)
                 host:SetSize(1, 1)
@@ -775,12 +772,19 @@ do
                 probe:SetPoint("TOPLEFT")
                 probe:SetWordWrap(false)
             end
-            local face, size, flags = ns.GetFont(), ns.GetTextSlotSize(slotKey), ns.GetNPOutline()
+            local face, flags = ns.GetFont(), ns.GetNPOutline()
             if face ~= pFace or size ~= pSize or flags ~= pFlags then
                 pFace, pSize, pFlags = face, size, flags
                 ns.SetFSFont(probe, size, flags)
                 wipe(memo); memoN = 0
             end
+        end
+        function ns.NP_FitNameBeforeLevel(fmt, name, lvl, slotKey, capW)
+            if not capW or capW <= 0 or (issecretvalue and issecretvalue(name))
+                or type(name) ~= "string" or name == "" or (p and p.enemyNameWrap) then
+                return name
+            end
+            ProbeAt(ns.GetTextSlotSize(slotKey))
             if memoN >= 512 then wipe(memo); memoN = 0 end
             local cap = floor(capW + 0.5)
             local m = memo[fmt]
@@ -813,6 +817,45 @@ do
             ml[name] = fit
             memoN = memoN + 1
             return fit
+        end
+        -- The Distance to Target Text's room left of the Right text (EUI_Nameplates_Init.lua
+        -- and the options preview): the widest that text gets, so the range text keeps its spot
+        -- while the digits change (they are not all one width). A percent text is measured on
+        -- the probe at its widest ("100%"); numbers and combined texts take the worst-case
+        -- estimate, a custom text its template's, both scaled from 10 pt. nil = keep the range
+        -- text against the text's left edge: a name, level or target text, and a boxed text
+        -- (Width % below 100, or a custom text naming the unit), whose left edge stays put.
+        -- db: a profile to read instead of the live one. The measure is kept until the
+        -- element, decimal choice, size or the probe's font changes.
+        local WIDEST = { healthPercent = { "100%", "100.0%" }, healthPercentNoSign = { "100", "100.0" } }
+        local rEl, rDec, rSize, rFace, rFlags, rW
+        function ns.NP_RangeTextRoom(db)
+            db = db or p
+            local key = "textSlotRight"
+            local el = (db and db[key]) or defaults[key]
+            if not el or el == "none" or el == "level" or el == "targetOfTarget" or ns.IsNameElement(el) then
+                return nil
+            end
+            if ((db and db.textSlotRightWidthPct) or 100) < 100 then return nil end
+            local size = (db and db.textSlotRightSize) or defaults.textSlotRightSize or 10
+            if el == "custom" then
+                local parsed = ns.NP_CustomParse(key, db)
+                if parsed and parsed.has.name then return nil end
+                return ns.NP_CustomWidth(key, db) * size / 10
+            end
+            local widest = WIDEST[el]
+            if widest then
+                local dec = (db and db.textSlotRightPctDecimal) and true or false
+                if el ~= rEl or dec ~= rDec or size ~= rSize or ns.GetFont() ~= rFace or ns.GetNPOutline() ~= rFlags then
+                    ProbeAt(size)
+                    probe:SetText(widest[dec and 2 or 1])
+                    local w = probe:GetUnboundedStringWidth()
+                    if issecretvalue and issecretvalue(w) then w = nil end
+                    rEl, rDec, rSize, rFace, rFlags, rW = el, dec, size, pFace, pFlags, w
+                end
+                if rW then return rW end
+            end
+            return ns.EstimateHealthTextWidth(el) * size / 10
         end
     end
     -- Write a name-family element's text into a FontString (shared by runtime update and
@@ -923,19 +966,19 @@ do
     local P = {
         ["hp"] = function(u)
             if UnitIsDeadOrGhost(u) then return EllesmereUI.L("DEAD") end
-            return sf("%d", UnitHealth(u) or 0)
+            return EllesmereUI.FormatFullValue(UnitHealth(u) or 0)
         end,
         ["hp:abr"] = function(u)
             if UnitIsDeadOrGhost(u) then return EllesmereUI.L("DEAD") end
             return ns.AbbreviateValue(UnitHealth(u) or 0, "health")
         end,
-        ["hp:max"] = function(u) return sf("%d", UnitHealthMax(u) or 0) end,
+        ["hp:max"] = function(u) return EllesmereUI.FormatFullValue(UnitHealthMax(u) or 0) end,
         ["hp:max:abr"] = function(u) return ns.AbbreviateValue(UnitHealthMax(u) or 0, "maxHealth") end,
         ["hp:pct"] = function(u)
             if UnitIsDeadOrGhost(u) then return "0" end
             return sf("%d", UnitHealthPercent(u, true, CurveConstants.ScaleTo100) or 0)
         end,
-        ["absorb"] = function(u) return C_StringUtil.TruncateWhenZero(UnitGetTotalAbsorbs(u) or 0) end,
+        ["absorb"] = function(u) return EllesmereUI.FormatFullAmount(UnitGetTotalAbsorbs(u) or 0) end,
         ["absorb:abr"] = function(u)
             local v = UnitGetTotalAbsorbs(u) or 0
             if IsZeroValue(v) then return "" end
@@ -1738,9 +1781,9 @@ function ns.ApplyCastIconBorder(plate)
 end
 local function GetBorderColor()
     -- Classic WoW UI: the plate's edge is always black.
-    if ns.NP_Classic() then return 0, 0, 0 end
+    if ns.NP_Classic() then return 0, 0, 0, 1 end
     local c = (p and p.borderColor) or defaults.borderColor
-    return c.r, c.g, c.b
+    return c.r, c.g, c.b, c.a or 1
 end
 ns.GetBorderColor = GetBorderColor
 -- The base border color of a plate (custom: the Custom border's, else the
@@ -1760,7 +1803,11 @@ function ns.NP_BaseBorderColor(plate, custom)
         local _, tok = UnitClass(unit)
         if not issecretvalue(tok) and tok then
             local c = EllesmereUI.GetClassColor(tok)
-            if c then return c.r, c.g, c.b end
+            if c then
+                -- The Basic border's alpha carries over (the Custom one's callers read their own).
+                local _, _, _, a = GetBorderColor()
+                return c.r, c.g, c.b, a
+            end
         end
     end
     if custom then
@@ -1777,9 +1824,9 @@ function ns.NP_BorderSize()
 end
 -- Cast bar border color: black under Classic WoW UI, else the profile's.
 function ns.NP_CastBorderColor()
-    if ns.NP_Classic() then return 0, 0, 0 end
+    if ns.NP_Classic() then return 0, 0, 0, 1 end
     local c = (p and p.castBorderColor) or defaults.castBorderColor
-    return c.r, c.g, c.b
+    return c.r, c.g, c.b, c.a or 1
 end
 -- "Wrap Border Around Castbar". The cast-visibility hook reads this on every
 -- cast show/hide, so it must stay a trivial table lookup.

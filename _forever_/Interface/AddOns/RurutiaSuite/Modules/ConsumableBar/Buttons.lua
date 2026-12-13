@@ -15,10 +15,39 @@ local function HideFrame(frame)
     if frame and type(frame.Hide) == "function" then frame:Hide() end
 end
 
+local function CloseCategoryMenu(menu)
+    if Adapter:IsInCombat() or not menu:IsShown() then return end
+    if not menu.isPreview and menu.Execute then menu:Execute("self:UnregisterAutoHide()") end
+    menu:Hide()
+end
+
+function Definition:CloseCategoryMenus(frame)
+    if Adapter:IsInCombat() or not frame.flyouts then return end
+    for _, entry in pairs(frame.flyouts) do CloseCategoryMenu(entry.menu) end
+end
+
 local function Call(target, method, ...)
     local callback = target and target[method]
     if type(callback) == "function" then return callback(target, ...) end
     return nil
+end
+
+local function StyleCountdownRegions(path, size, ...)
+    for index = 1, select("#", ...) do
+        local region = select(index, ...)
+        if Call(region, "GetObjectType") == "FontString" then
+            local fontPath, fontSize, flags = Call(region, "GetFont")
+            if fontPath ~= path or fontSize ~= size or flags ~= "OUTLINE" then
+                Call(region, "SetFont", path, size, "OUTLINE")
+            end
+        end
+    end
+end
+
+function Definition:ApplyCooldownFont(cooldown, path, size)
+    if cooldown and type(cooldown.GetRegions) == "function" then
+        StyleCountdownRegions(path, size, cooldown:GetRegions())
+    end
 end
 
 local function GetClickMacro(click)
@@ -96,9 +125,7 @@ function Definition:CreateButton(groupFrame, group, index, isToggle)
 
     button.icon = Call(button, "CreateTexture", nil, "ARTWORK")
     if button.icon then
-        local inset = PixelBorder and PixelBorder:GetSize(button, 1, 1) or 1
-        Call(button.icon, "SetPoint", "TOPLEFT", button, "TOPLEFT", inset, -inset)
-        Call(button.icon, "SetPoint", "BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+        PixelBorder:SetInset(button, button.icon, 1)
         Call(button.icon, "SetTexCoord", 0.08, 0.92, 0.08, 0.92)
     end
 
@@ -115,6 +142,7 @@ function Definition:CreateButton(groupFrame, group, index, isToggle)
     Call(button.cooldown, "SetDrawBling", false)
 
     local font = self:ResolveFontPath()
+    self:ApplyCooldownFont(button.cooldown, font, self:GetCooldownFontSize())
     button.countText = Call(button, "CreateFontString", nil, "OVERLAY")
     Call(button.countText, "SetFont", font, 11, "OUTLINE")
     Call(button.countText, "SetPoint", "BOTTOMRIGHT", button.icon, "BOTTOMRIGHT", 3, -2)
@@ -171,9 +199,7 @@ function Definition:CreatePreviewButton(parent)
         PixelBorder:Update(button.pixelBorder, PREVIEW_BORDER, true)
     end
     button.icon = Call(button, "CreateTexture", nil, "ARTWORK")
-    local inset = PixelBorder and PixelBorder:GetSize(button, 1, 1) or 1
-    Call(button.icon, "SetPoint", "TOPLEFT", button, "TOPLEFT", inset, -inset)
-    Call(button.icon, "SetPoint", "BOTTOMRIGHT", button, "BOTTOMRIGHT", -inset, inset)
+    PixelBorder:SetInset(button, button.icon, 1)
     Call(button.icon, "SetTexCoord", 0.08, 0.92, 0.08, 0.92)
     button.countText = Call(button, "CreateFontString", nil, "OVERLAY")
     Call(button.countText, "SetPoint", "BOTTOMRIGHT", button.icon, "BOTTOMRIGHT", 3, -2)
@@ -221,9 +247,11 @@ end
 
 function Definition:ApplyFonts()
     local font = self:ResolveFontPath()
+    local cooldownSize = self:GetCooldownFontSize()
     local function ApplyFrameFonts(frame)
         for _, button in NextDisplayButton, frame, 0 do
             local info = button.customInfo
+            self:ApplyCooldownFont(button.cooldown, font, cooldownSize)
             Call(button.countText, "SetFont", font, info and info.kind == "food" and 12 or 11, "OUTLINE")
             Call(button.buffText, "SetFont", font, button._rsDualBuffText and 10 or 12, "OUTLINE")
             Call(button.offBuffText, "SetFont", font, 10, "OUTLINE")
@@ -250,8 +278,8 @@ function Definition:CreateGroupFrame(group)
         HideFrame,
         "ConsumableBar group " .. group.key
     )
-    Call(frame, "SetFrameStrata", group.frameStrata or "HIGH")
-    Call(frame, "SetFrameLevel", group.frameLevel or 100)
+    Call(frame, "SetFrameStrata", self.DEFAULT_GROUP_STRATA)
+    Call(frame, "SetFrameLevel", self.DEFAULT_GROUP_LEVEL)
     Call(frame, "SetMovable", true)
     Call(frame, "SetClampedToScreen", not Adapter:IsOffscreenDragEnabled())
     frame.groupKey = group.key
@@ -319,6 +347,93 @@ local function ClearArray(array)
     for index = #array, 1, -1 do array[index] = nil end
 end
 
+local function IsRememberedItem(self, info, category)
+    local itemID = self:GetPrimaryItemID(info)
+    if not itemID then return false end
+    if category == "weapon" or category == "poison" then
+        return itemID == self:GetRememberedItemID(category, "main")
+            or itemID == self:GetRememberedItemID(category, "off")
+    end
+    return itemID == self:GetRememberedItemID(category)
+end
+
+local FALLBACK_EFFECT_ITEM, STOCKED_EFFECT_ITEM, LAST_USED_EFFECT_ITEM = 1, 2, 3
+
+function Definition:RefreshItemEffectChoices()
+    self.itemEffectChoicesDirty = nil
+    local representatives, priorities = self.itemEffectRepresentatives, self.itemEffectPriorities
+    if representatives then
+        for id in pairs(representatives) do representatives[id], priorities[id] = nil, nil end
+    end
+    local active = self.activeItemEffects
+    if not active or not next(active) then return end
+    if not representatives then
+        representatives, priorities = {}, {}
+        self.itemEffectRepresentatives, self.itemEffectPriorities = representatives, priorities
+    end
+    local now = Adapter:GetTime()
+    -- Share effect ownership across the live groups. Equal priorities keep catalog order.
+    for _, group in ipairs(Data.groups) do
+        if self:IsGroupEnabled(group) then
+            local foodMinLevel = group.categoryMenus and self:GetFoodMinLevel(group) or 0
+            for _, key in ipairs(group.items) do
+                local info = self.catalog[key]
+                local expiration, id = self:GetItemEffectExpiration(info, now)
+                if expiration and self:IsItemEnabled(key)
+                    and (info.kind ~= "food" or (info.requiredLevel or 0) >= foodMinLevel) then
+                    local priority = FALLBACK_EFFECT_ITEM
+                    if self:HasOwnedItem(info) then
+                        priority = STOCKED_EFFECT_ITEM
+                        -- A stocked item covers every active aura in its effect list.
+                        if not info.buffID and info.buffIDs then
+                            for _, auraID in ipairs(info.buffIDs) do
+                                if active[auraID] and STOCKED_EFFECT_ITEM > (priorities[auraID] or 0) then
+                                    representatives[auraID], priorities[auraID] = info, STOCKED_EFFECT_ITEM
+                                end
+                            end
+                        end
+                    elseif group.categoryMenus and Adapter.supportsCategoryEffects
+                        and IsRememberedItem(self, info, self:GetCategoryKey(info)) then
+                        priority = LAST_USED_EFFECT_ITEM
+                    end
+                    if priority > (priorities[id] or 0) then
+                        representatives[id], priorities[id] = info, priority
+                    end
+                end
+            end
+        end
+    end
+end
+
+function Definition:IsZeroStockEffectItem(info, expiration, id)
+    local priorities = self.itemEffectPriorities
+    if not priorities or not next(priorities) then return false end
+    if not id then expiration, id = self:GetItemEffectExpiration(info) end
+    return expiration ~= nil and priorities[id] ~= STOCKED_EFFECT_ITEM and self.itemEffectRepresentatives[id] == info
+end
+
+function Definition:GetActiveCategoryItem(choices, category)
+    if not self.activeItemEffects or not next(self.activeItemEffects) then return end
+    local now = Adapter:GetTime()
+    local item, best, bestPriority
+    for _, choice in ipairs(choices) do
+        local expiration, id = self:GetItemEffectExpiration(choice, now)
+        if expiration then
+            local priority
+            if self:IsZeroStockEffectItem(choice, expiration, id) then
+                priority = self.itemEffectPriorities[id] == LAST_USED_EFFECT_ITEM and 4 or 3
+            elseif category == "food" and self:HasOwnedItem(choice) then
+                priority = Adapter.supportsCategoryEffects and IsRememberedItem(self, choice, category) and 2 or 1
+            end
+            if priority and (not bestPriority or priority > bestPriority
+                or priority == bestPriority and expiration > 0 and (best == 0 or expiration < best)) then
+                item, best, bestPriority = choice, expiration, priority
+            end
+        end
+    end
+    return item
+end
+
 -- Borrowed per-group scratch: callers must not modify or retain a snapshot.
 -- Catalog definitions are shared read-only; only choices are refreshed.
 function Definition:GetCategoryItems(group, preview)
@@ -337,7 +452,9 @@ function Definition:GetCategoryItems(group, preview)
     local ownedOnly = self:GetProfile().ownedOnly
     for _, key in ipairs(group.items or {}) do
         local info = self.catalog[key]
-        if info and (info.kind ~= "food" or (info.requiredLevel or 0) >= foodMinLevel) and (preview or self:IsItemEnabled(key)) and (preview or not ownedOnly or self:HasOwnedItem(info)) then
+        if info and (info.kind ~= "food" or (info.requiredLevel or 0) >= foodMinLevel)
+            and (preview or self:IsItemEnabled(key))
+            and (preview or not ownedOnly or self:IsZeroStockEffectItem(info) or self:HasOwnedItem(info)) then
             if info.poisonFamily then
                 local previous = poisons[info.poisonFamily]
                 if not previous or info.poisonRank > previous.poisonRank then poisons[info.poisonFamily] = info end
@@ -359,11 +476,14 @@ function Definition:GetCategoryItems(group, preview)
     ClearArray(items)
     for _, category in ipairs(self.CATEGORIES) do
         local choices = buckets[category.key]
-        if (choices and #choices > 0) or preview or
-            (Adapter.supportsCategoryEffects and self:HasRememberedCategory(category.key)) then
-            -- Empty bags need no category objects; allocate only categories actually shown.
+        local descriptor = cache.descriptors[category.key]
+        local showCategory = preview or (choices and #choices > 0)
+        if not showCategory and Adapter.supportsCategoryEffects then
+            local main, off = self:GetCategoryEffect(category.key, true)
+            showCategory = main ~= "" or off ~= ""
+        end
+        if showCategory then
             if not choices then choices = {}; buckets[category.key] = choices end
-            local descriptor = cache.descriptors[category.key]
             if not descriptor then
                 descriptor = {
                     key = "category_" .. category.key, kind = "categoryMenu", category = category.key,
@@ -371,6 +491,7 @@ function Definition:GetCategoryItems(group, preview)
                 }
                 cache.descriptors[category.key] = descriptor
             end
+            descriptor.activeItem = not preview and self:GetActiveCategoryItem(choices, category.key) or nil
             items[#items+1] = descriptor
         end
     end
@@ -421,7 +542,7 @@ function Definition:GetVisibleItems(group, preview)
                     healthstone = info
                     items[healthIndex] = info
                 end
-            elseif preview or not ownedOnly or self:HasOwnedItem(info) or self:CanConjure(info) then
+            elseif preview or not ownedOnly or self:IsZeroStockEffectItem(info) or self:HasOwnedItem(info) or self:CanConjure(info) then
                 items[#items + 1] = info
             end
         end
@@ -534,7 +655,9 @@ function Definition:BindRememberedCategory(button, category)
         if index == 1 or hand then itemID = self:GetRememberedItemID(category, hand) end
         local item = itemID and items[itemID]
         local macro, targetSlot
-        if item and self:IsItemEnabled(item.key) and Adapter:GetItemCount(itemID) > 0
+        local active = button.customInfo.activeItem
+        if (not active or self:GetPrimaryItemID(active) == itemID)
+            and item and self:IsItemEnabled(item.key) and Adapter:GetItemCount(itemID) > 0
             and (not hand or Adapter:GetEquippedWeapon(15 + index)) then
             if CHARGED_OILS[itemID] then
                 macro, targetSlot = GetOilMacro(itemID), 15 + index
@@ -600,6 +723,7 @@ function Definition:BindButton(button, info, previewOnly, categoryItem)
         rightMacro = "/use [@player] item:" .. info.itemID
     end
     if categoryItem and info.kind ~= "weaponConsumable" then rightMacro = nil end
+    if self:GetItemEffectExpiration(info) and not self:HasOwnedItem(info) then leftMacro, rightMacro = nil, nil end
     if leftMacro then
         Call(button, "SetAttribute", "type1", "macro")
         Call(button, "SetAttribute", "macrotext1", leftMacro)
@@ -624,8 +748,8 @@ function Definition:LayoutPreviewGroup(frame, group, items)
         preview.isPreview, preview.buttons = true, {}
         preview.groupKey, preview.groupData = group.key, group
         Call(preview, "EnableMouse", true)
-        Call(preview, "SetFrameStrata", group.frameStrata or "HIGH")
-        Call(preview, "SetFrameLevel", (group.frameLevel or 100) + 10)
+        Call(preview, "SetFrameStrata", self.DEFAULT_GROUP_STRATA)
+        Call(preview, "SetFrameLevel", self.DEFAULT_GROUP_LEVEL + self.PREVIEW_LEVEL_OFFSET)
         Call(preview, "SetMovable", true)
         Call(preview, "SetClampedToScreen", not Adapter:IsOffscreenDragEnabled())
         frame.preview = preview
@@ -671,16 +795,20 @@ function Definition:LayoutGroup(frame, group, items)
     elseif group.key == "potions" then
         frame.firstSlotCorner, frame.potionWidth, frame.potionHeight = nil, nil, nil
     end
-    Call(frame, "SetSize", layoutWidth, layoutHeight)
+    if self:GeometryChanged(frame:GetWidth(), layoutWidth) or self:GeometryChanged(frame:GetHeight(), layoutHeight) then
+        self:CloseCategoryMenus(frame)
+        frame:SetSize(layoutWidth, layoutHeight)
+    end
     frame.activeCategories = frame.activeCategories or {}
     local normalCount, activeCategories = 0, frame.activeCategories
+    local menuGrowth = (wrapDirection == "UP" or wrapDirection == "DOWN") and "LEFT" or direction
     for key in pairs(activeCategories) do activeCategories[key] = nil end
     for index = 1, #items do
         local info = items[index]
         local button
         if info.kind == "categoryMenu" then
             activeCategories[info.category] = true
-            button = self:PrepareCategoryMenu(frame, group, info, width, height, wrapDirection, direction, columnSpace, rowSpace)
+            button = self:PrepareCategoryMenu(frame, group, info, width, height, wrapDirection, menuGrowth, columnSpace, rowSpace)
         else
             normalCount = normalCount + 1
             button = frame.buttons[normalCount]
@@ -691,10 +819,19 @@ function Definition:LayoutGroup(frame, group, items)
             if frame.isPreview then self:PaintPreviewButton(button, info) else self:BindButton(button, info) end
         end
         local column, row = Coordinate(index, primary, direction, wrapDirection)
-        Call(button, "SetSize", width, height)
-        Call(button, "ClearAllPoints")
-        Call(button, "SetPoint", "TOPLEFT", frame, "TOPLEFT",
-            (column - minColumn) * (width + columnSpace), -(row - minRow) * (height + rowSpace))
+        local x = (column - minColumn) * (width + columnSpace)
+        local y = -(row - minRow) * (height + rowSpace)
+        local point, parent, relative, oldX, oldY = button:GetPoint(1)
+        if point ~= "TOPLEFT" or parent ~= frame or relative ~= "TOPLEFT"
+            or self:GeometryChanged(oldX, x) or self:GeometryChanged(oldY, y) then
+            if info.kind == "categoryMenu" then CloseCategoryMenu(frame.flyouts[info.category].menu) end
+            button:ClearAllPoints()
+            button:SetPoint("TOPLEFT", frame, "TOPLEFT", x, y)
+        end
+        if self:GeometryChanged(button:GetWidth(), width) or self:GeometryChanged(button:GetHeight(), height) then
+            if info.kind == "categoryMenu" then CloseCategoryMenu(frame.flyouts[info.category].menu) end
+            button:SetSize(width, height)
+        end
         Call(button, "Show")
     end
     for index = normalCount + 1, #frame.buttons do
@@ -706,12 +843,13 @@ function Definition:LayoutGroup(frame, group, items)
     return true
 end
 
-function Definition:SaveGroupPosition(group)
+function Definition:SaveGroupPosition(group, round)
     local frame = self.groupFrames and self.groupFrames[group.key]
     if not frame then return false end
     if self.previewMode then frame = frame.preview or frame end
     local position = self:ComputeAnchorPosition(frame, group, self:GetGroupPosition(group))
     if not position then return false end
+    if round then position.x, position.y = round(position.x), round(position.y) end
     local profile = self:GetProfile()
     profile.positions = profile.positions or {}
     profile.positions[group.key] = position
@@ -747,21 +885,31 @@ function Definition:CreateMoveOverlay(frame, group)
             return self:ApplyGroupPosition(frame, group)
         end,
         savePosition = function() return CanInteract() and self:ApplyGroupPosition(frame, group) end,
-        onSettings = OpenSettings,
-        onLock = function()
-            if type(ns.SetRsMoveMode) == "function" then return ns:SetRsMoveMode(false) end
-            return self:SetUnlocked(false)
+        resetPosition = function()
+            if not CanInteract() then return false end
+            local positions = self:GetProfile().positions
+            if positions then
+                rawset(positions, group.key, nil)
+                if group.key == "potions" then rawset(positions, "potionsFallback", nil) end
+            end
+            return self:ApplyGroupPosition(frame, group)
         end,
+        canApply = CanInteract,
+        onSettings = OpenSettings,
     }
     local overlay = service:Ensure(frame, {
+        id = "ConsumableBar/" .. group.key,
         label = group.label or group.title,
         createFrame = function(parent)
             return self:CreateFrame("Button", nil, parent, "BackdropTemplate", HideFrame, "ConsumableBar move overlay")
         end,
         canInteract = CanInteract,
-        onDragStart = function() Adapter:HideTooltip(); Call(frame, "StartMoving") end,
+        onDragStart = function()
+            self:CloseCategoryMenus(frame)
+            Adapter:HideTooltip()
+        end,
         onDragStop = function()
-            self:SaveGroupPosition(group)
+            self:SaveGroupPosition(group, ns.MoveGeometry.RoundCoordinate)
             self:ApplyGroupPosition(frame, group)
         end,
         onSettings = OpenSettings,
@@ -772,6 +920,7 @@ function Definition:CreateMoveOverlay(frame, group)
 end
 
 function Definition:SetUnlocked(unlocked)
+    if not unlocked and not self.isUnlocked and not self:IsEnabled() then return true end
     if Adapter:IsInCombat() or not self.available then return false end
     self.isUnlocked = unlocked and true or false
     if self.isUnlocked and self:GetState() ~= "enabled" then
@@ -806,8 +955,8 @@ function Definition:UpdateDragOverlay()
     for _, live in pairs(self.groupFrames or {}) do
         local frame = self.previewMode and live.preview or live
         if frame and frame.dragOverlay then
+            self:CloseCategoryMenus(frame)
             ns.MoveOverlay:Refresh(frame.dragOverlay.__rsMoveOverlayRecord)
-            for _, entry in pairs(frame.flyouts or {}) do HideFrame(entry.menu) end
         end
     end
 end
@@ -816,7 +965,10 @@ local HOVER = [[
     local menu = self:GetFrameRef("menu")
     for index = 1, self:GetAttribute("menu-count") do
         local other = self:GetFrameRef("menu-" .. index)
-        if other and other ~= menu then other:Hide() end
+        if other and other ~= menu and other:IsShown() then
+            other:UnregisterAutoHide()
+            other:Hide()
+        end
     end
     if menu and self:GetAttribute("has-choices") then
         menu:Show()
@@ -824,7 +976,28 @@ local HOVER = [[
         menu:AddToAutoHide(self)
     end
 ]]
+-- The wrapper's pre-body supplies a message only on the bound action's
+-- click phase. The post-body runs after SecureActionButton's original OnClick.
+local CLOSE_ON_ACTION = [[
+    if down ~= nil and down ~= (self:GetAttribute("useOnKeyDown") == true) then return end
+    if (button == "LeftButton" and self:GetAttribute("type1"))
+        or (button == "RightButton" and self:GetAttribute("type2")) then
+        return nil, true
+    end
+]]
+local CLOSE_AFTER_ACTION = [[
+    control:UnregisterAutoHide()
+    control:Hide()
+]]
+
 local AXIS = { LEFT = {-1, 0}, RIGHT = {1, 0}, UP = {0, -1}, DOWN = {0, 1} }
+
+function Definition:ApplyCategoryMenuLevel(frame, toggle, menu)
+    local toggleLevel = frame:GetFrameLevel() + 1
+    if toggle:GetFrameLevel() ~= toggleLevel then toggle:SetFrameLevel(toggleLevel) end
+    local menuLevel = toggleLevel + 10
+    if menu:GetFrameLevel() ~= menuLevel then menu:SetFrameLevel(menuLevel) end
+end
 
 function Definition:PrepareCategoryMenu(frame, group, info, width, height, direction, growth, columnSpace, rowSpace, materialize)
     if Adapter:IsInCombat() then return end
@@ -832,8 +1005,9 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
     local entry = frame.flyouts[info.category]
     if not entry then
         local toggle = frame.isPreview and self:CreatePreviewButton(frame) or self:CreateButton(frame, group, "Category" .. info.category, true)
+        -- Inherit strata through the toggle so the menu follows bar and move-overlay layer changes.
         local menu = self:CreateFrame("Frame", nil, toggle, not frame.isPreview and "SecureHandlerBaseTemplate" or nil, HideFrame, "ConsumableBar category menu")
-        menu:SetFrameStrata("HIGH")
+        self:ApplyCategoryMenuLevel(frame, toggle, menu)
         menu:Hide()
         entry = { toggle = toggle, menu = menu, buttons = {} }
         menu.buttons = entry.buttons
@@ -843,7 +1017,7 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
             Call(menu, "EnableMouse", true)
             Call(toggle, "SetScript", "OnEnter", function(current)
                 if not self.previewMode or Adapter:IsInCombat() then return end
-                for _, other in pairs(frame.flyouts) do HideFrame(other.menu) end
+                self:CloseCategoryMenus(frame)
                 self:PrepareCategoryMenu(frame, group, current.customInfo, entry.width, entry.height,
                     entry.direction, entry.growth, entry.columnSpace, entry.rowSpace, true)
                 self:ShowTooltip(current)
@@ -852,7 +1026,7 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
             toggle.previewEntry = entry
             entry.hideKey = "consumable-preview-" .. group.key .. "-" .. info.category
             entry.hideCallback = function()
-                if not Call(menu, "IsMouseOver") and not Call(toggle, "IsMouseOver") then menu:Hide() end
+                if not Call(menu, "IsMouseOver") and not Call(toggle, "IsMouseOver") then CloseCategoryMenu(menu) end
             end
             Call(menu, "SetScript", "OnLeave", function() self:QueuePreviewMenuHide(entry) end)
         else
@@ -865,10 +1039,11 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
     toggle.customInfo = info
     if frame.isPreview then
         self:PaintPreviewButton(toggle, info)
-        entry.width, entry.height, entry.direction, entry.growth = width, height, direction, growth
-        entry.columnSpace, entry.rowSpace = columnSpace, rowSpace
-        if not materialize and (self.categoryPreviewTransition or not Call(menu, "IsShown")) then
-            menu:Hide()
+        if not materialize and (self.categoryPreviewTransition or not menu:IsShown()) then
+            CloseCategoryMenu(menu)
+            entry.width, entry.height, entry.direction, entry.growth = width, height, direction, growth
+            entry.columnSpace, entry.rowSpace = columnSpace, rowSpace
+            entry.choiceCount = nil
             return toggle
         end
     else
@@ -876,9 +1051,24 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
         toggle:SetAttribute("menu-count", #self.CATEGORIES)
         toggle:SetAttribute("has-choices", #choices > 0)
     end
-    if #choices == 0 then menu:Hide() end
-    local axis, wrap = AXIS[direction], AXIS[growth]
     local perLine = self:GetMenuItemsPerLine(group)
+    local geometryChanged = entry.width ~= width or entry.height ~= height or entry.direction ~= direction
+        or entry.growth ~= growth or entry.columnSpace ~= columnSpace or entry.rowSpace ~= rowSpace
+        or entry.perLine ~= perLine or entry.choiceCount ~= #choices
+    if geometryChanged then
+        entry.width, entry.height, entry.direction, entry.growth = width, height, direction, growth
+        entry.columnSpace, entry.rowSpace, entry.perLine, entry.choiceCount = columnSpace, rowSpace, perLine, #choices
+        CloseCategoryMenu(menu)
+    else
+        for index, choice in ipairs(choices) do
+            if entry.buttons[index].customInfo ~= choice then
+                CloseCategoryMenu(menu)
+                break
+            end
+        end
+    end
+
+    local axis, wrap = AXIS[direction], AXIS[growth]
     local minX, maxX, minY, maxY = 0, 0, 0, 0
     for index = 1, math.max(1, #choices) do
         local within, line = (index - 1) % perLine, math.floor((index - 1) / perLine)
@@ -895,9 +1085,11 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
         anchor = (direction == "UP" and "BOTTOM" or "TOP") .. edge
         relative = (direction == "UP" and "TOP" or "BOTTOM") .. edge
     end
-    menu:ClearAllPoints()
-    menu:SetPoint(anchor, toggle, relative, axis[1]*columnSpace, -axis[2]*rowSpace)
-    menu:SetSize((maxX-minX+1)*(width+columnSpace)-columnSpace, (maxY-minY+1)*(height+rowSpace)-rowSpace)
+    if geometryChanged then
+        menu:ClearAllPoints()
+        menu:SetPoint(anchor, toggle, relative, axis[1]*columnSpace, -axis[2]*rowSpace)
+        menu:SetSize((maxX-minX+1)*(width+columnSpace)-columnSpace, (maxY-minY+1)*(height+rowSpace)-rowSpace)
+    end
     local childGroup = entry.childGroup
     if not childGroup then
         childGroup = {key=group.key .. info.category, frameName=group.frameName .. "Category" .. info.category}
@@ -909,12 +1101,17 @@ function Definition:PrepareCategoryMenu(frame, group, info, width, height, direc
         if not button then
             button = frame.isPreview and self:CreatePreviewButton(menu) or self:CreateButton(menu, childGroup, index)
             entry.buttons[index] = button
+            if not frame.isPreview then
+                Adapter:WrapSecureScript(button, "OnClick", CLOSE_ON_ACTION, CLOSE_AFTER_ACTION, menu)
+            end
         end
-        button:SetSize(width, height)
-        button:ClearAllPoints()
-        local within, line = (index - 1) % perLine, math.floor((index - 1) / perLine)
-        local x, y = within * axis[1] + line * wrap[1], within * axis[2] + line * wrap[2]
-        button:SetPoint("TOPLEFT", menu, "TOPLEFT", (x-minX)*(width+columnSpace), -(y-minY)*(height+rowSpace))
+        if geometryChanged then
+            button:SetSize(width, height)
+            button:ClearAllPoints()
+            local within, line = (index - 1) % perLine, math.floor((index - 1) / perLine)
+            local x, y = within * axis[1] + line * wrap[1], within * axis[2] + line * wrap[2]
+            button:SetPoint("TOPLEFT", menu, "TOPLEFT", (x-minX)*(width+columnSpace), -(y-minY)*(height+rowSpace))
+        end
         if frame.isPreview then
             button.isCategoryItem = true
             button.previewEntry = entry
@@ -936,9 +1133,10 @@ function Definition:FinishCategoryMenus(frame, active)
     if not entries then return end
     for key, entry in pairs(entries) do
         if not active[key] then
+            CloseCategoryMenu(entry.menu)
             entry.toggle.customInfo = nil
             entry.toggle:Hide()
-            entry.menu:Hide()
+            entry.choiceCount = nil
             for _, button in ipairs(entry.buttons) do button.customInfo = nil; button:Hide() end
         end
         if frame.flyoutsDirty and not frame.isPreview then
@@ -947,7 +1145,7 @@ function Definition:FinishCategoryMenus(frame, active)
                 if other then Adapter:SetSecureFrameRef(entry.toggle, "menu-" .. index, other.menu) end
             end
         end
-        if self.categoryPreviewTransition then entry.menu:Hide() end
+        if self.categoryPreviewTransition then CloseCategoryMenu(entry.menu) end
     end
     frame.flyoutsDirty = nil
 

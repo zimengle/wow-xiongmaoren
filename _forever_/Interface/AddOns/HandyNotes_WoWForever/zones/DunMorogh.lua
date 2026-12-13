@@ -24,6 +24,7 @@ ns.RegisterPoints(ns.DUNMOROGH, {
 		loot={
 			286751, -- Ghostfang's Steps
 		},
+		additional={74686331},
 	},
 	[24204340] = { -- Gibblewilt
 		-- [24204340, 24204360, 24604560, 25004460, 25204440, 26403630, 26403660, 27203620, 27203660]
@@ -51,6 +52,7 @@ ns.RegisterPoints(ns.DUNMOROGH, {
 			763, -- Ice-covered Bracers
 			2254, -- Icepane Warhammer
 		},
+		note="In cave",
 	},
 	[37404260] = { -- Jorul
 		-- [35404360, 37204240, 37404260, 37804240, 38404340, 38404360, 38604340]

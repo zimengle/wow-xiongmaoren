@@ -968,6 +968,7 @@ function Definition:WarmTimeFont()
 end
 
 function Definition:SetUnlocked(unlocked)
+    if not unlocked and not self.isUnlocked and self.runtimeActive == false then return true end
     if Adapter:IsInCombat() then self:WarnCombatLocked() return false end
     self.isUnlocked = unlocked and true or false
     self:RefreshState()
@@ -979,13 +980,14 @@ function Definition:OpenSettings(key)
         and ns.UI:OpenMain(key == "micromenu" and "micro-menu" or "topBar") or false
 end
 
-function Definition:SaveButtonPosition(key)
+function Definition:SaveButtonPosition(key, round)
     if Adapter:IsInCombat() then self:WarnCombatLocked() return false end
     local frame = self.view:GetMovableFrames()[key]
     local component = self:GetProfile()[key]
     if key == "micromenu" then component = self:GetProfile().micromenu end
     if not (frame and component) then return false end
     local point, _, relativePoint, x, y = Call(frame, "GetPoint", 1)
+    if round then x, y = round(x or 0), round(y or 0) end
     component.position = { point = point or "CENTER", relativePoint = relativePoint or "CENTER", x = x or 0, y = y or 0 }
     return true
 end

@@ -80,6 +80,14 @@ function ExternalMoveAdapter:IsAvailable(entryOrID)
     return true
 end
 
+function ExternalMoveAdapter:IsMoveAvailable(entryOrID)
+    local entry = type(entryOrID) == "table" and entryOrID or self.entries[entryOrID]
+    if not (entry and entry.canMove and self:IsAvailable(entry)) then return false end
+    if type(entry.checkMove) ~= "function" then return true end
+    local ok, available = pcall(entry.checkMove, self, entry)
+    return ok and available and true or false
+end
+
 function ExternalMoveAdapter:CallSlash(fullCommand, pluginName, directKey)
     local slash, rest = string.match(fullCommand or "", "^(/[^ ]+)(.*)")
     if not slash then return false end
@@ -128,7 +136,7 @@ end
 
 function ExternalMoveAdapter:Unlock(entryOrID)
     local entry = type(entryOrID) == "table" and entryOrID or self.entries[entryOrID]
-    if not (entry and entry.canMove and self:IsAvailable(entry)) then return false end
+    if not self:IsMoveAvailable(entry) then return false end
     if type(entry.unlock) == "function" then
         return entry.unlock(self, entry) and true or false
     end
@@ -192,6 +200,88 @@ function ExternalMoveAdapter:InvokeAction(entryOrID)
     if result == false then return false end
     self.callCount = self.callCount + 1
     return true
+end
+
+function ExternalMoveAdapter:VisitMoveWindows(add, listen)
+    if ClassicUI.CollectMoveWindows then ClassicUI.CollectMoveWindows(self, add, listen) end
+    add(self.globals.EditModeManagerFrame)
+end
+
+function ExternalMoveAdapter:HasOpenSettings()
+    local panel = self.globals.RurutiaSA_Trinkets_MainPanel
+    return panel and panel:IsShown()
+end
+
+-- The Runtime hook broker retains one physical hook per frame/script pair.
+-- Only this session owner subscribes, including when a load-on-demand UI appears.
+function ExternalMoveAdapter:WatchWindows(onChanged)
+    if not self.windowWatcher then
+        local adapter = self
+        local function discover(owner)
+            local function watch(frame)
+                if not frame or not frame.HookScript or owner.frames[frame] then return end
+                owner.frames[frame] = true
+                owner:HookFrameScript(frame, "OnShow", owner.changed)
+                owner:HookFrameScript(frame, "OnHide", owner.changed)
+            end
+            local function listen(source, register, unregister)
+                if owner.source == source or not register or not unregister then return end
+                if owner.source then owner.unregister(owner.source, owner) end
+                owner.source, owner.unregister = source, unregister
+                register(source, owner, function()
+                    if owner.frames then discover(owner); owner.changed() end
+                end)
+            end
+            adapter:VisitMoveWindows(watch, listen)
+        end
+        self.windowWatcher = RS.Runtime:RegisterModule("MoveWindowWatch", {
+            Enable = function(owner)
+                owner.frames = {}
+                discover(owner)
+                owner:RegisterEvent("ADDON_LOADED", function(_, _, name)
+                    if name == "Blizzard_EditMode" or name == ClassicUI.moveWindowAddon then
+                        discover(owner)
+                        owner.changed()
+                    end
+                end)
+            end,
+            Disable = function(owner)
+                owner.frames = nil
+                if owner.source then owner.unregister(owner.source, owner) end
+                owner.source, owner.unregister, owner.changed = nil, nil, nil
+            end,
+        })
+    end
+    self.windowWatcher.changed = onChanged
+    RS.Runtime:EnableModule(self.windowWatcher)
+end
+
+function ExternalMoveAdapter:StopWatchingWindows()
+    if self.windowWatcher and self.windowWatcher:IsEnabled() then
+        RS.Runtime:DisableModule(self.windowWatcher)
+    end
+end
+
+function ExternalMoveAdapter:GetObstacles()
+    local obstacles = {}
+    local function add(frame)
+        if frame and frame.IsShown and frame:IsShown() and (not frame.IsVisible or frame:IsVisible()) then
+            local rect = RS.MoveOverlay.Rect(frame)
+            if rect then obstacles[#obstacles+1] = rect end
+        end
+    end
+    self:VisitMoveWindows(add)
+    return obstacles
+end
+
+function ExternalMoveAdapter:Describe(entry, lockSent, requested)
+    if entry.getState then
+        local ok,active = pcall(entry.getState,self,entry)
+        if ok and active == true then return lockSent and "等待插件确认" or "已开启" end
+        if ok and active == false then return "已关闭" end
+    end
+    if lockSent then return "已发送锁定命令" end
+    return requested and "等待插件确认" or "未开启"
 end
 
 function ExternalMoveAdapter:GetDiagnostics()

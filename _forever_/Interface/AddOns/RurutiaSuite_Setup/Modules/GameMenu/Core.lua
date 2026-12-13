@@ -8,13 +8,20 @@ ns.GameMenuService = GameMenu
 
 local EVENT = "GameMenuFrame.Shown"
 local BUTTON_NAME = "RS_RSS_GameMenuButton"
-local BORDER_SIZE = 1
 local BUTTON_FONT_SIZE = 18
 local BUTTON_COLORS = {
     normal = { 0.12, 0.12, 0.12, 0.8 },
     hover = { 0.18, 0.18, 0.18, 0.9 },
     pushed = { 0.10, 0.10, 0.10, 0.9 },
     border = { 0, 0, 0, 1 },
+}
+
+local standaloneTheme = {
+    ResolveFont = function() return _G.STANDARD_TEXT_FONT end,
+    Get = function(_, key)
+        if key == "color.text.muted" then return { 0.5, 0.5, 0.5, 1 } end
+        return { 1, 1, 1, 1 }
+    end,
 }
 
 local function ApplyColor(region, method, color)
@@ -53,16 +60,53 @@ local function CreateColorTexture(button, layer)
     return texture
 end
 
-local function SetBorderThickness(texture, dimension)
-    if not texture then return end
-    local pixelUtil = _G.PixelUtil
-    local pixelSetter = pixelUtil and pixelUtil[dimension == "height" and "SetHeight" or "SetWidth"]
-    if type(pixelSetter) == "function" then
-        pixelSetter(texture, BORDER_SIZE, BORDER_SIZE)
-        return
+-- RSS may be loaded without the RS UI library.
+local function EffectiveScale(frame)
+    local scale = frame and frame.GetEffectiveScale and frame:GetEffectiveScale()
+    return scale and scale > 0 and scale or 1
+end
+
+local function ResizeNativeBorder(target)
+    local button = target.frame
+    local parent = _G.UIParent
+    local unit = 1 / EffectiveScale(button)
+    if _G.GetPhysicalScreenSize and parent and parent.GetHeight then
+        local _, height = _G.GetPhysicalScreenSize()
+        local uiHeight = parent:GetHeight()
+        if height and height > 0 and uiHeight and uiHeight > 0 then
+            unit = unit * EffectiveScale(parent) * uiHeight / height
+        end
     end
-    local setter = texture[dimension == "height" and "SetHeight" or "SetWidth"]
-    if type(setter) == "function" then setter(texture, BORDER_SIZE) end
+    if unit == target.borderUnit then return end
+    for index, edge in ipairs(target.borders) do
+        if index <= 2 then edge:SetHeight(unit) else edge:SetWidth(unit) end
+    end
+    target.borderUnit = unit
+end
+
+local scaleEvents = { "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
+local function WatchNativeScale(target, visible)
+    local button = target.frame
+    if visible and target.theme then ResizeNativeBorder(target) end
+    for _, event in ipairs(scaleEvents) do
+        if visible and target.theme then
+            if not target[event] then
+                if ns.EventHub and ns.EventHub.enabled then
+                    target[event] = ns.EventHub:Subscribe(event, target.resizeBorder)
+                elseif not button:IsEventRegistered(event) then
+                    button:RegisterEvent(event)
+                    target[event] = true
+                end
+            end
+        elseif target[event] then
+            if target[event] == true then
+                button:UnregisterEvent(event)
+            else
+                ns.EventHub:Unsubscribe(target[event])
+            end
+            target[event] = nil
+        end
+    end
 end
 
 local function GetClassBorderColor()
@@ -96,23 +140,24 @@ local function EnsureNativeAppearance(target)
     if top and top.SetPoint then
         top:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
         top:SetPoint("TOPRIGHT", button, "TOPRIGHT", 0, 0)
-        SetBorderThickness(top, "height")
     end
     if bottom and bottom.SetPoint then
         bottom:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
         bottom:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
-        SetBorderThickness(bottom, "height")
     end
     if left and left.SetPoint then
         left:SetPoint("TOPLEFT", button, "TOPLEFT", 0, 0)
         left:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 0, 0)
-        SetBorderThickness(left, "width")
     end
     if right and right.SetPoint then
         right:SetPoint("TOPRIGHT", button, "TOPRIGHT", 0, 0)
         right:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
-        SetBorderThickness(right, "width")
     end
+    for _, edge in ipairs(target.borders) do
+        if edge.SetSnapToPixelGrid then edge:SetSnapToPixelGrid(false) end
+        if edge.SetTexelSnappingBias then edge:SetTexelSnappingBias(0) end
+    end
+    ResizeNativeBorder(target)
     return true
 end
 
@@ -142,6 +187,14 @@ local function HookNativeAppearance(target)
     local button = target.frame
     if target.hooked or not button or type(button.HookScript) ~= "function" then return end
     target.hooked = true
+    target.resizeBorder = function() ResizeNativeBorder(target) end
+    button:HookScript("OnShow", function() WatchNativeScale(target, true) end)
+    button:HookScript("OnHide", function() WatchNativeScale(target, false) end)
+    button:HookScript("OnEvent", function(_, event)
+        if target.theme and (event == "UI_SCALE_CHANGED" or event == "DISPLAY_SIZE_CHANGED") then
+            ResizeNativeBorder(target)
+        end
+    end)
     button:HookScript("OnEnter", function() target.hovered = true RefreshNativeAppearance(target) end)
     button:HookScript("OnLeave", function() target.hovered = nil target.pressed = nil RefreshNativeAppearance(target) end)
     button:HookScript("OnMouseDown", function() target.pressed = true RefreshNativeAppearance(target) end)
@@ -161,7 +214,13 @@ local function GetSkinTarget(button)
         end
         self.theme = theme
         HookNativeAppearance(self)
-        return RefreshNativeAppearance(self)
+        local applied = RefreshNativeAppearance(self)
+        if applied then
+            if self.background.Show then self.background:Show() end
+            for _, edge in ipairs(self.borders) do if edge.Show then edge:Show() end end
+            WatchNativeScale(self, button:IsVisible())
+        end
+        return applied
     end
     button._rssNativeSkinTarget = target
     return target
@@ -202,11 +261,21 @@ function GameMenu:EnsureButton()
     if button.SetFrameLevel and frame.GetFrameLevel then
         button:SetFrameLevel(frame:GetFrameLevel() + 2)
     end
+    local target = GetSkinTarget(button)
+    target.theme = nil
+    local applied
     if ns.Host and type(ns.Host.ApplySkin) == "function" then
-        ns.Host:ApplySkin("external-button", GetSkinTarget(button), {
+        applied = ns.Host:ApplySkin("external-button", target, {
             surface = "game-menu",
             providerName = "Native",
         })
+    end
+    if not applied and not target.theme then
+        target:ApplyNativeTheme(standaloneTheme, "external-button")
+    elseif not target.theme and target.background then
+        WatchNativeScale(target, false)
+        target.background:Hide()
+        for _, edge in ipairs(target.borders) do edge:Hide() end
     end
     return button
 end

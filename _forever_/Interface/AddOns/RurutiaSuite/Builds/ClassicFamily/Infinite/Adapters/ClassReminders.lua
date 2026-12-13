@@ -2,6 +2,7 @@
 local _, ns = ...
 if not ns.Build.Is("classic-infinite") or not ns.Build.HasModule("ClassReminders") then return end
 local Adapter = {}
+local TalentRole = ns.InfiniteTalentRole
 Adapter.description = "脱战时检测职业增益、属性食物、武器毒药和萨满武器附魔，缺失或临期时显示中央文字。"
 local AURA_SCAN_LIMIT = 80
 local function IsSecret(value) return issecretvalue and issecretvalue(value) end
@@ -132,6 +133,7 @@ function Adapter:BuildStates(rows, armorRow, selectedArmor, includeShamanWeapon)
     for i, spec in ipairs(rows) do
         local members = spec == armorRow and selectedArmor or spec.members
         local state = {names = {}, ids = {}, known = false, level = -1, previewID = members[1] and members[1].id}
+        state.staminaScrolls = spec.staminaScrolls
         states[i] = state
         for _, member in ipairs(members) do
             state.ids[#state.ids + 1] = member.id
@@ -151,8 +153,13 @@ function Adapter:BuildStates(rows, armorRow, selectedArmor, includeShamanWeapon)
     end
     ScanKnownSpells(names, weaponIDs)
     for index, spec in ipairs(rows) do
-        if spec.requiredTalent then
-            states[index].known = states[index].known and HasTalent(spec.requiredTalent)
+        local state = states[index]
+        if state.known and spec.requiredTalent then
+            state.known = HasTalent(spec.requiredTalent)
+            if state.known and spec.skipHealer then
+                local ok, preset = pcall(TalentRole.PlayerStatsPreset, "PALADIN")
+                state.known = ok and preset ~= "healer"
+            end
         end
     end
     return states, weapon and {known = weapon.known, iconID = weapon.iconID, previewID = 8232}
@@ -161,6 +168,39 @@ end
 function Adapter:ResolveShamanWeaponImbue(rows, armorRow, selectedArmor)
     local states, weapon = self:BuildStates(rows or {}, armorRow, selectedArmor, true)
     return weapon, states
+end
+
+-- Only inspect the composite aura when a priest still needs a coverage decision.
+local function CampStamina(aura, index)
+    local api = C_TooltipInfo
+    if not api then return end
+    local tip
+    if Number(aura.auraInstanceID) then
+        tip = ReadTable(api.GetUnitBuffByAuraInstanceID, "player", aura.auraInstanceID)
+    end
+    if not tip then tip = ReadTable(api.GetUnitBuff, "player", index, "HELPFUL") end
+    local lines = tip and tip.lines
+    if IsSecret(lines) or type(lines) ~= "table" then return end
+    local complete = #lines <= 24
+    local hasEffectText = false
+    for i = 1, math.min(#lines, 24) do
+        local line = lines[i]
+        if IsSecret(line) or type(line) ~= "table" then
+            complete = false
+        else
+            local value = line.leftText
+            if not String(value) then
+                complete = false
+            else
+                local lower = value:lower()
+                if value:find("耐力", 1, true) or value:find("急救包", 1, true)
+                    or lower:find("stamina", 1, true) or lower:find("first aid kit", 1, true) then return true end
+                -- A title and a duration alone do not describe any camp effect.
+                if value:match("：%s*%S") or value:match(":%s*%S") then hasEffectText = true end
+            end
+        end
+    end
+    if complete and hasEffectText then return false end
 end
 
 -- 名称查询未命中时所有组共用一次有界扫描。true优先，未知不当作缺失。
@@ -189,12 +229,22 @@ function Adapter:ReadAuras(states)
             if type(aura) ~= "table" then unreadable = true
             else
                 local name = String(aura.name) and aura.name or SpellName(aura.spellId)
-                if not name then unreadable = true
-                else
-                    for _, state in ipairs(states) do
-                        for _, candidate in ipairs(state.names) do
-                            if name == candidate then state.has = true; break end
+                if not name then unreadable = true end
+                for _, state in ipairs(states) do
+                    if state.has ~= true and state.known and state.staminaScrolls then
+                        local id = aura.spellId
+                        if not Number(id) then
+                            state.uncertain = true
+                        elseif state.staminaScrolls[id] then
+                            state.has = true
+                        elseif id == 1229741 then
+                            local covered = CampStamina(aura, index)
+                            if covered then state.has = true
+                            elseif covered == nil then state.uncertain = true end
                         end
+                    end
+                    for _, candidate in ipairs(state.names) do
+                        if name == candidate then state.has = true; break end
                     end
                 end
             end
@@ -204,7 +254,7 @@ function Adapter:ReadAuras(states)
         end
     elseif type(byName) == "function" then
         for _, state in ipairs(states) do
-            if state.has ~= true and not state.uncertain then state.has = false end
+            if state.has ~= true and not state.uncertain and not state.staminaScrolls then state.has = false end
         end
     end
     -- 无名称读取能力时保持未知；基础ID不代表该系列全部等级。

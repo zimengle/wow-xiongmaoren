@@ -14,13 +14,13 @@ local RAID = ENTRANCE{atlas="questlog-questtypeicon-raid"}
 ns.RegisterPoints(ns.STORMWINDCITY, {
 	[52417001] = {label="{area:717:The Stockade}", note="Levels 24-32", translate={[ns.ELWYNNFOREST]=true}},
 }, DUNGEON)
-ns.RegisterPoints(1455, { -- Ironforge
+ns.RegisterPoints(ns.IRONFORGE, {
 	[27704790] = {label="{area:16919:The Hall of Thanes}", note="Levels 13-20", translate={[ns.DUNMOROGH]=true}},
 }, DUNGEON)
-ns.RegisterPoints(1454, { -- Orgrimmar
+ns.RegisterPoints(ns.ORGRIMMAR, {
 	[52604900] = {label="{area:2437:Ragefire Chasm}", note="Levels 13-18", translate={[ns.DUROTAR]=true}},
 }, DUNGEON)
-ns.RegisterPoints(1458, { -- Undercity
+ns.RegisterPoints(ns.UNDERCITY, {
 	[72411137] = {label="{area:16611:Ruins of Lordaeron}", note="Levels 15-22", translate={[ns.TIRISFALGLADES]=true}},
 }, DUNGEON)
 

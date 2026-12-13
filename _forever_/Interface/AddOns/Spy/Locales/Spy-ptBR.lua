@@ -491,6 +491,8 @@ L["Mechagnome"] = "Gnomecânico"
 L["Vulpera"] = "Vulpera"
 L["Dracthyr"] = "Dracthyr"
 L["Earthen"] = "Terrano"
+L["High Order Skyborne"] = "Celonato da Alta Ordem"
+L["Windshaper Skyborne"] = "Celonato Moldavento"
 
 -- Stealth abilities
 L["Stealth"] = "Furtividade"

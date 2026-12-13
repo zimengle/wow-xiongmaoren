@@ -28,15 +28,18 @@ local Adapter = {
         padding = 1,
         maxButtons = 12,
         frameStrata = "MEDIUM",
-        frameLevel = 100,
+        frameLevel = 35,
         topFontSize = 12,
         bottomFontSize = 15,
     },
 }
 
 if ns.Build.GetID() == "classic-infinite" then
-    Adapter.layout.x = -75.7999267578125
-    Adapter.layout.y = -207.1998901367188
+    if ns.InfiniteUsesNativeLayout then
+        Adapter.layout.x, Adapter.layout.y = -83, -263
+    else
+        Adapter.layout.x, Adapter.layout.y = -71, -207
+    end
 end
 
 function Adapter:GetPlayerClass()

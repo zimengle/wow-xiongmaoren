@@ -4,7 +4,7 @@ local _, ns = ...
 -- 不直接持有 Assembly、Runtime、PageRegistry 等内部实现。
 local Extensions = {
     API_VERSION = 1,
-    API_REVISION = 2,
+    API_REVISION = 4,
     active = false,
 }
 ns.Extensions = Extensions
@@ -38,6 +38,10 @@ local function CopyTable(source)
     return copy
 end
 
+local function CreateMoverOverlay(parent)
+    return ns.UISystem.components.createFrame("Button", nil, parent, "BackdropTemplate")
+end
+
 local function SetError(entry, phase, reason)
     entry.lastError = {
         phase = phase,
@@ -58,6 +62,102 @@ local function SafeCall(entry, phase, callback, ...)
         return false, SetError(entry, phase, reason or (phase .. " returned false"))
     end
     return true, result, reason
+end
+
+-- Rev 3 movers supply their own target, position callbacks and settings entry.
+-- The host owns the overlay, drag session and input. Rev 2 keeps its own overlay.
+local function PrepareMovements(entry)
+    local definition = entry.definition
+    local providers = {}
+    if definition.movement then
+        providers[1] = { name = entry.runtimeName, movement = definition.movement }
+    end
+    local seen = {}
+    for index, mover in ipairs(definition.movers or {}) do
+        local id = type(mover) == "table" and NormalizeToken(mover.id)
+        if not id or seen[id] or type(mover.label) ~= "string"
+            or type(mover.beginEdit) ~= "function" or type(mover.endEdit) ~= "function"
+            or type(mover.position) ~= "table" then
+            return nil, "invalid extension mover at index " .. index
+        end
+        if type(mover.position.getPosition) ~= "function" or type(mover.position.setPosition) ~= "function"
+            or type(mover.position.resetPosition) ~= "function"
+            or (mover.getBounds ~= nil and type(mover.getBounds) ~= "function") then
+            return nil, "invalid extension mover position callbacks: " .. id
+        end
+        seen[id] = true
+        local name = entry.runtimeName .. ":" .. id
+        local movement = {}
+        local config = CopyTable(mover.position)
+        config.id, config.label, config.owner = name, mover.label, entry.owner
+        config.shortLabel = mover.shortLabel
+        config.createFrame = CreateMoverOverlay
+        config.onSettings = mover.openSettings
+        config.deferCombatDragStop = mover.deferCombatDragStop
+        if mover.getBounds then
+            function config.getBounds(target)
+                local ok, left, bottom, right, top = pcall(mover.getBounds, target)
+                if ok then return left, bottom, right, top end
+                SetError(entry, "mover.bounds:" .. id, left)
+            end
+        end
+        config.canInteract = function() return movement.session ~= nil end
+        function movement:IsAvailable()
+            if not mover.isAvailable then return true end
+            local ok, result = pcall(mover.isAvailable)
+            if not ok then SetError(entry, "mover.available:" .. id, result) end
+            return ok and result == true
+        end
+        function movement:IsUnlocked() return self.session ~= nil end
+        function movement:ResetPosition()
+            local ok = SafeCall(entry, "mover.reset:" .. id, config.resetPosition)
+            return ok
+        end
+        function movement:SetUnlocked(unlocked)
+            if _G.InCombatLockdown and _G.InCombatLockdown() then return false end
+            if not unlocked then
+                local session = self.session
+                if not session then return true end
+                local ok = SafeCall(entry, "mover.end:" .. id, mover.endEdit, session)
+                if not ok then return false end
+                if self.overlay then self.overlay:Hide() end
+                session:SetSettingsShown(false)
+                self.overlay, self.record, self.session = nil, nil, nil
+                return true
+            end
+            local manager = ns.MoveManager
+            if not manager or not ns.MoveOverlay then return false end
+            if self.session then return true end
+            local session = { generation = manager.generation }
+            function session:Lock()
+                if movement.session ~= self or manager.generation ~= self.generation then return false end
+                if self.settingsShown then return manager:Exit(nil, true) end
+                return manager:SetRsMoveMode(false)
+            end
+            function session:SetSettingsShown(shown)
+                if movement.session ~= self or manager.generation ~= self.generation then return end
+                if shown == (self.settingsShown == true) then return end
+                self.settingsShown = shown
+                ns.MoveOverlay:SettingsVisibilityChanged(self, shown)
+            end
+            function session:RefreshBounds()
+                if movement.session == self and manager.generation == self.generation and movement.record then
+                    ns.MoveOverlay:RefreshBounds(movement.record)
+                end
+            end
+            self.session = session
+            local ok, target = SafeCall(entry, "mover.begin:" .. id, mover.beginEdit, session)
+            if not ok or not target then return false end
+            config.parent = _G.UIParent
+            local overlay, record = ns.MoveOverlay:Ensure(target, config)
+            if not overlay then return false end
+            self.overlay, self.record = overlay, record
+            overlay:Show()
+            return true
+        end
+        providers[#providers + 1] = { name = name, movement = movement, managed = true }
+    end
+    return providers
 end
 
 local function RuntimeCallback(entry, phase, callback, after)
@@ -267,14 +367,25 @@ end
 
 function Extensions:_ReleaseEntry(entry)
     local failures = {}
-    if entry.definition.movement then
-        local ok, reason = pcall(entry.definition.movement.SetUnlocked, entry.definition.movement, false)
-        if not ok or reason == false then failures.Movement = reason or "movement cleanup failed" end
-    end
-    if entry.movementRegistered then
-        local ok, removed = pcall(ns.UnregisterMoveProvider, ns, entry.runtimeName)
-        if ok and removed then entry.movementRegistered = false
-        else failures.MovementRegistration = "unable to unregister movement" end
+    local movementRegistered = false
+    for _, provider in ipairs(entry.movements) do
+        local movement = provider.movement
+        if _G.InCombatLockdown and _G.InCombatLockdown() and ns.MoveManagerModule then
+            if not provider.managed or movement:IsUnlocked() then
+                ns.MoveManagerModule:DeferCleanup(movement)
+            end
+        else
+            local ok, reason = pcall(movement.SetUnlocked, movement, false)
+            if not ok or reason == false then failures.Movement = reason or "movement cleanup failed" end
+        end
+        if provider.registered then
+            local ok, removed = pcall(ns.UnregisterMoveProvider, ns, provider.name)
+            if ok and removed then provider.registered = false
+            else
+                movementRegistered = true
+                failures.MovementRegistration = "unable to unregister movement"
+            end
+        end
     end
     local Runtime = ns.Runtime
     local pagesReleased, pageFailures = self:_CloseAndReleasePages(entry)
@@ -294,7 +405,7 @@ function Extensions:_ReleaseEntry(entry)
     if not databasesSaved then failures.Databases = databaseFailures end
     entry.enabled = false
     entry.cleanRelease = next(failures) == nil
-        and not entry.movementRegistered
+        and not movementRegistered
         and entry.module == nil
         and next(entry.pageRoutes) == nil
         and not entry.themeSubscribed
@@ -331,20 +442,23 @@ function Extensions:_ActivateEntry(entry)
     end
     entry.enabled = true
     entry.state = "enabled"
-    if entry.definition.movement and not entry.movementRegistered then
-        local called, registered = pcall(ns.RegisterMoveProvider, ns, {
-            name = entry.runtimeName,
-            getModule = function()
-                local movement = entry.definition.movement
-                if entry.enabled and (not movement.IsAvailable or movement:IsAvailable()) then return movement end
-            end,
-            reset = "ResetPosition",
-        })
-        if not called or not registered then
-            self:_ReleaseEntry(entry)
-            return false, "unable to register extension movement"
+    for _, provider in ipairs(entry.movements) do
+        if not provider.registered then
+            local movement = provider.movement
+            local called, registered = pcall(ns.RegisterMoveProvider, ns, {
+                name = provider.name,
+                owner = entry.owner,
+                getModule = function()
+                    if entry.enabled and (not movement.IsAvailable or movement:IsAvailable()) then return movement end
+                end,
+                reset = "ResetPosition",
+            })
+            if not called or not registered then
+                self:_ReleaseEntry(entry)
+                return false, "unable to register extension movement"
+            end
+            provider.registered = true
         end
-        entry.movementRegistered = true
     end
     return true
 end
@@ -368,6 +482,9 @@ function Extensions:RegisterAddon(owner, definition)
         or type(definition.movement.SetUnlocked) ~= "function"
         or type(definition.movement.ResetPosition) ~= "function") then
         return nil, "invalid extension movement"
+    end
+    if definition.movers ~= nil and type(definition.movers) ~= "table" then
+        return nil, "invalid extension movers"
     end
 
     local key = ownerId .. ":" .. extensionId
@@ -399,6 +516,9 @@ function Extensions:RegisterAddon(owner, definition)
         state = "pending",
         errorCount = 0,
     }
+    local movements, reason = PrepareMovements(entry)
+    if not movements then return nil, reason end
+    entry.movements = movements
     entry.handle = setmetatable({ _entry = entry, _host = self }, Handle)
     entries[#entries + 1] = entry
     entryByKey[key] = entry

@@ -25,8 +25,6 @@ local Adapter = {
         celestialBar = buildId == "classic-cata-legacy" or buildId == "classic-mists",
         fastLoot = buildId == "classic-infinite",
         lootSparkles = buildId == "classic-infinite",
-        -- Blizzard 内置的 PTR/beta 反馈窗口只在测试客户端加载，无限服按需隐藏。
-        hidePTRFeedback = buildId == "classic-infinite",
         windowDrag = buildId == "classic-infinite",
         merchantExpansion = buildId == "classic-infinite",
         knownRecipeTint = buildId == "classic-infinite",
@@ -90,6 +88,12 @@ end
 
 function Adapter:IsAddOnLoaded(name)
     return IsLoaded(name)
+end
+
+function Adapter:GetLFGDefaultPosition()
+    if self.buildId == "classic-infinite" and ns.InfiniteUsesNativeLayout then
+        return -76, -220
+    end
 end
 
 function Adapter:IsTopBarMicroMenuActive()
@@ -323,36 +327,6 @@ function Adapter:GetBackpackFrame()
     return _G.BagsBar or _G.MainMenuBarBackpackButton
 end
 
--- Blizzard 内置的 PTR/beta 问题反馈（PTR Issue Reporter）。只在 beta/PTR 客户端存在，
--- 普通客户端这些全局为空，调用方需要自己处理 nil。
-function Adapter:GetPTRFeedbackFrame()
-    return _G.PTR_IssueReporter
-end
-
-function Adapter:GetPTRFeedbackAlertFrame()
-    return _G.PTRIssueReporterAlertFrame
-end
-
--- 注册表以「面板框架」为键、registration 描述表为值；值里的按钮字段就是界面上的
--- UIPanelBugButton（截图里那个蓝色虫子按钮）。
-function Adapter:GetPTRFeedbackButtons()
-    local reporter = _G.PTR_IssueReporter
-    local registry = reporter and reporter.RegisteredUIPanelButtons
-    if type(registry) ~= "table" then return nil end
-    local buttons = {}
-    local _, entry
-    for _, entry in pairs(registry) do
-        if type(entry) == "table" and type(entry.Button) == "table" then
-            buttons[#buttons + 1] = entry.Button
-        end
-    end
-    return buttons
-end
-
-function Adapter:IsPTRFeedbackAddonLoaded()
-    return self:IsAddOnLoaded("Blizzard_PTRFeedback")
-end
-
 function Adapter:GetEndCapFrames()
     local caps = _G.MainActionBar and _G.MainActionBar.EndCaps
     return caps and caps.LeftEndCap, caps and caps.RightEndCap
@@ -378,9 +352,48 @@ function Adapter:Hide(frame)
     return frame and type(frame.Hide) == "function" and pcall(frame.Hide, frame) or false
 end
 
+local function IsInPvPInstance()
+    if type(_G.IsInInstance) == "function" then
+        local ok, _, instanceType = pcall(_G.IsInInstance)
+        if ok and (instanceType == "pvp" or instanceType == "arena") then return true end
+    end
+    -- The final player in a finished battleground can have index 0.
+    if type(_G.UnitInBattleground) == "function" and _G.UnitInBattleground("player") then return true end
+    local pvp = _G.C_PvP
+    return pvp ~= nil and (
+        (type(pvp.IsBattleground) == "function" and pvp.IsBattleground())
+        or (type(pvp.IsArena) == "function" and pvp.IsArena())
+    ) or false
+end
+
+local function IsLFGCategoryActive(category)
+    if not category then return false end
+    if type(_G.IsLFGModeActive) == "function" then
+        return _G.IsLFGModeActive(category) == true
+    end
+    if type(_G.GetLFGMode) == "function" then
+        local mode = _G.GetLFGMode(category)
+        return mode == "lfgparty" or mode == "abandonedInDungeon"
+    end
+    return false
+end
+
+local function MatchmadeCategory()
+    if IsInPvPInstance() then return nil, true end
+    if type(_G.IsInGroup) ~= "function" or not _G.IsInGroup(_G.LE_PARTY_CATEGORY_INSTANCE or 2)
+        or type(_G.IsPartyLFG) ~= "function" or not _G.IsPartyLFG() then
+        return nil, false
+    end
+    local dungeon, raid = _G.LE_LFG_CATEGORY_LFD, _G.LE_LFG_CATEGORY_RF
+    if IsLFGCategoryActive(dungeon) then return dungeon, false end
+    if IsLFGCategoryActive(raid) then return raid, false end
+    return nil, false
+end
+
 function Adapter:IsInInstanceParty()
-    return type(_G.IsInGroup) == "function"
-        and _G.IsInGroup(_G.LE_PARTY_CATEGORY_INSTANCE or 2) and true or false
+    -- The second result also lets previews and move mode stay hidden in PvP.
+    local category, inPvP = MatchmadeCategory()
+    return category ~= nil, inPvP
 end
 
 function Adapter:Print(message)
@@ -389,17 +402,30 @@ function Adapter:Print(message)
 end
 
 function Adapter:PerformLFGAction(action)
+    local matched = MatchmadeCategory()
+    if not matched then return false end
     if action == "leave" then
         local party = _G.C_PartyInfo
+        local category = _G.LE_PARTY_CATEGORY_INSTANCE or 2
+        if party and type(party.LeaveParty) == "function" then
+            return pcall(party.LeaveParty, category)
+        end
+        if type(_G.LeaveParty) == "function" then return pcall(_G.LeaveParty, category) end
         if party and type(party.ConfirmLeaveParty) == "function" then
-            return pcall(party.ConfirmLeaveParty, _G.LE_PARTY_CATEGORY_INSTANCE or 2)
+            return pcall(party.ConfirmLeaveParty, category)
         end
         return false
     end
-    if action == "teleport" and type(_G.LFGTeleport) == "function"
-        and type(_G.IsInInstance) == "function" then
-        local ok, inInstance = pcall(_G.IsInInstance)
-        if ok then return pcall(_G.LFGTeleport, inInstance) end
+    if action == "teleport" and type(_G.LFGTeleport) == "function" then
+        local raid = matched == _G.LE_LFG_CATEGORY_RF
+        if not raid and type(_G.IsInLFGDungeon) == "function" then
+            local ok, inside = pcall(_G.IsInLFGDungeon)
+            if ok then return pcall(_G.LFGTeleport, inside == true) end
+        end
+        if type(_G.IsInInstance) == "function" then
+            local ok, inside, instanceType = pcall(_G.IsInInstance)
+            if ok then return pcall(_G.LFGTeleport, inside == true and instanceType == (raid and "raid" or "party")) end
+        end
     end
     return false
 end
@@ -411,18 +437,6 @@ function Adapter:GetFontPath()
     return "Interface\\AddOns\\RurutiaSuite\\Media\\Fonts\\Rurutia.ttf"
 end
 
-function Adapter:GetCompat()
-    return ns.Compat
-end
-
-function Adapter:SyncSecureClick(button)
-    local compat = ns.Compat
-    if compat and type(compat.SyncSecureClickUseOnKeyDown) == "function" then
-        return pcall(compat.SyncSecureClickUseOnKeyDown, button)
-    end
-    return true
-end
-
 function Adapter:GetFrameTopRightOffset(frame)
     local root = _G.UIParent
     if not frame or type(frame.GetRight) ~= "function" or type(frame.GetTop) ~= "function"
@@ -430,7 +444,7 @@ function Adapter:GetFrameTopRightOffset(frame)
     local right, top, rootRight, rootTop = frame:GetRight(), frame:GetTop(), root:GetRight(), root:GetTop()
     if type(right) ~= "number" or type(top) ~= "number" or type(rootRight) ~= "number"
         or type(rootTop) ~= "number" then return nil end
-    return math.floor(right - rootRight + 0.5), math.floor(top - rootTop + 0.5)
+    return right - rootRight, top - rootTop
 end
 
 function Adapter:GetFrameTopOffset(frame)
@@ -441,7 +455,7 @@ function Adapter:GetFrameTopOffset(frame)
     local rootCenter, rootTop = root:GetCenter(), root:GetTop()
     if type(center) ~= "number" or type(top) ~= "number" or type(rootCenter) ~= "number"
         or type(rootTop) ~= "number" then return nil end
-    return math.floor(center - rootCenter + 0.5), math.floor(top - rootTop + 0.5)
+    return center - rootCenter, top - rootTop
 end
 
 function Adapter:IsCelestialSupported()

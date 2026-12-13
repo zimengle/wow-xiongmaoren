@@ -67,6 +67,22 @@ RU.DETAILS = {
         zone = "尘泥沼泽",
         bosses = { "奥妮克希亚" },
     },
+    ["深穴"] = {
+        id = "barrow_deeps",
+        nameEn = "Barrow Deeps",
+        levelMin = 60,
+        levelMax = 60,
+        zone = "",
+        bosses = { "寒嚎", "恐网者卡利斯", "阿梅斯拉克斯", "拉弗斯与达莉莎", "长者纠爪", "悲伤之井", "德利纳尔·歌木", "索尼娅·暗影之谷", "翁布里诺斯" },
+    },
+    ["海加尔峰"] = {
+        id = "hyjal_summit",
+        nameEn = "Hyjal Summit",
+        levelMin = 60,
+        levelMax = 60,
+        zone = "海加尔山",
+        bosses = { "班达拉尔", "迷时军团", "老暮暗潜伏者", "鬼影缠身的卡斯里斯", "长者敏德雷尔", "荆棘议会", "荒野之王", "腐朽古树", "希尔维斯翠丝·暮歌", "深渊者加拉里斯", "阿娜拉·寒风", "追踪者静风", "缚梦者尼苏斯" },
+    },
 }
 
 local function DB()
@@ -103,12 +119,6 @@ end
 function RU.FirstOpenText(shift)
     local f = RU.DATA.firstOpen
     return format(L["%d 年 %d 月 %d 日"], f.y, f.m, f.d + RU.DayShift(shift))
-end
-
-local function RecDateText(rec)
-    if rec.date then return rec.date end
-    if rec.first then return RU.FirstOpenText() end
-    return L["未公布"]
 end
 
 function RU.PickClock(env)
@@ -213,13 +223,11 @@ function RU.NewCard(page)
     c.dim:SetColorTexture(0, 0, 0, 0.38)
     c.dim:Hide()
     c.name = MakeFS(c, 16, C_WHITE, "LEFT")
-    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -22)
+    c.name:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -30)
     c.size = MakeFS(c, 14, C_GREY, "RIGHT")
-    c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -24)
-    c.zone = MakeFS(c, 14, C_DIM, "LEFT")
-    c.zone:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -58)
-    c.date = MakeFS(c, 14, C_GOLD, "LEFT")
-    c.date:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -86)
+    c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -32)
+    c.boss = MakeFS(c, 14, C_GREY, "LEFT")
+    c.boss:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -54)
     c.__hovOn = false
     c:SetScript("OnEnter", function(self)
         self.__hovOn = true
@@ -251,14 +259,8 @@ function RU.PaintCard(c, rec, ec, ea)
     c.size:SetText(SizeText(rec.size))
     local cr, cg, cb = SizeColor(rec.size)
     c.size:SetTextColor(cr, cg, cb)
-    local where = rec.zone and L[rec.zone] or L["地点未公布"]
-    if det and det.levelMin then
-        where = where .. " · " .. format(L["等级 %d"], det.levelMin)
-    end
-    c.zone:SetText(where)
-    c.zone:SetTextColor(Unpack(rec.first and C_DIM or C_GREY))
-    c.date:SetText(RecDateText(rec))
-    c.date:SetTextColor(Unpack(rec.first and C_GOLD or C_DIM))
+    local nBoss = det and det.bosses and #det.bosses or nil
+    c.boss:SetText(nBoss and (nBoss .. " " .. L["个首领"]) or L["首领数量未知"])
     c.__edge = { ec[1], ec[2], ec[3], ea or 0.7 }
     if c.IsMouseOver and c:IsMouseOver() then
         c.__hovOn = true
@@ -1005,6 +1007,11 @@ function RU.DungeonRec(name)
         bossCount = d.bosses and #d.bosses or nil,
         raid = true,
     }
+end
+
+function RU.RaidRowOk(name)
+    local d = type(name) == "string" and RU.DETAILS[name] or nil
+    return (d and d.id) and true or false
 end
 
 function RU.OpenDetail(name)

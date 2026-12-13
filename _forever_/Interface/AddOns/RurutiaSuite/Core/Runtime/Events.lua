@@ -43,40 +43,58 @@ local function ensureEventFrame(module)
     return frame
 end
 
-function Module:RegisterEvent(event, callback)
+local function register(module, event, callback, unit, apiName)
     if type(event) ~= "string" or event == "" then
-        error("Module:RegisterEvent expects a non-empty event name", 2)
+        error(apiName .. " expects a non-empty event name", 3)
     end
     if type(callback) ~= "function" then
-        error("Module:RegisterEvent expects a callback", 2)
+        error(apiName .. " expects a callback", 3)
     end
 
-    self._runtime:_AssertModuleCanOwnResources(self)
-    local existing = self._resources.events[event]
-    if existing ~= nil then
+    module._runtime:_AssertModuleCanOwnResources(module)
+    local existing = module._resources.events[event]
+    if existing then
+        if existing.unit ~= unit then
+            error("Unregister " .. event .. " before changing its unit filter", 3)
+        end
         existing.callback = callback
         return event
     end
 
-    local frame = ensureEventFrame(self)
-    if type(frame.RegisterEvent) ~= "function" then
-        error("Event Frame does not provide RegisterEvent", 2)
-    end
-
+    local frame = ensureEventFrame(module)
     local record = {
         frame = frame,
         callback = callback,
+        unit = unit,
         phase = "Event:" .. event,
     }
-    self._runtime:_TrackResource(self, "events", event, record)
+    module._runtime:_TrackResource(module, "events", event, record)
 
-    local ok, result = pcall(frame.RegisterEvent, frame, event)
+    local ok, result
+    if unit then
+        ok, result = pcall(frame.RegisterUnitEvent, frame, event, unit)
+    else
+        ok, result = pcall(frame.RegisterEvent, frame, event)
+    end
     if not ok or result == false then
-        self._runtime:_ReleaseResource(self, "events", event)
-        error("Unable to register event " .. event .. ": " .. tostring(result), 2)
+        module._runtime:_ReleaseResource(module, "events", event)
+        error("Unable to register event " .. event .. ": " .. tostring(result), 3)
     end
 
     return event
+end
+
+function Module:RegisterEvent(event, callback)
+    local registered = register(self, event, callback, nil, "Module:RegisterEvent")
+    return registered
+end
+
+function Module:RegisterUnitEvent(event, callback, unit)
+    if type(unit) ~= "string" or unit == "" then
+        error("Module:RegisterUnitEvent expects a unit token", 2)
+    end
+    local registered = register(self, event, callback, unit, "Module:RegisterUnitEvent")
+    return registered
 end
 
 function Module:UnregisterEvent(event)

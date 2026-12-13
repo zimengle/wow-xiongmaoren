@@ -42,20 +42,64 @@ function Definition:GetScrollEnchantExpiration(enchantID)
     return best
 end
 
+local function ActiveAuraExpiration(self, id, now)
+    local expiration = self.foodBuffExpirations[id]
+    if expiration and (expiration == 0 or expiration > now) then return expiration end
+    if expiration == nil and self.foodBuffPresent and self.foodBuffPresent[id] then return 0 end
+end
+
+-- Zero denotes a confirmed aura with no readable countdown.
+function Definition:GetItemEffectExpiration(info, now)
+    if not info then return end
+    if info.weaponEnchantID then return self:GetScrollEnchantExpiration(info.weaponEnchantID), -info.weaponEnchantID end
+    if info.buffID then return ActiveAuraExpiration(self, info.buffID, now or Adapter:GetTime()), info.buffID end
+    if not info.buffIDs then return end
+    now = now or Adapter:GetTime()
+    local untimed
+    for _, id in ipairs(info.buffIDs) do
+        local expiration = ActiveAuraExpiration(self, id, now)
+        if expiration and expiration > 0 then return expiration, id end
+        if expiration then untimed = untimed or id end
+    end
+    if untimed then return 0, untimed end
+end
+
 function Definition:GetBuffTimeText(info)
-    if info and info.weaponEnchantID then
-        return FormatAuraTime(self:GetScrollEnchantExpiration(info.weaponEnchantID))
+    return FormatAuraTime(self:GetItemEffectExpiration(info))
+end
+
+function Definition:RefreshActiveItemEffects()
+    if not self.itemEffectsDirty and not self.nextItemEffectExpiry then return false end
+    local now = Adapter:GetTime()
+    if not self.itemEffectsDirty and self.nextItemEffectExpiry > now then return false end
+    self.itemEffectsDirty = nil
+    local previous = self.activeItemEffects or {}
+    local active = self.itemEffectScratch or {}
+    for id in pairs(active) do active[id] = nil end
+    local nextExpiry
+    -- Positive keys are aura IDs. Negative keys are scroll enchant IDs.
+    for id in pairs(self.foodBuffPresent or self.foodBuffExpirations) do
+        local expiration = ActiveAuraExpiration(self, id, now)
+        if expiration then
+            active[id] = true
+            nextExpiry = EarlierExpiration(nextExpiry, expiration, now)
+        end
     end
-    local expirations = self.foodBuffExpirations
-    if info and info.buffID then
-        return FormatAuraTime(expirations and expirations[info.buffID])
+    if self.weaponEnchants then
+        for _, state in ipairs(self.weaponEnchants) do
+            for index = 1, 2 do
+                local enchant = index == 1 and state.temporary or state.imbue
+                if enchant.id and self.scrollEnchantIDs[enchant.id] and enchant.expiration and enchant.expiration > now then
+                    active[-enchant.id] = true
+                    nextExpiry = EarlierExpiration(nextExpiry, enchant.expiration, now)
+                end
+            end
+        end
     end
-    local index
-    for index = 1, #(info and info.buffIDs or {}) do
-        local text = FormatAuraTime(expirations and expirations[info.buffIDs[index]])
-        if text ~= "" then return text end
-    end
-    return ""
+    self.activeItemEffects, self.itemEffectScratch, self.nextItemEffectExpiry = active, previous, nextExpiry
+    for id in pairs(active) do if not previous[id] then return true end end
+    for id in pairs(previous) do if not active[id] then return true end end
+    return false
 end
 
 function Definition:RefreshCategoryAuras()
@@ -206,6 +250,10 @@ local function SyncEnchant(module, slot, generation, snapshot, record, knownCate
     end
 end
 
+local function ActiveWeaponCategory(snapshot, now)
+    if snapshot.category and snapshot.expiration and snapshot.expiration > now then return snapshot.category end
+end
+
 function Definition:RefreshWeaponEnchants()
     local states = self.weaponEnchants or {
         {generation = 0, temporary = {}, imbue = {}},
@@ -213,8 +261,11 @@ function Definition:RefreshWeaponEnchants()
     }
     self.weaponEnchants = states
     local now, combat = Adapter:GetTime(), Adapter:IsInCombat()
+    local categoriesChanged = false
     for index = 1, 2 do
         local slot, state = MAIN + index - 1, states[index]
+        local previousTemporary = ActiveWeaponCategory(state.temporary, now)
+        local previousImbue = ActiveWeaponCategory(state.imbue, now)
         local weapon = Adapter:GetEquippedWeapon(slot)
         if weapon ~= nil and weapon ~= state.weapon then
             state.weapon, state.generation = weapon, state.generation + 1
@@ -224,7 +275,10 @@ function Definition:RefreshWeaponEnchants()
         if separate ~= nil then state.separate = separate end
         SyncEnchant(self, slot, state.generation, state.temporary, temporary, state.separate and "weapon", now, combat)
         SyncEnchant(self, slot, state.generation, state.imbue, imbue, state.separate and self.isRogue and "poison", now, combat)
+        categoriesChanged = categoriesChanged or previousTemporary ~= ActiveWeaponCategory(state.temporary, now)
+            or previousImbue ~= ActiveWeaponCategory(state.imbue, now)
     end
+    return categoriesChanged
 end
 
 function Definition:InvalidateWeaponSlot(slot)
@@ -270,8 +324,7 @@ function Definition:GetWeaponItemEffect(info)
     return main, off, dual
 end
 
-function Definition:GetCategoryEffect(category)
-    local now = Adapter:GetTime()
+function Definition:GetCategoryEffect(category, categoryOnly)
     if WEAPON_CATEGORIES[category] then
         local mainSnap = self:GetEnchantSnapshot(MAIN, category)
         local offSnap, offState = self:GetEnchantSnapshot(OFF, category)
@@ -282,12 +335,17 @@ function Definition:GetCategoryEffect(category)
     end
     local best
     if category == "scroll" then
-        local itemID = self:GetRememberedItemID(category)
-        local item = self.categoryItemIDs[category] and self.categoryItemIDs[category][itemID]
-        local text = self:GetBuffTimeText(item)
-        if text ~= "" then return text, "", false end
+        if not categoryOnly then
+            local itemID = self:GetRememberedItemID(category)
+            local item = self.categoryItemIDs[category] and self.categoryItemIDs[category][itemID]
+            local text = self:GetBuffTimeText(item)
+            if text ~= "" then return text, "", false end
+        end
         best = self:GetScrollEnchantExpiration()
     end
+    -- Empty categories rely on the choice selection for item auras, including shared ones.
+    if categoryOnly then return FormatAuraTime(best), "", false end
+    local now = Adapter:GetTime()
     for id in pairs(self.categoryBuffIDs[category] or {}) do
         local expiration = self.foodBuffExpirations[id]
         if expiration and expiration > now then
@@ -313,10 +371,11 @@ function Definition:RefreshFoodBuffState()
         local expirationTime, auraSpellID = Adapter:GetHelpfulAura(index)
         if not auraSpellID then break end
         if self.foodBuffIDs[auraSpellID] then
-            expirations[auraSpellID] = expirationTime
+            expirations[auraSpellID] = expirationTime or 0
         end
     end
     self:RecordScan()
+    self.itemEffectsDirty = true
     self:QueueVisualRefresh()
     self:ScheduleNextFoodBuffTextRefresh()
 end
@@ -351,7 +410,7 @@ local function NextTextBoundary(expirationTime, now, bestDelay)
     else
         delay = remaining - (math.floor(remaining + 0.5) - 0.5)
     end
-    if Adapter.supportsCategoryEffects then delay = math.min(remaining, delay) end
+    delay = math.min(remaining, delay)
     delay = math.max(0.05, delay)
     return bestDelay and math.min(bestDelay, delay) or delay
 end

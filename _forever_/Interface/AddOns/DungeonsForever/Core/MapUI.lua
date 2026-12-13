@@ -407,6 +407,8 @@ local function bpDisp(id, en)
 end
 
 local function bpBuild(host)
+    if host.__bpBuilt then return end
+    host.__bpBuilt = true
     host.avRing = host:CreateTexture(nil, "OVERLAY", nil, 1)
     host.avBase = host:CreateTexture(nil, "OVERLAY", nil, 2)
     host.avFace = host:CreateTexture(nil, "OVERLAY", nil, 3)
@@ -416,7 +418,7 @@ local function bpBuild(host)
 end
 
 local function bpPaint(host, disp, cr, cg, cb, size)
-    if not host.avFace then bpBuild(host) end
+    if not host.__bpBuilt then bpBuild(host) end
     local b = size >= 36 and 2 or 1
     local bc = bpBaseColor()
     host:SetSize(size, size)
@@ -452,15 +454,13 @@ local function bpDead(host, dead, size, mini)
     if not host then return end
     local rim, disc, mark = host.avDeadRim, host.avDead, host.avDeadX
     if not dead then
-        if rim then rim:Hide() end
-        if disc then disc:Hide() end
-        if mark then mark:Hide() end
+        if host.__deadBuilt then rim:Hide(); disc:Hide(); mark:Hide() end
         return
     end
     local cfg = mini and DEAD_SIZE_MINI or DEAD_SIZE
     local s = (size or M.PIN_MIN) * cfg.r
     if s < cfg.min then s = cfg.min elseif s > cfg.max then s = cfg.max end
-    if not disc then
+    if not host.__deadBuilt then
         rim = host:CreateTexture(nil, "OVERLAY", nil, 4)
         rim:SetTexture(DEAD_DISC_TEX)
         rim:SetVertexColor(0, 0, 0, 0.55)
@@ -471,6 +471,7 @@ local function bpDead(host, dead, size, mini)
         mark:SetTexture(DEAD_X_TEX)
         mark:SetVertexColor(DEAD_X_RGB[1], DEAD_X_RGB[2], DEAD_X_RGB[3])
         host.avDeadRim, host.avDead, host.avDeadX = rim, disc, mark
+        host.__deadBuilt = true
     end
     local off = s * cfg.off
     disc:SetSize(s, s)
@@ -491,7 +492,7 @@ end
 M.PaintBossDead = bpDead
 
 local function bpDim(host, a)
-    if not host then return end
+    if not host or not host.__bpBuilt then return end
     if host.avRing then host.avRing:SetAlpha(a) end
     if host.avBase then host.avBase:SetAlpha(a) end
     if host.avFace then host.avFace:SetAlpha(a) end
@@ -722,6 +723,7 @@ local ART = {
     stratholme_service    = ST,
     city_of_dalaran       = { "Dalaran", { "Dalaran1_", "Dalaran2_" } },
     onyxias_lair          = { "OnyxiasLair", { "OnyxiasLair1_" } },
+    hyjal_summit          = { "HyjalSummit", { "HyjalUpper", "HyjalLower", "HyjalFinal" } },
 }
 M.ART = ART
 
@@ -735,15 +737,25 @@ local CUSTOM = {
     blackmaw_hold       = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\BlackmawHold",
     shapers_terrace     = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\ShapersTerrace",
     the_drowned_city    = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\TheDrownedCity",
+    barrow_deeps        = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\BarrowDeeps",
 }
 M.CUSTOM = CUSTOM
 
 local CUSTOM_FLOOR = {
+    hyjal_summit = { [1] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\HyjalUpper", [2] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\HyjalLower", [3] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\HyjalFinal" },
     city_of_dalaran = { [1] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\Dalaran", [2] = "Interface\\AddOns\\DungeonsForever\\Media\\Maps\\DalaranSewer" },
 }
 M.CUSTOM_FLOOR = CUSTOM_FLOOR
 
 local FLOOR_NAMES = {
+    hyjal_summit = {
+        { "Upper", "上层", "上層" },
+        { "Lower", "下层", "下層" },
+        { "Final Boss", "尾王", "尾王" },
+    },
+    barrow_deeps = {
+        { "Barrow Deeps", "深穴", "深穴" },
+    },
     the_deadmines = {
         { "Deadmines", "死亡矿井", "死亡礦坑" },
         { "Ironclad Cove", "铁甲湾", "鐵甲灣" },
@@ -1510,6 +1522,30 @@ function M.SkillsFor(id, en)
     return sk
 end
 
+M.SKILL_NAME_TO_ID = {
+    ["火息术"] = 18435, ["龙翼攻击"] = 18500, ["龙尾扫击"] = 15847, ["顺劈斩"] = 19983,
+    ["击退"] = 19633, ["火球术"] = 18392, ["吐息"] = 17086, ["低沉咆哮"] = 22686,
+}
+
+function M.GuideSkills(id, en)
+    local g = (ns.DungeonGuide or {})[id]
+    local bs = g and g.bosses
+    if type(bs) ~= "table" then return nil end
+    local TOID = M.SKILL_NAME_TO_ID
+    for i = 1, #bs do
+        local b = bs[i]
+        if b and b.en == en and type(b.skills) == "table" then
+            local out = {}
+            for k = 1, #b.skills do
+                local row = b.skills[k]
+                out[k] = { name = row[1], text = row[2], id = TOID[row[1]] }
+            end
+            return out
+        end
+    end
+    return nil
+end
+
 local SKILL_TIP_META = {
     "码距离$", "施法时间$", "^瞬发$", "^冷却时间", "法力值$", "^%d+%.?%d*%%基础法力值$",
     " yd range$", " sec cast$", " sec cooldown$", " of base mana$", "^Instant$",
@@ -1765,9 +1801,17 @@ local function BuildListRows(host)
         r.fs = MakeFS(r, 14, C_TEXT, "LEFT")
         r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
         r.fs:SetPoint("RIGHT", r, "RIGHT", -6, 0)
-        r.lv = MakeFS(r, 12, C_GREY, "RIGHT")
-        r.lv:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
-        r.lv:Hide()
+        r.lvBadge = CreateFrame("Frame", nil, r)
+        r.lvBadge:SetSize(18, 18)
+        r.lvBadge:SetPoint("CENTER", r.__av, "BOTTOMLEFT", 6, 5)
+        r.lvBadge:SetFrameLevel((r.__av:GetFrameLevel() or 1) + 6)
+        r.lvBadge.bg = r.lvBadge:CreateTexture(nil, "ARTWORK")
+        r.lvBadge.bg:SetAllPoints()
+        r.lvBadge.bg:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\LibHUI\\HUICircle")
+        r.lvBadge.bg:SetVertexColor(0, 0, 0, 0.82)
+        r.lv = MakeFS(r.lvBadge, 10, C_TEXT, "CENTER")
+        r.lv:SetAllPoints()
+        r.lvBadge:Hide()
         r.npc = MakeFS(r, 12, C_GREY, "LEFT")
         r.npc:Hide()
         if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
@@ -4676,6 +4720,22 @@ function M.SyncSide(forceFrame)
                 local fbIcon = (type(slug) == "string" and slug ~= "")
                     and ("Interface\\Icons\\" .. slug) or nil
                 local cn, ic, cd = M.SpellRowFor(sidN, nm, ds ~= "" and ds or nil, fbIcon)
+                if sidN and ((cn == nil or cn == "") or (cd == nil or cd == "")) then
+                    local gsk = M.GuideSkills(id, detailEn)
+                    local hit
+                    for gi = 1, #(gsk or {}) do
+                        if gsk[gi].id == sidN then hit = gsk[gi] break end
+                    end
+                    if not hit and sk[i][4] and sk[i][4] ~= "" then
+                        for gi = 1, #(gsk or {}) do
+                            if gsk[gi].name == sk[i][4] then hit = gsk[gi] break end
+                        end
+                    end
+                    if hit then
+                        if cn == nil or cn == "" then cn = hit.name end
+                        if cd == nil or cd == "" then cd = hit.text end
+                    end
+                end
                 if sidN and (cn == nil or cn == "") then cn = "法术 #" .. sidN end
                 r.__sid = sidN
                 r.fs:SetText(cn or "")
@@ -4724,6 +4784,7 @@ function M.SyncSide(forceFrame)
                 by = by - (M.CARD_H + M.ROW_GAP)
             end
             for i = (closed.loot and 1 or nLoot + 1), M.MAX_LOOT do frame.lootRows[i]:Hide() end
+            M.RetryLootNames(frame, items)
             frame.detLtNote:SetShown(nLoot == 0 and not closed.loot)
             frame.detLtNote:ClearAllPoints()
             frame.detLtNote:SetPoint("TOPLEFT", blkLoot, "TOPLEFT", M.BLK_PAD, by)
@@ -4818,19 +4879,15 @@ function M.SyncSide(forceFrame)
             if blv >= 999 then
                 r.lv:SetText("??")
             else
-                r.lv:SetText(format(L["等级%d"], blv))
+                r.lv:SetText(tostring(blv))
             end
-            r.lv:Show()
+            r.lvBadge:Show()
         else
-            r.lv:Hide()
+            r.lvBadge:Hide()
         end
         r.fs:SetText(bosses[i].zh or bosses[i].en)
         r.fs:ClearAllPoints()
-        if blv then
-            r.fs:SetPoint("LEFT", r.lv, "RIGHT", 6, 0)
-        else
-            r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
-        end
+        r.fs:SetPoint("LEFT", r.__av, "RIGHT", 6, 0)
         local npcId = M.SHOW_NPC_ID and bosses[i].npc
         if npcId and npcId ~= "" then
             r.npc:SetText("#" .. npcId)
@@ -4957,6 +5014,90 @@ function M.ShowList(host)
     if M.SideHost then M.SideHost.__detKey = nil end
     M.SyncPins()
     M.SyncSide()
+end
+
+local LOOT_RETRY_AT = { 0.4, 1.0, 2.0, 3.5, 6.0, 9.0, 13.0 }
+
+function M.RetryLootNames(frame, items)
+    if not frame then return end
+    local ids = {}
+    for i = 1, #(items or {}) do
+        local iid = items[i] and items[i][1]
+        if iid then ids[#ids + 1] = iid end
+    end
+    if #ids == 0 then return end
+    local key = tostring(#ids) .. ":" .. tostring(ids[1]) .. ":" .. tostring(ids[#ids])
+    if frame.__lootRetryKey == key and frame.__lootRetryPending then return end
+    frame.__lootRetryKey = key
+    if frame.__lootRetryPending then return end
+    local myBoss = (function()
+        local _, _, den = SideCtx(frame)
+        return den
+    end)()
+    local function missingAny()
+        for i = 1, #ids do
+            if not DG.ItemCached(ids[i]) then return true end
+        end
+        return false
+    end
+    if not missingAny() then return end
+    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then
+        for i = 1, #ids do DG.RequestItem(ids[i]) end
+        return
+    end
+    frame.__lootRetryPending = true
+    local step = 1
+    local prevMissing = nil
+    local function countMissing()
+        local m = 0
+        for i = 1, #ids do
+            if not DG.ItemCached(ids[i]) then m = m + 1 end
+        end
+        return m
+    end
+    prevMissing = countMissing()
+    local function tick()
+        if not (frame and frame.IsShown and frame:IsShown()) then
+            frame.__lootRetryPending = nil
+            return
+        end
+        if M.SideHost ~= frame then
+            frame.__lootRetryPending = nil
+            return
+        end
+        local _, _, den = SideCtx(frame)
+        if den ~= myBoss then
+            frame.__lootRetryPending = nil
+            return
+        end
+        local stillMissing = false
+        for i = 1, #ids do
+            if not DG.ItemCached(ids[i]) then
+                stillMissing = true
+                DG.RequestItem(ids[i])
+            end
+        end
+        local nowMissing = countMissing()
+        local progressed = prevMissing ~= nil and nowMissing < prevMissing
+        prevMissing = nowMissing
+        if nowMissing <= 0 then
+            frame.__lootRetryPending = nil
+            if progressed and M.SideHost == frame and frame.IsShown and frame:IsShown() then
+                M.SyncSide()
+            end
+            return
+        end
+        if progressed and M.SideHost == frame and frame.IsShown and frame:IsShown() then
+            M.SyncSide()
+        end
+        step = step + 1
+        if step > #LOOT_RETRY_AT then
+            frame.__lootRetryPending = nil
+            return
+        end
+        C_Timer.After(LOOT_RETRY_AT[step], tick)
+    end
+    C_Timer.After(LOOT_RETRY_AT[1], tick)
 end
 
 function M.OnItemData(itemID)
@@ -5376,9 +5517,15 @@ function M.SyncWorldQuestPins()
         local okS, v = pcall(sc.GetCanvasScale, sc)
         if okS and type(v) == "number" and v > 0 then scale = v end
     end
+    if scale < 0.4 then
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.15, function()
+                if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
+            end)
+        end
+        return
+    end
     local size = wpCfg().size or WP_DEF.size
-    local cs = canvas.GetScale and canvas:GetScale() or 1
-    local k = (cs and cs > 0) and 1 / cs or 1
     local base
     if WorldMapFrame.GetPinFrameLevelsManager then
         local okL, mgr = pcall(WorldMapFrame.GetPinFrameLevelsManager, WorldMapFrame)
@@ -5608,10 +5755,9 @@ function M.SyncWorldQuestPins()
             p.__zone = e.loc[4]
             local key = hasReady and "avail" or (hasLocked and "locked" or "pre")
             M.PaintQuestPin(p, key, 1, "world")
-            p:SetSize(size, size)
-            p:SetScale(k)
+            p:SetSize(size / scale, size / scale)
             p:ClearAllPoints()
-            p:SetPoint("CENTER", canvas, "TOPLEFT", w * x / k, -h * y / k)
+            p:SetPoint("CENTER", canvas, "TOPLEFT", w * x, -h * y)
             if lvl then
                 p:SetFrameStrata(canvas:GetFrameStrata())
                 p:SetFrameLevel(lvl)
@@ -5628,12 +5774,34 @@ local function wpInit()
     if not WorldMapFrame then return end
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", M.SyncWorldQuestPins)
-        if WorldMapFrame.OnCanvasScaleChanged then
-            pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", M.SyncWorldQuestPins)
-        end
     end
     if WorldMapFrame.HookScript then
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", M.SyncWorldQuestPins)
+    end
+    local wpRedrawAt
+    local function wpRedrawSoon()
+        if wpRedrawAt then return end
+        wpRedrawAt = true
+        if C_Timer and C_Timer.After then
+            C_Timer.After(0.12, function()
+                if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
+            end)
+            C_Timer.After(0.4, function()
+                wpRedrawAt = nil
+                if WorldMapFrame and WorldMapFrame:IsShown() then M.SyncWorldQuestPins() end
+            end)
+        else
+            wpRedrawAt = nil
+        end
+    end
+    if hooksecurefunc then
+        pcall(hooksecurefunc, WorldMapFrame, "OnShow", wpRedrawSoon)
+    end
+    if WorldMapFrame.OnCanvasScaleChanged then
+        pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", function()
+            M.SyncWorldQuestPins()
+            wpRedrawSoon()
+        end)
     end
 end
 

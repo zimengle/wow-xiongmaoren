@@ -185,7 +185,8 @@ local function BuildPage(context, module)
         end,
     })
 
-    local globalSettings = bar:Section("全局设置"):ToggleRow({ columns = 2 })
+    local globalSection = bar:Section("全局设置")
+    local globalSettings = globalSection:ToggleRow({ columns = 2 })
     globalSettings:Checkbox("ownedOnly", {
         text = "仅显示持有物品", getValue = function() return module:GetProfile().ownedOnly end,
         onChange = function(_, value) module:ToggleOwnedOnly(value) end,
@@ -208,6 +209,11 @@ local function BuildPage(context, module)
             end,
         })
     end
+    globalSection:Row():Slider("cooldownFontSize", {
+        text = "冷却字号", min = 8, max = 24, step = 1,
+        getValue = function() return module:GetCooldownFontSize() end,
+        onChange = function(_, value) module:SetCooldownFontSize(value) end,
+    })
     for index, group in ipairs(Data.groups) do
         local section = bar:Section(group.title or group.label or group.key)
         local groupActions = section:ActionRow({ columns = 2, allowMixed = true })

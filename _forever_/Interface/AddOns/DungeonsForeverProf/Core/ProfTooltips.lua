@@ -108,6 +108,43 @@ local function primeNamesOf(mats)
     end
 end
 
+local QUALITY_RGB = {
+    [0] = { 0.62, 0.62, 0.62 },
+    [1] = { 1.00, 1.00, 1.00 },
+    [2] = { 0.12, 1.00, 0.00 },
+    [3] = { 0.00, 0.44, 0.87 },
+    [4] = { 0.64, 0.21, 0.93 },
+    [5] = { 1.00, 0.50, 0.00 },
+    [6] = { 0.90, 0.80, 0.50 },
+    [7] = { 0.00, 0.80, 1.00 },
+}
+
+local function qualityOf(itemID)
+    if type(C_Item) == "table" and type(C_Item.GetItemQualityByID) == "function" then
+        local ok, q = pcall(C_Item.GetItemQualityByID, itemID)
+        if ok and type(q) == "number" then return q end
+    end
+    local gi = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+    if type(gi) == "function" then
+        local p = { pcall(gi, itemID) }
+        local t = p[3]
+        if type(t) == "string" then
+            local lk = tostring(p[3])
+            local q2 = lk:match("cnIQ(%d)") or lk:match("|Hitem:%d+:(%d+):")
+            if q2 then return tonumber(q2) end
+        end
+    end
+    return nil
+end
+
+local function matNameColored(itemID)
+    local nm = tostring(itemNameOf(itemID) or "?")
+    local q = qualityOf(itemID)
+    local c = q and QUALITY_RGB[q] or nil
+    if not c then return "[" .. nm .. "]" end
+    return "|cff" .. format("%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) .. "[" .. nm .. "]|r"
+end
+
 local function matIconTexOf(id, px)
     local ex = getExports()
     if ex and type(ex.MatIconTex) == "function" then
@@ -273,6 +310,15 @@ function TT.ShowItemTip(owner, it, extra, title)
     end
 end
 
+local function lowestPriceEnabled(which)
+    local ra = getRA()
+    if ra and type(ra.LowestPriceEnabled) == "function" then
+        local ok, on = pcall(ra.LowestPriceEnabled, which or "material")
+        if ok then return on == true end
+    end
+    return false
+end
+
 function TT.MatsCostText(mats)
     local ra = getRA()
     if not (ra and mats and #mats > 0 and type(ra.MatListCost) == "function") then return "—" end
@@ -332,14 +378,20 @@ function TT.MatPriceLines(mats, costTxt, productID)
     if not (mats and #mats > 0) then return lines end
     primeNamesOf(mats)
     local ra = getRA()
+    local lowOn = lowestPriceEnabled("material")
     local MAX = 8
     local showN = min(#mats, MAX)
     for i = 1, showN do
         local m = mats[i]
         local n = m[2] or 1
-        local p = ra and ra.MatPriceOf and ra.MatPriceOf(m[1]) or nil
+        local p
+        if lowOn and ra and type(ra.LowestPriceOf) == "function" then
+            local ok, v = pcall(ra.LowestPriceOf, m[1])
+            if ok then p = v end
+        end
+        if not p then p = ra and ra.MatPriceOf and ra.MatPriceOf(m[1]) or nil end
         local sub = formatMatCostRight(ra, p, n)
-        lines[#lines + 1] = { format("%s ×%d", tostring(itemNameOf(m[1]) or "?"), n),
+        lines[#lines + 1] = { format("%s×%d", matNameColored(m[1]), n),
                               1, 1, 1, nil, nil, sub, 1, 1, 1 }
     end
     if #mats > showN then
@@ -400,12 +452,6 @@ function TT.ProductTipLines(id, title)
     local b = getBridge()
     local cfg = b and type(b.TipConfig) == "function" and b.TipConfig() or nil
     local lines = {}
-    if not (type(cfg) == "table" and cfg.src) then
-        local craftTitle = type(ex.ProductCraftTitle) == "function" and ex.ProductCraftTitle(id) or nil
-        if craftTitle then
-            lines[#lines + 1] = { craftTitle, 1, 0.82, 0 }
-        end
-    end
     local mp = TT.MatPriceLines(mats, TT.MatsCostTextC(mats), id)
     for i = 1, #mp do lines[#lines + 1] = mp[i] end
     return lines
@@ -431,22 +477,45 @@ function TT.WritNeedLines(id, title)
         end
         local npcName = info and info.npcName
         local locText = nm or npcName
-        if not locText then return nil end
-        if nm and npcName then
+        if locText and nm and npcName then
             locText = nm .. " · " .. npcName
         end
-        if info and type(info.x) == "number" and type(info.y) == "number" then
+        if locText and info and type(info.x) == "number" and type(info.y) == "number" then
             locText = locText .. format(" (%.1f, %.1f)", info.x, info.y)
         end
-        return { { L["上交地点"] .. ": " .. locText, 1, 0.82, 0.4 } }
+        local qid = info and info.questID
+        if not qid and ex.WritOf then
+            local w = ex.WritOf(id)
+            qid = w and w.questID
+        end
+        local isDone = qid and ex.WritDone and ex.WritDone(qid) and true or false
+        local out = {}
+        if locText then
+            out[#out + 1] = { L["上交地点"] .. ": " .. locText, 1, 0.82, 0.4 }
+        end
+        if isDone then
+            out[#out + 1] = { L["工匠文书（已完成）"], 0.25, 0.85, 0.35 }
+        end
+        return #out > 0 and out or nil
     end
-    local zones = ex.WritZonesForTarget and ex.WritZonesForTarget(tid)
+    local pendingZones, zones, allZones, hasAny, allDone
+    if ex.WritZonesStatusForTarget then
+        pendingZones, allZones, hasAny, allDone = ex.WritZonesStatusForTarget(tid)
+        zones = allDone and allZones or pendingZones
+    else
+        zones = ex.WritZonesForTarget and ex.WritZonesForTarget(tid)
+    end
     local nm
     if type(zones) == "table" and #zones > 0 then
         nm = table.concat(zones, " / ")
     else
         local areaOrMap, mapFallback = ex.WritZoneOf and ex.WritZoneOf(tid)
         nm = (ex.ZoneNameOf and ex.ZoneNameOf(areaOrMap)) or (mapFallback and ex.ZoneNameOf and ex.ZoneNameOf(mapFallback))
+    end
+    if hasAny and allDone then
+        local txt = L["需求"] .. ": " .. L["工匠文书（已完成）"]
+        if nm then txt = txt .. " | " .. nm end
+        return { { txt, 0.55, 0.55, 0.55 } }
     end
     local txt = L["需求"] .. ": " .. L["工匠文书"]
     if nm then txt = txt .. " | " .. nm end
@@ -684,10 +753,16 @@ function TT.PriceTipLines(itemID, mats, opts)
     if o and o.recipe then
         if o.matDetail and nMats then
             local showN = min(nMats, 8)
+            local lowOn = lowestPriceEnabled("material")
             for i = 1, showN do
                 local m = mats[i]
                 local n = m[2] or 1
-                local p = ra and ra.MatPriceOf and ra.MatPriceOf(m[1]) or nil
+                local p
+                if lowOn and ra and type(ra.LowestPriceOf) == "function" then
+                    local ok, v = pcall(ra.LowestPriceOf, m[1])
+                    if ok then p = v end
+                end
+                if not p then p = ra and ra.MatPriceOf and ra.MatPriceOf(m[1]) or nil end
                 lines[#lines + 1] = { format("%s ×%d", tostring(itemNameOf(m[1]) or "?"), n),
                                       0.92, 0.92, 0.92, false, nil,
                                       formatMatCostRight(ra, p, n), 1, 1, 1 }
@@ -816,8 +891,7 @@ function TT.RankReminderTip(slug, target)
     if not (rank and rank.due) then return nil end
     local tip = { { (ranks.Title and ranks.Title(rank)) or "", 1, 1, 1 } }
     if ranks.Lines then
-        for _, line in ipairs(ranks.Lines(rank) or {}) do tip[#tip + 1] = { line, 0.88, 0.88, 0.88 } end
-        for _, line in ipairs(ranks.Lines(rank, 3) or {}) do tip[#tip + 1] = { line, 0.7, 0.7, 0.7 } end
+        for _, line in ipairs(ranks.Lines(rank, 4) or {}) do tip[#tip + 1] = { line, 0.88, 0.88, 0.88 } end
     end
     return tip
 end

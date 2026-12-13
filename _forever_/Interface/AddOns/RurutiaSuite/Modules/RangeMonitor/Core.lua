@@ -50,6 +50,8 @@ function Definition:ApplyAppearance()
     local p = self:GetProfile()
     self.text:SetFont(Adapter:GetFont(), p.fontSize, "OUTLINE")
     self.frame:SetSize(math.max(140, p.fontSize * 8), p.fontSize + 14)
+    local record = self.frame.__rsMoveOverlayRecord
+    if record and record.dragActive then return end
     self.frame:ClearAllPoints()
     self.frame:SetPoint("CENTER", Adapter:GetRoot(), "CENTER", p.x, p.y)
 end
@@ -121,11 +123,12 @@ function Definition:SetUnlocked(value)
         if not self.overlay then
             local module = self
             self.overlay = ns.MoveOverlay:Ensure(frame, {
+                id = "RangeMonitor",
                 label = "距离监控",
                 createFrame = function(parent)
                     return module:CreateFrame("Button", nil, parent, "BackdropTemplate", Hide, "RangeMonitor move overlay")
                 end,
-                canInteract = function() return not Adapter:InCombat() end,
+                canInteract = function() return self.runtimeActive and self.isUnlocked and not Adapter:InCombat() end,
                 onSettings = function() return module:OpenSettings() end,
                 onDragStop = function()
                     local x, y = frame:GetCenter()
@@ -133,17 +136,18 @@ function Definition:SetUnlocked(value)
                     if x and rootX then
                         local scale = frame:GetEffectiveScale() / Adapter:GetRoot():GetEffectiveScale()
                         local p = module:GetProfile()
-                        p.x, p.y = x * scale - rootX, y * scale - rootY
+                        local round = ns.MoveGeometry.RoundCoordinate
+                        p.x, p.y = round(x * scale - rootX), round(y * scale - rootY)
                         module:ApplyAppearance()
                     end
                 end,
                 nudgeConfig = {
                     label = "距离监控",
+                    resetPosition = function() return module:ResetPosition() end,
                     getPosition = function() local p = module:GetProfile() return p.x, p.y end,
                     setPosition = function(x, y) local p = module:GetProfile() p.x, p.y = x, y end,
                     applyPosition = function() module:ApplyAppearance() end,
                     onSettings = function() return module:OpenSettings() end,
-                    onLock = function() module:SetUnlocked(false) end,
                 },
             })
         end

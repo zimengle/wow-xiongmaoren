@@ -210,6 +210,8 @@ end
 
 function View:ApplyProfile(profile)
     if not self.bar then return false end
+    local record = self.bar.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     Call(self.bar, "SetScale", self.adapter:ClampScale(profile.scale, self.data))
     return self.adapter:ApplyAttachment(self.bar, profile, self.data)
 end
@@ -276,6 +278,7 @@ function View:GetNudgeConfig()
     local owner = self
     self.nudgeConfig = {
         label = "货币条",
+        resetPosition = function() return owner.module:ResetPosition() end,
         getPosition = function()
             local profile = owner.module:GetProfile()
             local alignment = profile.alignment == "LEFT" and "LEFT" or "RIGHT"
@@ -283,13 +286,7 @@ function View:GetNudgeConfig()
             return tonumber(profile.positionX) or defaults.x, tonumber(profile.positionY) or defaults.y
         end,
         setPosition = function(x, y) return owner.module:SetPosition(x, y) end,
-        savePosition = function() return owner.module:SavePosition() end,
-        applyPosition = function() return owner:ApplyProfile(owner.module:GetProfile()) end,
         onSettings = function() return owner.module:OpenSettings() end,
-        onLock = function()
-            if type(ns.SetRsMoveMode) == "function" then return ns:SetRsMoveMode(false) end
-            return owner.module:SetUnlocked(false)
-        end,
     }
     return self.nudgeConfig
 end
@@ -298,6 +295,7 @@ function View:EnsureMoveOverlay()
     if not self.bar or type(ns.MoveOverlay) ~= "table" then return nil end
     if self.moveOverlay then self.module:OwnFrame(self.moveOverlay, HideFrame) end
     local overlay = ns.MoveOverlay:Ensure(self.bar, {
+        id = "CurrencyBar",
         label = "货币条",
         createFrame = function(parent)
             return self.module:CreateFrame(
@@ -305,7 +303,7 @@ function View:EnsureMoveOverlay()
             )
         end,
         canInteract = function() return not self.adapter:IsInCombat() end,
-        onDragStop = function() self.module:SavePosition() end,
+        onDragStop = function() return self.module:SavePosition(ns.MoveGeometry.RoundCoordinate) end,
         onSettings = function() return self.module:OpenSettings() end,
         nudgeConfig = function() return self:GetNudgeConfig() end,
     })

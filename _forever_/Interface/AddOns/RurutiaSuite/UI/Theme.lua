@@ -9,6 +9,7 @@ local DEFAULT_TOKENS = {
     ["color.panel.background"] = { 0.05, 0.046, 0.06, 0.97 },
     ["color.changelog.background"] = { 0.035, 0.032, 0.043, 0.50 },
     ["color.changelog.contentBackground"] = { 0.05, 0.046, 0.06, 0 },
+    ["color.move.background"] = { 13/255, 12/255, 15/255, 1 },
     ["color.popover.background"] = { 0.075, 0.07, 0.085, 0.995 },
     ["color.sidebar.background"] = { 0.028, 0.026, 0.034, 0 },
     ["color.workspace.background"] = { 0.047, 0.043, 0.055, 0 },

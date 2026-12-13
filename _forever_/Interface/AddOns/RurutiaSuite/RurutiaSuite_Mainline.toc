@@ -1,10 +1,10 @@
-## Interface: 16001, 120100, 120105, 120107
+## Interface: 16001, 120100, 120105, 120107, 120200
 ## Title: |cffff559aRurutiaSuite|r
 ## Title-zhCN: |cffff559a[露露]|r 工具箱 核心
 ## Notes: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Notes-zhCN: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Author: Rurutia
-## Version: 5.0.5
+## Version: 5.1.1
 ## X-ModUs-UID: 88
 ## X-License: All Rights Reserved
 ## SavedVariables: RurutiaSuiteDB
@@ -79,7 +79,9 @@ Core\Presentation\Init.lua
 Core\ClassicUI\TabRegistry.lua
 Core\ClassicUI\MoveProviderRegistry.lua
 Core\ClassicUI\ExternalAdapters.lua
+Core\ClassicUI\MoveGeometry.lua
 Core\ClassicUI\MoveNudge.lua
+Core\ClassicUI\MoveConsole.lua
 Core\ClassicUI\MoveManager.lua
 Core\ClassicUI\MoveManagerPage.lua
 Builds\ClassicFamily\Common\Integrations\NDui\SettingsCapture.lua
@@ -139,7 +141,9 @@ Builds\Retail\Integrations\ElvUI\PlayerTooltip.lua
 Modules\PlayerTooltip\Settings.lua
 Modules\PlayerTooltip\Core.lua
 Modules\ExtraTools\Data.lua
+Modules\ExtraTools\PTRFeedbackAdapter.lua
 Builds\Retail\Adapters\ExtraTools.lua
+Builds\ClassicFamily\Infinite\Integrations\NativeLayout.lua
 Builds\ClassicFamily\Common\Adapters\ExtraTools.lua
 Modules\ExtraTools\Providers.lua
 Builds\Common\Integrations\Polestar\ExtraTools.lua
@@ -153,6 +157,7 @@ Builds\Retail\Integrations\EllesmereUI\PanelCleanup.lua
 Builds\ClassicFamily\Common\Integrations\NDui\ExtraTools.lua
 Builds\ClassicFamily\Common\Integrations\ElvUI\ExtraTools.lua
 Builds\ClassicFamily\Common\Integrations\EllesmereUI\ExtraTools.lua
+Builds\ClassicFamily\Common\Integrations\EllesmereUI\WowSims.lua
 Builds\ClassicFamily\Common\Integrations\LeatrixPlus\ExtraTools.lua
 Builds\ClassicFamily\Common\Integrations\Pig\ExtraTools.lua
 Builds\ClassicFamily\Infinite\Integrations\AlreadyKnown\ExtraTools.lua
@@ -175,6 +180,9 @@ Modules\ExtraTools\KnownRecipe.lua
 Modules\ExtraTools\KnownRecipeSurfaces.lua
 Modules\RoleGuard\Section.lua
 Modules\ExtraTools\PanelCleanup.lua
+Builds\ClassicFamily\Infinite\TalentRole.lua
+Builds\ClassicFamily\Infinite\Adapters\AutoRole.lua
+Modules\ExtraTools\AutoRole.lua
 Modules\ExtraTools\Settings.lua
 Modules\MacroUI\Data.lua
 Builds\Retail\Adapters\MacroUI.lua
@@ -219,11 +227,19 @@ Modules\ExperienceBar\Core.lua
 Modules\Guide\Data.lua
 Modules\Guide\Window.lua
 Modules\Guide\Core.lua
+Builds\Common\Adapters\PlayerCity.lua
 Modules\CVarSettings\Data.lua
 Builds\Retail\Adapters\CVarSettings.lua
 Builds\ClassicFamily\Common\Adapters\CVarSettings.lua
 Modules\CVarSettings\Settings.lua
 Modules\CVarSettings\Core.lua
+Modules\PlayerStats\Catalog.lua
+Builds\Retail\Adapters\PlayerStats.lua
+Builds\ClassicFamily\Infinite\Adapters\PlayerStats.lua
+Builds\Common\Integrations\PlayerStatsAnchors.lua
+Modules\PlayerStats\View.lua
+Modules\PlayerStats\Settings.lua
+Modules\PlayerStats\Core.lua
 Builds\Retail\Adapters\CombatReminder.lua
 Builds\ClassicFamily\Infinite\Adapters\CombatReminder.lua
 Modules\CombatReminder\View.lua

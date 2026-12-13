@@ -41,14 +41,14 @@ Data.LFG = {
             label = "退队",
             color = { 0, 1, 0 },
             tooltip = "离开副本队伍",
-            macro = "/run RurutiaSuite.LFGTools:RunLFGAction('leave')",
+            visibilitySetting = "showLeaveButton",
         },
         {
             key = "teleport",
             label = "传送",
             color = { 0, 1, 1 },
             tooltip = "传送出/进随机本",
-            macro = "/run RurutiaSuite.LFGTools:RunLFGAction('teleport')",
+            visibilitySetting = "showTeleportButton",
         },
     },
 }
@@ -77,7 +77,7 @@ function Data.ClampNumber(value, minimum, maximum, fallback)
     return value
 end
 
-function Data.CreateDefaults(family)
+function Data.CreateDefaults(family, lfgX, lfgY)
     if family == "retail" then
         return {
             profile = {
@@ -95,7 +95,7 @@ function Data.CreateDefaults(family)
                 tinyInspectRaidItemLevelWanted = false,
                 ellesmereMinimapVolume = true,
                 ellesmereTimerCompact = true,
-                blizzardUI = { hideMicroMenu = true, hideBackpackButton = false, unlockWindowDrag = true },
+                blizzardUI = { hideMicroMenu = true, hideBackpackButton = false, unlockWindowDrag = true, hidePTRFeedback = true },
             },
         }
     end
@@ -107,7 +107,7 @@ function Data.CreateDefaults(family)
             autoRepair = true,
             autoRepairGuild = true,
             fastLoot = true,
-            blizzardUI = { hideMicroMenu = true, unlockWindowDrag = true },
+            blizzardUI = { hideMicroMenu = true, unlockWindowDrag = true, hidePTRFeedback = true },
             celestialBar = {
                 x = Data.CELESTIAL.defaultX,
                 y = Data.CELESTIAL.defaultY,
@@ -120,8 +120,8 @@ function Data.CreateDefaults(family)
                 enabled = true,
                 showLeaveButton = true,
                 showTeleportButton = true,
-                x = Data.LFG.defaultX,
-                y = Data.LFG.defaultY,
+                x = lfgX or Data.LFG.defaultX,
+                y = lfgY or Data.LFG.defaultY,
                 nduiX = Data.LFG.nduiX,
                 nduiY = Data.LFG.nduiY,
                 elvuiX = Data.LFG.elvuiX,

@@ -1,384 +1,405 @@
--- Lueur : 简体中文文本
--- 这是后备语言之外的正式本地化：某语言缺失的文本会以英文显示，而语言在此没有对应
--- 文件的客户端会收到英文。
+-- Lueur : textes en anglais
+-- C'est la langue de repli : un texte absent d'une autre langue s'affiche en anglais, et un
+-- client dont la langue n'a pas de fichier ici reçoit l'anglais.
 
 local _, ns = ...
 
 local L = {}
-ns.LOCALES.zhCN = L
+ns.LOCALES.enUS = L
 
-L.LANGUAGE_NAME = "简体中文"   -- 该语言自称的名称：菜单以此显示它
+L.LANGUAGE_NAME = "English"   -- le nom que cette langue se donne : c'est ainsi que le menu la propose
 L.PREFIX = "|cffffd200Lueur|r: "
-L.YES = "是"
-L.NO = "否"
-L.SETTING = "%s：%s"          -- 一个设置及其值
+L.YES = "yes"
+L.NO = "no"
+L.SETTING = "%s: %s"          -- un réglage et sa valeur
 L.FORMAT_PERCENT = "%d%%"
-L.FORMAT_RANGE = "%d 码"
-L.CONFIRM = "确定？"       -- 等待第二次操作的按钮上
+L.FORMAT_RANGE = "%d yd"
+L.CONFIRM = "Confirm?"       -- sur un bouton qui attend un second geste
 
--- 各语言专属的命令词 -> 命令的英文名。英文名在各处都通用；重音符号可有可无。
+-- Mots de commande propres à cette langue -> nom anglais de la commande. Les noms anglais
+-- répondent partout ; les accents sont facultatifs.
 L.COMMANDS = {}
 
 ---------------------------------------------------------------------------
--- 类别、状态、效果
+-- Catégories, états, effets
 ---------------------------------------------------------------------------
 
-L.CATEGORY_ORE = "矿石"
-L.CATEGORY_ORE_TIP = "矿脉与矿点。"
-L.CATEGORY_HERB = "草药"
-L.CATEGORY_HERB_TIP = "你可以采集的植物。"
-L.CATEGORY_QUEST = "任务"
-L.CATEGORY_QUEST_TIP = "与你当前某个任务相关的物体。"
-L.CATEGORY_CHEST = "宝箱"
-L.CATEGORY_CHEST_TIP = "你可以开启的箱子、板条箱及其他容器。"
-L.CATEGORY_BOBBER = "钓鱼浮漂"
-L.CATEGORY_BOBBER_TIP = "你鱼线上的浮漂。"
-L.CATEGORY_OTHER = "其他物体"
-L.CATEGORY_OTHER_TIP = "日常物体：门、邮箱、拉杆……"
+L.CATEGORY_ORE = "Ore"
+L.CATEGORY_ORE_TIP = "Mineral veins and deposits."
+L.CATEGORY_HERB = "Herbs"
+L.CATEGORY_HERB_TIP = "Plants you can gather."
+L.CATEGORY_QUEST = "Quests"
+L.CATEGORY_QUEST_TIP = "Objects tied to one of your current quests."
+L.CATEGORY_CHEST = "Chests"
+L.CATEGORY_CHEST_TIP = "Chests, crates and other containers you can loot."
+L.CATEGORY_BOBBER = "Fishing bobber"
+L.CATEGORY_BOBBER_TIP = "The bobber of your fishing line."
+L.CATEGORY_OTHER = "Other objects"
+L.CATEGORY_OTHER_TIP = "Everyday objects: doors, mailboxes, levers…"
 
--- 诊断语句中物体的类别
-L.NAME_ORE = "矿石"
-L.NAME_HERB = "草药"
-L.NAME_QUEST = "任务"
-L.NAME_CHEST = "宝箱"
-L.NAME_BOBBER = "浮漂"
-L.NAME_OTHER = "其他"
-L.NAME_NONE = "无"
+-- la catégorie d'un objet, dans une phrase du diagnostic
+L.NAME_ORE = "ore"
+L.NAME_HERB = "herb"
+L.NAME_QUEST = "quest"
+L.NAME_CHEST = "chest"
+L.NAME_BOBBER = "bobber"
+L.NAME_OTHER = "other"
+L.NAME_NONE = "none"
+L.NAME_UNNAMED = "Any unnamed object"
 
--- 预览为各类别展示的示例物体
-L.SAMPLE_ORE = "铜矿脉"
-L.SAMPLE_HERB = "宁神花"
-L.SAMPLE_QUEST = "补给箱"
-L.SAMPLE_CHEST = "破旧的箱子"
-L.SAMPLE_BOBBER = "钓鱼浮漂"
-L.SAMPLE_OTHER = "邮箱"
+-- l'objet que l'aperçu montre pour chaque catégorie
+L.SAMPLE_ORE = "Copper Vein"
+L.SAMPLE_HERB = "Peacebloom"
+L.SAMPLE_QUEST = "Supply Crate"
+L.SAMPLE_CHEST = "Battered Chest"
+L.SAMPLE_BOBBER = "Fishing Bobber"
+L.SAMPLE_OTHER = "Mailbox"
 
-L.STATE_FAR = "超出范围"
-L.STATE_READY = "已进入范围"
-L.STATE_LOCKED = "不可用"
+L.STATE_FAR = "out of reach"
+L.STATE_READY = "within reach"
+L.STATE_LOCKED = "unavailable"
 
-L.EFFECT_AURA = "光环"
-L.EFFECT_AURA_TIP = "一圈柔光，带细环、彗星与萤火。"
-L.EFFECT_RETICLE = "准星"
-L.EFFECT_RETICLE_TIP = "清晰的环与彗星，叠在较暗的光晕上。"
-L.EFFECT_SUBTLE = "微光"
-L.EFFECT_SUBTLE_TIP = "柔和的光晕，无环也无彗星。"
-L.EFFECT_SIGIL = "符印"
-L.EFFECT_SIGIL_TIP = "一圈符文缓缓环绕物体旋转。"
-L.EFFECT_BRACKETS = "括弧"
-L.EFFECT_BRACKETS_TIP = "四个角框住物体，进入范围后锁定。"
-L.EFFECT_BEAM = "光柱"
-L.EFFECT_BEAM_TIP = "一道光柱从物体升起，火花沿柱上飘。"
-L.EFFECT_BEACON = "信标"
-L.EFFECT_BEACON_TIP = "一颗水晶悬浮在物体上方，由一缕光丝相连。"
-L.EFFECT_ORBIT = "环绕"
-L.EFFECT_ORBIT_TIP = "光点环绕物体，拖出尾光。"
-L.EFFECT_RIPPLE = "涟漪"
-L.EFFECT_RIPPLE_TIP = "涟漪在物体四周的地面扩散开来。"
-L.EFFECT_SPARKLE = "闪烁"
-L.EFFECT_SPARKLE_TIP = "微光在物体四周闪烁，完全没有圆环。"
-
----------------------------------------------------------------------------
--- 菜单
----------------------------------------------------------------------------
-
-L.HEADER_SILHOUETTE = "身后效果"
-L.HEADER_OBJECTS = "高亮物体"
-L.HEADER_HIDE = "隐藏效果"
-L.HEADER_DETECTION = "探测"
-L.HEADER_GENERAL = "通用"
-L.SETTINGS = "设置"
-
-L.SCOPE_ALL = "全部"
-L.SCOPE_ALL_TIP = "你所设置的会应用到每个类别。原本有独立设置值的类别将失去该值。"
-L.SCOPE_ONE_TIP = "你所设置的仅应用到此类别，无论其他类别如何变化都会保留。"
-L.EFFECT = "效果"
-L.EFFECT_TIP = "光的形状。"
-L.LOOK_OF_ALL = "全部物体的外观"
-L.LOOK_OF = "外观：%s"
-L.OF_CATEGORY = "%s（%s）"     -- 一个设置，以及它刚刚为之改动的类别
-L.SHARED = "与全部物体相同"
-L.SHARED_TIP = "取消此类别独立的效果与外观：改用全部物体的设置。"
-
-L.SIZE = "大小"
-L.SIZE_TIP = "效果的尺寸。"
-L.INTENSITY = "强度"
-L.INTENSITY_TIP = "效果的亮度。"
-L.OFFSET = "垂直偏移"
-L.OFFSET_TIP = "将效果沿物体名牌上下移动。预览会显示落点。"
-L.FADE = "随名牌淡出"
-L.FADE_TIP = "效果随物体的名牌一起淡出，例如被景物遮挡时。"
-
-L.SILHOUETTE = "从我角色身后穿过"
-L.SILHOUETTE_TIP = "效果在角色周围被裁剪掉，使其看似从身后穿过，而非盖在身上。"
-L.ZONE_SIZE = "裁剪大小"
-L.ZONE_SIZE_TIP = "若效果咬进角色身体则调大；若效果离得太远则调小。每个角色各自保存。"
-L.ZONE_HEIGHT = "裁剪高度"
-L.ZONE_HEIGHT_TIP = "将裁剪区上下移动。每个角色各自保存。"
-L.ZONE_SHOW = "显示裁剪区"
-L.ZONE_SHOW_TIP = "以红色描出裁剪区：它应当贴合你的角色。关闭此窗口即消失。"
-
-L.SHOW_NAME = "显示名称"
-L.SHOW_NAME_TIP = "在物体上方写出其名称，取代游戏自带的名称。"
-L.SHOW_ICON = "显示图标"
-L.SHOW_ICON_TIP = "在物体上方显示其交互图标，取代游戏绘制的图标。"
-L.TEXT_SIZE = "文字大小"
-L.TEXT_SIZE_TIP = "物体上方所写名称的大小，相对于游戏自带文字。"
-L.FONT = "字体"
-L.FONT_TIP = "物体上方所写名称的字体。"
-L.FONT_GAME = "游戏字体"
-L.COLOR = "颜色"
-L.COLOR_TIP = "这些物体上效果的颜色。"
-L.TIP_COLOR_SET = "左键：选择颜色"
-L.TIP_COLOR_RESET = "右键：恢复原始颜色"
-L.IGNORED = "已忽略的物体：%d"
-L.IGNORED_TIP = "无论属于哪个类别、永远不显示效果的物体。/lueur ignore list 列出它们，/lueur ignore clear 全部遗忘。"
-L.IGNORE_TARGET = "忽略当前目标"
-L.IGNORE_TARGET_TIP = "忽略你正面向的物体，或取消忽略。"
-
-L.HIDE_COMBAT = "战斗中"
-L.HIDE_COMBAT_TIP = "战斗时不显示效果。"
-L.HIDE_INSTANCE = "副本中"
-L.HIDE_INSTANCE_TIP = "地下城、团队副本与战场中不显示效果。"
-L.HIDE_LOCKED = "对我不可用的物体上"
-L.HIDE_LOCKED_TIP = "当游戏暂时拒绝某物体时（技能不足、物体锁定……）效果熄灭。游戏只在你进入范围后才说明原因。"
-L.HIDE_UNTRAINED = "未学相应专业的草药与矿石"
-L.HIDE_UNTRAINED_TIP = "若本角色未学草药学，则不显示草药效果；未学采矿，则不显示矿石效果。"
-
-L.RANGE = "范围"
-L.RANGE_TIP = "游戏可拾取并高亮物体的最远距离。"
-L.DIRECTION = "方向"
-L.DIRECTION_TIP = "游戏寻找可拾取物体的方位。"
-L.ARC_0 = "正前方"
-L.ARC_0_TIP = "仅限正前方的物体。"
-L.ARC_1 = "前方"
-L.ARC_1_TIP = "你前方的任意物体。"
-L.ARC_2 = "四面八方"
-L.ARC_2_TIP = "各个方向，甚至身后。"
-L.EXCLUSIVE = "仅显示高亮目标"
-L.EXCLUSIVE_TIP = "游戏不再标出未获效果的交互目标：NPC、邮箱……取消勾选则会为每个目标显示名称与图标。"
-
-L.KEY = "交互按键"
-L.KEY_TIP = "物体进入范围后，用于拾取、采集或使用的按键。这是游戏自带的交互键：也适用于 NPC，并可在游戏按键绑定中修改。"
-L.KEY_NONE = "未绑定"
-L.KEY_LISTEN = "请按一个键"
-L.KEY_LISTEN_TIP = "按下要使用的按键、鼠标按钮或滚轮方向。Esc 取消。"
-L.KEY_TAKEN = "%s 已被“%s”占用。再次按下将其改作交互键，或另按一键。"
-L.TIP_KEY_SET = "左键：选择按键"
-L.TIP_KEY_CLEAR = "右键：移除按键"
-
-L.LANGUAGE = "语言"
-L.LANGUAGE_TIP = "Lueur 文字与命令的语言。"
-L.LANGUAGE_AUTO = "自动"
-L.LANGUAGE_AUTO_TIP = "跟随游戏的语言。"
-
-L.ENABLE = "启用 Lueur"
-L.ENABLE_TIP = "关闭时，Lueur 将你原有的目标设置交还游戏。"
-L.MINIMAP = "小地图按钮"
-L.MINIMAP_TIP = "在小地图边缘显示 Lueur 的按钮。"
-L.DEBUG = "聊天框诊断"
-L.DEBUG_TIP = "在聊天框中描述每个被锁定的物体以及 Lueur 对它的处理。"
-
--- 小地图页面
-L.NODES_PAGE = "小地图上的草药与矿石"
-L.HEADER_NODES = "小地图图标"
-L.HEADER_SWITCH = "双采集专业"
-L.NODE_HERBS = "草药图标"
-L.NODE_HERBS_TIP = "追踪显示在小地图上的每株草药，以其自身图标显示，而非普通圆点。"
-L.NODE_ORE = "矿石图标"
-L.NODE_ORE_TIP = "追踪显示在小地图上的每个矿脉，以其矿石图标显示，而非普通圆点。"
-L.NODE_SIZE = "图标大小"
-L.NODE_SIZE_TIP = "小地图上图标的尺寸。"
-L.NODE_SWITCH = "交替两种追踪"
-L.NODE_SWITCH_TIP = "游戏只显示“寻找草药”或“寻找矿石”的圆点，从不同时显示。Lueur 在你移动足够远时自动开启另一种，并在小地图上同时保留两类图标。每个角色各自保存。"
-L.NODE_SWITCH_YARDS = "切换间距"
-L.NODE_SWITCH_YARDS_TIP = "你行进多远后 Lueur 开启另一种追踪。"
-
-L.PREVIEW = "预览"
-L.PREVIEW_STOP = "关闭预览"
-L.PREVIEW_TIP = "打开一个窗口，在 3D 物体上展示各状态下的效果。此处改动即时生效。"
-L.PREVIEW_NO_MODEL = "此客户端不支持 3D 模型"
-L.PREVIEW_HINT = "拖拽：旋转 · 右键拖拽：移动 · 滚轮：缩放"
-L.DEFAULTS = "恢复默认"
-L.DEFAULTS_TIP = "将效果与探测设置恢复为初始值。再次点击确认。"
-L.FOOTER = "Lueur %s · /lueur help：全部命令"
-
-L.OPTIONS_NOTE = "让你在靠近矿脉、草药、任务物体与宝箱时使其发光。"
-L.OPTIONS_OPEN = "打开 Lueur 设置"
-
-L.TIP_ENABLED = "已启用"
-L.TIP_DISABLED = "已禁用"
-L.TIP_LEFT_CLICK = "左键：打开设置"
-L.TIP_RIGHT_CLICK = "右键：启用或禁用"
-L.TIP_DRAG = "拖拽：移动此按钮"
+L.EFFECT_AURA = "Aura"
+L.EFFECT_AURA_TIP = "A halo of light and its wisps, with a ring, comets and fireflies."
+L.EFFECT_SUBTLE = "Subtle"
+L.EFFECT_SUBTLE_TIP = "A soft glow, with no ring or comets."
+L.EFFECT_SIGIL = "Sigil"
+L.EFFECT_SIGIL_TIP = "A circle of runes turns slowly around the object."
+L.EFFECT_BRACKETS = "Brackets"
+L.EFFECT_BRACKETS_TIP = "Four corners frame the object and lock onto it once it is within reach."
+L.EFFECT_VORTEX = "Vortex"
+L.EFFECT_VORTEX_TIP = "Arms of light coil around the object, like a portal opening."
+L.EFFECT_FLAME = "Flame"
+L.EFFECT_FLAME_TIP = "Tongues of fire rise from the object, in its color."
+L.EFFECT_RIFT = "Rift"
+L.EFFECT_RIFT_TIP = "A black hole ringed with light pulls sparks into a spiral."
+L.EFFECT_STORM = "Storm"
+L.EFFECT_STORM_TIP = "A storm cloud gathers above the object, and lightning falls from it."
+L.EFFECT_GEYSER = "Geyser"
+L.EFFECT_GEYSER_TIP = "A fountain of light bursts from the object and falls back around it."
+L.EFFECT_SPIRIT = "Spirit"
+L.EFFECT_SPIRIT_TIP = "Two wisps dance around the object, trailing a ribbon of light."
+L.EFFECT_BEAM = "Beam"
+L.EFFECT_BEAM_TIP = "A column of light rises from the object, sparks drifting up along it."
+L.EFFECT_BEACON = "Beacon"
+L.EFFECT_BEACON_TIP = "A crystal hovers above the object, tied to it by a thread of light."
+L.EFFECT_ORBIT = "Orbit"
+L.EFFECT_ORBIT_TIP = "Three wisps circle the object, each on its own orbit."
+L.EFFECT_RIPPLE = "Ripple"
+L.EFFECT_RIPPLE_TIP = "Ripples spread across the ground around the object."
+L.EFFECT_SPARKLE = "Sparkles"
+L.EFFECT_SPARKLE_TIP = "Glints twinkle around the object, with no circle at all."
 
 ---------------------------------------------------------------------------
--- 命令消息
+-- Menu
 ---------------------------------------------------------------------------
 
-L.MSG_ENABLED = "已启用。"
-L.MSG_DISABLED = "已禁用，已恢复你的原始设置。"
-L.MSG_RESTART = "请完全重启游戏以完成 Lueur 的更新。"
-L.MSG_EXCLUSIVE_ON = "游戏不再标出未获效果的目标。"
-L.MSG_EXCLUSIVE_OFF = "游戏显示每个交互目标的名称与图标（NPC、世界物体……）。"
-L.MSG_SILHOUETTE_ON = "效果从你角色身后穿过。"
-L.MSG_SILHOUETTE_OFF = "效果覆盖你的角色。"
-L.MSG_CUTOUT_UNAVAILABLE = "裁剪不可用：%s。"
-L.MSG_ZONE_SHOWN = "裁剪区以红色描出：它应当贴合你的角色。"
-L.MSG_ZONE_HIDDEN = "已隐藏裁剪区描边。"
-L.MSG_SILHOUETTE_VALUES = "剪影：大小 %d%%，高度 %d%%"
-L.MSG_SILHOUETTE_USAGE = "用法：/lueur silhouette | show | <大小 {bodyScale}> [高度 {bodyShift}]"
-L.MSG_EFFECTS = "可用效果：%s（当前：%s）"
-L.MSG_FONTS = "可用字体：%s（当前：%s）"
-L.MSG_COLOR = "%s：颜色 %s"
-L.MSG_NO_PICKER = "此客户端无颜色选择器：请输入 /lueur color <类别> <rrggbb>。"
-L.MSG_SHARED = "%s：恢复为全部物体的效果与外观。"
-L.MSG_HIDE_COMBAT = "战斗中隐藏效果：%s"
-L.MSG_HIDE_INSTANCE = "副本中隐藏效果：%s"
-L.MSG_HIDE_LOCKED = "对你不可用的物体上隐藏效果：%s"
-L.MSG_HIDE_UNTRAINED = "对未学专业的草药与矿石隐藏效果：%s"
-L.MSG_IGNORED = "%s 将不再获得效果。"
-L.MSG_UNIGNORED = "%s 已不再被忽略。"
-L.MSG_IGNORE_NO_TARGET = "你面前没有可忽略的物体。"
-L.MSG_IGNORE_LIST = "已忽略的物体：%s"
-L.MSG_IGNORE_EMPTY = "没有忽略任何物体。"
-L.MSG_RANGE = "范围：%d 码"
-L.MSG_RANGE_COMBAT = "范围：%d 码，离开战斗后生效。"
-L.MSG_RANGE_CLIENT = "范围：请求 %d 码，客户端保留 %s。"
-L.MSG_KEY_COMBAT = "战斗中无法更改按键绑定。"
-L.MSG_KEY_REFUSED = "游戏拒绝了按键“%s”。"
-L.MSG_KEY_REPLACED = "%s 不再触发“%s”。"
-L.MSG_NODES_UNAVAILABLE = "小地图图标不可用：%s。"
+L.HEADER_SILHOUETTE = "Cut-out around the character"
+L.HEADER_OBJECTS = "Highlighted objects"
+L.HEADER_HIDE = "Hide the effect"
+L.HEADER_DETECTION = "Detection"
+L.HEADER_GENERAL = "General"
+L.HEADER_ADVANCED = "Advanced"
+L.SETTINGS = "Settings"
 
-L.FAIL_NO_MASK = "此客户端不支持遮罩"
-L.FAIL_MASK_TEXTURE = "未找到遮罩纹理（请完全重启游戏）"
-L.FAIL_MASK_REFUSED = "客户端拒绝了遮罩"
-L.FAIL_NO_SCAN = "此客户端不允许插件读取小地图圆点"
-L.FAIL_SCAN_ERROR = "游戏拒绝了小地图扫描（/lueur scan 说明原因）"
+L.SCOPE_ALL = "All"
+L.SCOPE_ALL_TIP = "What you set goes to every category. A category that had its own value for that setting loses it."
+L.SCOPE_ONE_TIP = "What you set goes to this category only, which keeps it whatever happens to the others."
+L.EFFECT = "Effect"
+L.EFFECT_TIP = "The shape of the light."
+L.LOOK_OF_ALL = "Appearance of all objects"
+L.LOOK_OF = "Appearance: %s"
+L.OF_CATEGORY = "%s (%s)"     -- un réglage, et la catégorie pour laquelle il vient de changer
+L.SHARED = "Same as all objects"
+L.SHARED_TIP = "Takes away this category's own effect and appearance: it goes back to those of all objects."
 
-L.STATUS_CLIENT = "客户端 %s（%s），语言 %s；Lueur 文字：%s。当前生效的值："
-L.STATUS_CVAR_UNKNOWN = "此客户端未知"
-L.STATUS_CVAR_DEFAULT = "（默认 %s）"
-L.STATUS_EXPECTED = "Lueur 期望：范围 %d，弧度 %d"
-L.STATUS_GATE = "仅标出高亮目标：%s | 当前原生显示：%s"
-L.GATE_OPEN = "开启"
-L.GATE_CLOSED = "关闭"
-L.STATUS_SILHOUETTE = "效果位于角色身后：%s"
-L.STATUS_UNAVAILABLE = "不可用，%s"
-L.STATUS_DIRECT = "目标直接来自“softinteract”：%s"
-L.STATUS_NOT_YET = "尚未出现"
-L.STATUS_RANGE_API = "可读取交互范围：%s"
-L.STATUS_LINE = "鱼线已抛出：%s | 引导中：%s"
-L.STATUS_NODES = "小地图图标：%s"
-L.STATUS_NODES_SHOWN = "草药 %s，矿石 %s，交替追踪 %s"
-L.STATUS_HIDE = "战斗中隐藏：%s | 副本中：%s | 不可用物体上：%s | 当前暂停：%s"
-L.STATUS_TRAINED = "对未学专业的草药与矿石不显示效果：%s | 草药学：%s，采矿：%s"
-L.STATUS_OBJECTS = "本角色显示的类别：%s | 已忽略物体：%d"
-L.STATUS_OWN = "拥有独立设置的类别：%s"
-L.STATUS_EFFECT = "效果：%s | 纹理：%s"
-L.STATUS_KEY = "交互按键：%s"
-L.TEXTURES_PENDING = "尚未加载"
-L.TEXTURES_MISSING = "缺失，显示兜底效果（请完全重启游戏）"
-L.TEXTURES_LOADED = "已加载"
+L.SIZE = "Size"
+L.SIZE_TIP = "How large the effect is."
+L.INTENSITY = "Intensity"
+L.INTENSITY_TIP = "How bright the effect is."
+L.OFFSET = "Vertical offset"
+L.OFFSET_TIP = "Moves the effect up or down from the object's nameplate. The preview shows where it lands."
+L.FADE = "Fade behind scenery"
+L.FADE_TIP = "The effect fades along with the object's nameplate, for instance when the scenery hides it."
 
-L.OBJECTIVES_HEADER = "%d 个进行中的任务目标："
-L.OBJECTIVES_NOT_ITEM = "  （不是物体：仅与完整名称比较）"
-L.OBJECTIVES_LEARNED = "从提示栏学到：%s（%s）"
+L.SILHOUETTE = "Pass behind my character"
+L.SILHOUETTE_TIP = "The effect is cut out around your character, so it seems to pass behind you instead of covering you."
+L.ZONE_SIZE = "Size"
+L.ZONE_SIZE_TIP = "Raise it if the effect bites into your character, lower it if the effect stays too far away. Each character keeps its own."
+L.ZONE_HEIGHT = "Height"
+L.ZONE_HEIGHT_TIP = "Moves the cut-out up or down. Each character keeps its own."
+L.ZONE_SHOW = "Show the outline"
+L.ZONE_SHOW_TIP = "Outlines the cut-out in red: it should hug your character. It goes away when this window closes."
 
--- /lueur scan
-L.SCAN_HEADER = "小地图扫描：%s"
-L.SCAN_READY = "可用"
-L.SCAN_TRACKING = "采集追踪：%s"
-L.SCAN_SKILL = "读取到的技能：草药学 %s，采矿 %s"
-L.SCAN_VIEW = "小地图半径：%s 码 | 随你转动：%s | 已知地图位置：%s | 圆点响应范围 %s 单位内"
-L.SCAN_TWICE = "两枚圆点重叠处写了两次的名称：%s"
-L.SCAN_PLACED = "图标：精确放置 %d，成簇 %d，粗略 %d，保留自关闭的追踪 %d，未再次找到 %d | 上次扫描：%d 个点，用时 %.2f 秒，细看 %d 个簇"
-L.SCAN_NODE = "%s：%s，在 %s 单位内响应，距小地图中心（%+.0f，%+.0f）"
-L.SCAN_HOW_EXACT = "精确放置"
-L.SCAN_HOW_CLUSTER = "成簇"
-L.SCAN_HOW_ROUGH = "粗略"
-L.SCAN_HOW_HELD = "保留自关闭的追踪"
-L.SCAN_HOW_MISSED = "未再次找到"
-L.SCAN_FOUND = "上次扫描读取到 %d 个名称，%d 个图标："
-L.SCAN_NOT_NODE = "既不是 Lueur 认识的草药也不是矿脉"
-L.SCAN_NEEDS = "，需要 %d"
-L.SCAN_CAVE = "，在洞穴中"
-L.SCAN_VIGNETTES = "游戏列出的标记：%s"
-L.SCAN_DATA = "指针下圆点的数据，除文字外：%s"
-L.SCAN_POINTER = "指针下：%s"
-L.SCAN_ZONE = "游戏在指针周围为 %s 命名的区域，尝试了 %s：%d 个点，%d × %d 单位，中心距指针（%+.1f，%+.1f），在 %d 个点处写了两次名称"
-L.SCAN_ZONE_COLUMNS = "逐列"
-L.SCAN_ZONE_ROWS = "逐行"
-L.SCAN_ZONE_LINES = "其行自上而下（高度：左..右）：%s"
-L.SCAN_NOTHING = "无（将指针放在小地图圆点上，再次输入该命令）"
+L.SHOW_NAME = "Show the name"
+L.SHOW_NAME_TIP = "Writes the object's name above it, in place of the one the game writes."
+L.SHOW_ICON = "Show the icon"
+L.SHOW_ICON_TIP = "Shows the object's interaction icon above it, in place of the one the game draws."
+L.TEXT_SIZE = "Name size"
+L.TEXT_SIZE_TIP = "Size of the name written above the object, compared with the game's own text."
+L.FONT = "Name font"
+L.FONT_TIP = "Font of the name written above the object."
+L.FONT_GAME = "Game font"
+L.COLOR = "Color"
+L.COLOR_TIP = "The color of the effect on these objects."
+L.COLOR_SECOND = "Second color"
+L.COLOR_SECOND_TIP = "The color of the effect's fine lines and sparks on these objects. The same as the first until you choose one."
+L.TIP_COLOR_SAME = "Right-click: same as the first color"
+L.TIP_COLOR_SWAP = "Shift-click: swap the two colors"
+L.TIP_COLOR_SET = "Left-click: choose a color"
+L.TIP_COLOR_RESET = "Right-click: back to the original color"
+L.IGNORED = "Ignored objects: %d"
+L.IGNORED_TIP = "Objects that never get an effect, whatever their category. /lueur ignore list names them, /lueur ignore clear forgets them all."
+L.IGNORE_TARGET = "Ignore highlighted object"
+L.IGNORE_TARGET_TIP = "Ignores the object Lueur is highlighting right now, and every object of the same name. In front of an object already ignored, click twice to stop ignoring it."
+
+L.HIDE_COMBAT = "In combat"
+L.HIDE_COMBAT_TIP = "No effect while you are in combat."
+L.HIDE_INSTANCE = "In instances"
+L.HIDE_INSTANCE_TIP = "No effect in dungeons, raids and battlegrounds."
+L.HIDE_LOCKED = "On objects I cannot use"
+L.HIDE_LOCKED_TIP = "The effect goes out on an object the game refuses for now: skill too low, object locked… The game only says so once you are within reach."
+L.HIDE_UNTRAINED = "Herbs and ore: only with the profession"
+L.HIDE_UNTRAINED_TIP = "Herbs only light up if this character has Herbalism, ore only if it has Mining."
+
+L.RANGE = "Range"
+L.RANGE_TIP = "How far away the game may pick an object to highlight."
+L.DIRECTION = "Direction"
+L.DIRECTION_TIP = "Where the game looks for an object to pick."
+L.ARC_0 = "Straight ahead"
+L.ARC_0_TIP = "Only what stands right in front of you."
+L.ARC_1 = "In front"
+L.ARC_1_TIP = "Anything in front of you."
+L.ARC_2 = "Everywhere"
+L.ARC_2_TIP = "In every direction, even behind your back."
+L.GLOW_ONLY = "Keep the game's name and icon"
+L.GLOW_ONLY_TIP = "Lueur only draws the light: it no longer writes the object's name and icon, and leaves what the game or another addon shows there. Always on while Plumber's Soft Target nameplate is enabled."
+
+L.KEY = "Interact key"
+L.KEY_TIP = "The key that picks up, gathers or uses the highlighted object once it is within reach. It is the game's own interact key: it works on NPCs too, and can also be changed in the game's key bindings."
+L.KEY_NONE = "Not bound"
+L.KEY_LISTEN = "Press a key"
+L.KEY_LISTEN_TIP = "Press the key, mouse button or mouse wheel direction to use. Escape cancels."
+L.KEY_TAKEN = "%s is already used for “%s”. Press it again to give it to the interact key instead, or press another key."
+L.TIP_KEY_SET = "Left-click: choose a key"
+L.TIP_KEY_CLEAR = "Right-click: remove the key"
+
+L.LANGUAGE = "Language"
+L.LANGUAGE_TIP = "The language of Lueur's texts and commands."
+L.LANGUAGE_AUTO = "Automatic"
+
+L.ENABLE = "Enable Lueur"
+L.ENABLE_TIP = "When disabled, Lueur hands your original targeting settings back to the game."
+L.MINIMAP = "Minimap button"
+L.MINIMAP_TIP = "Shows Lueur's button on the edge of the minimap."
+L.DEBUG = "Show diagnostics in chat"
+L.DEBUG_TIP = "Describes in the chat window each object targeted and what Lueur makes of it."
+
+-- page de la minimap
+L.HEADER_SWITCH = "Herb and mineral tracking"
+L.NODE_SWITCH = "Alternate the two trackings"
+L.NODE_SWITCH_TIP = "The game shows the dots of Find Herbs or those of Find Minerals, never both. Lueur turns the other one on each time you have moved far enough. Each character has its own setting."
+L.NODE_SWITCH_YARDS = "Switch every"
+L.NODE_SWITCH_YARDS_TIP = "How far you travel before Lueur turns the other tracking on."
+
+L.PREVIEW_NO_MODEL = "3D model unavailable on this client"
+L.PREVIEW_HINT = "Drag: turn  ·  right-drag: move  ·  wheel: zoom"
+L.HEADER_PROFILE = "Profile"
+L.HEADER_PROFILE_TIP = "A named set of effect, detection and hiding settings. Each character uses the profile chosen here."
+L.PROFILE_DEFAULT = "Default"
+L.PROFILE_NEW = "New"
+L.PROFILE_NEW_TIP = "Creates a profile with the original settings, and gives it to this character."
+L.PROFILE_COPY = "Copy"
+L.PROFILE_COPY_TIP = "Creates a profile with the settings of this one, and gives it to this character."
+L.PROFILE_RENAME = "Rename"
+L.PROFILE_RENAME_TIP = "Gives this profile another name."
+L.PROFILE_DELETE = "Delete"
+L.PROFILE_DELETE_TIP = "Deletes this profile. Characters that used it go back to the first one. A second click confirms."
+L.PROFILE_OK = "OK"
+L.PROFILE_CANCEL = "Cancel"
+L.DEFAULTS = "Reset"
+L.DEFAULTS_TIP = "Puts the settings of this profile and of this character back to their original values. A second click confirms."
+L.FOOTER = "Lueur %s  ·  /lueur help: all commands"
+
+L.OPTIONS_NOTE = "Makes ore veins, herbs, quest objects and chests glow as you approach them."
+L.OPTIONS_OPEN = "Open Lueur's settings"
+
+L.TIP_ENABLED = "Enabled"
+L.TIP_DISABLED = "Disabled"
+L.TIP_LEFT_CLICK = "Left-click: open the settings"
+L.TIP_RIGHT_CLICK = "Right-click: enable or disable"
+L.TIP_DRAG = "Drag: move this button"
 
 ---------------------------------------------------------------------------
--- 诊断（/lueur debug）
+-- Messages des commandes
 ---------------------------------------------------------------------------
 
-L.DEBUG_NO_TARGET = "已无交互目标"
-L.DEBUG_PAUSED = "已暂停（战斗或副本）"
-L.DEBUG_LINE_OUT = "鱼线已抛出：请求 %d 码，客户端保留 %s"
-L.DEBUG_LINE_IN = "鱼线已收起：请求 %d 码，客户端保留 %s"
-L.DEBUG_IGNORED = "%s 已忽略（不是世界物体）"
-L.DEBUG_SKIPPED = "%s 已忽略（在你的忽略列表中）"
-L.DEBUG_HIDDEN = "%s → %s，无效果（类别隐藏或未知）"
-L.DEBUG_UNTRAINED = "%s → %s，无效果（本角色未学相应专业）"
-L.DEBUG_NO_PLATE = "%s → %s，已探测到但没有名牌：无法显示效果"
-L.DEBUG_SHOWN = "%s → %s，%s"
-L.DEBUG_CURSOR = "指针：%s"
-L.DEBUG_VIA = "目标：%s"
-L.VIA_DIRECT = "直接"
-L.VIA_SWEEP = "扫描"
-L.DEBUG_RANGE = "在交互范围内：%s"
-L.DEBUG_OBJECT = "物体 ID：%s"
-L.DEBUG_FISHING = "钓鱼：%s"
-L.DEBUG_QUEST = "与任务相关：%s"
-L.DEBUG_MATCH = "通过以下方式关联到目标：%s（%d 个进行中的目标）"
-L.MATCH_NONE = "无"
-L.MATCH_CURSOR = "无，其指针说明了它是什么"
-L.MATCH_TOOLTIP = "其提示栏"
-L.MATCH_NAME = "其名称"
-L.MATCH_WORD = "词语“%s”"
-L.MATCH_LOOT = "其战利品，此前已取走"
-L.DEBUG_CHEST = "已知为容器，通过：%s"
-L.DEBUG_SECRET = "隐藏身份：%s"
-L.DEBUG_BEHIND = "位于摄像机后方：%s"
+L.MSG_ENABLED = "enabled."
+L.MSG_DISABLED = "disabled, your original settings are restored."
+L.MSG_RESTART = "restart the game completely to finish updating Lueur."
+L.MSG_SILHOUETTE_ON = "the effect passes behind your character."
+L.MSG_SILHOUETTE_OFF = "the effect covers your character."
+L.MSG_CUTOUT_UNAVAILABLE = "cut-out unavailable: %s."
+L.MSG_ZONE_SHOWN = "cut-out outlined in red: it should hug your character."
+L.MSG_ZONE_HIDDEN = "cut-out outline hidden."
+L.MSG_SILHOUETTE_VALUES = "silhouette: size %d%%, height %d%%"
+L.MSG_SILHOUETTE_USAGE = "usage: /lueur silhouette | show | <size {bodyScale}> [height {bodyShift}]"
+L.MSG_EFFECTS = "available effects: %s (current: %s)"
+L.MSG_FONTS = "available fonts: %s (current: %s)"
+L.MSG_COLOR_TWO = "%s: colors %s and %s"
+L.MSG_COLOR = "%s: color %s"
+L.MSG_NO_PICKER = "this client has no color picker: type /lueur color <category> <rrggbb>."
+L.MSG_SHARED = "%s: back to the effect and appearance of all objects."
+L.MSG_HIDE_COMBAT = "effect hidden in combat: %s"
+L.MSG_HIDE_INSTANCE = "effect hidden in instances: %s"
+L.MSG_HIDE_LOCKED = "effect hidden on objects you cannot use: %s"
+L.MSG_HIDE_UNTRAINED = "effect hidden on herbs and ore without the profession: %s"
+L.MSG_GLOW_ONLY = "glow only, the nameplate left to the game or another addon: %s"
+L.MSG_IGNORED = "%s will no longer get an effect."
+L.MSG_UNIGNORED = "%s is no longer ignored."
+L.MSG_IGNORED_ALREADY = "%s is already ignored, like every object of that name. Ask again to stop ignoring it."
+L.MSG_IGNORE_NO_TARGET = "no object in front of you to ignore."
+L.MSG_IGNORE_LIST = "ignored objects: %s"
+L.MSG_IGNORE_EMPTY = "no object is ignored."
+L.MSG_RANGE = "range: %d yd"
+L.MSG_RANGE_COMBAT = "range: %d yd, applied once you leave combat."
+L.MSG_RANGE_CLIENT = "range: %d yd requested, the client kept %s."
+L.MSG_KEY_COMBAT = "key bindings cannot be changed in combat."
+L.MSG_KEY_REFUSED = "the game refused the key “%s”."
+L.MSG_KEY_REPLACED = "%s no longer triggers “%s”."
+
+L.FAIL_NO_MASK = "this client does not support masks"
+L.FAIL_MASK_TEXTURE = "mask texture not found (fully restart the game)"
+L.FAIL_MASK_REFUSED = "the client refused the mask"
+
+L.STATUS_CLIENT = "client %s (%s), language %s; Lueur's texts: %s. Values in effect:"
+L.STATUS_CVAR_UNKNOWN = "unknown to this client"
+L.STATUS_CVAR_DEFAULT = " (default %s)"
+L.STATUS_EXPECTED = "expected by Lueur: range %d, arc %d"
+L.STATUS_GLOW_ONLY = "glow only: %s | Plumber's soft target name: %s"
+L.STATUS_SILHOUETTE = "effect behind the character: %s"
+L.STATUS_UNAVAILABLE = "unavailable, %s"
+L.STATUS_DIRECT = "target read straight from “softinteract”: %s"
+L.STATUS_NOT_YET = "not seen yet"
+L.STATUS_RANGE_API = "interaction range readable: %s"
+L.STATUS_LINE = "fishing line out: %s | channel in progress: %s"
+L.STATUS_HIDE = "hidden in combat: %s | in instances: %s | on unavailable objects: %s | paused right now: %s"
+L.STATUS_SWITCH = "trackings alternated: %s | available: %s"
+L.MSG_PROFILES = "profiles: %s. This character uses: %s."
+L.MSG_PROFILE_UNNAMED = "a profile needs a name."
+L.MSG_PROFILE_TAKEN = "another profile is already named %s."
+L.STATUS_PROFILE = "profile: %s | profiles: %d"
+L.STATUS_COST = "CPU since the last status: target %d calls, %.3f ms each (longest %.2f) | animation %d frames, %.3f ms each (longest %.2f)"
+L.STATUS_TRAINED = "no effect on herbs and ore without the profession: %s | herbalism: %s, mining: %s"
+L.STATUS_OBJECTS = "categories shown on this character: %s | ignored objects: %d"
+L.STATUS_OWN = "categories with settings of their own: %s"
+L.STATUS_EFFECT = "effect: %s | textures: %s"
+L.STATUS_KEY = "interact key: %s"
+L.TEXTURES_PENDING = "not loaded yet"
+L.TEXTURES_MISSING = "missing, fallback effect shown (fully restart the game)"
+L.TEXTURES_LOADED = "loaded"
+
+L.OBJECTIVES_HEADER = "%d quest objective(s) in progress:"
+L.OBJECTIVES_NOT_ITEM = "  (not an object: only compared to the whole name)"
+L.OBJECTIVES_LEARNED = "learned from a tooltip: %s (%s)"
+
 
 ---------------------------------------------------------------------------
--- 帮助（/lueur help）。{设置}：其取值范围；{设置=}：其默认值
+-- Diagnostic (/lueur debug)
 ---------------------------------------------------------------------------
 
-L.HELP_HEADER = "命令："
+L.DEBUG_NO_TARGET = "no interaction target any more"
+L.DEBUG_PAUSED = "paused (combat or instance)"
+L.DEBUG_LINE_OUT = "fishing line out: %d yd requested, the client kept %s"
+L.DEBUG_LINE_IN = "fishing line reeled in: %d yd requested, the client kept %s"
+L.DEBUG_IGNORED = "%s ignored (not a world object)"
+L.DEBUG_SKIPPED = "%s ignored (on your list of ignored objects)"
+L.DEBUG_HIDDEN = "%s → %s, no effect (category hidden or unknown)"
+L.DEBUG_UNTRAINED = "%s → %s, no effect (this character does not have the profession)"
+L.DEBUG_NO_PLATE = "%s → %s, detected but without a nameplate: no effect possible"
+L.DEBUG_CVARS_BACK = "%s had been changed by %s: Lueur sets its values again."
+L.DEBUG_SHOWN = "%s → %s, %s"
+L.DEBUG_CURSOR = "cursor: %s"
+L.DEBUG_VIA = "target: %s"
+L.VIA_DIRECT = "direct"
+L.VIA_SWEEP = "sweep"
+L.DEBUG_RANGE = "in interaction range: %s"
+L.DEBUG_OBJECT = "object ID: %s"
+L.DEBUG_FISHING = "fishing: %s"
+L.DEBUG_QUEST = "quest-related: %s"
+L.DEBUG_MATCH = "tied to an objective by: %s (%d objectives in progress)"
+L.MATCH_NONE = "nothing"
+L.MATCH_CURSOR = "nothing, its cursor says what it is"
+L.MATCH_TOOLTIP = "its tooltip"
+L.MATCH_NAME = "its name"
+L.MATCH_WORD = "the word “%s”"
+L.MATCH_LOOT = "its loot, taken before"
+L.DEBUG_CHEST = "known as a container by: %s"
+L.DEBUG_SECRET = "secret identity: %s"
+L.DEBUG_BEHIND = "behind the camera: %s"
+
+---------------------------------------------------------------------------
+-- Aide (/lueur help). {réglage} : ses bornes ; {réglage=} : sa valeur par défaut
+---------------------------------------------------------------------------
+
+L.HELP_HEADER = "commands:"
+-- 2.1.0 : son, PNJ, objets à lire, alternance en ville, raccourcis
+L.SOUND = "Detection sound"
+L.SOUND_TIP = "Sound played when a new object lights up (once per object every 30 seconds)."
+L.SOUND_NONE = "None"
+L.SOUND_WAYPOINT = "Waypoint"
+L.SOUND_PING = "Ping"
+L.SOUND_CHIME = "Chime"
+L.SOUND_TOAST = "Toast"
+L.SOUND_COIN = "Coin"
+L.SOUND_PAGE = "Page"
+L.MSG_SOUNDS = "Sounds: %s. In place: %s."
+L.OTHER_READABLES = "Other objects: only what can be read"
+L.OTHER_READABLES_TIP = "In the Other objects category, only books, notes and signs light up."
+L.NODE_SWITCH_REST = "Except in cities and inns"
+L.NODE_SWITCH_REST_TIP = "The trackings do not alternate in a rest area. They never alternate on a flight path, standing on a boat, in combat, facing a hostile target or during the global cooldown."
+L.DEBUG_NOT_READABLE = "%s → other object that cannot be read: no effect"
+L.MSG_CVAR_GIVEN = "%s is also managed by %s: Lueur leaves it to that addon to avoid a conflict. /lueur on takes it back."
+L.MSG_INTERACT_OFF = "The Interact Key was turned off in the game options: Lueur is off too, as it needs the key. /lueur on turns both back on."
+L.WRITER_UNKNOWN = "the game or an unknown addon"
+L.STATUS_WRITER = "%s last changed by %s, %d s ago"
+L.STATUS_GIVEN = "%s left to %s"
+L.STATUS_GAMEPAD = "Gamepad interface: %s (the game then sets the interact key, range and direction itself)"
+L.BINDING_TOGGLE = "Turn Lueur on or off"
+L.BINDING_SWITCH = "Alternate the trackings on or off"
+L.BINDING_IGNORE = "Ignore the highlighted object"
+
 L.HELP = {
-	"/lueur — 打开或关闭设置窗口（等同于点击小地图按钮）",
-	"/lueur minimap — 显示或隐藏小地图按钮",
-	"/lueur on | off — 启用或禁用 Lueur（off 恢复你的设置）",
-	"/lueur preview — 打开或关闭预览窗口，在 3D 物体上展示效果",
-	"/lueur effect [类别] <名称> — 将效果赋予所有类别，或其中某一类（ore 矿石、herb 草药、quest 任务、chest 宝箱、bobber 浮漂、other 其他）；不加名称则列出它们",
-	"/lueur color <类别> <rrggbb> | default — 某类别效果的颜色；不加颜色则显示它",
-	"/lueur shared <类别> — 让某类别恢复为全部物体的效果与外观",
-	"/lueur size [类别] <{size}> — 效果大小（默认 {size=}）",
-	"/lueur intensity [类别] <{intensity}> — 效果亮度，以 % 计（默认 {intensity=}）",
-	"/lueur offset [类别] <{offsetY}> — 效果的垂直偏移（默认 {offsetY=}）",
-	"/lueur fade [类别] — 效果是否随名牌淡出（被景物遮挡的物体）",
-	"/lueur name | icon [类别] — 物体的名称或图标是否显示在上方；text [类别] <{textSize}> 设置名称大小，以 % 计（默认 {textSize=}）",
-	"/lueur font [类别] <名称> | default — 物体名称的字体；不加名称则列出它们",
-	"/lueur silhouette [类别] — 效果是否从你角色身后穿过而非盖在身上",
-	"/lueur silhouette show | <大小 %> [高度 %] — 显示并调整裁剪区",
-	"/lueur range <{range}> — 游戏拾取物体的最远距离，以码计（默认 {range=}）",
-	"/lueur arc <{arc}> — 0 正前方，1 前方，2 四面八方（默认 {arc=}）",
-	"/lueur exclusive — 游戏是否仅标出获得效果的那些目标",
-	"/lueur combat | instance | unavailable | profession — 效果是否在战斗中、副本中、对你不可用的物体上、未学专业的草药与矿石上隐藏",
-	"/lueur key <按键> | none — 绑定拾取高亮物体的按键（F、SHIFT-E、BUTTON4……）；不加按键则显示它",
-	"/lueur ore | herb | quest | chest | bobber | other — 显示或隐藏某类别，对本角色生效",
-	"/lueur nodes [ore | herb] — 显示或隐藏小地图上草药与矿脉的图标；nodes size <{nodeSize}> 设置其大小（默认 {nodeSize=}）",
-	"/lueur switch [<{nodeSwitchYards}>] — 若同时拥有双采集专业：随移动交替“寻找草药”与“寻找矿石”；数字设置交替间距，以码计（默认 {nodeSwitchYards=}）",
-	"/lueur scan — 显示上次小地图扫描读取到的内容，以及 Lueur 的处理结果",
-	"/lueur ignore — 忽略你正面向的物体，或取消忽略；ignore list、ignore clear、ignore <名称>",
-	"/lueur language <auto | de | en | es | fr | zh> — Lueur 文字与命令的语言",
-	"/lueur debug — 描述每个被锁定的物体以及 Lueur 对它的处理",
-	"/lueur objectives — 列出用于比较物体名称的任务目标",
-	"/lueur status — 显示客户端实际生效的值",
-	"/lueur help — 显示此列表",
+	"/lueur — opens or closes the settings window (like a click on the minimap button)",
+	"/lueur minimap — shows or hides the minimap button",
+	"/lueur on | off — enables or disables Lueur (off restores your settings)",
+	"/lueur preview — opens the settings window on the preview, which shows the effect on a 3D object",
+	"/lueur effect [category] <name> — gives this effect to every category, or to one of them (ore, herb, quest, chest, bobber, other); without a name, lists them",
+	"/lueur color <category> <rrggbb> [<rrggbb>] | swap | default — color of a category's effect, and a second color for its fine lines and sparks; swap exchanges the two; without a color, shows them",
+	"/lueur shared <category> — gives a category back the effect and appearance of all objects",
+	"/lueur size [category] <{size}> — size of the effect (default {size=})",
+	"/lueur intensity [category] <{intensity}> — brightness of the effect, in % (default {intensity=})",
+	"/lueur offset [category] <{offsetY}> — vertical offset of the effect (default {offsetY=})",
+	"/lueur fade [category] — whether the effect fades with the nameplate (object hidden by the scenery)",
+	"/lueur name | icon [category] — whether the object's name, or its icon, shows above it; text [category] <{textSize}> sets the size of the name, in % (default {textSize=})",
+	"/lueur font [category] <name> | default — font of the object's name; without a name, lists them",
+	"/lueur silhouette [category] — whether the effect passes behind your character instead of covering it",
+	"/lueur silhouette show | <size %> [height %] — shows and adjusts the cut-out",
+	"/lueur range <{range}> — how far the game picks objects, in yards (default {range=})",
+	"/lueur arc <{arc}> — 0 dead ahead, 1 in front, 2 every direction (default {arc=})",
+	"/lueur glowonly — whether Lueur only draws the light, leaving the target's nameplate (name, icon) to the game or another addon",
+	"/lueur combat | instance | unavailable | profession — whether the effect hides in combat, in instances, on objects you cannot use, on herbs and ore without the profession",
+	"/lueur key <KEY> | none — binds the key that picks up the highlighted object (F, SHIFT-E, BUTTON4…); without a key, shows it",
+	"/lueur ore | herb | quest | chest | bobber | other — shows or hides a category, for this character",
+	"/lueur profile [<name>] — lists the profiles, or gives this character the one with that name",
+	"/lueur switch [<{nodeSwitchYards}>] — with both gathering professions: alternates Find Herbs and Find Minerals as you move; a number sets how far apart, in yards (default {nodeSwitchYards=})",
+	"/lueur sound [category] <name> | none — sound played when a new object lights up; without a name, lists them",
+	"/lueur books — whether, among other objects, only those you can read light up (books, signs)",
+	"/lueur switch rest — whether the trackings wait in cities and inns",
+	"/lueur ignore — ignores the object you are facing and those of the same name (twice on an ignored object: stops ignoring it); ignore list, ignore clear, ignore <name>",
+	"/lueur language <auto | de | en | es | fr | it | ko | pt | ru | zhCN | zhTW> — language of Lueur's texts and commands",
+	"/lueur debug — describes each object targeted and what Lueur makes of it",
+	"/lueur objectives — lists the quest objectives that object names are compared to",
+	"/lueur status — shows the values the client actually applies",
+	"/lueur help — shows this list",
 }

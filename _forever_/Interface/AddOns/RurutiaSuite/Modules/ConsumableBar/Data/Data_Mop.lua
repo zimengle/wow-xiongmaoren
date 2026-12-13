@@ -52,8 +52,6 @@ local GROUP_OTHER_WA = {
     columnSpace = 1,
     rowSpace = 1,
     zoom = 0.3,
-    frameStrata = "MEDIUM",
-    frameLevel = 300,
     items = {
         "mop_pandaren_treasure_noodle_cart",
         "mop_pandaren_treasure_noodle",

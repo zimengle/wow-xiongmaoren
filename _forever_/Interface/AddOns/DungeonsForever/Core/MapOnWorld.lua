@@ -288,9 +288,14 @@ local MAX_PINS = M.MAX_PINS
 local MAX_ROUTE = M.MAX_ROUTE_DOTS
 local VIEW_LEVEL = 900
 local syncNav
+local inInstance
 
 local function enabled()
-    if ns.MapEntryOn and not ns.MapEntryOn() then return false end
+    if inInstance and inInstance() then
+        if ns.InstanceMapOn and not ns.InstanceMapOn() then return false end
+    elseif ns.MapEntryOn and not ns.MapEntryOn() then
+        return false
+    end
     local d = DungeonsForeverDB
     local s = type(d) == "table" and d.dungeon or nil
     if type(s) ~= "table" then return true end
@@ -551,7 +556,7 @@ local function detailOf(id)
     return nil
 end
 
-local function inInstance()
+function inInstance()
     if type(IsInInstance) == "function" then
         local ok, a, b = pcall(IsInInstance)
         if ok and b then return a and true or false end
@@ -3180,7 +3185,6 @@ local function attachPins()
     W.pinProvider = p
     if hooksecurefunc then
         pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", driveEntryPins)
-        pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", driveEntryPins)
     end
     if WorldMapFrame.HookScript then
         pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", driveEntryPins)
@@ -3758,7 +3762,7 @@ local function markerFor(view)
     if not canvas then return end
     local MWmMark = ns.MapWindowModule
     local isMiniMark = MWmMark and MWmMark.IsMiniView and MWmMark.IsMiniView(view)
-    local parent = (isMiniMark and (view.stage or canvas)) or canvas
+    local parent = canvas
     local f = CreateFrame("Frame", nil, parent)
     local s0 = markerCanvasSize(f, view)
     f:SetSize(s0, s0)
@@ -3810,7 +3814,7 @@ function MP.Attach(view)
     if not MP.driver then
         local d = CreateFrame("Frame", nil, UIParent)
         d:SetSize(1, 1)
-        d:SetScript("OnUpdate", function(_, dt)
+        MP.driverTick = function(_, dt)
             MP.acc = (MP.acc or 0) + (dt or 0)
             if MP.acc < 0.1 then return end
             MP.acc = 0
@@ -3833,9 +3837,30 @@ function MP.Attach(view)
                 end
                 pcall(MC.Keep, keep)
             end
-        end)
+            if not MP.ActiveView() and not (MC and MC.__calibOn) then
+                MP.parkDriver()
+            end
+        end
         d:Show()
         MP.driver = d
+    end
+    MP.armDriver()
+end
+
+function MP.armDriver()
+    if MP.driver and MP.driverTick and not MP.driverArmed then
+        MP.driverArmed = true
+        MP.acc = 0
+        MP.driver:SetScript("OnUpdate", MP.driverTick)
+    end
+end
+
+function MP.parkDriver()
+    if MP.driver and MP.driverArmed then
+        MP.driverArmed = false
+        MP.driver:SetScript("OnUpdate", nil)
+        local MC = ns.MapCalib
+        if MC and MC.Keep then pcall(MC.Keep, false) end
     end
 end
 
@@ -3852,6 +3877,7 @@ function MP.Set(view, id, floor)
     view.__mpId, view.__mpFloor = id, floor
     if not view.__mpMark then MP.Attach(view) end
     pcall(MP.Sync, view)
+    if MP.armDriver then MP.armDriver() end
 end
 
 function MP.Sync(view)
@@ -3878,14 +3904,8 @@ function MP.Sync(view)
         return
     end
     local MWmSync = ns.MapWindowModule
-    local isMiniSync = MWmSync and MWmSync.IsMiniView and MWmSync.IsMiniView(view)
-    local base = (isMiniSync and (view.stage or canvas)) or canvas
-    local cw, ch
-    if isMiniSync then
-        cw, ch = base:GetWidth() or 0, base:GetHeight() or 0
-    else
-        cw, ch = canvas:GetWidth() or 0, canvas:GetHeight() or 0
-    end
+    local base = canvas
+    local cw, ch = canvas:GetWidth() or 0, canvas:GetHeight() or 0
     if cw <= 0 or ch <= 0 then
         f:Hide()
         return
@@ -3929,7 +3949,7 @@ function MP.Sync(view)
         return
     end
     f:ClearAllPoints()
-    f:SetPoint("CENTER", base, "TOPLEFT", px * cw, -py * ch)
+    f:SetPoint("CENTER", base, "CENTER", (px - 0.5) * cw, -(py - 0.5) * ch)
     f:Show()
 end
 

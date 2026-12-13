@@ -15,7 +15,7 @@ function Adapter:IsSecret(value)
     local checker = _G.issecretvalue
     if type(checker) ~= "function" then return false end
     local ok, result = pcall(checker, value)
-    return ok and result == true
+    return not ok or result == true
 end
 
 function Adapter:Safe(value)

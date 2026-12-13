@@ -187,8 +187,8 @@ function UI:CreateNativeCopyDialog(owner, options)
         dialog.frames[#dialog.frames + 1] = frame
         return frame
     end
-    local backdrop = { bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }
+    local borderColor = { 0, 0, 0, 1 }
+    local backdrop = { bgFile = "Interface\\Buttons\\WHITE8X8" }
     local frame = Create("Frame", name, parent, "BackdropTemplate")
     dialog.frame = frame
     frame:Hide()
@@ -203,7 +203,7 @@ function UI:CreateNativeCopyDialog(owner, options)
     frame:SetScript("OnDragStop", function() frame:StopMovingOrSizing() end)
     frame:SetBackdrop(backdrop)
     frame:SetBackdropColor(0.055, 0.045, 0.065, 0.98)
-    frame:SetBackdropBorderColor(0, 0, 0, 1)
+    UI.PixelBorder:Update(UI.PixelBorder:Ensure(frame), borderColor, true)
 
     local font = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
     local title = frame:CreateFontString(nil, "OVERLAY")
@@ -253,7 +253,7 @@ function UI:CreateNativeCopyDialog(owner, options)
         button:SetPoint(point, frame, point, x, 16)
         button:SetBackdrop(backdrop)
         button:SetBackdropColor(0.11, 0.10, 0.12, 1)
-        button:SetBackdropBorderColor(0, 0, 0, 1)
+        UI.PixelBorder:Update(UI.PixelBorder:Ensure(button), borderColor, true)
         local label = button:CreateFontString(nil, "OVERLAY")
         label:SetFont(font, 17, "OUTLINE")
         label:SetPoint("CENTER")

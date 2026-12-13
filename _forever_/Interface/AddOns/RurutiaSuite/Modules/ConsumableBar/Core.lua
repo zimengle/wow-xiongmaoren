@@ -98,6 +98,7 @@ end
 local function GetItemTooltip(create)
     if not itemTooltip and create then
         itemTooltip = _G.CreateFrame("GameTooltip", "RSConsumableBarTooltip", Adapter:GetRootFrame(), "GameTooltipTemplate,BackdropTemplate")
+        Call(itemTooltip, "EnableMouse", false)
         itemTooltip:HookScript("OnShow", TooltipShown)
         -- Preserve the native template's OnHide cleanup.
         itemTooltip:HookScript("OnHide", TooltipHidden)
@@ -160,7 +161,38 @@ local function OnPlayerRegen(module)
     module:PLAYER_REGEN_ENABLED()
 end
 
+local function CloseOpenCategoryMenus(module)
+    if Adapter:IsInCombat() then return end
+    for _, frame in pairs(module.groupFrames) do
+        module:CloseCategoryMenus(frame)
+        if frame.preview then module:CloseCategoryMenus(frame.preview) end
+    end
+end
+
+local function OnOverlayShown(module, frame)
+    if frame:IsVisible() then CloseOpenCategoryMenus(module) end
+end
+
+local function WatchOverlayWindow(module, frame)
+    if not (frame and frame.HookScript and frame.IsVisible) or module.overlayWindows[frame] then return end
+    module:HookFrameScript(frame, "OnShow", OnOverlayShown)
+    module.overlayWindows[frame] = true
+    OnOverlayShown(module, frame)
+end
+
+local function OnOverlayAddonLoaded(module, _, name)
+    if Adapter:IsOverlayAddon(name) then
+        Adapter:VisitOverlayWindows(WatchOverlayWindow, module)
+    end
+end
+
+local function OnSuiteSettingsOpened(module)
+    local frame = _G.RurutiaSuiteMainWindow
+    if frame then OnOverlayShown(module, frame) end
+end
+
 local function OnEnteringWorld(module)
+    if module.overlayWindows then Adapter:VisitOverlayWindows(WatchOverlayWindow, module) end
     if Adapter.supportsCategoryEffects then module.weaponEnchantsDirty = true end
     module:RefreshFoodBuffState()
 end
@@ -175,7 +207,11 @@ end
 
 local function OnBagsChanged(module)
     module:ConfirmCategoryUse()
+    module.itemEffectChoicesDirty = true
     module:QueueSecureRefresh()
+    if Adapter:IsInCombat() and module.activeItemEffects and next(module.activeItemEffects) then
+        module:QueueVisualRefresh()
+    end
 end
 
 local function OnVisualEvent(module)
@@ -269,7 +305,18 @@ function Definition:RegisterRuntimeEvents()
     self:SyncCombatStartEvent()
     self:RegisterEvent("PLAYER_ENTERING_WORLD", OnEnteringWorld)
     self:RegisterEvent("UNIT_AURA", OnUnitAura)
-    self:RegisterEvent("BAG_UPDATE_DELAYED", Adapter.supportsCategoryEffects and OnBagsChanged or OnSecureEvent)
+    self:RegisterEvent("BAG_UPDATE_DELAYED", OnBagsChanged)
+    for _, group in ipairs(Data.groups) do
+        if group.categoryMenus then
+            self.overlayWindows = {}
+            Adapter:VisitOverlayWindows(WatchOverlayWindow, self)
+            self:RegisterEvent("ADDON_LOADED", OnOverlayAddonLoaded)
+            if ns.UISystem and type(ns.UISystem.OpenMain) == "function" then
+                self:HookSecureFunction(ns.UISystem, "OpenMain", OnSuiteSettingsOpened)
+            end
+            break
+        end
+    end
     if self.DATA.hasBandages then self:RegisterEvent("SKILL_LINES_CHANGED", OnSecureEvent) end
     self:RegisterEvent("SPELLS_CHANGED", OnSecureEvent)
     self:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN", OnVisualEvent)
@@ -320,6 +367,8 @@ function Definition:Enable()
 end
 
 function Definition:Disable()
+    CloseOpenCategoryMenus(self)
+    self.overlayWindows = nil
     self:PruneSavedDefaults()
     Adapter:HideTooltip()
     self.previewMode = false
@@ -335,10 +384,13 @@ function Definition:Disable()
     self.visualDriverRemaining = nil
     self.nextCooldownRefresh = nil
     self.nextBuffTextRefresh = nil
+    self.itemEffectsDirty, self.nextItemEffectExpiry = nil, nil
+    self.activeItemEffects, self.itemEffectScratch = nil, nil
+    self.itemEffectChoicesDirty, self.itemEffectRepresentatives, self.itemEffectPriorities = nil, nil, nil
+    self.categoryScratch, self.previewCategoryScratch = nil, nil
     self.listeningCombatStart = nil
     if Adapter.supportsCategoryEffects then
         self.categoryAurasDirty, self.weaponEnchantsDirty, self.categoryAuraScratch = nil, nil, nil
-        self.categoryScratch, self.previewCategoryScratch = nil, nil
         self:ClearPendingCategoryUse()
     end
     self.isUnlocked = false
@@ -365,6 +417,7 @@ function Definition:PLAYER_REGEN_DISABLED()
 end
 
 function Definition:PLAYER_REGEN_ENABLED()
+    CloseOpenCategoryMenus(self)
     if Adapter.supportsCategoryEffects then
         self.categoryAurasDirty, self.weaponEnchantsDirty = true, true
     end
@@ -436,13 +489,6 @@ function Definition:GetRememberedItemID(category, hand)
     local saved = byTalent and byTalent[category]
     if hand then return type(saved) == "table" and saved[hand] or nil end
     if type(saved) == "number" then return saved end
-end
-
-function Definition:HasRememberedCategory(category)
-    if category == "weapon" or category == "poison" then
-        return self:GetRememberedItemID(category, "main") or self:GetRememberedItemID(category, "off")
-    end
-    return self:GetRememberedItemID(category)
 end
 
 function Definition:ClearPendingCategoryUse()
@@ -535,6 +581,10 @@ function Definition:ConfirmCategoryUse()
     end
     self:ClearPendingCategoryUse()
     self:QueueSecureRefresh()
+    if Adapter:IsInCombat() then
+        self.itemEffectChoicesDirty = true
+        self:QueueVisualRefresh()
+    end
 end
 
 function Definition:SetPreviewMode(enabled, button)
@@ -618,19 +668,37 @@ function Definition:QueuePositionRetry()
     end
 end
 
+local function RefreshEffects(self)
+    local weaponCategoriesChanged
+    if self.categoryAurasDirty then
+        self.categoryAurasDirty = nil
+        self:RefreshCategoryAuras()
+        self.itemEffectsDirty = true
+    end
+    if self.weaponEnchantsDirty then
+        self.weaponEnchantsDirty = nil
+        weaponCategoriesChanged = self:RefreshWeaponEnchants()
+        self:ConfirmCategoryUse()
+        self.itemEffectsDirty = true
+    end
+    return self:RefreshActiveItemEffects(), weaponCategoriesChanged
+end
+
 function Definition:UpdateBar()
     self.secureRefreshHandle = nil
-    if not self:CanRun() then
-        local _, frame
-        for _, frame in pairs(self.groupFrames or {}) do HideFrame(frame) end
-        self:StopVisualDriver()
-        return false
-    end
     if Adapter:IsInCombat() then
         self.needsSecureRefresh = true
         return false
     end
+    if not self:CanRun() then
+        CloseOpenCategoryMenus(self)
+        for _, frame in pairs(self.groupFrames or {}) do HideFrame(frame) end
+        self:StopVisualDriver()
+        return false
+    end
     self.needsSecureRefresh = false
+    RefreshEffects(self)
+    self:RefreshItemEffectChoices()
     self:CreateGroups()
     local liveEnabled = self:ShouldRunLive()
     for _, group in ipairs(Data.groups or {}) do
@@ -649,9 +717,9 @@ function Definition:UpdateBar()
                 self:ApplyGroupPosition(frame, group)
                 if #items > 0 or self.isUnlocked then Call(frame, "Show") else HideFrame(frame) end
                 if frame.preview then
+                    self:CloseCategoryMenus(frame.preview)
                     HideFrame(frame.preview)
                     HideFrame(frame.preview.dragOverlay)
-                    for _, entry in pairs(frame.preview.flyouts or {}) do HideFrame(entry.menu) end
                 end
             end
         end
@@ -673,15 +741,10 @@ function Definition:RefreshVisuals()
     self.visualRefreshHandle = nil
     if not self:CanRun() then return false end
     if self.previewMode and not self:ShouldRunLive() then self:StopVisualDriver(); return false end
-    if self.categoryAurasDirty then
-        self.categoryAurasDirty = nil
-        self:RefreshCategoryAuras()
-    end
-    if self.weaponEnchantsDirty then
-        self.weaponEnchantsDirty = nil
-        self:RefreshWeaponEnchants()
-        self:ConfirmCategoryUse()
-    end
+    local itemEffectsChanged, weaponCategoriesChanged = RefreshEffects(self)
+    if itemEffectsChanged then self.itemEffectChoicesDirty = true end
+    if itemEffectsChanged or weaponCategoriesChanged then self:QueueSecureRefresh() end
+    if self.itemEffectChoicesDirty then self:RefreshItemEffectChoices() end
     self.cooldownCacheGeneration = self.cooldownCacheGeneration + 1
     local generation = self.cooldownCacheGeneration
     local hasActiveCooldown = false
@@ -692,20 +755,38 @@ function Definition:RefreshVisuals()
         for index, button in self:IterateDisplayButtons(frame) do
             local info = button.customInfo
             if info then
-                local icon = self:GetInfoIcon(info)
+                local displayInfo = info
+                local buffTime, offBuffTime, dualBuff = "", "", false
+                local hasItemEffect
+                local owned = self:HasOwnedItem(info)
+                if info.kind == "categoryMenu" then
+                    local activeItem = self:GetActiveCategoryItem(info.choices, info.category)
+                    if activeItem then
+                        hasItemEffect = true
+                        buffTime = self:GetBuffTimeText(activeItem)
+                        -- Keep the icon consistent with a remembered action that combat prevents rebinding.
+                        if not button.rememberedLeft or button.rememberedLeft == self:GetPrimaryItemID(activeItem) then
+                            displayInfo = activeItem
+                        end
+                    elseif Adapter.supportsCategoryEffects then
+                        local noChoices = #info.choices == 0
+                        buffTime, offBuffTime, dualBuff = self:GetCategoryEffect(info.category, noChoices)
+                        if not self.previewMode and noChoices and buffTime == "" and offBuffTime == "" then
+                            self:QueueSecureRefresh()
+                        end
+                    end
+                elseif Adapter.supportsCategoryEffects and info.kind == "weaponConsumable" then
+                    buffTime, offBuffTime, dualBuff = self:GetWeaponItemEffect(info)
+                elseif owned or self:IsZeroStockEffectItem(info) then
+                    buffTime = self:GetBuffTimeText(info)
+                    hasItemEffect = buffTime ~= "" or self:GetItemEffectExpiration(info) ~= nil
+                end
+                local icon = self:GetInfoIcon(displayInfo)
                 if button._rsIcon ~= icon then
                     button._rsIcon = icon
                     Call(button.icon, "SetTexture", icon)
                 end
                 SetTextIfChanged(button.slotText, info.slot and (info.name or "") or "")
-                local buffTime, offBuffTime, dualBuff = "", "", false
-                if Adapter.supportsCategoryEffects and info.kind == "categoryMenu" then
-                    buffTime, offBuffTime, dualBuff = self:GetCategoryEffect(info.category)
-                elseif Adapter.supportsCategoryEffects and info.kind == "weaponConsumable" then
-                    buffTime, offBuffTime, dualBuff = self:GetWeaponItemEffect(info)
-                else
-                    buffTime = self:GetBuffTimeText(info)
-                end
                 dualBuff = dualBuff == true
                 if button._rsDualBuffText ~= dualBuff then
                     button._rsDualBuffText = dualBuff
@@ -724,13 +805,18 @@ function Definition:RefreshVisuals()
                     SetTextIfChanged(button.offBuffText, offBuffTime)
                     Call(button.offBuffText, "SetShown", offBuffTime ~= "")
                 end
-                SetFontIfChanged(button.countText, font, info.kind == "food" and 12 or 11, "OUTLINE")
-                local count = self:GetDisplayItemID(info)
+                SetFontIfChanged(button.countText, font, displayInfo.kind == "food" and 12 or 11, "OUTLINE")
+                local count = self:GetDisplayItemID(displayInfo)
                 count = count and Adapter:GetItemCount(count, false) or 0
-                SetTextIfChanged(button.countText, not info.slot and info.kind ~= "categoryMenu"
-                    and count > 0 and tostring(count) or "")
+                local showCount = not displayInfo.slot and displayInfo.kind ~= "categoryMenu"
+                local zeroCount = showCount and count == 0 and hasItemEffect == true
+                SetTextIfChanged(button.countText, showCount and (count > 0 or zeroCount) and tostring(count) or "")
+                if button._rsZeroCount ~= zeroCount then
+                    button._rsZeroCount = zeroCount
+                    local shade = zeroCount and 0.7 or 1
+                    Call(button.countText, "SetTextColor", shade, shade, shade)
+                end
 
-                local owned = self:HasOwnedItem(info)
                 local visualOwned = info.kind == "categoryMenu" or owned
                 local start, duration, _, cooldownActive =
                     self:GetSharedCooldown(info, self.sharedCooldownCache, generation)
@@ -740,6 +826,8 @@ function Definition:RefreshVisuals()
                         button._rsCooldownStart = start
                         button._rsCooldownDuration = duration
                         Call(button.cooldown, "SetCooldown", start, duration)
+                        -- The native countdown label may be created or reset by SetCooldown.
+                        self:ApplyCooldownFont(button.cooldown, font, self:GetCooldownFontSize())
                     end
                     self:ScheduleCooldownRefresh(start, duration)
                 else

@@ -17,6 +17,7 @@ local DEFAULT_TABS = {
     { id = "about", text = "关于", order = 80, noOptionsChild = true, pageId = "about" },
     { id = "autoMark", text = "自动标记", order = 90, frameName = "RSAutoMarkOptions", optionsName = "自动标记", pageId = "autoMark", autoMark = true },
     { id = "portal", text = "法师动作条", order = 100, frameName = "RSPortalOptions", optionsName = "法师动作条", pageId = "portal" },
+    { id = "player-stats", text = "人物属性", order = 105, frameName = "RSPlayerStatsOptions", optionsName = "人物属性", pageId = "player-stats", module = "PlayerStats" },
     { id = "consumableBar", text = "消耗品", order = 110, frameName = "RSConsumableBarOptions", optionsName = "消耗品", pageId = "consumables" },
 }
 
@@ -138,6 +139,9 @@ function TabRegistry:InstallDefaults()
         local definition = CopyDefinition(DEFAULT_TABS[index])
         local shouldRegister = not definition.autoMark
             or (self.autoMarkSupported and self.autoMarkSupported())
+        if definition.module then
+            shouldRegister = RS.Build and RS.Build.HasModule and RS.Build.HasModule(definition.module)
+        end
         if shouldRegister then
             definition.draw = CreatePageDraw(self, definition.pageId)
             self:Register(definition)

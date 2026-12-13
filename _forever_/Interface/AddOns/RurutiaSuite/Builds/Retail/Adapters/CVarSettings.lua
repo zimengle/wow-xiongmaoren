@@ -9,6 +9,8 @@ end
 
 local Adapter = {
     family = "retail",
+    flavor = ns.Build.GetID(),
+    IsPlayerInCity = ns.IsPlayerInCity,
     isWoW12 = true,
     isWrath = false,
     supportsLossOfControl = true,
@@ -47,6 +49,18 @@ end
 
 function Adapter:CVarExists(cvar)
     return self:GetCVar(cvar) ~= nil
+end
+
+local function ReadCVarDefault(getter, name)
+    if type(getter) ~= "function" then return nil end
+    local ok, value = pcall(getter, name)
+    if ok then return value end
+end
+
+function Adapter:GetCVarDefault(cvar)
+    local name = self:ResolveCVarName(cvar)
+    return ReadCVarDefault(_G.C_CVar and _G.C_CVar.GetCVarDefault, name)
+        or ReadCVarDefault(_G.GetCVarDefault, name)
 end
 
 function Adapter:RefreshCombatText(changedCVar)
@@ -158,7 +172,7 @@ function Adapter:SetDeathRecapRetention()
 end
 
 function Adapter:IsSettingSupported(cvar)
-    if cvar == "lossOfControl" or cvar == "spellActivationOverlayOpacity" then
+    if cvar == "lossOfControl" or cvar == "spellActivationOverlayOpacity" or cvar == "cameraSmoothTrackingStyle" then
         return ns.CVarSettingsData and ns.CVarSettingsData.metadata[cvar] ~= nil
     end
     return true
@@ -168,5 +182,6 @@ function Adapter:DisableAddonProfiler()
     return false
 end
 
+Adapter.supportsChannelCameraTracking = Adapter:CVarExists("cameraSmoothTrackingStyle")
 ns.CVarSettingsAdapter = Adapter
 ns.CVarSettingsData = Factory:Build(Adapter)

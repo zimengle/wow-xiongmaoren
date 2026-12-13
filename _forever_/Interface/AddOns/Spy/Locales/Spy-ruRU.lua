@@ -489,6 +489,8 @@ L["Mechagnome"] = "Механогном"
 L["Vulpera"] = "Вульпера"
 L["Dracthyr"] = "Драктир"
 L["Earthen"] = "Земельник"
+L["High Order Skyborne"] = "Небеснорожденный из Высшего ордена"
+L["Windshaper Skyborne"] = "Небеснорожденный из Ваятелей ветра"
  
 -- Stealth abilities
 L["Stealth"] = "Незаметность"

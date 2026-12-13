@@ -449,7 +449,7 @@ function Adapter:IsSecretValue(value)
     local callback = _G.issecretvalue
     if type(callback) ~= "function" then return false end
     local ok, secret = pcall(callback, value)
-    return ok and secret and true or false
+    return not ok or secret == true
 end
 function Adapter:GetTime()
     if type(_G.GetTime) ~= "function" then return 0 end

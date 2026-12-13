@@ -7,14 +7,59 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:3584ce9eb8e90f732932a2cca55fd161fca63868821ff78a828dd74227c53567",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.0.5",
-            date = "2026-12-03",
-            noticeKey = "5.0.5:e4ace226480d9f57a55c",
-            content = [=[%sv5.0.5（2026-12-03）|r
+            version = "5.1.1",
+            date = "2026-12-12",
+            noticeKey = "5.1.1:9bf2501eadba51a9e330",
+            content = [=[%sv5.1.1（2026-12-12）|r
+
+%s[游戏设置]|r
+• 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
+
+%sv5.0.8（2026-12-10）|r
+
+%s[设置界面]|r
+• 下拉菜单，修复展开后被主窗口内容遮挡无法点击的问题。
+
+%sv5.0.7（2026-12-10）|r
+
+%s[人物属性]|r
+• 暴击，修复进战后统计口径跳变与数值异常。
+
+%s[游戏设置]|r
+• 隐藏友方蓝名，默认改为关闭。
+
+%s[设置界面]|r
+• 下拉菜单，修复在主窗口底部被截断的问题。
+
+%sv5.0.6（2026-12-10）|r
+
+%s[独立插件]|r
+• 设置菜单，新增饰品模块、职业语音模块和副本模块入口。
+
+%s[人物属性]|r
+• 新增悬浮属性面板，默认关闭，支持自定义属性与依附头像。
+
+%s[解锁移动]|r
+• 饰品模块，新增解锁移动支持。
+• 新增「RS工具箱 · 解锁移动」浮窗，支持网格、边框与一键锁定。
+• 新增方向键微调、右键直达设置与Shift+右键暂藏。
+• 拖动操作，改为实时跟随并精简刷新，性能优化。
+
+%s[游戏设置]|r
+• 新增禁用引导法术自动转向。
+• 友方蓝名，支持关闭、仅主城隐藏和总是隐藏，默认仅主城隐藏。
+
+%s[界面样式]|r
+• 修复不同缩放下按钮与窗口边框单侧丢线的问题。
+
+%s[暴雪界面增强]|r
+• 隐藏测试服窗口，新增自动隐藏各端反馈按钮。
+
+%sv5.0.5（2026-12-03）|r
 
 %s[界面增强]|r
 • 国服小地图活动按钮，默认隐藏，可在界面增强中恢复显示。

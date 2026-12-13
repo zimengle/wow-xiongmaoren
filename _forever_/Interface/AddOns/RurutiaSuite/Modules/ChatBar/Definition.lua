@@ -416,8 +416,8 @@ function Definition:ApplyPositionUnlocked()
     return self.view and self.view:ApplyPositionUnlocked() or false
 end
 
-function Definition:CommitPositionToChatFrame()
-    return self.view and self.view:CommitPosition(self:GetProfile()) or false
+function Definition:CommitPositionToChatFrame(round)
+    return self.view and self.view:CommitPosition(self:GetProfile(), round) or false
 end
 
 function Definition:SetUnlocked(unlocked)

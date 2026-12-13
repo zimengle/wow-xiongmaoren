@@ -66,7 +66,7 @@ local function AddExternalMoveControls(row, controls, manager, entries)
             row:Button(key, {
                 text = GetExternalMoveText(manager, entry),
                 getText = function() return GetExternalMoveText(manager, entry) end,
-                visible = function() return IsAvailable(manager, entry) end,
+                visible = function() return manager.external:IsMoveAvailable(entry) end,
                 onAction = OnExternalMove,
                 onCreated = RegisterControl(controls, controls.externalMove, manager, entry),
             })

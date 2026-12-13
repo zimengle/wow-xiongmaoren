@@ -12,6 +12,7 @@ ns.Build.Register({
         AutoMark = true,
         ChatBar = true,
         Changelog = true,
+        PlayerStats = true,
         CombatReminder = true,
         CenterTextGroup = true,
         ClassReminders = true,

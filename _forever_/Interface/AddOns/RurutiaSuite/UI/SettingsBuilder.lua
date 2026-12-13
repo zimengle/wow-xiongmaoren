@@ -1629,6 +1629,7 @@ function Page:SetDeactivateHandler(handler)
 end
 
 function Page:DeactivateActions()
+    self.system.components:CloseDropdownForPage(self.context)
     local shell = self.system.mainWindow
     if shell and shell.actionPage == self then shell:BindPageActions(nil) end
     if self.keyBindingDialog then self.keyBindingDialog:Hide() end

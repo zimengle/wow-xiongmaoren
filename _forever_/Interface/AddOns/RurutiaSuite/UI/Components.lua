@@ -7,13 +7,8 @@ Components.__index = Components
 local Component = {}
 Component.__index = Component
 
-local BACKDROP = {
-    bgFile = "Interface\\Buttons\\WHITE8X8",
-    edgeFile = "Interface\\Buttons\\WHITE8X8",
-    edgeSize = 1,
-}
-
 local WHITE_TEXTURE = "Interface\\Buttons\\WHITE8X8"
+local FILL_ONLY_BACKDROP = { bgFile = WHITE_TEXTURE }
 -- Hutu 箭头素材，经作者授权用于 RS。
 local DROPDOWN_ARROW_TEXTURE = "Interface\\AddOns\\RurutiaSuite\\Media\\Menu\\arrow"
 local CONTROL_DEFAULTS = {
@@ -117,32 +112,145 @@ function PixelBorder:GetSize(owner, size, minPixels)
     return size
 end
 
-local function ApplyPixelBorderSize(border)
-    if not border then return end
-    local pixelUtil = _G.PixelUtil
-    if pixelUtil and pixelUtil.SetHeight and pixelUtil.SetWidth then
-        pixelUtil.SetHeight(border.top, 1, 1)
-        pixelUtil.SetHeight(border.bottom, 1, 1)
-        pixelUtil.SetWidth(border.left, 1, 1)
-        pixelUtil.SetWidth(border.right, 1, 1)
+local function EffectiveScale(frame)
+    local scale = frame and frame.GetEffectiveScale and frame:GetEffectiveScale()
+    return scale and scale > 0 and scale or 1
+end
+
+-- Effective scale is relative to UIParent's virtual coordinates. Calibrate
+-- those coordinates against the render height before converting to local units.
+local function ScreenUnit()
+    local parent = _G.UIParent
+    if _G.GetPhysicalScreenSize and parent and parent.GetHeight then
+        local _, height = _G.GetPhysicalScreenSize()
+        local uiHeight = parent:GetHeight()
+        if height and height > 0 and uiHeight and uiHeight > 0 then
+            return (uiHeight / height) * EffectiveScale(parent)
+        end
+    end
+    return 1
+end
+
+function PixelBorder.OnePixel(owner, screenUnit)
+    return (screenUnit or ScreenUnit()) / EffectiveScale(owner or _G.UIParent)
+end
+
+local function DisableSnapping(texture)
+    if texture.SetSnapToPixelGrid then texture:SetSnapToPixelGrid(false) end
+    if texture.SetTexelSnappingBias then texture:SetTexelSnappingBias(0) end
+end
+
+local function ApplyPixelSize(record, screenUnit)
+    local owner = record.owner
+    if owner.CanBeAccessedInContext and not owner:CanBeAccessedInContext() then return end
+    local unit = record.pixelSize and record.pixelSize(owner) or PixelBorder.OnePixel(owner, screenUnit)
+    if unit == record.unit then return end
+    if record.texture then
+        local offset = unit * record.inset
+        record.texture:SetPoint("TOPLEFT", owner, "TOPLEFT", offset, -offset)
+        record.texture:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", -offset, offset)
     else
-        if border.top.SetHeight then border.top:SetHeight(1) end
-        if border.bottom.SetHeight then border.bottom:SetHeight(1) end
-        if border.left.SetWidth then border.left:SetWidth(1) end
-        if border.right.SetWidth then border.right:SetWidth(1) end
+        record.top:SetHeight(unit)
+        record.bottom:SetHeight(unit)
+        record.left:SetWidth(unit)
+        record.right:SetWidth(unit)
+    end
+    record.unit = unit
+end
+
+local visible = setmetatable({}, { __mode = "k" })
+local scaleOwner
+local function RefreshVisible()
+    local screenUnit = ScreenUnit()
+    for record in pairs(visible) do ApplyPixelSize(record, screenUnit) end
+end
+
+local function Activate(record)
+    ApplyPixelSize(record)
+    if visible[record] then return end
+    visible[record] = true
+    if RS.Runtime and not scaleOwner then
+        scaleOwner = RS.Runtime:RegisterModule("PixelBorderScale", {
+            Enable = function(module)
+                module:RegisterEvent("UI_SCALE_CHANGED", RefreshVisible)
+                module:RegisterEvent("DISPLAY_SIZE_CHANGED", RefreshVisible)
+            end,
+        })
+    end
+    if scaleOwner and not scaleOwner:IsEnabled() then scaleOwner:Enable() end
+end
+
+local function Deactivate(record)
+    if not visible[record] then return end
+    visible[record] = nil
+    if scaleOwner and not next(visible) then scaleOwner:Disable() end
+end
+
+local function RefreshVisibility(record)
+    local frame = record.owner
+    local isVisible = frame.IsVisible or frame.IsShown
+    if record.shown and (not isVisible or isVisible(frame)) then
+        Activate(record)
+    else
+        Deactivate(record)
     end
 end
 
-function PixelBorder:Ensure(owner, anchor, layer, subLevel)
+local function RefreshDecorations(frame)
+    local isVisible = frame.IsVisible or frame.IsShown
+    if isVisible and not isVisible(frame) then return end
+    for _, record in ipairs(frame.__rsPixelDecorations) do
+        if record.shown then Activate(record) end
+    end
+end
+
+local function HideDecorations(frame)
+    for _, record in ipairs(frame.__rsPixelDecorations) do Deactivate(record) end
+end
+
+local function WatchVisibility(record)
+    local owner = record.owner
+    local records = owner.__rsPixelDecorations
+    if not records then
+        records = {}
+        owner.__rsPixelDecorations = records
+        local observer = owner
+        -- Keep scripts and resize work off secure action buttons.
+        if owner.IsProtected and owner:IsProtected() then
+            observer = _G.CreateFrame("Frame", nil, owner)
+            observer:SetAllPoints(owner)
+            observer.__rsPixelDecorations = records
+        end
+        if observer.HookScript then
+            observer:HookScript("OnShow", RefreshDecorations)
+            observer:HookScript("OnHide", HideDecorations)
+            observer:HookScript("OnSizeChanged", RefreshDecorations)
+        end
+    end
+    records[#records + 1] = record
+end
+
+-- Set up once on a newly created texture. Negative values extend a background.
+function PixelBorder:SetInset(owner, texture, pixels)
+    DisableSnapping(texture)
+    local record = { owner = owner, texture = texture, inset = pixels, shown = true }
+    ApplyPixelSize(record)
+    WatchVisibility(record)
+    RefreshVisibility(record)
+end
+
+function PixelBorder:Ensure(owner, anchor, layer, subLevel, pixelSize)
     anchor = anchor or owner
     if not (owner and owner.CreateTexture and anchor) then return nil end
     if anchor.__rsPixelBorder then return anchor.__rsPixelBorder end
 
-    local border = {}
+    local border = { owner = owner, anchor = anchor, pixelSize = pixelSize }
     local edges = { "top", "bottom", "left", "right" }
     local index = 1
     while index <= #edges do
-        border[edges[index]] = owner:CreateTexture(nil, layer or "OVERLAY", nil, subLevel or 7)
+        local edge = owner:CreateTexture(nil, layer or "OVERLAY", nil, subLevel or 7)
+        DisableSnapping(edge)
+        border[edges[index]] = edge
         index = index + 1
     end
     border[1], border[2], border[3], border[4] = border.top, border.bottom, border.left, border.right
@@ -156,10 +264,8 @@ function PixelBorder:Ensure(owner, anchor, layer, subLevel)
     border.right:SetPoint("TOPRIGHT", anchor, "TOPRIGHT")
     border.right:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT")
 
-    ApplyPixelBorderSize(border)
-
-    border.owner = owner
-    border.anchor = anchor
+    ApplyPixelSize(border)
+    WatchVisibility(border)
     anchor.__rsPixelBorder = border
     self:Update(border, nil, false)
     return border
@@ -170,17 +276,15 @@ function PixelBorder:Update(target, color, shown, owner)
         or target and target.__rsPixelBorder
     if not border and shown then border = self:Ensure(owner or target, target) end
     if not border then return end
-    ApplyPixelBorderSize(border)
-
-    local edges = { border.top, border.bottom, border.left, border.right }
+    border.shown = shown and true or false
+    RefreshVisibility(border)
     local index = 1
-    while index <= #edges do
-        local edge = edges[index]
+    while index <= #border do
+        local edge = border[index]
         if shown then PaintTexture(edge, color) end
         SetRegionShown(edge, shown)
         index = index + 1
     end
-    border.shown = shown and true or false
     return border
 end
 
@@ -364,6 +468,10 @@ local function UpdateButtonLabelOffset(component)
     return true
 end
 
+local function HideDropdownMenu(component)
+    if component and component.dropdownMenu then component.dropdownMenu:Hide() end
+end
+
 local function OnFrameHidden(frame)
     local component = frame.__rsUIComponent
     if component then
@@ -373,12 +481,7 @@ local function OnFrameHidden(frame)
         UpdateButtonLabelOffset(component)
         if stateChanged and not component.released then component:RefreshTheme() end
         HideComponentTooltip(component)
-        if component.kind == "dropdown" and component.dropdownMenu then
-            component.dropdownMenu:Hide()
-            if component.factory and component.factory.openDropdown == component then
-                component.factory.openDropdown = nil
-            end
-        end
+        if component.kind == "dropdown" then HideDropdownMenu(component) end
         component:StopTemporaryWork()
         component:StopSoundPreview()
         if component.onHide then
@@ -451,13 +554,18 @@ end
 
 local DROPDOWN_VISIBLE_ROWS = 10
 local DROPDOWN_ROW_HEIGHT = 30
-
-local function HideDropdownMenu(component)
-    if component and component.dropdownMenu then component.dropdownMenu:Hide() end
-    if component and component.factory and component.factory.openDropdown == component then
-        component.factory.openDropdown = nil
-    end
-end
+local DROPDOWN_GAP = 4
+local DROPDOWN_PADDING = 2
+local DROPDOWN_EVENTS = { "GLOBAL_MOUSE_DOWN", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }
+-- A UIParent menu needs its own strata above a top-level owner; frame level alone cannot do that.
+local DROPDOWN_MENU_STRATA = {
+    BACKGROUND = "DIALOG",
+    LOW = "DIALOG",
+    MEDIUM = "DIALOG",
+    HIGH = "DIALOG",
+    DIALOG = "FULLSCREEN_DIALOG",
+    FULLSCREEN = "FULLSCREEN_DIALOG",
+}
 
 local function GetDropdownOrder(component)
     local order = component.options.order
@@ -477,7 +585,7 @@ end
 
 local function OnDropdownOptionClicked(button)
     local component = button.dropdownComponent
-    if not component or component.released or button.dropdownValue == nil then return end
+    if not component or component.factory.openDropdown ~= component or button.dropdownValue == nil then return end
     component:SetValue(button.dropdownValue)
     HideDropdownMenu(component)
 end
@@ -583,7 +691,7 @@ local function EnsureDropdownButton(component, index)
     local existing = component.dropdownButtons[index]
     if existing then return existing end
     local button = component.factory.createFrame("Button", nil, component.dropdownMenu, "BackdropTemplate")
-    button:SetBackdrop(BACKDROP)
+    button:SetBackdrop(FILL_ONLY_BACKDROP)
     button:SetHeight(DROPDOWN_ROW_HEIGHT)
     button:SetPoint("TOPLEFT", component.dropdownMenu, "TOPLEFT", 1, -1 - (index - 1) * DROPDOWN_ROW_HEIGHT)
     button:SetPoint("TOPRIGHT", component.dropdownMenu, "TOPRIGHT", -1, -1 - (index - 1) * DROPDOWN_ROW_HEIGHT)
@@ -602,20 +710,19 @@ local function EnsureDropdownButton(component, index)
     return button
 end
 
-local function RefreshDropdownMenu(component)
-    local order = GetDropdownOrder(component)
+local function RefreshDropdownMenu(component, order)
+    order = order or GetDropdownOrder(component)
     local total = #order
-    local visible = math.min(total, DROPDOWN_VISIBLE_ROWS)
+    local visible = math.min(total, component.dropdownRowLimit)
     local maximumOffset = math.max(1, total - visible + 1)
     component.dropdownOffset = math.max(1, math.min(component.dropdownOffset or 1, maximumOffset))
-    local theme = component.factory.theme
-    local index = 1
-    while index <= DROPDOWN_VISIBLE_ROWS do
-        -- Audio menus lazily create only visible slots; every menu stays bounded by the shared row pool.
-        local button = (not component.options.soundPreview or index <= visible)
-            and EnsureDropdownButton(component, index) or component.dropdownButtons[index]
-        local value = order[component.dropdownOffset + index - 1]
-        if button then
+    local slots = math.max(visible, #component.dropdownButtons)
+    for index = 1, slots do
+        local button = index <= visible and EnsureDropdownButton(component, index)
+            or component.dropdownButtons[index]
+        local value
+        if index <= visible then value = order[component.dropdownOffset + index - 1] end
+        if value ~= nil then
             button.dropdownValue = value
             if component.options.soundPreview then
                 local playable = CanPreviewSound(component, value)
@@ -629,35 +736,32 @@ local function RefreshDropdownMenu(component)
                 if button.previewButton then
                     local preview = button.previewButton
                     if preview.pressedValue ~= nil and preview.pressedValue ~= value then preview.pressInvalidated = true end
-                    SetRegionShown(preview, playable and index <= visible)
+                    SetRegionShown(preview, playable)
                 end
             end
-            if value ~= nil and index <= visible then
-                button.dropdownLabel:SetText(GetDropdownText(component, value))
-                ApplyColor("SetBackdropBorderColor", button, theme:Get("color.transparent"))
-                button:Show()
-                button.dropdownHovered = button.IsMouseOver and button:IsMouseOver() or false
-                RefreshDropdownOption(button)
-            else
-                button:Hide()
-            end
+            button.dropdownLabel:SetText(GetDropdownText(component, value))
+            button:Show()
+            button.dropdownHovered = button.IsMouseOver and button:IsMouseOver() or false
+            RefreshDropdownOption(button)
+        else
+            button.dropdownValue = nil
+            button:Hide()
         end
-        index = index + 1
     end
-    component.dropdownMenu:SetHeight(math.max(2, visible * DROPDOWN_ROW_HEIGHT + 2))
+    local height = visible * DROPDOWN_ROW_HEIGHT + DROPDOWN_PADDING
+    if component.dropdownMenu:GetHeight() ~= height then component.dropdownMenu:SetHeight(height) end
 end
 
 local function OnDropdownMenuWheel(menu, delta)
     local component = menu.dropdownComponent
     if not component then return end
     local order = GetDropdownOrder(component)
-    local visible = math.min(#order, DROPDOWN_VISIBLE_ROWS)
-    local maximumOffset = math.max(1, #order - visible + 1)
-    component.dropdownOffset = math.max(
-        1,
-        math.min(maximumOffset, (component.dropdownOffset or 1) - delta)
-    )
-    RefreshDropdownMenu(component)
+    local maximumOffset = math.max(1, #order - component.dropdownRowLimit + 1)
+    local offset = math.max(1, math.min(maximumOffset, component.dropdownOffset - delta))
+    if offset ~= component.dropdownOffset then
+        component.dropdownOffset = offset
+        RefreshDropdownMenu(component, order)
+    end
 end
 
 local function DropdownOwnsFocus(component, focus)
@@ -689,44 +793,134 @@ local function DropdownOwner(component)
     local context = component.pageContext
     local system = context and context.registry and context.registry.system
     local window = system and system.mainWindow
-    if window and window.GetFrame then
-        local frame = window:GetFrame()
-        -- A page context can also create an independent dialog. Only attach
-        -- to the main window when it really owns this dropdown's frame.
-        local ancestor = component.frame
-        while frame and ancestor do
-            if ancestor == frame then return frame end
-            ancestor = ancestor.GetParent and ancestor:GetParent() or nil
-        end
-    end
+    local windowFrame = window and window:GetFrame()
     local owner = component.frame
-    while owner.GetParent do
-        local parent = owner:GetParent()
-        if not parent or parent == UIParent then break end
+    while owner ~= windowFrame do
+        local ancestor = owner.__rsUIComponent
+        if ancestor and ancestor.kind == "popup" then break end
+        local parent = owner.GetParent and owner:GetParent()
+        if not parent or parent == _G.UIParent then break end
         owner = parent
     end
     return owner
 end
 
+local function ListenForDropdownDismissal(menu, frame, script)
+    if not (frame and frame.GetScript and frame.SetScript) then return end
+    if frame.HasScript and not frame:HasScript(script) then return end
+    local previous = frame:GetScript(script)
+    local function dismiss(self, ...)
+        menu:Hide()
+        if previous then return previous(self, ...) end
+    end
+    local listeners = menu.dropdownListeners
+    listeners[#listeners + 1] = { frame = frame, script = script, previous = previous, dismiss = dismiss }
+    frame:SetScript(script, dismiss)
+end
+
+local function ListenForDropdownHostChanges(menu, component, owner)
+    menu.dropdownOwner = owner
+    menu.dropdownListeners = {}
+    ListenForDropdownDismissal(menu, owner, "OnHide")
+    ListenForDropdownDismissal(menu, owner, "OnDragStart")
+
+    local context = component.pageContext
+    local root = context and GetFrame(context.root)
+    if root ~= owner then ListenForDropdownDismissal(menu, root, "OnHide") end
+    local system = context and context.registry and context.registry.system
+    local page = system and system:GetSettingsPage(context)
+    local pageScroll = page and GetFrame(page:GetScroll())
+    ListenForDropdownDismissal(menu, pageScroll, "OnVerticalScroll")
+    ListenForDropdownDismissal(menu, pageScroll, "OnMouseWheel")
+
+    -- Also track nested scroll frames containing the trigger.
+    local frame = component.frame
+    while frame do
+        local ancestor = frame.__rsUIComponent
+        if frame ~= pageScroll and ((ancestor and ancestor.kind == "scroll")
+            or (frame.GetObjectType and frame:GetObjectType() == "ScrollFrame")) then
+            ListenForDropdownDismissal(menu, frame, "OnVerticalScroll")
+            ListenForDropdownDismissal(menu, frame, "OnMouseWheel")
+        end
+        if frame == owner then break end
+        frame = frame.GetParent and frame:GetParent()
+    end
+end
+
+local function OnDropdownMenuHidden(menu)
+    local component = menu.dropdownComponent
+    local listeners = menu.dropdownListeners
+    menu.dropdownComponent, menu.dropdownOwner, menu.dropdownListeners = nil, nil, nil
+    if component.factory.openDropdown == component then component.factory.openDropdown = nil end
+    for index = #listeners, 1, -1 do
+        local listener = listeners[index]
+        local frame, script = listener.frame, listener.script
+        if frame:GetScript(script) == listener.dismiss then frame:SetScript(script, listener.previous) end
+    end
+    for _, event in ipairs(DROPDOWN_EVENTS) do menu:UnregisterEvent(event) end
+    menu:SetScript("OnEvent", nil)
+    menu:SetScript("OnHide", nil)
+    menu:SetScript("OnMouseWheel", nil)
+    menu:ClearAllPoints()
+    if menu:IsShown() then menu:Hide() end
+end
+
+local function OnDropdownMenuEvent(menu, event)
+    if event == "GLOBAL_MOUSE_DOWN" then
+        OnDropdownOutsideClick(menu)
+    else
+        menu:Hide()
+    end
+end
+
+local function LayoutDropdownMenu(menu, anchor, count)
+    local root = _G.UIParent
+    -- Keep row sizes and gaps in the anchor's local units even under a scaled host.
+    local scale = EffectiveScale(anchor) / EffectiveScale(root)
+    if menu.SetScale and (not menu.GetScale or menu:GetScale() ~= scale) then menu:SetScale(scale) end
+    local width = anchor:GetWidth()
+    local rowLimit = DROPDOWN_VISIBLE_ROWS
+    local x, opensUp = 0, false
+    local screenWidth = root and root.GetWidth and root:GetWidth() / scale
+    local left = anchor.GetLeft and anchor:GetLeft()
+    if screenWidth and screenWidth > 0 and left then
+        local screenLeft = ((root.GetLeft and root:GetLeft()) or 0) / scale
+        local offset = left - screenLeft
+        width = math.min(width, screenWidth)
+        x = math.max(0, math.min(screenWidth - width, offset)) - offset
+    end
+    local screenHeight = root and root.GetHeight and root:GetHeight() / scale
+    local bottom = anchor.GetBottom and anchor:GetBottom()
+    local top = anchor.GetTop and anchor:GetTop()
+    if screenHeight and screenHeight > 0 and bottom and top then
+        local screenBottom = ((root.GetBottom and root:GetBottom()) or 0) / scale
+        local below = bottom - screenBottom - DROPDOWN_GAP
+        local above = screenBottom + screenHeight - top - DROPDOWN_GAP
+        local desiredHeight = math.min(count, rowLimit) * DROPDOWN_ROW_HEIGHT + DROPDOWN_PADDING
+        opensUp = below < desiredHeight and above > below
+        local available = opensUp and above or below
+        -- Native screen clamping keeps one usable row when neither side fits a full row.
+        rowLimit = math.max(1, math.min(rowLimit, math.floor((available - DROPDOWN_PADDING) / DROPDOWN_ROW_HEIGHT)))
+    end
+    menu:ClearAllPoints()
+    if opensUp then
+        menu:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", x, DROPDOWN_GAP)
+    else
+        menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", x, -DROPDOWN_GAP)
+    end
+    if menu:GetWidth() ~= width then menu:SetWidth(width) end
+    return rowLimit
+end
+
 local function EnsureDropdownMenu(component)
     if component.dropdownMenu then return component.dropdownMenu end
-    local menu = component.factory.createFrame("Frame", nil, DropdownOwner(component), "BackdropTemplate")
-    menu:SetBackdrop(BACKDROP)
+    local menu = component.factory.createFrame("Frame", nil, _G.UIParent, "BackdropTemplate")
+    menu:Hide()
+    menu:SetBackdrop(FILL_ONLY_BACKDROP)
     menu.pixelBorder = PixelBorder:Ensure(menu)
     menu:SetClampedToScreen(true)
     menu:EnableMouse(true)
     if menu.EnableMouseWheel then menu:EnableMouseWheel(true) end
-    menu:SetScript("OnMouseWheel", OnDropdownMenuWheel)
-    menu:SetScript("OnEvent", OnDropdownOutsideClick)
-    menu:SetScript("OnHide", function(self)
-        self:UnregisterEvent("GLOBAL_MOUSE_DOWN")
-        if component.factory.openDropdown == component then component.factory.openDropdown = nil end
-        if self:IsShown() then self:Hide() end
-    end)
-    -- Frames start shown. A newly-created menu must start closed or the first
-    -- click only hides it and appears to do nothing.
-    menu:Hide()
-    menu.dropdownComponent = component
     component.dropdownMenu = menu
     component.dropdownButtons = {}
     return menu
@@ -734,6 +928,9 @@ end
 
 local function ToggleDropdownMenu(component)
     local factory = component.factory
+    local trigger = component.frame
+    local isVisible = trigger.IsVisible or trigger.IsShown
+    if isVisible and not isVisible(trigger) then return false end
     if factory.openDropdown and factory.openDropdown ~= component then
         HideDropdownMenu(factory.openDropdown)
     end
@@ -742,23 +939,32 @@ local function ToggleDropdownMenu(component)
         HideDropdownMenu(component)
         return false
     end
-    menu:ClearAllPoints()
     local owner = DropdownOwner(component)
-    if menu.SetParent then menu:SetParent(owner) end
-    menu:SetFrameStrata(owner.GetFrameStrata and owner:GetFrameStrata() or "HIGH")
-    menu:SetFrameLevel((component.frame.GetFrameLevel and component.frame:GetFrameLevel() or 0) + 20)
+    -- Cap menus at FULLSCREEN_DIALOG so cursor tooltips remain above them.
+    menu:SetFrameStrata(DROPDOWN_MENU_STRATA[owner:GetFrameStrata()] or "FULLSCREEN_DIALOG")
+    menu:SetFrameLevel(math.max(owner:GetFrameLevel(), trigger:GetFrameLevel()) + 20)
     local anchor = component.dropdownBox or component.frame
-    menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
-    menu:SetWidth(anchor:GetWidth())
+    local order = GetDropdownOrder(component)
+    component.dropdownRowLimit = LayoutDropdownMenu(menu, anchor, #order)
     ApplyColor("SetBackdropColor", menu, factory.theme:Get("color.panel.background"))
-    ApplyColor("SetBackdropBorderColor", menu, factory.theme:Get("color.transparent"))
     PixelBorder:Update(menu.pixelBorder, factory.theme:Get("color.border.strong"), true)
     component.dropdownOffset = 1
-    RefreshDropdownMenu(component)
-    menu:Show()
-    menu:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    RefreshDropdownMenu(component, order)
     factory.openDropdown = component
+    menu.dropdownComponent = component
+    ListenForDropdownHostChanges(menu, component, owner)
+    menu:SetScript("OnHide", OnDropdownMenuHidden)
+    menu:SetScript("OnEvent", OnDropdownMenuEvent)
+    menu:SetScript("OnMouseWheel", OnDropdownMenuWheel)
+    for _, event in ipairs(DROPDOWN_EVENTS) do menu:RegisterEvent(event) end
+    menu:Show()
+    if menu.Raise then menu:Raise() end
     return true
+end
+
+function Components:CloseDropdownForPage(context)
+    local dropdown = self.openDropdown
+    if dropdown and dropdown.pageContext == context then HideDropdownMenu(dropdown) end
 end
 
 local function CopyColor(value)
@@ -1253,7 +1459,7 @@ local function ConfigureControlStructure(component)
         end)
     elseif kind == "dropdown" and frame.CreateFontString then
         component.dropdownBox = component.factory.createFrame("Frame", nil, frame, "BackdropTemplate")
-        if component.dropdownBox.SetBackdrop then component.dropdownBox:SetBackdrop(BACKDROP) end
+        if component.dropdownBox.SetBackdrop then component.dropdownBox:SetBackdrop(FILL_ONLY_BACKDROP) end
         component.dropdownValueLabel = component.dropdownBox:CreateFontString(nil, "OVERLAY")
         component.dropdownValueLabel:SetPoint("LEFT", component.dropdownBox, "LEFT", 12, 0)
         component.dropdownValueLabel:SetPoint("RIGHT", component.dropdownBox, "RIGHT", -34, 0)
@@ -1748,7 +1954,7 @@ function Component:ApplyNativeTheme(theme, kind)
     local wantsBackdrop = not self.options.noBackdrop
         and (kind ~= "label" or self.options.backgroundToken or self.options.decorated)
     if frame.SetBackdrop and wantsBackdrop and not self.nativeBackdropApplied then
-        frame:SetBackdrop(BACKDROP)
+        frame:SetBackdrop(FILL_ONLY_BACKDROP)
         self.nativeBackdropApplied = true
     end
     local borderToken = self.options.borderToken
@@ -1757,7 +1963,6 @@ function Component:ApplyNativeTheme(theme, kind)
         and not (kind == "checkbox" and self.options.variant == "square")
     if wantsBackdrop then
         ApplyColor("SetBackdropColor", frame, theme:Get(backgroundKey))
-        ApplyColor("SetBackdropBorderColor", frame, theme:Get("color.transparent"))
     end
 
     local showHoverAccent = isActionButton
@@ -1774,7 +1979,7 @@ function Component:ApplyNativeTheme(theme, kind)
         and not self.pressed
         and not self.hovered
     if showPhysicalBorder then
-        self.pixelBorder = self.pixelBorder or PixelBorder:Ensure(frame)
+        self.pixelBorder = self.pixelBorder or PixelBorder:Ensure(frame, nil, nil, nil, self.options.pixelSize)
         self.hoverAccentBorder = self.pixelBorder
         PixelBorder:Update(
             self.pixelBorder,
@@ -1797,7 +2002,6 @@ function Component:ApplyNativeTheme(theme, kind)
     end
     if self.dropdownBox then
         ApplyColor("SetBackdropColor", self.dropdownBox, theme:Get("color.input.background"))
-        ApplyColor("SetBackdropBorderColor", self.dropdownBox, theme:Get("color.transparent"))
         self.dropdownPixelBorder = self.dropdownPixelBorder or PixelBorder:Ensure(self.dropdownBox)
         PixelBorder:Update(self.dropdownPixelBorder, theme:Get("color.input.border"), true)
     end
@@ -1901,11 +2105,6 @@ function Component:Release()
             end
         end
         self.options.onPreview, self.options.onStopPreview, self.options.getPreviewEnabled = nil, nil, nil
-        if self.dropdownMenu then
-            self.dropdownMenu:SetScript("OnMouseWheel", nil)
-            self.dropdownMenu.dropdownComponent = nil
-            self.dropdownMenu:Hide()
-        end
     end
     if self.frame.UnregisterAllEvents then
         self.frame:UnregisterAllEvents()
@@ -2090,4 +2289,5 @@ function Components:GetDiagnostics()
 end
 
 UI.Components = Components
+UI.MenuArrowTexture = DROPDOWN_ARROW_TEXTURE
 UI.PixelBorder = PixelBorder

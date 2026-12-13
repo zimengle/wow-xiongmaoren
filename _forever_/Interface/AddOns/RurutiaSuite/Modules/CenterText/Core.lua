@@ -5,7 +5,7 @@ if not ns.Build.HasModule("CenterTextGroup") then return end
 local Definition = {defaultEnabled = true, defaults = {profile = {
     position = {x = 0, y = 190}, fontSize = 20, rowGap = 8,
 }}}
-local function Hide(frame) frame:Hide(); frame:StopMovingOrSizing() end
+local function Hide(frame) frame:Hide() end
 local function Number(value, fallback, low, high)
     value = tonumber(value)
     if not value or value ~= value then return fallback end
@@ -61,8 +61,8 @@ end
 function Definition:GetPosition() return self.db.profile.position.x, self.db.profile.position.y end
 function Definition:SetPosition(x, y)
     if InCombatLockdown() then return false end
-    self.db.profile.position.x = math.floor(Number(x, 0, -10000, 10000) + .5)
-    self.db.profile.position.y = math.floor(Number(y, 190, -10000, 10000) + .5)
+    self.db.profile.position.x = Number(x, 0, -10000, 10000)
+    self.db.profile.position.y = Number(y, 190, -10000, 10000)
     self:ApplyPosition(); return true
 end
 function Definition:ApplyPosition()
@@ -70,7 +70,7 @@ function Definition:ApplyPosition()
     self.frame:ClearAllPoints()
     self.frame:SetPoint("CENTER", UIParent, "CENTER", self:GetPosition())
 end
-function Definition:SavePosition()
+function Definition:SavePosition(round)
     if InCombatLockdown() or not self.frame then return false end
     local x, y = self.frame:GetCenter()
     local px, py = UIParent:GetCenter()
@@ -78,7 +78,9 @@ function Definition:SavePosition()
     if not x or not y or not px or not py or not scale or not rootScale or rootScale <= 0 then return false end
     local targetScale = rootScale * self.frame:GetScale()
     if targetScale <= 0 then return false end
-    return self:SetPosition((x * scale - px * rootScale) / targetScale, (y * scale - py * rootScale) / targetScale)
+    local dx, dy = (x * scale - px * rootScale) / targetScale, (y * scale - py * rootScale) / targetScale
+    if round then dx, dy = round(dx), round(dy) end
+    return self:SetPosition(dx, dy)
 end
 function Definition:ResetPosition()
     if InCombatLockdown() then return false end
@@ -108,7 +110,8 @@ function Definition:QueueLayout()
     end, "Central text layout")
 end
 function Definition:Layout()
-    if self.dragging then return end
+    local record = self.frame and self.frame.__rsMoveOverlayRecord
+    if record and record.dragActive then return end
     local visible, height, width = {}, 0, 300
     for _, entry in pairs(self.entries) do
         if entry.frame:IsShown() then visible[#visible + 1] = entry end
@@ -149,6 +152,7 @@ function Definition:EnsureOverlay()
     local function OpenSettings() return ns.UI:OpenMain("classreminders") end
     if not self.moveConfig then
         self.moveConfig = {
+            id = "CenterText",
             label = "中心文字提醒", exactBounds = true,
             createFrame = function(parent)
                 return self:CreateFrame("Button", nil, parent, "BackdropTemplate", function(frame)
@@ -156,17 +160,19 @@ function Definition:EnsureOverlay()
                 end, "Central text movement")
             end,
             canInteract = function() return self.active and self.isUnlocked and not InCombatLockdown() end,
-            onDragStart = function() self.dragging = true; self.frame:StartMoving() end,
-            onDragStop = function() self.dragging = false; self:SavePosition(); self:QueueLayout() end,
+            onDragStop = function()
+                local saved = self:SavePosition(ns.MoveGeometry.RoundCoordinate)
+                self:QueueLayout()
+                return saved
+            end,
             onSettings = OpenSettings,
             nudgeConfig = {
                 label = "中心文字提醒",
+                onLock = function() return self:SetUnlocked(false) end,
+                resetPosition = function() return self:ResetPosition() end,
                 getPosition = function() return self:GetPosition() end,
                 setPosition = function(x,y) return self:SetPosition(x,y) end,
-                savePosition = function() return self:SavePosition() end,
-                applyPosition = function() self:ApplyPosition() end,
                 onSettings = OpenSettings,
-                onLock = function() return self:SetUnlocked(false) end,
             },
         }
     end
@@ -187,11 +193,6 @@ function Definition:SetUnlocked(value)
         claim.claimant:onCenterMoveReleased()
     end
     if value and (not self.active or InCombatLockdown()) then return false end
-    if not value and self.frame then
-        self.frame:StopMovingOrSizing()
-        if self.dragging and not InCombatLockdown() then self:SavePosition() end
-        self.dragging = false
-    end
     self.isUnlocked = value
     if value then
         local overlay = self:EnsureOverlay(); if overlay then overlay:Show() end

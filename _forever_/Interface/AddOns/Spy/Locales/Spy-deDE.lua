@@ -491,6 +491,8 @@ L["Mechagnome"] = "Mechagnom"
 L["Vulpera"] = "Vulpera"
 L["Dracthyr"] = "Dracthyr"
 L["Earthen"] = "Irdener"
+L["High Order Skyborne"] = "Himmelsgeborener des Hohen Ordens"
+L["Windshaper Skyborne"] = "Himmelsgeborener der Windformer"
  
 -- Stealth Fähigkeiten
 L["Stealth"] = "Verstohlenheit"

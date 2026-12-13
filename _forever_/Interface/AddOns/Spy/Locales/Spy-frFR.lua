@@ -491,6 +491,8 @@ L["Mechagnome"] = "Mécagnome"
 L["Vulpera"] = "Vulpérin"
 L["Dracthyr"] = "Dracthyr"
 L["Earthen"] = "Terrestre"
+L["High Order Skyborne"] = "Éolide de l’Ordre suprême"
+L["Windshaper Skyborne"] = "Éolide sculpte-vents"
  
 -- Capacités stealth
 L["Stealth"] = "Camouflage"

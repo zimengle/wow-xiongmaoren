@@ -185,8 +185,9 @@ function View:Style(tooltip)
         if type(backdropCoordinates) == "function" then bg.SetupTextureCoordinates = SafeBackdropCoordinates end
         bg:SetAllPoints(tooltip)
         bg:SetFrameLevel(math.max(0, tooltip:GetFrameLevel() - 1))
-        bg:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        bg:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
         bg:EnableMouse(false)
+        ns.UI.PixelBorder:Update(ns.UI.PixelBorder:Ensure(bg), { 0.08, 0.1, 0.08, 1 }, true)
         skin = { bg = bg }
         self.skins[tooltip] = skin
     end
@@ -206,7 +207,6 @@ function View:Style(tooltip)
     end
     if skin.original then skin.original:SetAlpha(0) end
     skin.bg:SetBackdropColor(0.025, 0.035, 0.03, profile.opacity)
-    skin.bg:SetBackdropBorderColor(0.08, 0.1, 0.08, 1)
     skin.bg:Show()
     tooltip:SetClampedToScreen(true)
     local name = tooltip:GetName()

@@ -52,6 +52,7 @@ end
 
 function Registry:Unregister(name)
     if not self.providers[name] then return true end
+    if RS.MoveManager then RS.MoveManager:ReleaseProvider(name) end
     self.providers[name] = nil
     for index = #self.order, 1, -1 do
         if self.order[index] == name then table.remove(self.order, index) end
@@ -78,6 +79,7 @@ function Registry:GetMovableModules(reusableResult)
         if movable and type(module.SetUnlocked) == "function" then
             count = count + 1
             module.__rsMoveProviderName = provider.name
+            module.__rsMoveOwner = provider.owner
             result[count] = module
         end
     end)

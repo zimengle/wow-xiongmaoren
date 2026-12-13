@@ -96,3 +96,4 @@ GearInsight_Forever_BisShare: disabled
 GearInsight_Forever_Party: disabled
 GearInsight_Forever_PartyUI: disabled
 GearInsight_Forever_LfgScan: disabled
+DungeonsForeverSearch: enabled

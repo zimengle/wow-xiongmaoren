@@ -632,6 +632,8 @@ end
 
 function View:ApplyPosition(record, position)
     if not (record and position) then return false end
+    local moveRecord = record.frame.__rsMoveOverlayRecord
+    if moveRecord and moveRecord.dragActive then return true end
     Call(record.frame, "ClearAllPoints")
     Call(record.frame, "SetPoint", position.point, self.adapter:GetRootFrame(), position.relativePoint, position.x, position.y)
     return true

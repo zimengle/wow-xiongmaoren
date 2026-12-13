@@ -5,10 +5,10 @@ if not (ns.Build and ns.Build.GetID and ns.Build.GetID() == "classic-infinite"
 local Style = { minOffset = -30, maxOffset = 30 }
 ns.EllesmerePartyPetText = Style
 
--- Only Elles' pet text data is tracked. The shared header may later serve the raid.
+-- Track only styled pet text so disabling can restore the current native layout.
 local styled = setmetatable({}, { __mode = "k" })
 local raid, pets, buttons
-local textHook, headerHook, headerContext
+local textHook
 local x, y
 
 local function ApplyText(data)
@@ -27,31 +27,22 @@ local function ApplyText(data)
     end
 end
 
-local function OnTextLayout(_, data, source)
-    if not data._txFB then return end
-    styled[data] = nil -- The native layout just restored its own anchors and visibility.
-    if source ~= raid._scaledPartyProxy or not data._txHost then return end
-    local provider = buttons.src[data._txHost:GetParent()]
-    if provider == pets.PartySource or provider == pets.PvStyle
-        or (provider == pets.StyleSource and pets.styleCtx == "party") then
+local function OnTextLayout(_, data)
+    if not (data._txFB and data._txHost) then return end
+    local frame = data._txHost:GetParent()
+    if buttons.txs[frame] ~= data then return end
+    local source = buttons.src[frame]
+    -- The pet header shares a provider across party/raid and may keep the same text plan.
+    if source == pets.StyleSource or source == pets.PartySource or source == pets.PvStyle then
+        styled[data] = nil -- The native layout just restored its own anchors and visibility.
         ApplyText(data)
     end
 end
 
-local function SyncHeader()
-    local context = pets.styleCtx
-    if context == headerContext then return end
-    headerContext = context
-    for _, frame in ipairs(pets.buttons) do
+local function ApplyExisting(frames)
+    for _, frame in ipairs(frames) do
         local data = buttons.txs[frame]
-        if data then
-            if context == "party" then
-                if not styled[data] then ApplyText(data) end
-            elseif styled[data] then
-                -- A context switch can leave the same native text plan in place.
-                raid.RF_TextLayout(data, pets.StyleSource())
-            end
-        end
+        if data then OnTextLayout(nil, data) end
     end
 end
 
@@ -62,12 +53,11 @@ end
 function Style:Detach(owner)
     if not textHook then return end
     owner:RemoveHook(textHook)
-    owner:RemoveHook(headerHook)
     for data in pairs(styled) do
         raid.RF_TextLayout(data, data._txS)
         styled[data] = nil
     end
-    raid, pets, buttons, textHook, headerHook, headerContext = nil, nil, nil, nil, nil, nil
+    raid, pets, buttons, textHook = nil, nil, nil, nil
 end
 
 function Style:Sync(owner)
@@ -89,19 +79,12 @@ function Style:Sync(owner)
     local provider = eui and eui._ModuleNS and eui._ModuleNS.EllesmereUIRaidFrames
     local pf, fb = provider and provider._PF, provider and provider._FB
     if not (pf and fb and type(provider.RF_TextLayout) == "function" and type(provider.AnchorRFText) == "function"
-        and type(pf.Layout) == "function" and type(pf.StyleSource) == "function" and type(pf.PartySource) == "function"
+        and type(pf.StyleSource) == "function" and type(pf.PartySource) == "function"
         and type(pf.PvStyle) == "function" and pf.buttons and pf.ownerButtons and pf.pv and fb.src and fb.txs) then return end
 
     raid, pets, buttons, x, y = provider, pf, fb, newX, newY
-    textHook = owner:HookSecureFunction(raid, "RF_TextLayout", OnTextLayout, "Elles party pet text")
-    headerHook = owner:HookSecureFunction(pets, "Layout", SyncHeader, "Elles pet header context")
-    SyncHeader()
-    for _, frame in ipairs(pets.ownerButtons) do
-        local data = buttons.txs[frame]
-        if data then ApplyText(data) end
-    end
-    for _, frame in ipairs(pets.pv) do
-        local data = buttons.txs[frame]
-        if data and data._txS == raid._scaledPartyProxy then ApplyText(data) end
-    end
+    textHook = owner:HookSecureFunction(raid, "RF_TextLayout", OnTextLayout, "Elles pet text")
+    ApplyExisting(pets.buttons)
+    ApplyExisting(pets.ownerButtons)
+    ApplyExisting(pets.pv)
 end

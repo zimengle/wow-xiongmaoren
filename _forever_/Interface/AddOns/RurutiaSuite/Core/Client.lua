@@ -43,6 +43,7 @@ local RETAIL_TABS = {
     { value = "experience-bar", text = "经验条", module = "ExperienceBar" },
     { value = "chat-bar", text = "聊天条", module = "ChatBar" },
     { value = "raidMarker", text = "标记栏", module = "RaidMarker" },
+    { value = "player-stats", text = "人物属性", module = "PlayerStats" },
     { value = "combat", text = "战斗提醒", module = "CombatReminder" },
     { value = "cvar", text = "CVAR设置", module = "CVarSettings" },
     { value = "player-tooltip", text = "鼠标增强", module = "PlayerTooltip" },

@@ -273,9 +273,9 @@ function Definition:ApplySkin(button, saved)
     if not cell then
         cell = self:CreateFrame("Frame", nil, self.panel, "BackdropTemplate", HideCell, "minimap icon cell")
         cell:EnableMouse(false)
-        cell:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        cell:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
         cell:SetBackdropColor(0.025, 0.025, 0.025, 0.95)
-        cell:SetBackdropBorderColor(0, 0, 0, 1)
+        ns.UI.PixelBorder:Update(ns.UI.PixelBorder:Ensure(cell), { 0, 0, 0, 1 }, true)
         self.skinCells[button] = cell
     else
         self:OwnFrame(cell, HideCell, "minimap icon cell")

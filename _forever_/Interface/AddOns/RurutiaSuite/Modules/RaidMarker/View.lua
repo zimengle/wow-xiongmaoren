@@ -425,12 +425,13 @@ end
 
 function View:ApplyPosition(profile)
     if self.adapter:IsInCombat() or not self.bar then return false end
+    local record = self.bar.__rsMoveOverlayRecord
+    if record and record.dragActive then return true end
     local defaults = self.data.position
     local position = profile.position or defaults
     local point = position.point or defaults.point
     local relativePoint = position.relativePoint or point
     Call(self.bar, "SetUserPlaced", false)
-    Call(self.bar, "StopMovingOrSizing")
     Call(self.bar, "ClearAllPoints")
     Call(self.bar, "SetPoint", point, self.adapter:GetRootFrame(), relativePoint,
         tonumber(position.x) or defaults.x, tonumber(position.y) or defaults.y)
@@ -482,6 +483,7 @@ function View:EnsureMoveOverlay(profile)
     if type(service) ~= "table" then return nil end
     local inset = self.data.barLayout.moveOverlayInset
     local overlay = service:Ensure(self.bar, {
+        id = "RaidMarker",
         label = "标记栏",
         createFrame = function(parent)
             return self:TrackFrame(self.module:CreateFrame(
@@ -494,7 +496,7 @@ function View:EnsureMoveOverlay(profile)
             Call(owner, "SetPoint", "BOTTOMRIGHT", self.bar, "BOTTOMRIGHT", inset, -inset)
         end,
         canInteract = function() return not self.adapter:IsInCombat() end,
-        onDragStop = function() self.module:SavePosition() end,
+        onDragStop = function() return self.module:SavePosition(ns.MoveGeometry.RoundCoordinate) end,
         onSettings = function() return self.module:OpenSettings() end,
         nudgeConfig = function() return self.module.movement:GetNudgeConfig() end,
         frameLevelOffset = self.data.barLayout.moveOverlayFrameOffset,

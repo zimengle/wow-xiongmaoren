@@ -5,6 +5,8 @@ local Settings = {
     registered = false,
 }
 
+local FRIENDLY_PLAYER_NAME_LABELS = { off = "关闭", city = "仅主城", always = "总是隐藏" }
+
 local function SettingOrder(data, category)
     local result = {}
     local cvar
@@ -95,13 +97,7 @@ local function AddDirectToggle(row, module, data, cvarKey)
             return ToggleValue(module, cvarKey, metadata)
         end,
         onChange = function(_, enabled)
-            local selected
-            if metadata.invert then
-                selected = enabled and "0" or "1"
-            else
-                selected = enabled and "1" or "0"
-            end
-            module:SetCustomSetting(cvarKey, selected)
+            module:SetToggleSetting(cvarKey, enabled)
         end,
     })
     return true
@@ -156,23 +152,7 @@ local function BuildDirectSettings(owner, module, data, categoryKeys, appendTogg
                                 end,
                             })
                         else
-                            cvarRow:Checkbox(cvarKey, {
-                                text = metadata.name,
-                                tooltip = metadata.description,
-                                value = ToggleValue(module, cvarKey, metadata),
-                                getValue = function()
-                                    return ToggleValue(module, cvarKey, metadata)
-                                end,
-                                onChange = function(_, enabled)
-                                    local selected
-                                    if metadata.invert then
-                                        selected = enabled and "0" or "1"
-                                    else
-                                        selected = enabled and "1" or "0"
-                                    end
-                                    module:SetCustomSetting(cvarKey, selected)
-                                end,
-                            })
+                            AddDirectToggle(cvarRow, module, data, cvarKey)
                         end
                     else
                         local options, order = BuildSelectOptions(metadata)
@@ -208,7 +188,10 @@ local function AppendAdvancedRange(rows, module, data, cvarKey, asDropdown)
         text = metadata.name,
         tooltip = metadata.description,
         onChange = function(_, selected)
-            module:SetCustomSetting(cvarKey, tostring(selected))
+            if metadata.manualOnly then
+                return module:SetManualCVarValue(cvarKey, selected)
+            end
+            return module:SetCustomSetting(cvarKey, tostring(selected))
         end,
     }
     if asDropdown then
@@ -225,6 +208,9 @@ local function AppendAdvancedRange(rows, module, data, cvarKey, asDropdown)
         end
     else
         row.getValue = function()
+            if metadata.manualOnly then
+                return tonumber(module:GetCVarValue(cvarKey)) or metadata.default
+            end
             return tonumber(EffectiveValue(module, cvarKey, metadata)) or metadata.default
         end
         row.min = metadata.min
@@ -408,6 +394,7 @@ end
 
 local function BuildPage(context, module, data, adapter)
     local profile = module:GetProfile()
+    local defaultFriendlyPlayerNameLabel = FRIENDLY_PLAYER_NAME_LABELS[module.defaults.profile.friendlyPlayerNameMode]
     local page, reason = ns.UI:CreateSettingsPage(context, {
         id = Settings.pageId,
     })
@@ -440,7 +427,7 @@ local function BuildPage(context, module, data, adapter)
     local applyRow = general:QuadRow()
     applyRow:Checkbox("autoApply", {
         text = "登录时自动应用",
-        tooltip = "每次登录角色后自动应用本页保存的 CVar 设置。",
+        tooltip = "每次登录角色后自动应用本页保存的 CVar 设置。友方蓝名始终按所选方式处理。",
         value = profile.autoApply,
         getValue = function() return module:GetProfile().autoApply end,
         onChange = function(_, value)
@@ -508,13 +495,16 @@ local function BuildPage(context, module, data, adapter)
     end
     BuildDirectSettings(interface, module, data, { "interface" }, appendInterfaceToggles)
     if module:HasAnyFriendlyPlayerNameCVar() then
-        interface:QuadRow():Checkbox("hideFriendlyPlayerNames", {
+        interface:FieldRow():Dropdown("friendlyPlayerNameMode", {
             text = "隐藏友方蓝名",
-            tooltip = "开启后强制隐藏友方玩家及宠物、仆从、图腾头顶的蓝色名字。登录、重载或被 EllesmereUI 等插件改回时，自动保持隐藏。默认关闭，取消勾选会恢复显示。",
-            value = profile.hideFriendlyPlayerNames,
-            getValue = function() return module:GetProfile().hideFriendlyPlayerNames end,
-            onChange = function(_, enabled)
-                module:SetHideFriendlyPlayerNames(enabled)
+            tooltip = ("隐藏友方玩家、宠物、仆从、守卫和图腾头顶的蓝色名字。关闭时恢复原设置并交还控制。仅主城模式在主城隐藏，出城时显示友方玩家名字，宠物等恢复原设置。总是隐藏在所有区域生效。默认设为%s。")
+                :format(defaultFriendlyPlayerNameLabel),
+            options = FRIENDLY_PLAYER_NAME_LABELS,
+            order = { "off", "city", "always" },
+            value = profile.friendlyPlayerNameMode,
+            getValue = function() return module:GetProfile().friendlyPlayerNameMode end,
+            onChange = function(_, mode)
+                module:SetFriendlyPlayerNameMode(mode)
             end,
         })
     end
@@ -529,7 +519,10 @@ local function BuildPage(context, module, data, adapter)
     local function AppendEffectToggle(entry)
         effectToggles[#effectToggles + 1] = entry
     end
-    for _, key in ipairs({ "floatingCombatTextCombatDamage", "floatingCombatTextCombatHealing", "ffxGlow", "ffxDeath", "deathRecapLoginRepair", "lossOfControl" }) do
+    for _, key in ipairs({
+        "floatingCombatTextCombatDamage", "floatingCombatTextCombatHealing", "ffxGlow", "ffxDeath",
+        "deathRecapLoginRepair", "cameraSmoothTrackingStyle", "lossOfControl",
+    }) do
         if key == "floatingCombatTextCombatHealing" then
             if module:CVarExists(key) then AppendEffectToggle({ kind = "healing", key = key }) end
         elseif key == "deathRecapLoginRepair" then
@@ -624,7 +617,8 @@ local function BuildPage(context, module, data, adapter)
                 page:ShowTextDialog({
                     title = "恢复 CVAR 预设", confirmLabel = "恢复预设",
                     description = "恢复本页支持的推荐 CVAR 设置。",
-                    value = "本页的自定义 CVAR 数值将恢复为推荐值；不影响其他模块。",
+                    value = ("本页的自定义 CVAR 数值将恢复为推荐值，隐藏友方蓝名恢复为%s。其他模块保留当前设置。")
+                        :format(defaultFriendlyPlayerNameLabel),
                     onConfirm = function()
                         module:ResetToRecommended()
                         page:Refresh("reset-recommended")

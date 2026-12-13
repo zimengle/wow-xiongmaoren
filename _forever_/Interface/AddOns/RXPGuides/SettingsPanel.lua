@@ -584,7 +584,7 @@ function addon.settings:CreateAceOptionsPanel()
     end
 
     local optionsWidth = 1.08
-    local settingsCache = {invertedOrphans = {}}
+    local settingsCache = {}
 
     local optionsTable = {
         type = "group",
@@ -1203,6 +1203,17 @@ function addon.settings:CreateAceOptionsPanel()
                 name = L("Guide Routing"),
                 order = 3,
                 args = {
+                    abandonOrphanedQuests = {
+                        name = L("Cleanup Orphaned Quests"),
+                        desc = L("Cleanup obsolete or leftover quests"),
+                        order = 0.1,
+                        type = "execute",
+                        width = optionsWidth * 1.5,
+                        hidden = function()
+                            return addon.player.hardcore
+                        end,
+                        func = function() addon.orphans:ShowCleanup() end
+                    },
                     experienceHeader = {
                         name = _G.POWER_TYPE_EXPERIENCE,
                         type = "header",
@@ -1567,66 +1578,6 @@ function addon.settings:CreateAceOptionsPanel()
                             addon.ReloadGuide()
                             addon.RXPFrame.GenerateMenuTable()
                         end,
-                    },
-                    questCleanupHeader = {
-                        name = L("Quest Cleanup"),
-                        type = "header",
-                        width = "full",
-                        order = 10.0,
-                        hidden = function()
-                            return addon.player.hardcore
-                        end
-                    },
-                    abandonOrphanedQuests = {
-                        name = L("Cleanup Orphaned Quests"), -- TODO locale
-                        desc = L("Cleanup obsolete or leftover quests"),
-                        order = 10.1,
-                        type = "execute",
-                        width = optionsWidth,
-                        hidden = function()
-                            return addon.player.hardcore
-                        end,
-                        func = function()
-                            addon.AbandonOrphanedQuests(settingsCache.invertedOrphans)
-                            wipe(settingsCache.invertedOrphans)
-                        end,
-                        confirm = function()
-                            local result = L("Abandon the following quests?")
-
-                            for _, d in ipairs(settingsCache.invertedOrphans) do
-                                result =
-                                    fmt("%s\n%s (level %d)", result,
-                                        d.questLogTitleText, d.level)
-                            end
-
-                            return result
-                        end,
-                        disabled = function()
-                            return #settingsCache.invertedOrphans == 0
-                        end
-                    },
-                    orphanedQuestBox = {
-                        order = 10.2,
-                        type = 'description',
-                        hidden = function()
-                            return addon.player.hardcore
-                        end,
-                        name = function()
-                            -- TODO prevent double call on settings frame load, optimization
-                            -- Explicity not using addon.orphanedList to reduce chance of outdated results
-                            local result = ""
-                            local invertedOrphans = addon.GetOrphanedQuests()
-                            for _, d in ipairs(invertedOrphans) do
-                                result =
-                                    fmt("%s\n%s (level %d)", result,
-                                        d.questLogTitleText, d.level)
-                            end
-
-                            settingsCache.invertedOrphans = invertedOrphans
-
-                            return result
-                        end,
-                        width = optionsWidth
                     }
                 }
             },
@@ -1718,12 +1669,27 @@ function addon.settings:CreateAceOptionsPanel()
                         order = 2.1,
                         disabled = not addon.targeting:CanCreateMacro()
                     },
+                    pingTargetMacro = {
+                        name = L("Ping Macro Target"),
+                        desc = L("Ping target while solo or party leader"),
+                        type = "toggle",
+                        width = optionsWidth,
+                        order = 2.2,
+                        hidden = not (_G.C_Ping and _G.C_Ping.SendMacroPing),
+                        disabled = function()
+                            return not self.profile.enableTargetMacro
+                        end,
+                        set = function(info, value)
+                            SetProfileOption(info, value)
+                            addon.targeting:UpdateMacro()
+                        end
+                    },
                     notifyOnTargetUpdates = {
                         name = L("Notify on new target"), -- TODO locale
                         desc = L("Notify when a new target is loaded"),
                         type = "toggle",
                         width = optionsWidth,
-                        order = 2.2,
+                        order = 2.3,
                         disabled = not addon.targeting:CanCreateMacro() or
                             not self.profile.enableTargetMacro
                     },
@@ -1732,7 +1698,7 @@ function addon.settings:CreateAceOptionsPanel()
                         desc = L("Enable follow party leader macro"),
                         type = "toggle",
                         width = optionsWidth * 1.5,
-                        order = 2.3,
+                        order = 2.4,
                         set = function(info, value)
                             SetProfileOption(info, value)
                             addon.targeting:UpdateFollowMacro()
@@ -1807,6 +1773,36 @@ function addon.settings:CreateAceOptionsPanel()
                             return not self.profile.enableTargetFrame
                         end,
                     },
+                    pingActiveEnemyTarget = {
+                        name = L("Ping Enemy Target"),
+                        desc = L("Ping target while solo or party leader"),
+                        type = "toggle",
+                        width = optionsWidth,
+                        order = 3.15,
+                        hidden = not (_G.C_Ping and _G.C_Ping.SendMacroPing),
+                        set = function(info, value)
+                            SetProfileOption(info, value)
+                            addon.targeting:UpdateTargetFrame()
+                        end,
+                        disabled = function()
+                            return not self.profile.enableTargetFrame or not self.profile.enableEnemyTargeting
+                        end
+                    },
+                    pingActiveFriendlyTarget = {
+                        name = L("Ping Friendly Target"),
+                        desc = L("Ping target while solo or party leader"),
+                        type = "toggle",
+                        width = optionsWidth * 1.5,
+                        order = 3.16,
+                        hidden = not (_G.C_Ping and _G.C_Ping.SendMacroPing),
+                        set = function(info, value)
+                            SetProfileOption(info, value)
+                            addon.targeting:UpdateTargetFrame()
+                        end,
+                        disabled = function()
+                            return not self.profile.enableTargetFrame or not self.profile.enableFriendlyTargeting
+                        end
+                    },
                     scanForRares = {
                         name = L("Scan for Nearby Rares"), -- TODO locale
                         desc = L("Checks for nearby rare spawns"),
@@ -1869,6 +1865,12 @@ function addon.settings:CreateAceOptionsPanel()
                         func = function()
                             addon.ResetTargetPosition()
                         end
+                    },
+                    targetKeybindSpacer = {
+                        name = "",
+                        type = "description",
+                        width = "full",
+                        order = 3.33,
                     },
 
                     alertHeader = {
@@ -2710,13 +2712,28 @@ function addon.settings:CreateAceOptionsPanel()
                                        addon.player.level == addon.player.maxlevel
                         end
                     },
+                    allowUntrainedWeaponRecommendations = {
+                        name = L("Allow Untrained Recommendations"),
+                        desc = L("Include untrained weapon recommendations"),
+                        type = "toggle",
+                        width = optionsWidth * 1.5,
+                        order = 5.7,
+                        hidden = function()
+                            return not addon.itemUpgrades
+                        end,
+                        disabled = function()
+                            return not (self.profile.enableTips and
+                                       self.profile.enableItemUpgrades) or
+                                       addon.player.level == addon.player.maxlevel
+                        end
+                    },
                     enableItemUpgradesAH = {
                         name = fmt("%s %s", _G.ENABLE,
                                    _G.MINIMAP_TRACKING_AUCTIONEER),
                         desc = L("Auction Item Search"),
                         type = "toggle",
                         width = optionsWidth,
-                        order = 5.6,
+                        order = 5.8,
                         hidden = function()
                             return not addon.itemUpgrades or addon.game == "CATA"
                         end,
@@ -3622,6 +3639,56 @@ function addon.settings:CreateAceOptionsPanel()
             }
         }
     }
+
+    local activeTargetBindings = {
+        "FriendlyButton1", "FriendlyButton2", "FriendlyButton3", "FriendlyButton4",
+        "EnemyButton1", "EnemyButton2", "EnemyButton3", "EnemyButton4",
+    }
+    local targetingOptions = optionsTable.args.targeting.args
+    local command
+    for index, button in _G.ipairs(activeTargetBindings) do
+        command = "CLICK RXPTargetFrame_" .. button .. ":LeftButton"
+
+        targetingOptions[button] = {
+            name = _G["BINDING_NAME_" .. command],
+            type = "description",
+            fontSize = "medium",
+            width = "relative",
+            relWidth = optionsWidth * 0.35,
+            order = 3.32 + index * 0.02,
+        }
+
+        targetingOptions[button .. "Keybind"] = {
+            name = "",
+            desc = _G["BINDING_NAME_" .. command],
+            type = "keybinding",
+            width = "relative",
+            relWidth = optionsWidth * 0.25,
+            order = targetingOptions[button].order + 0.01,
+            arg = command,
+            disabled = function()
+                return _G.InCombatLockdown()
+            end,
+            get = function(info)
+                return _G.GetBindingKey(info.arg)
+            end,
+            set = function(info, key)
+                if _G.InCombatLockdown() then return end
+
+                local currentKey = _G.GetBindingKey(info.arg)
+
+                if key == "" then
+                    if not currentKey then return end
+                elseif _G.GetBindingAction(key) == info.arg or not _G.SetBinding(key, info.arg) then
+                    return
+                end
+
+                if currentKey then _G.SetBinding(currentKey) end
+
+                _G.SaveBindings(_G.GetCurrentBindingSet())
+            end,
+        }
+    end
 
     -- Build FAQ items
     local helpBatch = 2

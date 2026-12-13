@@ -491,6 +491,8 @@ L["Mechagnome"] = "机械侏儒"
 L["Vulpera"] = "狐人"
 L["Dracthyr"] = "龙希尔"
 L["Earthen"] = "土灵"
+L["High Order Skyborne"] = "高阶会天裔"
+L["Windshaper Skyborne"] = "塑风者天裔"
 
 -- Stealth abilities
 L["Stealth"] = "潜行"

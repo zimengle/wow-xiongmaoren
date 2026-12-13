@@ -2,6 +2,16 @@ local _, RS = ...
 
 if not RS.Build.IsFamily("classic") then return end
 
+RS.ClassicUI.moveWindowAddon = "EllesmereUI"
+function RS.ClassicUI.CollectMoveWindows(adapter, add, listen)
+    local eui = adapter.globals.EllesmereUI
+    if eui and adapter.isAddonLoaded("EllesmereUI") and type(eui.GetUnlockModeTopBarAnchor) == "function" then
+        if listen then listen(eui, eui.RegisterUnlockModeListener, eui.UnregisterUnlockModeListener) end
+        local ok,frame = pcall(eui.GetUnlockModeTopBarAnchor,eui)
+        if ok then add(frame) end
+    end
+end
+
 local providers = {
     {
         id = "ndui", addon = "NDui", name = "NDui", buttonLabel = "NDui",

@@ -158,7 +158,10 @@ Spy.PetKillDiedEvent = Guard("PetKillDiedEvent", function(guid)
 			return -- the game said who killed him
 		end
 		Spy.PetTargets[guid] = nil
-		playerData.wins = (playerData.wins or 0) + 1
+		print ("Your Pet Killed: ", name)
+--		playerData.wins = (playerData.wins or 0) + 1
+		if not playerData.wins then playerData.wins = 0 end --from retail
+			playerData.wins = playerData.wins + 1		-- from retail
 		Spy.ForeverStats.kills = Spy.ForeverStats.kills + 1
 		Spy.ForeverStats.petKills = Spy.ForeverStats.petKills + 1
 		Spy.LastKill = { name = name, when = time() }
@@ -176,6 +179,7 @@ pcall(events.RegisterEvent, events, "UNIT_PET")
 events:SetScript("OnEvent", Guard("PetKillEvents", function(_, event, ...)
 	if event == "UNIT_DIED" then
 		Spy.PetKillDiedEvent(...)
+--		print ("Triggered: PetKillEvent") 
 	else
 		Spy:NotePetTarget()
 	end

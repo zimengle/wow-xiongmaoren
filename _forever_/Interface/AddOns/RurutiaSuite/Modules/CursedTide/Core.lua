@@ -379,10 +379,11 @@ function Definition:SetPosition(x, y)
     return self.view:ApplyProfile(profile)
 end
 
-function Definition:SavePosition()
+function Definition:SavePosition(round)
     if self.adapter:IsInCombat() or not self.view.panel then return false, "combat_or_missing" end
     local x, y = self.adapter:CaptureOffset(self.view.panel)
     if not (x and y) then return false, "position_unavailable" end
+    if round then x, y = round(x), round(y) end
     return self:SetPosition(x, y)
 end
 
@@ -430,6 +431,7 @@ function Definition:SetPreview(enabled)
 end
 
 function Definition:SetUnlocked(unlocked)
+    if not unlocked and not self.isUnlocked and self.runtimeActive == false then return true end
     if self.adapter:IsInCombat() or self:GetProfile().enabled == false then return false, "combat_or_disabled" end
     self.isUnlocked = unlocked and true or false
     self:UpdateActivity(self.isUnlocked and "unlocked" or "locked")

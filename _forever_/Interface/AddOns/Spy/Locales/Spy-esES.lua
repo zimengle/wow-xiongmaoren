@@ -464,6 +464,8 @@ L["DEATHKNIGHT"] = "Caballero de la muerte"
 L["MONK"] = "Monje"
 L["DEMONHUNTER"] = "Cazador de demonios"
 L["EVOKER"] = "Evocador"
+L["High Order Skyborne"] = "Cielonato de la Orden Eminente"
+L["Windshaper Skyborne"] = "Cielonato Formavientos"
 
 -- Race descriptions
 L["Human"] = "Humano"

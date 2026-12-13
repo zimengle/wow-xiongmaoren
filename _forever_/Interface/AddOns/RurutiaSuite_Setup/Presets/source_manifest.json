@@ -371,34 +371,34 @@
   "infiniteSettingsSource": {
     "path": "data/blizzard-settings-forever.json",
     "authority": "curated owner settings; excludes account identity and combat history",
-    "sha256": "542b0e4af6b8d13ac8f1a05e649d0851e68521146bac1748b8e61ecf9d068a8b"
+    "sha256": "41b56c03aad6442a1389298b89e59ef46ae424db7788e1ed1c88cfe2bb4c2b5d"
   },
   "infiniteSource": {
     "path": "data/编辑模式代码_无限_16比9.txt",
     "authority": "user-provided Infinite 16:9 layout",
-    "sha256": "f721332bd5da370f9e89b9a0b65f1715774a42024144df1fa945b63b5f53e15d"
+    "sha256": "a535115c82742e2d74695f25f23de23fa1a720c7c709216248dca0a329acec15"
   },
   "infinite4KSource": {
     "path": "data/编辑模式代码_无限_4K16比9.txt",
     "authority": "owner-provided Infinite 4K 16:9 layout, 2026-10-10",
-    "sha256": "3d5e5c1f2bb807c49eaa383c7a95f86354798af3bc9c1988625b6c642c37dede"
+    "sha256": "a535115c82742e2d74695f25f23de23fa1a720c7c709216248dca0a329acec15"
   },
   "infiniteUltrawideSources": [
     {
       "path": "data/编辑模式代码_无限_21比9_原生UI.txt",
       "authority": "owner-provided Infinite 21:9 layout, 2026-10-09",
-      "sha256": "8b79155ffefcc46abbc9c91f294d17b08d87b884ffe18244ac44d7c0eed3cc2b"
+      "sha256": "1be13a3f789c1bbbfc12c5b733046e1105746914157084f2eadd907aecc4ca5a"
     },
     {
       "path": "data/编辑模式代码_无限_21比9_EllesmereUI.txt",
       "authority": "owner-provided Infinite 21:9 layout, 2026-10-09",
-      "sha256": "cf9781d3c69817c2ec514b0537dddcc46c4d3669384de966a70f9a69691e5b08"
+      "sha256": "aefefe29b2773abbd0d843a69b813510afd2f9a2bb07d857474f076e88654bf8"
     }
   ],
   "infinite4KEllesmereSource": {
     "path": "data/编辑模式代码_无限_4K_EllesmereUI.txt",
     "authority": "owner-provided Infinite EllesmereUI 4K layout, 2026-10-10",
-    "sha256": "1f992c0c94a69ad3f20afafe40a6e872cc907cdd85b930dfe27dd7c0928e3012"
+    "sha256": "c53b381279f7793242099537bae1bb561fcf9967f7be1002393b76f664c0fe54"
   },
   "infiniteEditModeSettingsSource": {
     "path": "data/editmode-account-settings-forever.json",
@@ -412,7 +412,7 @@
   "targets": [
     {
       "path": "RurutiaSuite_Setup/Core/BlizzardSettingsPreset_Infinite.lua",
-      "sha256": "c149c237520877a837ca1414b1b9b0458623c908f1422d30d4adb64a4958da87"
+      "sha256": "cade25a6c52ddcea9dcfd8f86d2d9176df7cc2fbba7f766d048fb16917824b0a"
     },
     {
       "path": "RurutiaSuite_Setup/Core/EditModePreset.lua",
@@ -420,7 +420,7 @@
     },
     {
       "path": "RurutiaSuite_Setup/Core/EditModePreset_Infinite.lua",
-      "sha256": "5e8e324a9ca7160aa77b9eb12ca9c99d4fbd814bcf2d2c5436c4c47fc83c8fc3"
+      "sha256": "c7ea702b25ff33d74f74dbffd11911a68c2f2360335aa0ecff18f5d3dae66aad"
     },
     {
       "path": "RurutiaSuite_Setup/Modules/LegacyPresetImports/AbilityTimelineData.lua",

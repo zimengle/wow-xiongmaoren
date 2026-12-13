@@ -17,10 +17,10 @@ local LAYOUT = {
     celestialStrata = "MEDIUM",
 }
 
-local function CleanupFrame(frame, preserveSecureClick)
+local function CleanupFrame(frame)
     if not frame then return end
     if type(frame.SetScript) == "function" then
-        if not preserveSecureClick then frame:SetScript("OnClick", nil) end
+        frame:SetScript("OnClick", nil)
         frame:SetScript("OnEnter", nil)
         frame:SetScript("OnLeave", nil)
         frame:SetScript("OnMouseDown", nil)
@@ -28,42 +28,7 @@ local function CleanupFrame(frame, preserveSecureClick)
         frame:SetScript("OnDragStart", nil)
         frame:SetScript("OnDragStop", nil)
     end
-    if type(frame.SetAttribute) == "function" then
-        frame:SetAttribute("type1", nil)
-        frame:SetAttribute("macrotext1", nil)
-    end
     if type(frame.Hide) == "function" then frame:Hide() end
-end
-
-local secureCleanupOwner
-local pendingSecureCleanup = {}
-
-local function FlushSecureCleanup(owner)
-    if Adapter:IsInCombat() then return end
-    for frame in pairs(pendingSecureCleanup) do
-        pendingSecureCleanup[frame] = nil
-        CleanupFrame(frame, true)
-    end
-    ns.Runtime:DisableModule(owner)
-end
-
-local function CleanupSecureFrame(frame)
-    if not Adapter:IsInCombat() then
-        -- Keep the template-owned macro entry point when retained buttons are reused.
-        CleanupFrame(frame, true)
-        return
-    end
-    -- Runtime removes the feature's own events on disable. Keep one separate
-    -- listener only while either of its two retained buttons needs cleanup.
-    pendingSecureCleanup[frame] = true
-    if not secureCleanupOwner then
-        secureCleanupOwner = ns.Runtime:RegisterModule("LFGSecureCleanup", {
-            Enable = function(owner)
-                owner:RegisterEvent("PLAYER_REGEN_ENABLED", FlushSecureCleanup)
-            end,
-        })
-    end
-    assert(ns.Runtime:EnableModule(secureCleanupOwner))
 end
 
 local function ReownFrame(module, frame, label, cleanup)
@@ -171,16 +136,10 @@ function View:HideRetailUI(module)
 end
 
 function View:ConfigureLFGButton(module, button, info)
-    ReownFrame(module, button, "ExtraTools retained LFG " .. info.key, CleanupSecureFrame)
+    ReownFrame(module, button, "ExtraTools retained LFG " .. info.key)
     button:SetSize(Data.LFG.buttonWidth, Data.LFG.buttonHeight)
-    local compat = Adapter:GetCompat()
-    if compat and type(compat.RegisterPrimarySecureClicks) == "function" then
-        compat.RegisterPrimarySecureClicks(button)
-    else
-        button:RegisterForClicks("AnyUp", "AnyDown")
-    end
-    button:SetAttribute("type1", "macro")
-    button:SetAttribute("macrotext1", info.macro)
+    button:RegisterForClicks("LeftButtonUp")
+    button:SetScript("OnClick", function() module:RunLFGAction(info.key) end)
     local text = button.__rsText
     local tooltip = Adapter:GetTooltip()
     button:SetScript("OnEnter", function(owner)
@@ -219,8 +178,7 @@ function View:CreateLFGButtons(module)
     for index = 1, #Data.LFG.buttons do
         local info = Data.LFG.buttons[index]
         local name = info.key == "leave" and "RSLFGToolsLeaveButton" or "RSLFGToolsTeleportButton"
-        local button = module:CreateFrame("Button", name, root, "SecureActionButtonTemplate",
-            CleanupSecureFrame, "ExtraTools LFG " .. info.key)
+        local button = module:CreateFrame("Button", name, root, nil, CleanupFrame, "ExtraTools LFG " .. info.key)
         local text = button:CreateFontString(nil, "ARTWORK")
         text:SetPoint("CENTER", button, "CENTER", 0, 0)
         text:SetFont(ResolveFont(), Data.LFG.buttonFontSize, "OUTLINE")
@@ -234,28 +192,24 @@ function View:CreateLFGButtons(module)
     return buttons
 end
 
-function View:ApplyLFGButtons(module, profile, x, y, shouldShow)
-    if Adapter:IsInCombat() then return false, "combat" end
-    -- A re-enable can reach this path before the pending cleanup listener runs.
-    if next(pendingSecureCleanup) then FlushSecureCleanup(secureCleanupOwner) end
+function View:ApplyLFGButtons(module, profile, x, y, shouldShow, mover)
     local buttons = self:CreateLFGButtons(module)
     local shown = {}
     local index
     for index = 1, #Data.LFG.buttons do
         local info = Data.LFG.buttons[index]
         local button = buttons[info.key]
-        local enabled = info.key == "leave" and profile.showLeaveButton or profile.showTeleportButton
+        local enabled = profile[info.visibilitySetting]
         if enabled then shown[#shown + 1] = button end
         if enabled and shouldShow then button:Show() else button:Hide() end
-        Adapter:SyncSecureClick(button)
     end
     local total = (#shown * Data.LFG.buttonWidth) + math.max(#shown - 1, 0) * Data.LFG.buttonSpacing
-    local start = x - total + Data.LFG.buttonWidth
+    local start = (mover and 0 or x) - total + Data.LFG.buttonWidth
     for index = 1, #shown do
         local button = shown[index]
         button:ClearAllPoints()
-        button:SetPoint("TOPRIGHT", Adapter:GetRootFrame(), "TOPRIGHT",
-            start + ((index - 1) * (Data.LFG.buttonWidth + Data.LFG.buttonSpacing)), y)
+        local offset = (index - 1) * (Data.LFG.buttonWidth + Data.LFG.buttonSpacing)
+        button:SetPoint("TOPRIGHT", mover or Adapter:GetRootFrame(), "TOPRIGHT", start + offset, mover and 0 or y)
         button.__rsBaseAlpha = profile.alpha
         button:SetScale(profile.scale)
         button:SetAlpha(profile.alpha)
@@ -264,7 +218,6 @@ function View:ApplyLFGButtons(module, profile, x, y, shouldShow)
 end
 
 function View:ReleaseLFGOwnership(module)
-    if Adapter:IsInCombat() then return false, "combat" end
     for _, button in pairs(module.lfgButtons or {}) do
         module:ReleaseFrame(button)
     end
@@ -284,15 +237,7 @@ function View:EnsureLFGMover(module, x, y, width)
     end
     mover:SetSize(width, Data.LFG.buttonHeight)
     mover:SetMovable(true)
-    mover:EnableMouse(true)
-    mover:RegisterForDrag("LeftButton")
-    mover:SetScript("OnDragStart", function(owner) owner:StartMoving() end)
-    mover:SetScript("OnDragStop", function(owner)
-        owner:StopMovingOrSizing()
-        local newX, newY = Adapter:GetFrameTopRightOffset(owner)
-        if newX then module:SetActiveLFGToolsPosition(newX, newY) end
-        module:UpdateLFGTools()
-    end)
+    mover:EnableMouse(false)
     if not mover.__rsPositioned then
         mover:SetPoint("TOPRIGHT", Adapter:GetRootFrame(), "TOPRIGHT", x, y)
         mover.__rsPositioned = true
@@ -306,29 +251,37 @@ function View:EnsureLFGMoveOverlay(module, mover)
     if module.lfgToolsMoveOverlay then
         ReownFrame(module, module.lfgToolsMoveOverlay, "ExtraTools retained LFG move overlay")
     end
-    local overlay, record = service:Ensure(mover, {
-        label = "退队 / 传送",
-        fontSize = 13,
-        createFrame = function(parent)
-            local retained = module.lfgToolsMoveOverlay
-            if retained then return retained end
-            local created = module:CreateFrame("Button", nil, parent, "BackdropTemplate",
-                CleanupFrame, "ExtraTools LFG move overlay")
-            module.lfgToolsMoveOverlay = created
-            return created
-        end,
-        canInteract = function() return not Adapter:IsInCombat() end,
-        onDragStop = function(owner)
-            local newX, newY = Adapter:GetFrameTopRightOffset(owner)
-            if newX then module:SetActiveLFGToolsPosition(newX, newY) end
-            module:UpdateLFGTools()
-        end,
-        layout = function(moveOverlay, owner)
-            moveOverlay:ClearAllPoints()
-            moveOverlay:SetPoint("TOPLEFT", owner, "TOPLEFT", 0, 0)
-            moveOverlay:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, 0)
-        end,
-    })
+    if not module.lfgMoveConfig then
+        local function Settings() return ns.UI:OpenMain("lfg-tools") end
+        module.lfgMoveConfig = {
+            id = "LFGTools", label = "退队 / 传送",
+            relatedFrames = module.lfgButtons,
+            createFrame = function(parent)
+                return module:CreateFrame("Button", nil, parent, "BackdropTemplate", CleanupFrame, "ExtraTools LFG move overlay")
+            end,
+            canInteract = function() return module.isUnlocked and not Adapter:IsInCombat() end,
+            onDragStop = function(_, x, y)
+                if not module:SetActiveLFGToolsPosition(x, y) then return false end
+                module:UpdateLFGTools()
+            end,
+            onSettings = Settings,
+            nudgeConfig = {
+                label = "退队 / 传送", onSettings = Settings,
+                canApply = function() return module.isUnlocked and not Adapter:IsInCombat() end,
+                getPosition = function() return module:GetActiveLFGToolsPosition() end,
+                setPosition = function(x, y)
+                    self:PositionLFGMover(mover, x, y, mover:GetWidth())
+                end,
+                savePosition = function(owner)
+                    local _, _, _, x, y = owner:GetPoint(1)
+                    return module:SetActiveLFGToolsPosition(x, y)
+                end,
+                applyPosition = function() module:UpdateLFGTools() end,
+                resetPosition = function() return module:ResetLFGToolsPosition() end,
+            },
+        }
+    end
+    local overlay, record = service:Ensure(mover, module.lfgMoveConfig)
     if overlay then
         module.lfgToolsMoveOverlay = overlay
         module.lfgToolsMoveOverlayRecord = record
@@ -373,8 +326,7 @@ function View:EnsureCelestialBar(module, profile)
         bar:SetFrameStrata(LAYOUT.celestialStrata)
         bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         local background = bar:CreateTexture(nil, "BACKGROUND")
-        background:SetPoint("TOPLEFT", -1, 1)
-        background:SetPoint("BOTTOMRIGHT", 1, -1)
+        ns.UI.PixelBorder:SetInset(bar, background, -1)
         background:SetColorTexture(0, 0, 0, 0.5)
         local text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         text:SetPoint("CENTER", bar, "CENTER", 0, 0)
@@ -400,12 +352,30 @@ function View:ApplyCelestialFont(module)
     end
 end
 
+local function PositionCelestialFrame(frame, relative, x, y)
+    local point, oldRelative, relativePoint, oldX, oldY = frame:GetPoint(1)
+    if point == "TOP" and oldRelative == relative and relativePoint == "TOP" and oldX == x and oldY == y then return end
+    frame:ClearAllPoints()
+    frame:SetPoint("TOP", relative, "TOP", x, y)
+end
+
+function View:PositionCelestialBar(module, profile)
+    local bar = module.simpleCelestialBar
+    if not bar then return end
+    local mover = module.isUnlocked and module.celestialMover
+    local root = Adapter:GetRootFrame()
+    local record = mover and mover.__rsMoveOverlayRecord
+    if mover and not (record and record.dragActive) then
+        PositionCelestialFrame(mover, root, profile.x, profile.y)
+    end
+    PositionCelestialFrame(bar, mover or root, mover and 0 or profile.x, mover and 0 or profile.y)
+end
+
 function View:ApplyCelestialState(module, profile, state)
     -- This is an unprotected display; combat must not suppress encounter power updates.
     local bar = self:EnsureCelestialBar(module, profile)
     bar:SetSize(profile.width, profile.height)
-    bar:ClearAllPoints()
-    bar:SetPoint("TOP", Adapter:GetRootFrame(), "TOP", profile.x, profile.y)
+    self:PositionCelestialBar(module, profile)
     bar:SetMinMaxValues(0, state.maximum)
     bar:SetValue(state.value)
     local color = Adapter:GetPlayerClassColor()
@@ -471,16 +441,59 @@ function View:EnsureCelestialMover(module, profile)
     end
     mover:SetSize(profile.width, profile.height)
     mover:SetMovable(true)
-    mover:EnableMouse(true)
-    mover:RegisterForDrag("LeftButton")
-    mover:SetPoint("TOP", Adapter:GetRootFrame(), "TOP", profile.x, profile.y)
-    mover:SetScript("OnDragStart", function(owner) owner:StartMoving() end)
-    mover:SetScript("OnDragStop", function(owner)
-        owner:StopMovingOrSizing()
-        local x, y = Adapter:GetFrameTopOffset(owner)
-        if x then profile.x, profile.y = x, y end
-        module:RefreshCelestialBar()
-    end)
+    mover:EnableMouse(false)
+    local function Position(x, y)
+        PositionCelestialFrame(mover, Adapter:GetRootFrame(), x, y)
+    end
+    Position(profile.x, profile.y)
+    if not module.celestialMoveConfig then
+        local function Settings() return ns.UI:OpenMain("celestial") end
+        local function Apply()
+            local p = module:GetCelestialBarDB()
+            Position(p.x, p.y)
+            module:RefreshCelestialBar()
+        end
+        module.celestialMoveConfig = {
+            id = "CelestialBar", label = "天神能量条",
+            relatedFrames = { module.simpleCelestialBar },
+            createFrame = function(parent)
+                return module:CreateFrame("Button", nil, parent, "BackdropTemplate", CleanupFrame, "Celestial move overlay")
+            end,
+            canInteract = function() return module.isUnlocked and not Adapter:IsInCombat() end,
+            onDragStop = function(_, x, y)
+                local p = module:GetCelestialBarDB()
+                p.x, p.y = x, y
+                Apply()
+            end,
+            onSettings = Settings,
+            nudgeConfig = {
+                label = "天神能量条", onSettings = Settings,
+                canApply = function() return module.isUnlocked and not Adapter:IsInCombat() end,
+                getPosition = function()
+                    local p = module:GetCelestialBarDB()
+                    return p.x, p.y
+                end,
+                setPosition = Position,
+                savePosition = function(owner)
+                    local _, _, _, x, y = owner:GetPoint(1)
+                    local p = module:GetCelestialBarDB()
+                    p.x, p.y = x, y
+                end,
+                applyPosition = Apply,
+                resetPosition = function()
+                    module:ResetCelestialBarPosition()
+                    local p = module:GetCelestialBarDB()
+                    Position(p.x, p.y)
+                end,
+            },
+        }
+    end
+    if module.celestialMoveOverlay then
+        ReownFrame(module, module.celestialMoveOverlay, "Celestial move overlay")
+    end
+    local overlay = ns.MoveOverlay:Ensure(mover, module.celestialMoveConfig)
+    module.celestialMoveOverlay = overlay
+    overlay:Show()
     return mover
 end
 

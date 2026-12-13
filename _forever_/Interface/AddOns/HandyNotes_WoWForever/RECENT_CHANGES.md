@@ -1,7 +1,7 @@
-## Changed in v6
+## Changed in v7
 
-* Show dungeon and raid entrances
-* Show how to get the Scarlet Banner
-* Bring in systems improvements from [my Midnight plugin](https://www.curseforge.com/wow/addons/handynotes-midnight-treasures)
-    * Tooltips for some linked points could list a requirement twice
+* Show boats, zeppelins, skyships and the Deeprun Tram, with the route on hover; right-click one to open its destination's map
+* Show spirit healers
+* Dun Morogh: another location for Ghostfang, and a note that Hammerspine is in a cave
+* Fix the positions of the Redridge flight master and the Secrets of the Dreamers book
 

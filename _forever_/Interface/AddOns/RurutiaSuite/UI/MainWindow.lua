@@ -59,7 +59,7 @@ local SEARCH_KEYWORDS = {
     ["classreminders"] = "职业提醒 职业工具箱 Class 奥术智慧 霜甲术 主手附魔 道标 中心文字",
     ["general-text"] = "通用文字提醒 大餐 大餐提醒 中心文字 体验优化",
     ["blizzard-ui"] = "暴雪界面增强 暴雪窗口移动解锁 微型菜单 背包 狮鹫 平砍 Swing Timer 界面增强",
-    ["lfg-tools"] = "随机本工具 随机本 传送 退队 进组职责保护 NDui ElvUI 体验优化",
+    ["lfg-tools"] = "组队工具 组队 职责 随机本工具 随机本 传送 退队 进组职责保护 NDui ElvUI 体验优化",
     ["rpb-settings"] = "职业资源条 职业工具箱 扩展接入 rpb",
     versionDisplay = "版本号显示 版本号",
     appearance = "界面样式 透明度 边框 字体",
@@ -1115,6 +1115,7 @@ function MainWindow:_ReadNavigationSwitchState(id)
     state.mutable = true
     state.active = nil
     state.pending = false
+    state.canToggle = false
     state.reason = nil
     state.error = nil
     if not descriptor then return state end
@@ -1142,6 +1143,7 @@ function MainWindow:_ReadNavigationSwitchState(id)
     if state.active == nil then state.active = state.enabled end
     state.active = state.active == true
     state.pending = state.pending == true
+    state.canToggle = state.available and state.mutable and (not state.pending or descriptor.allowToggleWhilePending == true)
     return state
 end
 
@@ -1159,8 +1161,7 @@ function MainWindow:_ApplyNavigationSwitchVisual(id)
     local state = self.navigationSwitchStates[id]
     if not button or not state or not state.visible then return false end
     local theme = self.system.theme
-    local canToggle = state.available and state.mutable and not state.pending
-    local hovered = button.hovered and canToggle
+    local hovered = button.hovered and state.canToggle
     local ringColor
     local ringAlpha = 1
     local showPending = false
@@ -1196,7 +1197,7 @@ function MainWindow:RefreshNavigationSwitch(id)
     end
     local state = self:_ReadNavigationSwitchState(id)
     button:SetVisible(true)
-    button:SetEnabled(state.available and state.mutable and not state.pending, true)
+    button:SetEnabled(state.canToggle, true)
     self:_ApplyNavigationSwitchVisual(id)
     return state
 end
@@ -1215,7 +1216,7 @@ function MainWindow:ToggleNavigationSwitch(id)
     local descriptor = metadata and metadata.navigationSwitch
     if not descriptor then return false, "page has no navigation switch" end
     local state = self:RefreshNavigationSwitch(id)
-    if not state or not state.available or not state.mutable or state.pending then
+    if not state or not state.canToggle then
         return false, state and state.reason or "module switch is unavailable"
     end
     local desired = not state.enabled
@@ -1550,6 +1551,7 @@ function MainWindow:_HandleVisualChange()
 end
 
 function MainWindow:_HandleHidden()
+    if RS.MoveOverlay then RS.MoveOverlay:MainVisibilityChanged(false) end
     local builder = self.system and self.system.settingsBuilder
     if builder and builder.HideSearchHighlight then
         builder:HideSearchHighlight()
@@ -1643,6 +1645,12 @@ function MainWindow:Open(pageId, data)
     end
 
     self.window:SetVisible(true)
+    if RS.MoveOverlay then RS.MoveOverlay:MainVisibilityChanged(true) end
+    local manager = RS.MoveManager
+    if manager and manager.system == self.system and manager.isMoveMode then
+        manager.origin = nil
+        if manager.nudge:IsShown() then manager.nudge:Hide() end
+    end
     self.window.frame:RegisterEvent("PLAYER_REGEN_DISABLED")
     self.window.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
     self.window.frame:SetScript("OnEvent", function()

@@ -43,7 +43,7 @@ DATASETS[H.EXP_TBC] = {
         Entry({ key = "tbc_item_13462", name = "净化药水", kind = "potion", itemID = 13462, color = "ffffff", clickColors = { left = "ffffff", right = "ffffff" } }),
         Entry({ key = "tbc_item_2459", name = "迅捷药水", kind = "potion", itemID = 2459, buffID = 2379, color = "ffff00", clickColors = { left = "ffff00", right = "ffff00" } }),
         Entry({ key = "tbc_item_6372", name = "速游药水", kind = "potion", itemID = 6372, buffID = 7840, color = "80dfff", clickColors = { left = "80dfff", right = "80dfff" } }),
-        Entry({ key = "tbc_item_9172", name = "隐形药水", kind = "potion", itemID = 9172, buffID = 11392, color = "b060ff", clickColors = { left = "b060ff", right = "b060ff" } }),
+        Entry({ key = "tbc_item_9172", name = "隐形药水", kind = "potion", useOwnCooldown = true, itemID = 9172, buffID = 11392, color = "b060ff", clickColors = { left = "b060ff", right = "b060ff" } }),
         Entry({ key = "tbc_item_3387", name = "有限无敌药水", kind = "potion", itemID = 3387, buffID = 3169, color = "ffff00", clickColors = { left = "ffff00", right = "ffff00" } }),
         Entry({ key = "tbc_item_5512", name = "初级治疗石", defaultEnabled = false, kind = "healthstone", itemID = 5512, previewRank = 1, color = "00ff00", clickColors = { left = "00ff00", right = "00ff00" } }),
         Entry({ key = "tbc_item_5511", name = "次级治疗石", defaultEnabled = false, kind = "healthstone", itemID = 5511, previewRank = 4, color = "00ff00", clickColors = { left = "00ff00", right = "00ff00" } }),

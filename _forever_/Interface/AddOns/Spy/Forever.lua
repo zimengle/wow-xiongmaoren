@@ -654,7 +654,10 @@ function Spy:ResolveDeath(suspects, attempt)
 	Spy.LastDeath = { killer = killer, how = how, when = time() }
 	if killer then
 		local playerData = SpyPerCharDB.PlayerData[killer]
-		playerData.loses = (playerData.loses or 0) + 1
+--		print ("You were killed by: ", killer)		
+--		playerData.loses = (playerData.loses or 0) + 1
+		if not playerData.loses then playerData.loses = 0 end -- From Retatil
+			playerData.loses = playerData.loses + 1		-- From Retail
 		Spy.ForeverStats.deaths = Spy.ForeverStats.deaths + 1
 		if Spy.RecordEncounter then
 			Spy:RecordEncounter(killer, "L", how:match("^%a+"), suspects.where, suspects.when)
@@ -1385,7 +1388,8 @@ function Spy:PrintDebug(lines)
 		out(("Controller interface: %s | Spy entries in the player menus: %s (left out %d times)"):format(
 			Spy:GamepadUIEnabled() and "on" or "off",
 			(Spy.db.profile.PlayerMenuEntries == false or Spy:GamepadUIEnabled()) and "off" or "on",
-			Spy.ForeverStats.menusSkipped))
+--			Spy.ForeverStats.menusSkipped))
+			Spy.ForeverStats.menusSkipped) .. (" | Spy's own row menu opened %d times"):format(Spy.ForeverStats.plainMenus or 0))
 	end
 	if Spy.GuildReport then
 		out(Spy:GuildReport())
@@ -2019,9 +2023,195 @@ local function buildRowMenu(root, player)
 	end
 end
 
+-- Controller interface (CurseForge report, BugSack trace): picking an entry in the game's
+-- menu closes it, the game then gives the controller its bindings back and calls the
+-- protected SetPreferredGamepadInteractTarget from a code path tainted by an addon
+-- (ADDON_ACTION_FORBIDDEN, the controller's buttons dead until /reload). With the controller
+-- interface on, the rows open this small menu of Spy's own instead: plain buttons, no
+-- Menu.lua, so nothing touches the controller bindings. Same entries: buildRowMenu fills it
+-- through the few methods it uses (CreateTitle, CreateButton, CreateCheckbox).
+local PLAIN_WIDTH, PLAIN_ROW = 170, 18
+local plainNode = {}
+plainNode.__index = plainNode
+local function newPlainNode(kind, text)
+	return setmetatable({ kind = kind, text = text, entries = {} }, plainNode)
+end
+function plainNode:CreateTitle(text)
+	table.insert(self.entries, newPlainNode("title", text))
+end
+function plainNode:CreateButton(text, callback)
+	local child = newPlainNode("button", text)
+	child.callback = callback
+	table.insert(self.entries, child)
+	return child
+end
+function plainNode:CreateCheckbox(text, isSelected, setSelected)
+	local child = newPlainNode("checkbox", text)
+	child.isSelected, child.setSelected = isSelected, setSelected
+	table.insert(self.entries, child)
+	return child
+end
+
+local plainMenu
+local plainShow
+
+local function plainLine(index)
+	local line = plainMenu.lines[index]
+	if line then
+		return line
+	end
+	line = CreateFrame("Button", nil, plainMenu)
+	line:SetHeight(PLAIN_ROW)
+	line:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+	line.check = line:CreateTexture(nil, "ARTWORK")
+	line.check:SetSize(14, 14)
+	line.check:SetPoint("LEFT", line, "LEFT", 2, 0)
+	line.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+	line.text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+	line.text:SetPoint("LEFT", line, "LEFT", 18, 0)
+	line.text:SetJustifyH("LEFT")
+	line:SetScript("OnClick", Spy.ForeverGuard("GamepadMenuPick", function(self)
+		local entry = self.entry
+		if not entry then
+			return
+		end
+		if entry.kind == "back" then
+			table.remove(plainMenu.stack)
+			plainShow(plainMenu.stack[#plainMenu.stack] or plainMenu.root, true)
+		elseif entry.kind == "close" then
+			plainMenu:Hide()
+		elseif entry.kind == "checkbox" then
+			if entry.setSelected then entry.setSelected() end
+			plainShow(plainMenu.current, true)
+		elseif entry.kind == "button" and #entry.entries > 0 then
+			table.insert(plainMenu.stack, entry)
+			plainShow(entry, true)
+		elseif entry.kind == "button" then
+			plainMenu:Hide()
+			if entry.callback then entry.callback() end
+		end
+	end))
+	plainMenu.lines[index] = line
+	return line
+end
+
+plainShow = function(node, keepStack)
+	if not keepStack then
+		plainMenu.stack = {}
+	end
+	plainMenu.current = node
+	local list = {}
+	for _, entry in ipairs(node.entries) do
+		table.insert(list, entry)
+	end
+	if node ~= plainMenu.root then
+		table.insert(list, 1, { kind = "title", text = node.text, entries = {} })
+		table.insert(list, 2, { kind = "back", text = "< " .. (BACK or "Back"), entries = {} })
+	end
+	table.insert(list, { kind = "close", text = CLOSE or "Close", entries = {} })
+	local width = PLAIN_WIDTH
+	for index, entry in ipairs(list) do
+		local line = plainLine(index)
+		line.entry = entry
+		line:ClearAllPoints()
+		line:SetPoint("TOPLEFT", plainMenu, "TOPLEFT", 8, -8 - (index - 1) * PLAIN_ROW)
+		local label = entry.text or ""
+		if entry.kind == "button" and #entry.entries > 0 then
+			label = label .. "  >"
+		end
+		line.text:SetText(label)
+		if entry.kind == "title" then
+			line.text:SetTextColor(1, 0.82, 0)
+			line:EnableMouse(false)
+		else
+			line.text:SetTextColor(1, 1, 1)
+			line:EnableMouse(true)
+		end
+		local ticked = entry.kind == "checkbox" and entry.isSelected and entry.isSelected()
+		line.check:SetShown(ticked and true or false)
+		width = math.max(width, (tonumber(line.text:GetStringWidth()) or 0) + 30)
+		line:Show()
+	end
+	for index = #list + 1, #plainMenu.lines do
+		plainMenu.lines[index].entry = nil
+		plainMenu.lines[index]:Hide()
+	end
+	for index = 1, #list do
+		plainMenu.lines[index]:SetWidth(width)
+	end
+	plainMenu:SetSize(width + 16, #list * PLAIN_ROW + 16)
+	plainMenu.shownEntries = list
+end
+
+local function plainMenuFrame()
+	if plainMenu then
+		return plainMenu
+	end
+	plainMenu = CreateFrame("Frame", "SpyGamepadMenu", UIParent, "BackdropTemplate")
+	plainMenu:SetFrameStrata("FULLSCREEN_DIALOG")
+	plainMenu:SetClampedToScreen(true)
+	plainMenu:EnableMouse(true)
+	if plainMenu.SetBackdrop then
+		plainMenu:SetBackdrop({
+			bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+			edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+			edgeSize = 16,
+			insets = { left = 4, right = 4, top = 4, bottom = 4 },
+		})
+		plainMenu:SetBackdropColor(0, 0, 0, 0.92)
+	end
+	plainMenu.lines = {}
+	plainMenu.stack = {}
+	plainMenu:Hide()
+	-- A click anywhere else closes it, like the game's menus.
+	plainMenu:SetScript("OnShow", function(self)
+		pcall(self.RegisterEvent, self, "GLOBAL_MOUSE_DOWN")
+	end)
+	plainMenu:SetScript("OnHide", function(self)
+		pcall(self.UnregisterEvent, self, "GLOBAL_MOUSE_DOWN")
+	end)
+	plainMenu:SetScript("OnEvent", function(self)
+		if not self:IsMouseOver() then
+			self:Hide()
+		end
+	end)
+	return plainMenu
+end
+
+-- Opens Spy's own menu next to the row (placed from the row's screen rectangle: no
+-- anchor to the row, which is a secure button).
+function Spy:OpenPlainRowMenu(row, player)
+	local menu = plainMenuFrame()
+	local root = newPlainNode("root", player)
+	buildRowMenu(root, player)
+	menu.root = root
+	menu.player = player
+	plainShow(root)
+	menu:ClearAllPoints()
+	local left, bottom, width, height = row:GetRect()
+	local factor = (row:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+	if Spy:Readable(left) and Spy:Readable(bottom) and Spy:Readable(width) and Spy:Readable(height) then
+		menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (left + width) * factor, (bottom + height) * factor)
+	else
+		menu:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+	end
+	menu:Show()
+	Spy.ForeverStats.plainMenus = (Spy.ForeverStats.plainMenus or 0) + 1
+	return menu
+end
+
 local baseBarDropDownOpen = Spy.BarDropDownOpen
 function Spy:BarDropDownOpen(row, ...)
 	local player = rowPlayer(row)
+	if player and Spy:GamepadUIEnabled() then
+		local ok, err = pcall(Spy.OpenPlainRowMenu, Spy, row, player)
+		if ok then
+			Spy.RowMenuOpened = time()
+			Spy.ModernRowMenu = true
+			return
+		end
+		Spy.LastRowMenuError = tostring(err)
+	end
 	if player and MenuUtil and MenuUtil.CreateContextMenu then
 		local ok, err = pcall(MenuUtil.CreateContextMenu, row, function(_, root)
 			buildRowMenu(root, player)

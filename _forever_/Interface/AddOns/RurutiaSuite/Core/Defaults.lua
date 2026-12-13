@@ -18,6 +18,7 @@ function Defaults.Create(build)
         },
     }
 
+    -- Retail creates moveSettings on the first preference write.
     if build.family == "classic" then
         profile.moveSettings = {
             allowOffscreenDrag = false,

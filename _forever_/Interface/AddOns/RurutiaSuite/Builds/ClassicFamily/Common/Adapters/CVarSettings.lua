@@ -22,6 +22,8 @@ end
 
 local Adapter = {
     family = "classic",
+    flavor = buildID,
+    IsPlayerInCity = ns.IsPlayerInCity,
     isWoW12 = false,
     isWrath = isWrath,
     supportsLossOfControl = lossCandidate and RawGetCVar("lossOfControl") ~= nil or false,
@@ -32,6 +34,7 @@ local Adapter = {
     supportsWorldMapFilters = buildID == "classic-infinite",
     supportsStatusText = buildID == "classic-infinite",
     supportsAutoPushSpell = buildID == "classic-infinite",
+    preserveSpellActivationOverlay = buildID == "classic-infinite",
 }
 
 function Adapter:IsInCombat()
@@ -62,6 +65,18 @@ end
 
 function Adapter:CVarExists(cvar)
     return self:GetCVar(cvar) ~= nil
+end
+
+local function ReadCVarDefault(getter, name)
+    if type(getter) ~= "function" then return nil end
+    local ok, value = pcall(getter, name)
+    if ok then return value end
+end
+
+function Adapter:GetCVarDefault(cvar)
+    local name = self:ResolveCVarName(cvar)
+    return ReadCVarDefault(_G.GetCVarDefault, name)
+        or ReadCVarDefault(_G.C_CVar and _G.C_CVar.GetCVarDefault, name)
 end
 
 function Adapter:SetCVar(cvar, value)
@@ -121,7 +136,11 @@ function Adapter:SetDeathRecapRetention()
 end
 
 function Adapter:IsSettingSupported(cvar)
-    if cvar == "lossOfControl" or cvar == "spellActivationOverlayOpacity" then
+    if self.preserveSpellActivationOverlay and type(cvar) == "string"
+        and string.lower(cvar) == "displayspellactivationoverlays" then
+        return false
+    end
+    if cvar == "lossOfControl" or cvar == "spellActivationOverlayOpacity" or cvar == "cameraSmoothTrackingStyle" then
         return ns.CVarSettingsData and ns.CVarSettingsData.metadata[cvar] ~= nil
     end
     return true
@@ -215,5 +234,6 @@ function Adapter:SetNameOnlyNameFontSize(size)
     return true
 end
 
+Adapter.supportsChannelCameraTracking = Adapter:CVarExists("cameraSmoothTrackingStyle")
 ns.CVarSettingsAdapter = Adapter
 ns.CVarSettingsData = Factory:Build(Adapter)

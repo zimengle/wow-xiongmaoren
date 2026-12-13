@@ -9,8 +9,51 @@ local catalog = {
         group = "addons", groupTitle = "独立插件", groupOrder = 20, order = 10,
     },
     Rurutia_PowerBar = {
-        title = "职业资源条", route = "rpb-settings",
+        title = "职业资源条", route = "rpb-settings", family = "retail",
         group = "addons", groupTitle = "独立插件", groupOrder = 20, order = 20,
+    },
+}
+local function Opened(result, frame)
+    return result == true or (result == nil and frame and frame:IsShown())
+end
+
+local launchers = {
+    {
+        addon = "RurutiaSA_Trinkets", route = "rsa-trinkets", title = "饰品模块", order = 30,
+        description = "监控主动与被动饰品、种族技能与特效触发冷却，支持在移动管理中统一调整位置。",
+        resolve = function()
+            local trinkets = _G.RurutiaSA_Trinkets
+            if trinkets and trinkets.Caps and next(trinkets.Caps) and trinkets.Options then
+                return trinkets.Options.Open
+            end
+        end,
+        open = function(callback)
+            local result = callback()
+            return Opened(result, _G.RurutiaSA_Trinkets_MainPanel)
+        end,
+    },
+    {
+        addon = "RurutiaSA_Class", route = "rsa-class", title = "职业语音模块", order = 40,
+        description = "管理各职业技能语音播报与触发提醒，点击下方按钮打开独立设置窗口。",
+        resolve = function()
+            local class = _G.RurutiaSA_Class
+            if class and class.Caps and class.Caps.voiceOnly and class.GetDefaultSettingsPage then
+                return class.OpenMainPanel, class
+            end
+        end,
+        open = function(callback, class)
+            local result = callback(class, class:GetDefaultSettingsPage())
+            return Opened(result, class.mainPanel)
+        end,
+    },
+    {
+        addon = "RurutiaSA_Combat", route = "rsa-combat", title = "副本模块", order = 50, retailOnly = true,
+        description = "管理副本时间轴、技能倒计时提醒与战术板显示，点击下方按钮打开独立设置窗口。",
+        resolve = function() return _G.SlashCmdList and _G.SlashCmdList.RSAC end,
+        open = function(callback)
+            local result = callback("config")
+            return Opened(result, _G.RSAC_ConfigFrame)
+        end,
     },
 }
 local popupID = "RURUTIASUITE_OPTIONAL_ADDON_RELOAD"
@@ -20,9 +63,9 @@ local function Character() return UnitGUID and UnitGUID("player") end
 local function Report() if RS.Print then RS.Print("插件状态未能应用，请在插件列表中检查后重试。") end end
 
 function Optional:GetState(name)
-    if RS.Build and RS.Build.IsFamily and not RS.Build.IsFamily("retail") then return false, false end
-    local api = C_AddOns
-    if not catalog[name] or not api or type(api.GetAddOnInfo) ~= "function" then return false, false end
+    local item, api = catalog[name], C_AddOns
+    if not item or not api or type(api.GetAddOnInfo) ~= "function" then return false, false end
+    if item.family and RS.Build and RS.Build.IsFamily and not RS.Build.IsFamily(item.family) then return false, false end
     local ok, found = pcall(api.GetAddOnInfo, name)
     if not ok or not found then return false, false end
     return true, api.IsAddOnLoaded(name) and true or false
@@ -97,9 +140,52 @@ function Optional:RemovePlaceholder(route)
     return true
 end
 
+local function ResolveLauncher(item)
+    local build = RS.Build and RS.Build.GetID and RS.Build.GetID()
+    if build ~= "retail" and (build ~= "classic-infinite" or item.retailOnly) then return end
+    local api = _G.C_AddOns
+    if not api or not api.GetAddOnInfo or not api.IsAddOnLoaded or not api.GetAddOnInfo(item.addon) then return end
+    local loadingOrLoaded, loaded = api.IsAddOnLoaded(item.addon)
+    if loaded == nil then loaded = loadingOrLoaded end
+    if loaded then return item.resolve() end
+end
+
+function Optional:RegisterLauncher(system, item)
+    if system:IsPageRegistered(item.route) then return end
+    local function available()
+        local callback = ResolveLauncher(item)
+        return type(callback) == "function"
+    end
+    local definition = {
+        title = item.title, description = item.description, group = "addons", navigationOrder = item.order,
+        searchKeywords = { "RSA", "RurutiaSA", item.addon },
+        visible = available,
+        build = function(context)
+            local page = assert(RS.UI:CreateSettingsPage(context, { id = item.route }))
+            page:ActionRow():Button("open", {
+                text = "打开设置",
+                getEnabled = function() return available() and not InCombat() end,
+                onClick = function()
+                    local callback, owner = ResolveLauncher(item)
+                    if type(callback) ~= "function" or InCombat() then return end
+                    local ok, result = pcall(item.open, callback, owner)
+                    if ok and result == true then
+                        system:CloseMain()
+                    elseif RS.Print then
+                        RS.Print(item.title .. "设置暂时无法打开。")
+                    end
+                end,
+            })
+            page:Finish()
+        end,
+    }
+    if system:RegisterPage(item.route, definition) then self.placeholders[item.route] = true end
+end
+
 function Optional:Refresh()
     local system = RS.UISystem
     if not system then return end
+    for _, item in ipairs(launchers) do self:RegisterLauncher(system, item) end
     for name, item in pairs(catalog) do
         local installed = self:GetState(name)
         if installed and not system:IsPageRegistered(item.route) then
@@ -113,7 +199,7 @@ function Optional:Refresh()
                     page:Description(function()
                         local _, loaded = self:GetState(name)
                         return loaded and "插件已加载，但当前角色或版本未提供设置页。"
-                            or "职业资源条已安装但未加载。点击电源或下方按钮，确认后重载启用。"
+                            or item.title .. "已安装但未加载。点击电源或下方按钮，确认后重载启用。"
                     end)
                     page:ActionRow():Button("enable", {
                         text = "重载并启用",

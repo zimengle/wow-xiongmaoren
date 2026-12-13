@@ -3,7 +3,6 @@ local _, ns = ...
 if not (ns.Build and ns.Build.HasModule and ns.Build.HasModule("MagePortal")) then return end
 
 local Settings = { pageId = "portal", registered = false }
-local SettingsBuilder = ns.UI and ns.UI.SettingsBuilder
 local DIRECTIONS = { DOWN = "向下", UP = "向上", RIGHT = "向右", LEFT = "向左" }
 local DIRECTION_ORDER = { "DOWN", "UP", "RIGHT", "LEFT" }
 
@@ -28,13 +27,35 @@ local function BuildPage(context, module)
         order = DIRECTION_ORDER,
         onChange = function(_, value) module:SetDirection(value) end,
     })
-    page:FooterActions({ columns = 1 }):Button("preview", { action = "preview", onDeactivate = function() if module.previewEnabled then module:TogglePreview(false) end end,
+    local actions = page:FooterActions()
+    actions:Button("preview", { action = "preview", onDeactivate = function() if module.previewEnabled then module:TogglePreview(false) end end,
         text = "预览模式",
         getText = function() return module.previewEnabled and "取消预览" or "预览模式" end,
         tooltip = "临时显示界面用于调试布局；不会验证已学法术、施法、冷却或消耗。",
         onAction = function(control)
             module:TogglePreview(not module.previewEnabled)
             control:SetText(module.previewEnabled and "取消预览" or "预览模式")
+        end,
+    })
+    local function CanReset() return not module.adapter:IsInCombat() end
+    actions:Button("resetPosition", {
+        action = "resetPosition", text = "重置位置", getEnabled = CanReset,
+        onAction = function() return module:ResetPosition() end,
+    })
+    actions:Button("restoreDefaults", {
+        action = "restoreDefaults", text = "恢复默认", getEnabled = CanReset,
+        onAction = function()
+            page:ShowTextDialog({
+                title = "恢复法师动作条默认设置", confirmLabel = "恢复默认",
+                description = "将恢复法师动作条的默认设置和位置。",
+                value = "生长方向、按钮布局、启用状态和位置均会重置。",
+                onConfirm = function()
+                    if not module:ResetDefaults() then return false, "请脱离战斗后重试。" end
+                    Settings:Refresh(context, module)
+                    page:Refresh("defaults")
+                    return true
+                end,
+            })
         end,
     })
     page:Finish()

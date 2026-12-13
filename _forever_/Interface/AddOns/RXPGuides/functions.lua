@@ -310,6 +310,15 @@ local GetContainerItemID = C_Container and C_Container.GetContainerItemID or _G.
 local GetContainerItemInfo = C_Container and C_Container.GetContainerItemInfo or _G.GetContainerItemInfo
 local GetItemCooldown = addon.GetItemCooldown
 
+local function IsBankOpened()
+    if C_Bank and C_Bank.CanUseBank and C_Bank.CanUseBank(0) then
+        return true
+    else
+        local _, isBankOpened = GetContainerNumFreeSlots(BANK_CONTAINER);
+        return isBankOpened
+    end
+end
+
 addon.recentTurnIn = {}
 addon.recentAccept = {}
 
@@ -405,19 +414,24 @@ local IsQuestTurnedIn = function(id,accountWide)
 end
 --QT = IsQuestTurnedIn
 
-function addon.IsQuestComplete(id)
+function addon.IsQuestComplete(id, questLogIndex)
     if not id then return end
 
     if C_QuestLog.IsComplete then
         return C_QuestLog.IsComplete(id)
-    else
-        addon.ExpandQuestHeaders()
-        for i = 1, GetNumQuests() do
-            local _, _, _, _, _,
-                  isComplete, _, questID = GetQuestLogTitle(i);
-            if questID == id then
-                return isComplete
-            end
+    end
+
+    if not GetQuestLogTitle then return end
+    if questLogIndex then
+        local _, _, _, _, _, isComplete, _, questID = GetQuestLogTitle(questLogIndex)
+        if questID == id then return isComplete end
+    end
+
+    addon.ExpandQuestHeaders()
+    for index = 1, GetNumQuests() do
+        local _, _, _, _, _, isComplete, _, questID = GetQuestLogTitle(index)
+        if questID == id then
+            return isComplete
         end
     end
 end
@@ -538,21 +552,13 @@ function addon.ClearQuestCache()
 
     if not guideQuests then
         guideQuests = {}
-        local id
-
-        for _, step in pairs(guide.steps) do
-            for _, element in pairs(step.elements or {}) do
-                if element.tag == "complete" then
-                    id = element.questId
-
-                    guideQuests[id] = bit.bor(guideQuests[id] or 0,0x1)
-                elseif element.tag == "accept" then
-                    id = element.questId
-
-                    guideQuests[id] = bit.bor(guideQuests[id] or 0,0x2)
-                end
+        addon.ScanGuideQuests(guide, function(tag, id)
+            if tag == "complete" then
+                guideQuests[id] = bit.bor(guideQuests[id] or 0, 0x1)
+            elseif tag == "accept" then
+                guideQuests[id] = bit.bor(guideQuests[id] or 0, 0x2)
             end
-        end
+        end)
 
         guide.questCacheIndex = guideQuests
     end
@@ -3884,113 +3890,32 @@ end
 
 function addon.functions.next(skip, guide, arg1)
     local element
-    --local step
     if type(skip) == "string" then
-        element = {next = arg1, textOnly = true}
-        return element
+        return {next = arg1, textOnly = true}
     elseif type(skip) == "number" then
         return
     elseif type(skip) == "table" and skip.step and skip.element.next then
-        if not skip.step.active then
-            return
-        end
+        if not skip.step.active then return end
         element = skip.element
-        --step = skip.step
     end
 
-    local next
+    local links
     if type(guide) == "table" then
-        next = guide.next
+        links = guide.next
     elseif type(guide) == "string" then
-        next = element and element.next or guide
+        links = element and element.next or guide
         guide = addon.currentGuide
     else
         guide = addon.currentGuide
-        next = element and element.next or guide.next
+        links = element and element.next or (guide and guide.next)
     end
-    --print(guide,next)
 
-    if next then
-        local group
-        if guide then
-            group = guide.group
-        else
-            group = ""
-        end
-        local guideSkip
-        local nextGuide
-        --Different guides can be separated by a semicolon when using #next
-        local n = next
-        for guideName in string.gmatch(n,"%s*([^;]+)%s*") do
-            next = guideName:gsub("^%s*(.+)\\%s*", function(grp)
-                group = grp
-                return ""
-            end)
-            next = next:gsub("^(%d)-(%d%d?)", addon.affix)
-            --print(1,next,guideSkip)
-            guideSkip = addon.GetGuideTable(group, next)
-            if not guideSkip then
-                parentGroup = addon.condenseGroups[group]
-                if parentGroup then
-                    for currentGroup, displayName in pairs(addon.condenseGroups) do
-                        if displayName == parentGroup then
-                            guideSkip = addon.GetGuideTable(currentGroup, next)
-                            if guideSkip then
-                                group = currentGroup
-                                break
-                            end
-                        end
-                    end
-                end
-            end
-            --Iterates through every guide until it finds a valid one
-            --It uses the last one listed in case none of them are valid
-            if guideSkip and addon.IsGuideActive(guideSkip) then
-                nextGuide = guideSkip
-                break
-            end
-        end
-        --print(guideSkip)
-        if addon.game ~= "CLASSIC" then
-            local faction = next:match("Aldor") or next:match("Scryer")
-            if not addon.stepLogic.AldorScryerCheck(faction) then
-                if faction == "Aldor" then
-                    next = next:gsub("Scryer", "Aldor")
-                elseif faction == "Scryer" then
-                    next = next:gsub("Aldor", "Scryer")
-                end
-            end
-        else
-            local era = "(Era)"
-            local som = "(SoM)"
+    local nextGuide, group, name = addon.ResolveNextGuide(guide, links)
+    if not nextGuide then return end
+    if skip == false then return group, name end
 
-            if addon.settings.profile.season == 1 then
-                next = next:gsub(era, som)
-            else
-                next = next:gsub(som, era)
-            end
-        end
-
-        nextGuide = nextGuide or addon.GetGuideTable(group, next)
-        if nextGuide then
-            if (not addon.stepLogic.SeasonCheck(nextGuide)) or
-                (nextGuide.hardcore and not (addon.settings.profile.hardcore) or
-                    nextGuide.softcore and addon.settings.profile.hardcore) then
-                return addon.functions.next(nil, nextGuide)
-            else
-                if skip ~= false then
-                    addon:LoadGuide(nextGuide)
-                    return true
-                else
-                    return group,next
-                end
-            end
-        elseif guideSkip then
-            --Used in case it doesn't find a valid guide after the name substition
-            --Name substitution is deprecated, list multiple guides instead
-            return addon.functions.next(nil, guideSkip)
-        end
-    end
+    addon:LoadGuide(nextGuide)
+    return true
 end
 
 function addon.functions.train(self, ...)
@@ -5206,7 +5131,7 @@ end
 function addon.PutItemInBank(bagContents)
     if not addon.settings.profile.enableBankAutomation or not BANK_CONTAINER then return end
 
-    local _, isBankOpened = GetContainerNumFreeSlots(BANK_CONTAINER);
+    local isBankOpened = IsBankOpened();
     if CursorHasItem() and isBankOpened then
         local bank = {BANK_CONTAINER}
         local firstBankTab = Enum and Enum.BagIndex and Enum.BagIndex.CharacterBankTab_1
@@ -5307,7 +5232,7 @@ end
 function addon.DepositItems(itemList)
     if not addon.settings.profile.enableBankAutomation or not BANK_CONTAINER then return end
 
-    local _, isBankOpened = GetContainerNumFreeSlots(BANK_CONTAINER);
+    local isBankOpened = IsBankOpened();
     if itemList and isBankOpened then
         if type(itemList) ~= "table" then itemList = {itemList} end
     else
@@ -5337,7 +5262,7 @@ end
 function addon.IsItemInBags(itemList, reverseLogic)
     if not BANK_CONTAINER then return end
 
-    local _, isBankOpened = GetContainerNumFreeSlots(BANK_CONTAINER);
+    local isBankOpened = IsBankOpened();
     if itemList and isBankOpened then
         if type(itemList) ~= "table" then itemList = {itemList} end
     else
@@ -5400,7 +5325,7 @@ end
 function addon.WithdrawItems(itemList)
     if not addon.settings.profile.enableBankAutomation or not BANK_CONTAINER then return end
 
-    local _, isBankOpened = GetContainerNumFreeSlots(BANK_CONTAINER);
+    local isBankOpened = IsBankOpened();
     if itemList and isBankOpened then
         if type(itemList) ~= "table" then itemList = {itemList} end
     else
@@ -5430,7 +5355,7 @@ end
 function addon.IsItemInBank(itemList, reverseLogic)
     if not BANK_CONTAINER then return end
 
-    local _, isBankOpened = GetContainerNumFreeSlots(BANK_CONTAINER);
+    local isBankOpened = IsBankOpened();
     if itemList and isBankOpened then
         if type(itemList) ~= "table" then itemList = {itemList} end
     else
