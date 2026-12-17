@@ -1,0 +1,66 @@
+
+LycheeGroupForeverPrefsDB = {
+["settings"] = {
+["settings.find.categories.2"] = {
+["tank"] = false,
+["sameClass"] = false,
+["sameClassRole"] = false,
+["searchMode"] = "activity",
+["sameSpec"] = false,
+["maxMembers"] = false,
+["sort"] = "default",
+["rolesMode"] = "any",
+["selectedGroups"] = {
+[1000837] = true,
+},
+["selectedActivities"] = {
+},
+["healer"] = false,
+["lycheeOnly"] = false,
+["dps"] = false,
+["friendsOnly"] = false,
+["minMembers"] = false,
+["includedClasses"] = {
+},
+["guildOnly"] = false,
+["minLevel"] = false,
+["onlySelectedDungeons"] = false,
+["sortDescending"] = false,
+["bloodlust"] = false,
+["sameClassRoleTarget"] = false,
+["maxLevel"] = false,
+},
+["settings.find.categories.114"] = {
+["tank"] = false,
+["sameClass"] = false,
+["sameClassRole"] = false,
+["searchMode"] = "leader",
+["sameSpec"] = false,
+["maxMembers"] = false,
+["sort"] = "default",
+["rolesMode"] = "any",
+["selectedGroups"] = {
+[1001988] = true,
+[1001987] = true,
+[1000838] = true,
+},
+["selectedActivities"] = {
+},
+["healer"] = false,
+["lycheeOnly"] = false,
+["dps"] = false,
+["friendsOnly"] = false,
+["minMembers"] = false,
+["includedClasses"] = {
+},
+["guildOnly"] = false,
+["minLevel"] = false,
+["onlySelectedDungeons"] = false,
+["sortDescending"] = false,
+["bloodlust"] = false,
+["sameClassRoleTarget"] = false,
+["maxLevel"] = false,
+},
+},
+["schema"] = 1,
+}
