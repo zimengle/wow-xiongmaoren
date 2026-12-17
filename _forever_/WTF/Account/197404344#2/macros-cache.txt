@@ -3,7 +3,7 @@ VER 3 0000000000000002 "Decursive" "INV_MISC_QUESTIONMARK"
 /cast [@mouseover,nomod,exists] 驱散魔法;  [@mouseover,exists,mod:ctrl] 驱除疾病; [@mouseover,exists,mod:shift] 驱散魔法
 END
 VER 3 0000000000000001 "RXPTargeting" "Ability_eyeoftheowl"
-/targetexact 瑞文戴尔男爵
+/targetexact Emberstrife
 /tm !7
 /targetlasttarget [dead]
 END

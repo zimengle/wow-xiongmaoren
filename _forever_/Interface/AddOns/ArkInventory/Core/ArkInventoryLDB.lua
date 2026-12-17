@@ -17,18 +17,32 @@ local ldb = {
 }
 
 
-function ArkInventory.LDB.Update( )
+local pendingAfterCombat = { }
+
+function ArkInventory.LDB.ResumeAfterCombat( )
+	for event in pairs( pendingAfterCombat ) do
+		pendingAfterCombat[event] = nil
+		ArkInventory:SendMessage( event, "EXIT_COMBAT" )
+	end
+end
+
+function ArkInventory.LDB.Update( scanned )
 	
 	if ArkInventory.LDB.Loaded then
 		
-		ArkInventory.LDB.Bags:Update( )
-		ArkInventory.LDB.Money:Update( )
-		
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_PET_UPDATE_BUCKET" )
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_MOUNT_UPDATE_BUCKET" )
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_CURRENCY_UPDATE_BUCKET" )
+		-- A bag scan does not require walking every collection. Money has
+		-- its own PLAYER_MONEY handler. Keep full refreshes on initialization.
+		local loc = ArkInventory.Const.Location
+		if not scanned or scanned[loc.Bag] then ArkInventory.LDB.Bags:Update( ) end
+		if not scanned then ArkInventory.LDB.Money:Update( ) end
+
+		if not scanned or scanned[loc.Pet] then ArkInventory:SendMessage( "EVENT_ARKINV_LDB_PET_UPDATE_BUCKET" ) end
+		if not scanned or scanned[loc.Mount] then ArkInventory:SendMessage( "EVENT_ARKINV_LDB_MOUNT_UPDATE_BUCKET" ) end
+		if not scanned or scanned[loc.Currency] then ArkInventory:SendMessage( "EVENT_ARKINV_LDB_CURRENCY_UPDATE_BUCKET" ) end
 		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_ITEM_UPDATE_BUCKET" )
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_REPUTATION_UPDATE_BUCKET" )
+		if not scanned or scanned[loc.Reputation] or scanned[loc.AccountReputation] then
+			ArkInventory:SendMessage( "EVENT_ARKINV_LDB_REPUTATION_UPDATE_BUCKET" )
+		end
 		
 	else
 		
@@ -175,7 +189,7 @@ ldb.Money = {
 
 function ArkInventory:EVENT_ARKINV_LDB_CURRENCY_UPDATE_BUCKET( )
 	if InCombatLockdown( ) then
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_CURRENCY_UPDATE_BUCKET", "IN_COMBAT" )
+		pendingAfterCombat["EVENT_ARKINV_LDB_CURRENCY_UPDATE_BUCKET"] = true
 	else
 		ArkInventory.LDB.Tracking_Currency:Update( )
 		ArkInventory.LDB.Tracking_Bronze:Update( )
@@ -382,7 +396,7 @@ ldb.Tracking_Bronze = {
 
 function ArkInventory:EVENT_ARKINV_LDB_REPUTATION_UPDATE_BUCKET( )
 	if InCombatLockdown( ) then
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_REPUTATION_UPDATE_BUCKET" )
+		pendingAfterCombat["EVENT_ARKINV_LDB_REPUTATION_UPDATE_BUCKET"] = true
 	else
 		ArkInventory.LDB.Tracking_Reputation:Update( )
 	end
@@ -522,7 +536,7 @@ ldb.Tracking_Reputation = {
 
 function ArkInventory:EVENT_ARKINV_LDB_ITEM_UPDATE_BUCKET( )
 	if InCombatLockdown( ) then
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_ITEM_UPDATE_BUCKET" )
+		pendingAfterCombat["EVENT_ARKINV_LDB_ITEM_UPDATE_BUCKET"] = true
 	else
 		ArkInventory.LDB.Tracking_Item:Update( )
 	end
@@ -602,7 +616,7 @@ ldb.Tracking_Item = {
 
 function ArkInventory:EVENT_ARKINV_LDB_PET_UPDATE_BUCKET( )
 	if InCombatLockdown( ) then
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_PET_UPDATE_BUCKET" )
+		pendingAfterCombat["EVENT_ARKINV_LDB_PET_UPDATE_BUCKET"] = true
 	else
 		ArkInventory.LDB.Pets:Update( )
 	end
@@ -844,7 +858,7 @@ ldb.Pets = {
 
 function ArkInventory:EVENT_ARKINV_LDB_MOUNT_UPDATE_BUCKET( )
 	if InCombatLockdown( ) then
-		ArkInventory:SendMessage( "EVENT_ARKINV_LDB_MOUNT_UPDATE_BUCKET" )
+		pendingAfterCombat["EVENT_ARKINV_LDB_MOUNT_UPDATE_BUCKET"] = true
 	else
 		ArkInventory.LDB.Mounts:Update( )
 	end

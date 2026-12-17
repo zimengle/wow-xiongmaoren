@@ -136,9 +136,9 @@ BGLite_equip = {
 ["INVTYPE_FEET"] = 1,
 ["INVTYPE_HAND"] = 1,
 ["INVTYPE_WAIST"] = 1,
-["INVTYPE_LEGS"] = 1,
 ["INVTYPE_OTHER"] = 1,
 ["INVTYPE_SHOULDER"] = 1,
+["INVTYPE_LEGS"] = 1,
 ["INVTYPE_CHEST"] = 1,
 },
 ["classType"] = {
@@ -202,9 +202,9 @@ BGLite_equip = {
 ["INVTYPE_FEET"] = 1,
 ["INVTYPE_HAND"] = 1,
 ["INVTYPE_WAIST"] = 1,
-["INVTYPE_LEGS"] = 1,
 ["INVTYPE_OTHER"] = 1,
 ["INVTYPE_SHOULDER"] = 1,
+["INVTYPE_LEGS"] = 1,
 ["INVTYPE_CHEST"] = 1,
 },
 ["classType"] = {
@@ -274,9 +274,9 @@ BGLite_equip = {
 ["INVTYPE_FEET"] = 1,
 ["INVTYPE_HAND"] = 1,
 ["INVTYPE_WAIST"] = 1,
-["INVTYPE_LEGS"] = 1,
 ["INVTYPE_OTHER"] = 1,
 ["INVTYPE_SHOULDER"] = 1,
+["INVTYPE_LEGS"] = 1,
 ["INVTYPE_CHEST"] = 1,
 },
 ["classType"] = {
@@ -334,9 +334,9 @@ BGLite_equip = {
 ["INVTYPE_FEET"] = 1,
 ["INVTYPE_HAND"] = 1,
 ["INVTYPE_WAIST"] = 1,
-["INVTYPE_LEGS"] = 1,
 ["INVTYPE_OTHER"] = 1,
 ["INVTYPE_SHOULDER"] = 1,
+["INVTYPE_LEGS"] = 1,
 ["INVTYPE_CHEST"] = 1,
 },
 ["classType"] = {
@@ -361,10 +361,10 @@ BGLite_equip = {
 ["iLevel"] = {
 },
 ["sourceFilterVersion"] = 2,
-["fitlerGet"] = {
-},
 ["ItemLibInvType"] = {
 "INVTYPE_HEAD",
+},
+["fitlerGet"] = {
 },
 ["itemLibOrder"] = 1,
 },
@@ -452,36 +452,36 @@ BGLite_equip = {
 ["auctionChatHoldNew"] = 1,
 ["autoCreateBill"] = 1,
 ["retainExpenses"] = 1,
-["NumFrame"] = 1,
-["autolootRemind"] = 1,
+["report"] = 1,
+["aotoSendLate"] = 0,
 ["countDownDuration"] = 5,
 ["mainIconShowName"] = 1,
-["aotoSendLate"] = 0,
 ["guoqiRemind"] = 1,
+["autolootRemind"] = 1,
 ["fastMoney"] = 1,
 ["guoqiRemindMinTime"] = 30,
 ["addonsOutTime"] = 1,
 ["togetherAuctionMail"] = 0,
 ["auctionLogChoose"] = 1,
 ["model"] = 1,
-["autolootNotice"] = 1,
-["showAuctionMail"] = 1,
 ["autoAuctionStart"] = 1,
+["showAuctionMail"] = 1,
 ["autoAuctionScale"] = 0.9,
 ["lootFontSize"] = 20,
+["autoAdd0"] = 0,
 ["auctionHigh"] = 1,
 ["autoAuctionSureClick"] = 1,
 ["buttonSound"] = 1,
-["moLing"] = 1,
-["autoAdd0"] = 0,
-["tradePreview"] = 1,
+["auctionHighTime"] = 20,
 ["zhichuPercent"] = 1,
-["channelHistory1"] = 1,
-["lootTime"] = 8,
+["tradePreview"] = 1,
 ["configChooseFilter"] = 1,
+["channelHistory1"] = 1,
+["autolootNotice"] = 1,
+["lootTime"] = 8,
 ["channelHistory10"] = 1,
 ["ignore"] = 1,
-["auctionHighTime"] = 20,
+["moLing"] = 1,
 ["Sound"] = "AI",
 ["autoQingKong"] = 1,
 ["simplifyTooltip"] = 0,
@@ -490,7 +490,7 @@ BGLite_equip = {
 ["lastVer"] = "v1.0.67",
 ["tipsSound"] = 1,
 ["auctionMoveByShift"] = 0,
-["report"] = 1,
+["NumFrame"] = 1,
 ["autoAuctionPut"] = 1,
 ["autoAuctionUp"] = 0,
 ["mainIconScale"] = 1,
@@ -548,19 +548,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -570,7 +570,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -589,64 +589,376 @@ BGLite_equip = {
 },
 ["auctionMSGhistory"] = {
 {
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2012:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "来个FS就行了，人别太多",
+["time"] = 1797489539,
 ["textColor"] = "FF4500",
-["text"] = "有了",
-["time"] = 1797437604,
-["nameLink"] = "|Hplayer:鹅在 地上跑:2531:RAID:|h[|cfff48cba鹅在 地上跑|r]|h",
 },
 {
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2045:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "嗯嗯",
+["time"] = 1797489561,
 ["textColor"] = "FF4500",
-["text"] = "SS大哥到啦我一下",
-["time"] = 1797437671,
-["nameLink"] = "|Hplayer:鹅在 地上跑:2588:RAID:|h[|cfff48cba鹅在 地上跑|r]|h",
 },
 {
-["textColor"] = "FF7F50",
-["text"] = "要拉打1",
-["time"] = 1797437717,
-["nameLink"] = "|Hplayer:吾单三路 李:2626:RAID:|h[|cff8788ee吾单三路 李|r]|h",
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2194:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "就我一个人",
+["time"] = 1797489681,
+["textColor"] = "FF4500",
 },
 {
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2243:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "嗯",
+["time"] = 1797489715,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2258:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "加基森",
+["time"] = 1797489729,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2291:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "来我这拉人",
+["time"] = 1797489749,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2317:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>咕咕电<< ，请帮忙点门！",
+["time"] = 1797489770,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2336:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>咕咕电<< ，请帮忙点门！",
+["time"] = 1797489780,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2363:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>易轩<< ，请帮忙点门！",
+["time"] = 1797489796,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2390:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>巴菲特<< ，请帮忙点门！",
+["time"] = 1797489811,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:小朦朦 依然美丽:2394:RAID:|h[|cffffffff小朦朦 依然美丽|r]|h",
+["text"] = "2队MS拉一手谢谢",
+["time"] = 1797489816,
 ["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2408:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>盗跖<< ，请帮忙点门！",
+["time"] = 1797489825,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2421:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "都有份",
+["time"] = 1797489828,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2445:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>肚里<< ，请帮忙点门！",
+["time"] = 1797489840,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2462:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "嗯",
+["time"] = 1797489850,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2476:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "一个T就行",
+["time"] = 1797489854,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2482:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>小朦朦<< ，请帮忙点门！",
+["time"] = 1797489856,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2511:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>茉莉毒毒茶<< ，请帮忙点门！",
+["time"] = 1797489870,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2539:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "没到打12",
+["time"] = 1797489890,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2541:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
 ["text"] = "1",
-["time"] = 1797437735,
-["nameLink"] = "|Hplayer:巴菲特 李家沱:2649:RAID:|h[|cffffffff巴菲特 李家沱|r]|h",
-},
-{
-["textColor"] = "FF4500",
-["text"] = "我都行",
-["time"] = 1797438444,
-["nameLink"] = "|Hplayer:鹅在 地上跑:3224:RAID:|h[|cfff48cba鹅在 地上跑|r]|h",
-},
-{
-["textColor"] = "FF4500",
-["text"] = "咱俩换换",
-["time"] = 1797439242,
-["nameLink"] = "|Hplayer:鹅在 地上跑:3847:RAID:|h[|cfff48cba鹅在 地上跑|r]|h",
-},
-{
-["textColor"] = "FF7F50",
-["text"] = "15把黑上就一个肩膀",
-["time"] = 1797439299,
-["nameLink"] = "|Hplayer:顷刻炼化 谁强谁是本体:3881:RAID:|h[|cfff48cba顷刻炼化 谁强谁是本体|r]|h",
-},
-{
-["nameLink"] = "|Hplayer:苏州宋钟基 帅比:4476:RAID:|h[|cffaad372苏州宋钟基 帅比|r]|h",
-["text"] = "99我",
-["time"] = 1797440307,
-["textColor"] = "FF7F50",
-},
-{
-["nameLink"] = "|Hplayer:鹅在 地上跑:4525:RAID:|h[|cfff48cba鹅在 地上跑|r]|h",
-["text"] = "AG门",
-["time"] = 1797440337,
+["time"] = 1797489891,
 ["textColor"] = "FF4500",
 },
 {
-["nameLink"] = "|Hplayer:苏州宋钟基 帅比:4528:RAID:|h[|cffaad372苏州宋钟基 帅比|r]|h",
-["text"] = "|cnIQ2:|Hitem:270119::::::::60:1485::11:::::::|h[黑铁徽记之戒]|h|r终于换掉了",
-["time"] = 1797440342,
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2559:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "队",
+["time"] = 1797489906,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2566:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "坐船去何林",
+["time"] = 1797489910,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2574:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "都打了就打",
+["time"] = 1797489919,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:老崔的冬天 老崔的夏天:2603:RAID:|h[|cffc69b6d老崔的冬天 老崔的夏天|r]|h",
+["text"] = "大脚任务进度提示: 克鲁纳里斯的颅骨：1/1(完成)",
+["time"] = 1797489943,
 ["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2618:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "捡尸体",
+["time"] = 1797489947,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2630:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "坐船去何林飞悲伤",
+["time"] = 1797489954,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:2689:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "先到的找BOSS，别开打，等人齐",
+["time"] = 1797490001,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3331:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "嗯，先集合",
+["time"] = 1797490580,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3402:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "GO",
+["time"] = 1797490637,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:老崔的冬天 老崔的夏天:3451:RAID:|h[|cffc69b6d老崔的冬天 老崔的夏天|r]|h",
+["text"] = "大脚任务进度提示: 索姆努斯的颅骨：1/1(完成)",
+["time"] = 1797490672,
+["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3462:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "捡尸体",
+["time"] = 1797490675,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3479:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "对",
+["time"] = 1797490687,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3535:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "对",
+["time"] = 1797490727,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3561:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "到洞口集合，一起进",
+["time"] = 1797490747,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3705:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "三龙任务交完还有一个湿地龙，别记者退队",
+["time"] = 1797490851,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3863:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "去阿拉希",
+["time"] = 1797490908,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:3891:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "没FS太难受了",
+["time"] = 1797490920,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4222:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "当心门口精英",
+["time"] = 1797491201,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4468:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "上",
+["time"] = 1797491606,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:老崔的冬天 老崔的夏天:4489:RAID:|h[|cffc69b6d老崔的冬天 老崔的夏天|r]|h",
+["text"] = "大脚任务进度提示: 斯克利尔的颅骨：1/1(完成)",
+["time"] = 1797491626,
+["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4522:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "对",
+["time"] = 1797491654,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4553:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "项链换上",
+["time"] = 1797491701,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:咕咕电 咕嘎:4583:RAID:|h[|cff0070dd咕咕电 咕嘎|r]|h",
+["text"] = "|cnIQ1:|Hitem:16787::::::::60:1489::11:::::::|h[龙形护符]|h|r戴项链",
+["time"] = 1797491763,
+["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4833:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "直接交",
+["time"] = 1797492332,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:小朦朦 依然美丽:4875:RAID:|h[|cffffffff小朦朦 依然美丽|r]|h",
+["text"] = "你们2个走去坐船也拉不了人",
+["time"] = 1797492446,
+["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4904:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "有的搞笑",
+["time"] = 1797492507,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4941:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "我们的PVP开着",
+["time"] = 1797492580,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:4945:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "好",
+["time"] = 1797492582,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5013:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "DZ试试",
+["time"] = 1797492778,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:巴菲特 李家沱:5130:RAID:|h[|cffffffff巴菲特 李家沱|r]|h",
+["text"] = "100%的马",
+["time"] = 1797492962,
+["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5158:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "到门口集合",
+["time"] = 1797493008,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5162:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "一起杀进去",
+["time"] = 1797493012,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5176:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "ok",
+["time"] = 1797493028,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5203:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "后面的别跑了，我拉你们",
+["time"] = 1797493077,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5215:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>完美逃避<< ，请帮忙点门！",
+["time"] = 1797493096,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5224:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>巴菲特<< ，请帮忙点门！",
+["time"] = 1797493112,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5225:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>小朦朦<< ，请帮忙点门！",
+["time"] = 1797493120,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5230:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>茉莉毒毒茶<< ，请帮忙点门！",
+["time"] = 1797493137,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5233:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "正在召唤 >>慕斯<< ，请帮忙点门！",
+["time"] = 1797493150,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5268:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "这里的龙会掉提布",
+["time"] = 1797493223,
+["textColor"] = "FF4500",
+},
+{
+["nameLink"] = "|Hplayer:老崔的冬天 老崔的夏天:5289:RAID:|h[|cffc69b6d老崔的冬天 老崔的夏天|r]|h",
+["text"] = "大脚任务进度提示: 埃克托兹的颅骨：1/1(完成)",
+["time"] = 1797493262,
+["textColor"] = "FF7F50",
+},
+{
+["nameLink"] = "|Hplayer:甜美女神 柏万青:5335:RAID:|h[|cff8788ee甜美女神 柏万青|r]|h",
+["text"] = "88",
+["time"] = 1797493335,
+["textColor"] = "FF4500",
 },
 },
 ["FB"] = "UBRSforever",
@@ -692,128 +1004,128 @@ BGLite_equip = {
 ["boss2"] = {
 ["loot2"] = {
 {
-["count"] = 1,
-["player"] = "顷刻炼化 谁强谁是本体",
 ["time"] = 1797439205,
 ["class"] = "PALADIN",
+["count"] = 1,
+["player"] = "顷刻炼化 谁强谁是本体",
 },
 },
 ["zhuangbei1"] = "|cnIQ3:|Hitem:12952::::::::60:1487::1:1:13098::::::|h[奥术抗性之盖斯之颅]|h|r",
 ["zhuangbei2"] = "|cnIQ3:|Hitem:12583::::::::60:1487::1:::::::|h[黑手魔锯]|h|r",
 ["loot3"] = {
 {
-["count"] = 1,
-["player"] = "鹅在 地上跑",
 ["time"] = 1797439205,
 ["class"] = "PALADIN",
+["count"] = 1,
+["player"] = "鹅在 地上跑",
 },
 },
 ["loot1"] = {
 {
-["count"] = 1,
-["player"] = "Ciallo Neeko",
 ["time"] = 1797439204,
 ["class"] = "WARRIOR",
+["count"] = 1,
+["player"] = "Ciallo Neeko",
 },
 },
 ["zhuangbei3"] = "|cnIQ3:|Hitem:12936::::::::60:1487::1:::::::|h[雷德的护腕]|h|r",
 },
-["boss6"] = {
-["loot2"] = {
-{
-["count"] = 1,
-["player"] = "为往圣继绝学 霜雪",
-["time"] = 1797438873,
-["class"] = "ROGUE",
-},
-},
-["zhuangbei1"] = "|cnIQ3:|Hitem:13002::::::::60:1487::1::1:28:7566:::::|h[艾莉贝丝的坠饰]|h|r",
-["zhuangbei2"] = "|cnIQ3:|Hitem:12607::::::::60:1487:::::::::|h[闪亮的彩色龙鳞]|h|r",
-["itemLevel1"] = 59,
-["bindOnEquip1"] = true,
-["loot1"] = {
-{
-["count"] = 1,
-["player"] = "奶小 还有毒",
-["time"] = 1797438060,
-["class"] = "PRIEST",
-},
-},
-["itemLevel2"] = 1,
+["boss15"] = {
 },
 ["boss5"] = {
 },
 ["boss7"] = {
 },
-["boss14"] = {
-},
-["boss15"] = {
-},
 ["boss3"] = {
 ["zhuangbei1"] = "|cnIQ3:|Hitem:12709::::::::60:1487::1:::::::|h[皮普的剥皮刀]|h|r",
 ["loot2"] = {
 {
-["count"] = 1,
-["player"] = "鹅在 地上跑",
 ["time"] = 1797439620,
 ["class"] = "PALADIN",
+["count"] = 1,
+["player"] = "鹅在 地上跑",
 },
 },
 ["loot1"] = {
 {
-["count"] = 1,
-["player"] = "奶小 还有毒",
 ["time"] = 1797439618,
 ["class"] = "PRIEST",
+["count"] = 1,
+["player"] = "奶小 还有毒",
 },
 },
 ["zhuangbei2"] = "|cnIQ3:|Hitem:12963::::::::60:1487::1:::::::|h[剑圣护腿]|h|r",
 },
 ["boss13"] = {
 },
+["boss6"] = {
+["loot2"] = {
+{
+["time"] = 1797438873,
+["class"] = "ROGUE",
+["count"] = 1,
+["player"] = "为往圣继绝学 霜雪",
+},
+},
+["zhuangbei2"] = "|cnIQ3:|Hitem:12607::::::::60:1487:::::::::|h[闪亮的彩色龙鳞]|h|r",
+["itemLevel2"] = 1,
+["itemLevel1"] = 59,
+["bindOnEquip1"] = true,
+["loot1"] = {
+{
+["time"] = 1797438060,
+["class"] = "PRIEST",
+["count"] = 1,
+["player"] = "奶小 还有毒",
+},
+},
+["zhuangbei1"] = "|cnIQ3:|Hitem:13002::::::::60:1487::1::1:28:7566:::::|h[艾莉贝丝的坠饰]|h|r",
+},
+["boss14"] = {
+},
 ["boss1"] = {
 ["itemLevel1"] = 61,
 ["loot1"] = {
 {
-["count"] = 1,
-["player"] = "奶小 还有毒",
 ["time"] = 1797438309,
 ["class"] = "PRIEST",
+["count"] = 1,
+["player"] = "奶小 还有毒",
 },
 },
 ["zhuangbei1"] = "|cnIQ3:|Hitem:12929::::::::60:1487::1::1:28:7566:::::|h[灰烬之怒]|h|r",
 },
-["boss21"] = {
+["boss19"] = {
 },
 ["boss4"] = {
 ["zhuangbei2"] = "|cnIQ3:|Hitem:22268::::::::60:1487::1:::::::|h[龙人能量徽章]|h|r",
 ["loot2"] = {
 {
-["player"] = "吾单三路 李",
-["time"] = 1797440329,
 ["class"] = "WARLOCK",
+["player"] = "吾单三路 李",
 ["count"] = 1,
+["time"] = 1797440329,
 },
 },
 ["loot1"] = {
 {
-["player"] = "Ciallo Neeko",
-["time"] = 1797440311,
 ["class"] = "WARRIOR",
+["player"] = "Ciallo Neeko",
 ["count"] = 1,
+["time"] = 1797440311,
 },
 },
 ["zhuangbei1"] = "|cnIQ3:|Hitem:16730::::::::60:1487::1:::::::|h[勇气胸甲]|h|r",
 },
 ["boss20"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss22"] = {
 },
-["boss18"] = {
+["boss10"] = {
 },
-["boss19"] = {
+["boss18"] = {
 },
 ["boss16"] = {
 },
@@ -895,8 +1207,8 @@ BGLite_equip = {
 },
 },
 ["getMoney"] = 0,
-["title"] = "1",
 ["time"] = 1797436367,
+["title"] = "1",
 ["giveMoney"] = 0,
 ["name"] = "仓库 李家沱",
 ["text"] = "",
@@ -982,9 +1294,9 @@ BGLite_equip = {
 },
 },
 ["name"] = "巴菲特 李家沱",
-["level"] = 60,
-["class"] = "PRIEST",
 ["realmID"] = 6749,
+["class"] = "PRIEST",
+["level"] = 60,
 },
 },
 ["Order"] = 1,
@@ -1010,19 +1322,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1032,7 +1344,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1056,19 +1368,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1078,7 +1390,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1102,19 +1414,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1124,7 +1436,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1148,19 +1460,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1170,7 +1482,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1196,19 +1508,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1218,7 +1530,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1242,19 +1554,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1264,7 +1576,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1288,19 +1600,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1310,7 +1622,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1334,19 +1646,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1356,7 +1668,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1382,19 +1694,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1404,7 +1716,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1428,19 +1740,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1450,7 +1762,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1474,19 +1786,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1496,7 +1808,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1520,19 +1832,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1542,7 +1854,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1568,19 +1880,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1590,7 +1902,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1614,19 +1926,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1636,7 +1948,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1660,19 +1972,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1682,7 +1994,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1706,19 +2018,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1728,7 +2040,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -1759,19 +2071,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -1781,7 +2093,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -2010,14 +2322,6 @@ BGLite_equip = {
 ["QuestCD"] = {
 [6749] = {
 ["巴菲特 李家沱"] = {
-["dayQuestCount"] = {
-["colorplayer"] = "|cffffffff巴菲特 李家沱|r",
-["player"] = "巴菲特 李家沱",
-["name"] = "dayQuestCount",
-["count"] = 13,
-["resettime"] = 21678,
-["endtime"] = 1797461998,
-},
 },
 },
 },
@@ -2034,9 +2338,9 @@ BGLite_equip = {
 [3402] = 1,
 [1792] = 1,
 ["pvpRank"] = 1,
-["weapons"] = 1,
-[3468] = 1,
 ["trinkets"] = 1,
+[3468] = 1,
+["weapons"] = 1,
 },
 ["equip"] = {
 [6749] = {
@@ -2048,10 +2352,10 @@ BGLite_equip = {
 ["link"] = "|cnIQ1:|Hitem:53::::::::60:1487::75:::::::|h[见习牧师衬衣]|h|r",
 },
 ["14"] = {
-["quality"] = 3,
-["level"] = 52,
-["itemID"] = 19990,
-["link"] = "|cnIQ3:|Hitem:19990::::::::60:1487::11:::::::|h[祝福珠串]|h|r",
+["quality"] = 2,
+["level"] = 50,
+["itemID"] = 11122,
+["link"] = "|cnIQ2:|Hitem:11122::::::::60:1487::11:::::::|h[棍子上的胡萝卜]|h|r",
 },
 ["1"] = {
 ["quality"] = 3,
@@ -2072,10 +2376,10 @@ BGLite_equip = {
 ["link"] = "|cnIQ2:|Hitem:12109::::::::60:1487::11:::::::|h[蓝月披肩]|h|r",
 },
 ["2"] = {
-["quality"] = 3,
-["level"] = 61,
-["itemID"] = 13960,
-["link"] = "|cnIQ3:|Hitem:13960::::::::60:1487::1::1:28:5248:::::|h[恶魔之心]|h|r",
+["quality"] = 1,
+["level"] = 1,
+["itemID"] = 16787,
+["link"] = "|cnIQ1:|Hitem:16787::::::::60:1487::11:::::::|h[龙形护符]|h|r",
 },
 ["5"] = {
 ["quality"] = 2,
@@ -2190,7 +2494,7 @@ BGLite_equip = {
 ["count"] = 0,
 ["tex"] = 2173920,
 },
-["money"] = 246,
+["money"] = 255,
 [515] = {
 ["count"] = 0,
 ["tex"] = 134481,
@@ -2208,7 +2512,7 @@ BGLite_equip = {
 ["resting"] = false,
 ["per"] = 0,
 ["isPanda"] = false,
-["time"] = 1797439842,
+["time"] = 1797493298,
 ["restedRank"] = 0,
 },
 },
@@ -2230,10 +2534,6 @@ BGLite_equip = {
 ["roleOverviewDefaultShow"] = "one",
 ["roleOverviewShowNote"] = 0,
 ["roleOverviewShowNote_useClassColor"] = 1,
-["mainIconFrameLevel"] = "HIGH",
-["roleOverviewDefaultCustomItemsAdded"] = true,
-["roleOverviewOtherEquipSlots"] = {
-},
 ["roleOverviewCustomItems"] = {
 {
 ["id"] = 13510,
@@ -2252,14 +2552,18 @@ BGLite_equip = {
 ["link"] = "|cnIQ1:|Hitem:13513::::::::60:1487:::::::::|h[多重抗性合剂]|h|r",
 },
 },
-["mainIcon"] = 0,
-["roleOverviewShowFaction"] = 0,
-["bagViewerShowBag"] = true,
-["roleOverviewNotShowLevel"] = 0,
-["mainIconScale"] = 1,
-["roleOverviewLayout"] = "up_down",
-["roleOverviewblackWhite"] = 0,
+["roleOverviewDefaultCustomItemsAdded"] = true,
 ["bagViewerShowBank"] = true,
+["roleOverviewOtherEquipSlots"] = {
+},
+["bagViewerShowBag"] = true,
+["roleOverviewShowFaction"] = 0,
+["mainIconScale"] = 1,
+["roleOverviewNotShowLevel"] = 0,
+["mainIcon"] = 0,
+["roleOverviewLayout"] = "up_down",
+["mainIconFrameLevel"] = "HIGH",
+["roleOverviewblackWhite"] = 0,
 ["SearchHistory"] = {
 ["FBCDchoice261129"] = true,
 ["FBCDchoice261127"] = true,
@@ -2296,9 +2600,8 @@ BGLite_equip = {
 [20742] = 1,
 [12358] = 1,
 [6149] = 3,
-[17029] = 40,
+[17029] = 39,
 [11511] = 1,
-[16786] = 20,
 [12808] = 1,
 [12840] = 15,
 [12841] = 38,
@@ -2307,29 +2610,29 @@ BGLite_equip = {
 [20520] = 3,
 [12846] = 1,
 [211527] = 1,
-[15273] = 1,
 [13289] = 1,
-[8079] = 19,
 [18512] = 3,
+[16872] = 1,
 [14047] = 9,
 [13544] = 1,
 [12820] = 2,
+[15273] = 1,
+[12730] = 1,
+[19990] = 1,
 [17191] = 1,
-[12753] = 5,
-[11122] = 1,
-[7972] = 3,
-[4460] = 1,
 [6807] = 16,
+[7972] = 3,
+[2459] = 2,
 [13446] = 1,
 [6948] = 1,
-[12730] = 1,
+[13960] = 1,
 [8952] = 1,
 [268520] = 1,
 [8950] = 2,
 [272017] = 1,
 [9259] = 16,
 [13585] = 1,
-[2459] = 2,
+[12753] = 5,
 },
 ["bagKey"] = {
 },
@@ -2339,9 +2642,6 @@ BGLite_equip = {
 ["stackable"] = true,
 },
 ["|cnIQ1:|Hitem:12358::::::::60:1487:::::::::|h[黑暗石板]|h|r"] = {
-["count"] = 1,
-},
-["|cnIQ3:|Hitem:211527::::::::60:1487::11:::::::|h[舒适的睡袋]|h|r"] = {
 ["count"] = 1,
 },
 ["|cnIQ1:|Hitem:6948::::::::60:1487::75:::::::|h[炉石]|h|r"] = {
@@ -2354,10 +2654,6 @@ BGLite_equip = {
 ["count"] = 3,
 ["stackable"] = true,
 },
-["|cnIQ1:|Hitem:8079::::::::60:1487:::::::::|h[魔法晶水]|h|r"] = {
-["count"] = 19,
-["stackable"] = true,
-},
 ["|cnIQ1:|Hitem:13446::::::::60:1487:::::::::|h[特效治疗药水]|h|r"] = {
 ["count"] = 1,
 ["stackable"] = true,
@@ -2366,23 +2662,18 @@ BGLite_equip = {
 ["count"] = 2,
 ["stackable"] = true,
 },
-["|cnIQ2:|Hitem:11122::::::::60:1487::11:::::::|h[棍子上的胡萝卜]|h|r"] = {
+["|cnIQ3:|Hitem:272017::::::::60:1487:::::::::|h[奈法利安的汇款单]|h|r"] = {
 ["count"] = 1,
 },
-["|cnIQ3:|Hitem:272017::::::::60:1487:::::::::|h[奈法利安的汇款单]|h|r"] = {
+["|cnIQ3:|Hitem:19990::::::::60:1487::11:::::::|h[祝福珠串]|h|r"] = {
 ["count"] = 1,
 },
 ["|cnIQ1:|Hitem:12840::::::::60:1487:::::::::|h[爪牙的天灾石]|h|r"] = {
 ["count"] = 15,
 ["stackable"] = true,
 },
-["|cnIQ1:|Hitem:17029::::::::60:1487:::::::::|h[神圣蜡烛]|h|r"] = {
-["count"] = 40,
-["stackable"] = true,
-},
-["|cnIQ1:|Hitem:16786::::::::60:1487:::::::::|h[黑色龙兽的眼球]|h|r"] = {
-["count"] = 20,
-["stackable"] = true,
+["|cnIQ1:|Hitem:13289::::::::60:1487::11:::::::|h[埃根的冲击器]|h|r"] = {
+["count"] = 1,
 },
 ["|cnIQ1:|Hitem:18512::::::::60:1487:::::::::|h[幼虫酸液]|h|r"] = {
 ["count"] = 3,
@@ -2392,55 +2683,64 @@ BGLite_equip = {
 ["count"] = 16,
 ["stackable"] = true,
 },
-["|cnIQ1:|Hitem:6149::::::::60:1487:::::::::|h[强效法力药水]|h|r"] = {
-["count"] = 3,
-["stackable"] = true,
+["|cnIQ1:|Hitem:13585::::::::60:1487:::::::::|h[巫妖生前的遗物]|h|r"] = {
+["count"] = 1,
 },
 ["|cnIQ1:|Hitem:8529::::::::60:1487:::::::::|h[诺格弗格药剂]|h|r"] = {
 ["count"] = 25,
 ["stackable"] = true,
 },
-["|cnIQ3:|Hitem:17191::::::::60:1487::11:::::::|h[塞雷布拉斯节杖]|h|r"] = {
+["|cnIQ1:|Hitem:17029::::::::60:1487:::::::::|h[神圣蜡烛]|h|r"] = {
+["count"] = 39,
+["stackable"] = true,
+},
+["|cnIQ1:|Hitem:14047::::::::60:1487:::::::::|h[符文布]|h|r"] = {
+["count"] = 9,
+["stackable"] = true,
+},
+["|cnIQ1:|Hitem:268520::::::::60:1487:::::::::|h[拉莫拉的钥匙]|h|r"] = {
+["count"] = 1,
+},
+["|cnIQ3:|Hitem:211527::::::::60:1487::11:::::::|h[舒适的睡袋]|h|r"] = {
+["count"] = 1,
+},
+["|cnIQ2:|Hitem:13544::::::::60:1487::11:::::::|h[鬼灵精华]|h|r"] = {
 ["count"] = 1,
 },
 ["|cnIQ1:|Hitem:12841::::::::60:1487:::::::::|h[侵略者的天灾石]|h|r"] = {
 ["count"] = 38,
 ["stackable"] = true,
 },
-["|cnIQ1:|Hitem:12730::::::::60:1487:::::::::|h[瓦罗什的卷轴]|h|r"] = {
-["count"] = 1,
+["|cnIQ1:|Hitem:6807::::::::60:1487:::::::::|h[炖青蛙腿]|h|r"] = {
+["count"] = 16,
+["stackable"] = true,
 },
 ["|cnIQ2:|Hitem:12843::::::::60:1487:::::::::|h[堕落者的天灾石]|h|r"] = {
 ["count"] = 12,
 ["stackable"] = true,
 },
-["|cnIQ1:|Hitem:6807::::::::60:1487:::::::::|h[炖青蛙腿]|h|r"] = {
-["count"] = 16,
+["|cnIQ1:|Hitem:6149::::::::60:1487:::::::::|h[强效法力药水]|h|r"] = {
+["count"] = 3,
 ["stackable"] = true,
 },
 ["|cnIQ1:|Hitem:8766::::::::60:1487:::::::::|h[晨露酒]|h|r"] = {
 ["count"] = 5,
 ["stackable"] = true,
 },
-["|cnIQ0:|Hitem:4460::::::::60:1487:::::::::|h[破碎的翼蹼]|h|r"] = {
-["count"] = 1,
-["stackable"] = true,
-},
-["|cnIQ1:|Hitem:13585::::::::60:1487:::::::::|h[巫妖生前的遗物]|h|r"] = {
+["|cnIQ1:|Hitem:16872::::::::60:1487:::::::::|h[埃克托兹的颅骨]|h|r"] = {
 ["count"] = 1,
 },
-["|cnIQ1:|Hitem:268520::::::::60:1487:::::::::|h[拉莫拉的钥匙]|h|r"] = {
+["|cnIQ3:|Hitem:13960::::::::60:1487::1::1:28:5248:::::|h[恶魔之心]|h|r"] = {
 ["count"] = 1,
 },
 ["|cnIQ1:|Hitem:12820::::::::60:1487:::::::::|h[冬泉火酒]|h|r"] = {
 ["count"] = 2,
 ["stackable"] = true,
 },
-["|cnIQ2:|Hitem:12753::::::::60:1487:::::::::|h[暗影之皮]|h|r"] = {
-["count"] = 5,
-["stackable"] = true,
-},
 ["|cnIQ1:|Hitem:11511::::::::60:1487:::::::::|h[塞纳里奥信标]|h|r"] = {
+["count"] = 1,
+},
+["|cnIQ3:|Hitem:17191::::::::60:1487::11:::::::|h[塞雷布拉斯节杖]|h|r"] = {
 ["count"] = 1,
 },
 ["|cnIQ2:|Hitem:15273::::::::60:1487::1:1:12751::::::|h[强盗之死亡斩击者]|h|r"] = {
@@ -2450,25 +2750,22 @@ BGLite_equip = {
 ["count"] = 2,
 ["stackable"] = true,
 },
-["|cnIQ2:|Hitem:20520::::::::60:1487:::::::::|h[黑暗符文]|h|r"] = {
-["count"] = 3,
+["|cnIQ2:|Hitem:12753::::::::60:1487:::::::::|h[暗影之皮]|h|r"] = {
+["count"] = 5,
 ["stackable"] = true,
 },
 ["|cnIQ1:|Hitem:12846::::::::60:1487::11:::::::|h[银色黎明委任徽章]|h|r"] = {
 ["count"] = 1,
 },
-["|cnIQ1:|Hitem:13289::::::::60:1487::11:::::::|h[埃根的冲击器]|h|r"] = {
-["count"] = 1,
+["|cnIQ2:|Hitem:20520::::::::60:1487:::::::::|h[黑暗符文]|h|r"] = {
+["count"] = 3,
+["stackable"] = true,
 },
-["|cnIQ2:|Hitem:13544::::::::60:1487::11:::::::|h[鬼灵精华]|h|r"] = {
+["|cnIQ1:|Hitem:12730::::::::60:1487:::::::::|h[瓦罗什的卷轴]|h|r"] = {
 ["count"] = 1,
 },
 ["|cnIQ2:|Hitem:12808::::::::60:1487:::::::::|h[死灵精华]|h|r"] = {
 ["count"] = 1,
-["stackable"] = true,
-},
-["|cnIQ1:|Hitem:14047::::::::60:1487:::::::::|h[符文布]|h|r"] = {
-["count"] = 9,
 ["stackable"] = true,
 },
 },
@@ -2626,12 +2923,12 @@ BGLite_equip = {
 [6749] = {
 ["巴菲特 李家沱"] = {
 ["faction"] = "Horde",
-["iLevel"] = 58.0625,
+["talent"] = 3,
 ["realmKey"] = 6749,
-["talent"] = 1,
-["lastUpdate"] = 1797440359,
-["level"] = 60,
+["iLevel"] = 54.1875,
+["lastUpdate"] = 1797493453,
 ["class"] = "PRIEST",
+["level"] = 60,
 ["raceID"] = 8,
 },
 },
@@ -2657,13 +2954,13 @@ BGLite_equip = {
 ["faction470"] = 1,
 ["faction729"] = 1,
 ["faction2819"] = 1,
-["faction2787"] = 1,
-["BDforever"] = 1,
-["faction59"] = 1,
-["faction2587"] = 1,
-["faction2747"] = 1,
-["faction2740"] = 1,
 ["faction609"] = 1,
+["faction2587"] = 1,
+["faction2740"] = 1,
+["BDforever"] = 1,
+["faction2747"] = 1,
+["faction59"] = 1,
+["faction2787"] = 1,
 ["faction577"] = 1,
 ["OLforever"] = 1,
 },
@@ -2787,19 +3084,19 @@ BGLite_equip = {
 },
 ["boss5"] = {
 },
-["boss6"] = {
+["boss15"] = {
 },
 ["boss7"] = {
-},
-["boss14"] = {
-},
-["boss15"] = {
 },
 ["boss13"] = {
 },
 ["boss3"] = {
 },
-["boss21"] = {
+["boss14"] = {
+},
+["boss6"] = {
+},
+["boss10"] = {
 },
 ["boss4"] = {
 },
@@ -2809,7 +3106,7 @@ BGLite_equip = {
 },
 ["boss22"] = {
 },
-["boss10"] = {
+["boss21"] = {
 },
 ["boss18"] = {
 },
@@ -2837,9 +3134,9 @@ BGLite_equip = {
 ["playerName"] = "巴菲特 李家沱",
 ["targetitems"] = {
 {
+["item"] = "|cnIQ1:|Hitem:8079::::::::60:1487:::::::::|h[魔法晶水]|h|r",
 ["name"] = "魔法晶水",
 ["count"] = 20,
-["item"] = "|cnIQ1:|Hitem:8079::::::::60:1487:::::::::|h[魔法晶水]|h|r",
 ["quality"] = 1,
 },
 },
@@ -2847,9 +3144,9 @@ BGLite_equip = {
 },
 },
 ["name"] = "巴菲特 李家沱",
-["level"] = 60,
-["class"] = "PRIEST",
 ["realmID"] = 6749,
+["class"] = "PRIEST",
+["level"] = 60,
 },
 },
 ["Order"] = 1,
@@ -2862,203 +3159,875 @@ BGLite_equip = {
 },
 ["channelHistory"] = {
 [6749] = {
-["不来一杯吗 不来一杯吗"] = {
-["player"] = "不来一杯吗 不来一杯吗",
-["createTime"] = 1797440293,
+["Mldcey Lol"] = {
+["player"] = "Mldcey Lol",
+["createTime"] = 1797493417,
 ["msgs"] = {
 {
-["m"] = "阿拉希战场来人，2=3",
-["t"] = 1797440345,
+["m"] = "神庙周长速刷。来各种，最好来本地人，来T,DPS3=2",
+["t"] = 1797493454,
 ["c"] = 4,
 },
 {
-["m"] = "alx战场来人，2=3",
-["t"] = 1797440331,
+["m"] = "神庙周长速刷。来各种，最好来本地人",
+["t"] = 1797493432,
 ["c"] = 4,
 },
 {
-["m"] = "alx战场来人，2=3",
-["t"] = 1797440311,
-["c"] = 4,
-},
-{
-["m"] = "alx战场来人，1=4",
-["t"] = 1797440293,
+["m"] = "神庙周长速刷。来各种，最好来本地人",
+["t"] = 1797493417,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "不来一杯吗 不来一杯吗",
+["colorPlayer"] = "Mldcey Lol",
 },
-["莫小柒 莫小柒"] = {
-["player"] = "莫小柒 莫小柒",
-["createTime"] = 1797440296,
+["年少 不听噵"] = {
+["player"] = "年少 不听噵",
+["createTime"] = 1797493441,
 ["msgs"] = {
 {
-["m"] = "战场国家队  来报等级装备  秒排+++++++++++++++++++++++++++++++++++++++++++++++",
-["t"] = 1797440296,
+["m"] = "TL 全需牌子队 来TNDPS 来的MMMM!!!",
+["t"] = 1797493441,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "莫小柒 莫小柒",
+["colorPlayer"] = "年少 不听噵",
 },
-["皮皮没有虾 孤影随行"] = {
-["player"] = "皮皮没有虾 孤影随行",
-["createTime"] = 1797440324,
+["一 伤"] = {
+["player"] = "一 伤",
+["createTime"] = 1797493151,
 ["msgs"] = {
 {
-["m"] = "|cnIQ2:|Hitem:18329::::::::60:1485::11:::::::|h[急速秘药]|h|r|cnIQ2:|Hitem:18330::::::::60:1485::11:::::::|h[专注秘药]|h|r",
-["t"] = 1797440324,
+["m"] = "奥卡兹监狱 3=2  来 N 来DPS  要来的速度MMMMMMMMMM",
+["t"] = 1797493424,
+["c"] = 4,
+},
+{
+["m"] = "奥卡兹监狱 3=2  来 N 来DPS  要来的速度MMMMMMMMMM",
+["t"] = 1797493408,
+["c"] = 4,
+},
+{
+["m"] = "奥卡兹监狱 3=2  来 N 来DPS  要来的速度MMMMMMMMMM",
+["t"] = 1797493382,
+["c"] = 4,
+},
+{
+["m"] = "奥卡兹监狱 3=2  来 N 来DPS  要来的速度MMMMMMMMMM",
+["t"] = 1797493321,
+["c"] = 4,
+},
+{
+["m"] = "奥卡兹监狱 有没有人打 要打的速度MMMMMMMMMMM",
+["t"] = 1797493251,
+["c"] = 4,
+},
+{
+["m"] = "奥卡兹监狱 有没有人打 要打的速度MMMMMMMMMMM",
+["t"] = 1797493163,
+["c"] = 4,
+},
+{
+["m"] = "奥卡兹监狱 有没有人打 要打的速度MMMMMMMMMMM",
+["t"] = 1797493151,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "皮皮没有虾 孤影随行",
+["colorPlayer"] = "一 伤",
 },
-["丶破碎的她 旧识"] = {
-["player"] = "丶破碎的她 旧识",
-["createTime"] = 1797440000,
+["李 野"] = {
+["player"] = "李 野",
+["createTime"] = 1797492916,
 ["msgs"] = {
 {
-["m"] = "周长跳火只打大帝 反对不分 来各种出反对一人50G 来个N",
-["t"] = 1797440168,
-["c"] = 4,
-},
-{
-["m"] = "周长跳火只打大帝 反对不分 来各种出反对一人50G 来个N",
-["t"] = 1797440101,
+["m"] = "晚上7：30海加尔峰纯G团两天打完13BOSS，招募一个稳健T/FS，有兴趣M，装备手法硬/意识不错，物资拉满",
+["t"] = 1797493206,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "丶破碎的她 旧识",
+["colorPlayer"] = "李 野",
 },
-["神圣骑哥 报喜牛"] = {
-["player"] = "神圣骑哥 报喜牛",
-["createTime"] = 1797440084,
+["药哩 有毒"] = {
+["player"] = "药哩 有毒",
+["createTime"] = 1797493418,
 ["msgs"] = {
 {
-["m"] = "开荒海山合计全包，公会团，招募强力 盗贼 AM SS等，G团装备100起，无亲友，每晚7点活动。",
-["t"] = 1797440084,
+["m"] = "战歌随便来一个 4=1 快进去了",
+["t"] = 1797493418,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "神圣骑哥 报喜牛",
+["colorPlayer"] = "药哩 有毒",
 },
-["浙北渔民 重生归来"] = {
-["player"] = "浙北渔民 重生归来",
-["createTime"] = 1797439989,
+["扬 我心飞扬"] = {
+["player"] = "扬 我心飞扬",
+["createTime"] = 1797493359,
 ["msgs"] = {
 {
-["m"] = "|cnIQ4:|Hitem:18510::::::::60:1485::::::::Player-6749-0015E937:|h[野性之皮]|h|r|cnIQ4:|Hitem:18510::::::::60:1485::::::::Player-6749-0015E937:|h[野性之皮]|h|r 逃税出 需要的MMMMMM",
-["t"] = 1797440075,
+["m"] = "治疗 求组 黑喉周长",
+["t"] = 1797493359,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "浙北渔民 重生归来",
+["colorPlayer"] = "扬 我心飞扬",
 },
-["九月 小小术"] = {
-["player"] = "九月 小小术",
-["createTime"] = 1797439988,
+["勒布朗 占士"] = {
+["player"] = "勒布朗 占士",
+["createTime"] = 1797493030,
 ["msgs"] = {
 {
-["m"] = "黑暗深渊随便来个DPS++++++++++++++++",
-["t"] = 1797440101,
+["m"] = "通灵Q1 DPS 来人",
+["t"] = 1797493451,
 ["c"] = 4,
 },
 {
-["m"] = "黑暗深渊随便来个DPS++++++++++++++++",
-["t"] = 1797440087,
+["m"] = "通灵Q1 DPS",
+["t"] = 1797493422,
 ["c"] = 4,
 },
 {
-["m"] = "黑暗深渊随便来个DPS++++++++++++++++",
-["t"] = 1797440074,
+["m"] = "通灵速通 来1 DPS",
+["t"] = 1797493405,
 ["c"] = 4,
 },
 {
-["m"] = "黑暗深渊随便来个DPS++++++++++++++++",
-["t"] = 1797440053,
+["m"] = "通灵速通Q1 DPS",
+["t"] = 1797493338,
+["c"] = 4,
+},
+{
+["m"] = "通灵Q1 DPS",
+["t"] = 1797493312,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "九月 小小术",
+["colorPlayer"] = "勒布朗 占士",
 },
-["司 汤达"] = {
-["player"] = "司 汤达",
-["createTime"] = 1797439932,
+["醉月丶 心游堂"] = {
+["player"] = "醉月丶 心游堂",
+["createTime"] = 1797493411,
 ["msgs"] = {
 {
-["m"] = "避雷德鲁伊 小德 不烧心 故意拖时间乱开怪恶意纯演员注意避雷",
-["t"] = 1797440100,
-["c"] = 4,
-},
-{
-["m"] = "人在加基森求个法爷开个奥格门，感谢",
-["t"] = 1797440083,
+["m"] = "【心游堂】八年老牌工会招人 ||开荒团本 ||12.10日五团齐开|| 休闲养老全都有！萌新可带，老手欢迎，氛围和谐不搞心态！有意密聊，等你来一起征战！",
+["t"] = 1797493411,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "司 汤达",
+["colorPlayer"] = "醉月丶 心游堂",
 },
-["小时候挺凶 长大了更凶"] = {
-["player"] = "小时候挺凶 长大了更凶",
-["createTime"] = 1797440164,
+["Lmback Lmback"] = {
+["player"] = "Lmback Lmback",
+["createTime"] = 1797493353,
 ["msgs"] = {
 {
-["m"] = "仁恩",
-["t"] = 1797440164,
+["m"] = "|cnIQ4:|Hitem:252483::::::::60:1485:::::::::|h[黎明护甲]|h|r逃税收 有的M",
+["t"] = 1797493353,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "小时候挺凶 长大了更凶",
+["colorPlayer"] = "Lmback Lmback",
 },
-["企 鹅崽"] = {
-["player"] = "企 鹅崽",
-["createTime"] = 1797439513,
-["realmID"] = 6749,
+["火车王 刘翔"] = {
+["player"] = "火车王 刘翔",
+["createTime"] = 1797493290,
 ["msgs"] = {
 {
-["m"] = "深穴只打图腾熊 修车包教学 灵性下周可以固定8=2",
-["t"] = 1797440139,
-["c"] = 4,
-},
-},
-["colorPlayer"] = "企 鹅崽",
-},
-["小 害怕"] = {
-["player"] = "小 害怕",
-["createTime"] = 1797440087,
-["msgs"] = {
-{
-["m"] = "剃刀 求组++++++++++++++++++++++++++++++++++++++++++++++",
-["t"] = 1797440117,
+["m"] = "TL 牌子队来个DPS速刷MMMMMMMMMMMM Q1物理DPS",
+["t"] = 1797493418,
 ["c"] = 4,
 },
 {
-["m"] = "剃刀 求组++++++++++++++++++++++++++++++++++++++++++++++",
-["t"] = 1797440091,
+["m"] = "TL 牌子队来个DPS速刷MMMMMMMMMMMM Q1物理DPS",
+["t"] = 1797493396,
 ["c"] = 4,
 },
 {
-["m"] = "剃刀 求组++++++++++++++++++++++++++++++++++++++++++++++",
-["t"] = 1797440088,
-["c"] = 4,
-},
-{
-["m"] = "剃刀 求组++++++++++++++++++++++++++++++++++++++++++++++",
-["t"] = 1797440087,
+["m"] = "TL来带0.5火盆的 DPSMMMMMM",
+["t"] = 1797493290,
 ["c"] = 4,
 },
 },
 ["realmID"] = 6749,
-["colorPlayer"] = "小 害怕",
+["colorPlayer"] = "火车王 刘翔",
+},
+["何晨光 弹道偏佐"] = {
+["player"] = "何晨光 弹道偏佐",
+["createTime"] = 1797493194,
+["msgs"] = {
+{
+["m"] = "运北 打柱子 带后续任务 来个T或者奶 ",
+["t"] = 1797493194,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "何晨光 弹道偏佐",
+},
+["时间之光 全虚骑师"] = {
+["player"] = "时间之光 全虚骑师",
+["createTime"] = 1797493404,
+["msgs"] = {
+{
+["m"] = "|cff808080|Hquest:97003:0|h[噬灭者乔拉鲁克]|h|r|cff808080|Hquest:97003:0|h[噬灭者乔拉鲁克]|h|r|cff808080|Hquest:97003:0|h[噬灭者乔拉鲁克]|h|r做的来，2-3人就行",
+["t"] = 1797493404,
+["c"] = 1,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "时间之光 全虚骑师",
+},
+["缺牙仔漏风 休闲娱乐中登"] = {
+["player"] = "缺牙仔漏风 休闲娱乐中登",
+["createTime"] = 1797493243,
+["msgs"] = {
+{
+["m"] = "激流堡任务有人么？",
+["t"] = 1797493407,
+["c"] = 4,
+},
+{
+["m"] = "激流堡任务有人么？",
+["t"] = 1797493243,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "缺牙仔漏风 休闲娱乐中登",
+},
+["全团远程停手 五队萨满嗜血"] = {
+["player"] = "全团远程停手 五队萨满嗜血",
+["createTime"] = 1797493413,
+["msgs"] = {
+{
+["m"] = "奥山战场来大马T  有N",
+["t"] = 1797493413,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "全团远程停手 五队萨满嗜血",
+},
+["宝宝奶不动 逐风者"] = {
+["player"] = "宝宝奶不动 逐风者",
+["createTime"] = 1797493228,
+["msgs"] = {
+{
+["m"] = "《艾泽拉斯的风》休闲娱乐公会收满级玩家，随意玩，自由组队，祝大家玩的开心。",
+["t"] = 1797493228,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "宝宝奶不动 逐风者",
+},
+["不寻 影"] = {
+["player"] = "不寻 影",
+["createTime"] = 1797493133,
+["msgs"] = {
+{
+["m"] = "63DZ+62ZQS找10人固定团 1~8",
+["t"] = 1797493245,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "不寻 影",
+},
+["新晋马路杀手 行人要礼让我"] = {
+["player"] = "新晋马路杀手 行人要礼让我",
+["createTime"] = 1797493330,
+["msgs"] = {
+{
+["m"] = "|cnIQ2:|Hitem:18329::::::::60:1482::11:::::::|h[急速秘药]|h|r处理价",
+["t"] = 1797493424,
+["c"] = 4,
+},
+{
+["m"] = "|cnIQ2:|Hitem:18329::::::::60:1482::11:::::::|h[急速秘药]|h|r处理价",
+["t"] = 1797493330,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "新晋马路杀手 行人要礼让我",
+},
+["震荡波 血蹄"] = {
+["player"] = "震荡波 血蹄",
+["createTime"] = 1797493266,
+["msgs"] = {
+{
+["m"] = "收满级玩家还随意玩 gzs",
+["t"] = 1797493266,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "震荡波 血蹄",
+},
+["葬爱丶啡咖 啡咖"] = {
+["player"] = "葬爱丶啡咖 啡咖",
+["createTime"] = 1797493321,
+["msgs"] = {
+{
+["m"] = "STSM全通来DPS4=1",
+["t"] = 1797493390,
+["c"] = 4,
+},
+{
+["m"] = "STSM全通来DPS4=1",
+["t"] = 1797493321,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "葬爱丶啡咖 啡咖",
+},
+["牛虻 翡翠梦境"] = {
+["player"] = "牛虻 翡翠梦境",
+["createTime"] = 1797493155,
+["msgs"] = {
+{
+["m"] = "<鲜血与雷鸣 >公会内销G团找几个时间稳定的dps和奶 开荒10人和20人。装备不好 可以一起刷。活动时间晚上 7点半-11点。有意思的密谈。另欢迎独狼和休闲玩家入会。萌新可带！",
+["t"] = 1797493219,
+["c"] = 4,
+},
+{
+["m"] = "<鲜血与雷鸣 >公会内销G团找几个时间稳定的dps和奶 开荒10人和20人。装备不好 可以一起刷。活动时间晚上 7点半-11点。有意思的密谈。另欢迎独狼和休闲玩家入会。萌新可带！",
+["t"] = 1797493155,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "牛虻 翡翠梦境",
+},
+["附魔开门卖水 双采剥皮裁缝"] = {
+["player"] = "附魔开门卖水 双采剥皮裁缝",
+["createTime"] = 1797493318,
+["msgs"] = {
+{
+["m"] = "|cnIQ2:|Hitem:18329::::::::60:1482::11:::::::|h[急速秘药]|h|r|cnIQ2:|Hitem:11642::::::::60:1482::11:::::::|h[次级体质秘药]|h|r|cnIQ2:|Hitem:11647::::::::60:1482::11:::::::|h[次级贪婪秘药]|h|r",
+["t"] = 1797493346,
+["c"] = 4,
+},
+{
+["m"] = "|cnIQ2:|Hitem:18329::::::::60:1482::11:::::::|h[急速秘药]|h|r|cnIQ2:|Hitem:11642::::::::60:1482::11:::::::|h[次级体质秘药]|h|r|cnIQ2:|Hitem:11647::::::::60:1482::11:::::::|h[次级贪婪秘药]|h|r",
+["t"] = 1797493318,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "附魔开门卖水 双采剥皮裁缝",
+},
+["牛 闯"] = {
+["player"] = "牛 闯",
+["createTime"] = 1797493069,
+["msgs"] = {
+{
+["m"] = "影牙 有位置的组个",
+["t"] = 1797493297,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "牛 闯",
+},
+["姐姐不会怪我 吧"] = {
+["player"] = "姐姐不会怪我 吧",
+["createTime"] = 1797492448,
+["msgs"] = {
+{
+["m"] = "10人 深穴 来个ms====1",
+["t"] = 1797493307,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "姐姐不会怪我 吧",
+},
+["丛林中的小小 小小"] = {
+["player"] = "丛林中的小小 小小",
+["createTime"] = 1797492831,
+["msgs"] = {
+{
+["m"] = "《乌鸦小队》公会班底深穴开组，来个奶D，9=1",
+["t"] = 1797493207,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "丛林中的小小 小小",
+},
+["无敌 靓女"] = {
+["player"] = "无敌 靓女",
+["createTime"] = 1797493296,
+["msgs"] = {
+{
+["m"] = "|cff808080|Hquest:92706:0|h[通缉：布鲁兹]|h|r",
+["t"] = 1797493296,
+["c"] = 1,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "无敌 靓女",
+},
+["导演 请开始"] = {
+["player"] = "导演 请开始",
+["createTime"] = 1797493208,
+["msgs"] = {
+{
+["m"] = "双修  MS  求组 STSM  全通 全需队",
+["t"] = 1797493254,
+["c"] = 4,
+},
+{
+["m"] = "双修  MS  求组 STSM  全通 全需队",
+["t"] = 1797493208,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "导演 请开始",
+},
+["彩虹 听雨"] = {
+["player"] = "彩虹 听雨",
+["createTime"] = 1797493453,
+["msgs"] = {
+{
+["m"] = "有没有战场国家队，听话可YY，有的私聊我谢谢",
+["t"] = 1797493453,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "彩虹 听雨",
+},
+["圣狱 红郡宝宝"] = {
+["player"] = "圣狱 红郡宝宝",
+["createTime"] = 1797493324,
+["msgs"] = {
+{
+["m"] = "AH  随便来一",
+["t"] = 1797493374,
+["c"] = 1,
+},
+{
+["m"] = "AH  来 DPS",
+["t"] = 1797493357,
+["c"] = 1,
+},
+{
+["m"] = "AH  来 DPS",
+["t"] = 1797493327,
+["c"] = 1,
+},
+{
+["m"] = "AH  来 DPS",
+["t"] = 1797493324,
+["c"] = 1,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "圣狱 红郡宝宝",
+},
+["翔仔 鬼揍"] = {
+["player"] = "翔仔 鬼揍",
+["createTime"] = 1797493390,
+["msgs"] = {
+{
+["m"] = "黑喉要塞周长 来3个DPS 最好来个大水法师",
+["t"] = 1797493390,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "翔仔 鬼揍",
+},
+["部落用不为奴 除非包吃包住"] = {
+["player"] = "部落用不为奴 除非包吃包住",
+["createTime"] = 1797493207,
+["msgs"] = {
+{
+["m"] = "黑下全需队  任务宝石不分  来N  4=1  黑下全需队  任务宝石不分  来N  4=1  黑下全需队  任务宝石不分  来N  4=1  黑下全需队  任务宝石不分  来N  4=1  黑下全需队  任务宝石不分  来N  4=1  黑下全需队",
+["t"] = 1797493207,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "部落用不为奴 除非包吃包住",
+},
+["疾风 朝天阙"] = {
+["player"] = "疾风 朝天阙",
+["createTime"] = 1797493207,
+["msgs"] = {
+{
+["m"] = "塑造者平台   周常队,来 本地猎人  4===1",
+["t"] = 1797493207,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "疾风 朝天阙",
+},
+["范 无"] = {
+["player"] = "范 无",
+["createTime"] = 1797493201,
+["msgs"] = {
+{
+["m"] = "|cffffff00|Hquest:6585:0|h[龙骨试炼，埃克托兹]|h|r有人吗",
+["t"] = 1797493201,
+["c"] = 1,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "范 无",
+},
+["曲 终人离散彡"] = {
+["player"] = "曲 终人离散彡",
+["createTime"] = 1797493163,
+["msgs"] = {
+{
+["m"] = "收一套法师传家宝有的MMMM",
+["t"] = 1797493163,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "曲 终人离散彡",
+},
+["Faye Cina"] = {
+["player"] = "Faye Cina",
+["createTime"] = 1797492991,
+["msgs"] = {
+{
+["m"] = "剃刀高地任务队来T N剃刀高地任务队来T N剃刀高地任务队来T N",
+["t"] = 1797493221,
+["c"] = 4,
+},
+{
+["m"] = "剃刀高地任务队来T N",
+["t"] = 1797493211,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "Faye Cina",
+},
+["血刃 狂歌"] = {
+["player"] = "血刃 狂歌",
+["createTime"] = 1797493424,
+["msgs"] = {
+{
+["m"] = "|cffffff00|Hquest:8965:0|h[重要的材料]|h|r做的MM",
+["t"] = 1797493424,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "血刃 狂歌",
+},
+["诸天万界 法师"] = {
+["player"] = "诸天万界 法师",
+["createTime"] = 1797493008,
+["msgs"] = {
+{
+["m"] = "tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++",
+["t"] = 1797493264,
+["c"] = 4,
+},
+{
+["m"] = "tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++",
+["t"] = 1797493224,
+["c"] = 4,
+},
+{
+["m"] = "tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++",
+["t"] = 1797493211,
+["c"] = 4,
+},
+{
+["m"] = "tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++tl速通牌子队 来本地dps++++",
+["t"] = 1797493160,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "诸天万界 法师",
+},
+["徐生 贪婪的"] = {
+["player"] = "徐生 贪婪的",
+["createTime"] = 1797493346,
+["msgs"] = {
+{
+["m"] = "|cffffff00|Hquest:3627:0|h[收集破碎的护符]|h|r|cffffff00|Hquest:3627:0|h[收集破碎的护符]|h|r|cffffff00|Hquest:3627:0|h[收集破碎的护符]|h|r",
+["t"] = 1797493346,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "徐生 贪婪的",
+},
+["六條 壬晴"] = {
+["player"] = "六條 壬晴",
+["createTime"] = 1797492633,
+["msgs"] = {
+{
+["m"] = "长期固定20人团欢迎散人玩家加入 招收ss ms sm qs 和其他DPS职业   固定 5 6 7 三天时间 一周只开1次团 精力不浪费  大锅饭G团 无TN补 全员平分 群内和谐互助 欢迎咨询~~",
+["t"] = 1797493359,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "六條 壬晴",
+},
+["Neil Hunte"] = {
+["player"] = "Neil Hunte",
+["createTime"] = 1797493085,
+["msgs"] = {
+{
+["m"] = "祖尔法拉克来个坦克没有锤子",
+["t"] = 1797493382,
+["c"] = 4,
+},
+{
+["m"] = "祖尔法拉克来个t",
+["t"] = 1797493208,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "Neil Hunte",
+},
+["兔兔爱糖糖 兔兔爱糖糖"] = {
+["player"] = "兔兔爱糖糖 兔兔爱糖糖",
+["createTime"] = 1797491909,
+["msgs"] = {
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493453,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493421,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493389,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493358,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493326,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493295,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493264,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493232,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493201,
+["c"] = 4,
+},
+{
+["m"] = "★★20人海山保底12个BOSS 十年老牌固定团队 进度保证，(打工已满)，想提升的嘀嘀我~★★",
+["t"] = 1797493169,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "兔兔爱糖糖 兔兔爱糖糖",
+},
+["Panda Cdc"] = {
+["player"] = "Panda Cdc",
+["createTime"] = 1797492054,
+["msgs"] = {
+{
+["m"] = " 祖尔法拉克副本  来N  4=1  有锤 ",
+["t"] = 1797493236,
+["c"] = 4,
+},
+{
+["m"] = " 祖尔法拉克副本  来N  4=1  有锤 ",
+["t"] = 1797493222,
+["c"] = 4,
+},
+{
+["m"] = " 祖尔法拉克 来N  4=1  有锤  祖尔法拉克 来N  4=1  有锤 ",
+["t"] = 1797493190,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "Panda Cdc",
+},
+["甜美女神 柏万青"] = {
+["player"] = "甜美女神 柏万青",
+["createTime"] = 1797489482,
+["msgs"] = {
+{
+["m"] = "三龙任务 先加基森+++++来FS++++++",
+["t"] = 1797489745,
+["c"] = 4,
+},
+{
+["m"] = "三龙任务 先加基森+++++来FS++++++",
+["t"] = 1797489629,
+["c"] = 4,
+},
+{
+["m"] = "三龙任务 先加基森+++++来FS",
+["t"] = 1797489573,
+["c"] = 4,
+},
+{
+["m"] = "三龙任务 先加基森+++++",
+["t"] = 1797489482,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "|cff8788ee甜美女神 柏万青|r",
+["isLeader"] = true,
+},
+["你瞅瞅 你瞅瞅"] = {
+["player"] = "你瞅瞅 你瞅瞅",
+["createTime"] = 1797492886,
+["msgs"] = {
+{
+["m"] = "|cnIQ2:|Hitem:11642::::::::60:1485::11:::::::|h[次级体质秘药]|h|r|cnIQ2:|Hitem:11647::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r|cnIQ2:|Hitem:11645::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r",
+["t"] = 1797493421,
+["c"] = 4,
+},
+{
+["m"] = "|cnIQ2:|Hitem:11642::::::::60:1485::11:::::::|h[次级体质秘药]|h|r|cnIQ2:|Hitem:11647::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r|cnIQ2:|Hitem:11645::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r",
+["t"] = 1797493325,
+["c"] = 4,
+},
+{
+["m"] = "|cnIQ2:|Hitem:11642::::::::60:1485::11:::::::|h[次级体质秘药]|h|r|cnIQ2:|Hitem:11647::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r|cnIQ2:|Hitem:11645::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r",
+["t"] = 1797493292,
+["c"] = 4,
+},
+{
+["m"] = "|cnIQ2:|Hitem:11642::::::::60:1485::11:::::::|h[次级体质秘药]|h|r|cnIQ2:|Hitem:11647::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r|cnIQ2:|Hitem:11645::::::::60:1485::11:::::::|h[次级贪婪秘药]|h|r",
+["t"] = 1797493204,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "你瞅瞅 你瞅瞅",
+},
+["失落的荣耀 牛头人酋长"] = {
+["player"] = "失落的荣耀 牛头人酋长",
+["createTime"] = 1797493034,
+["msgs"] = {
+{
+["m"] = "周长塑造者之台速通只做周长来DPS或者奶！！！！！！",
+["t"] = 1797493184,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "失落的荣耀 牛头人酋长",
+},
+["就是弟弟王 就是弟弟王"] = {
+["player"] = "就是弟弟王 就是弟弟王",
+["createTime"] = 1797493374,
+["msgs"] = {
+{
+["m"] = "治疗请求一个神庙周长",
+["t"] = 1797493374,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "就是弟弟王 就是弟弟王",
+},
+["四 哥"] = {
+["player"] = "四 哥",
+["createTime"] = 1797492866,
+["msgs"] = {
+{
+["m"] = "欺软怕硬队 来牧师 小D  各种DPS  有小队来可以合团",
+["t"] = 1797493357,
+["c"] = 4,
+},
+{
+["m"] = "欺软怕硬队 来牧师 小D  各种DPS",
+["t"] = 1797493190,
+["c"] = 4,
+},
+{
+["m"] = "欺软怕硬队 来牧师 小D  各种DPS",
+["t"] = 1797493186,
+["c"] = 4,
+},
+{
+["m"] = "欺软怕硬队 来牧师 小D",
+["t"] = 1797493175,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "四 哥",
+},
+["黎明 大法师"] = {
+["player"] = "黎明 大法师",
+["createTime"] = 1797493422,
+["msgs"] = {
+{
+["m"] = "黑上 地板10起拍（包含紫装流拍提布除外） 所有蓝装10起 开门10（以有） JJ300包（已包） 来1T1N1DPS",
+["t"] = 1797493454,
+["c"] = 4,
+},
+{
+["m"] = "黑上 地板10起拍（包含紫装流拍提布除外） 所有蓝装10起 开门10（以有） JJ300包（已包） 来1T1N1DPS",
+["t"] = 1797493422,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "黎明 大法师",
+},
+["Smoggy Wyndrunner"] = {
+["player"] = "Smoggy Wyndrunner",
+["createTime"] = 1797492976,
+["msgs"] = {
+{
+["m"] = "|cff808080|Hquest:2478:0|h[基本不可能的任务]|h|r 有人一起吗？或者哪位帮忙砍一下",
+["t"] = 1797493157,
+["c"] = 4,
+},
+},
+["realmID"] = 6749,
+["colorPlayer"] = "Smoggy Wyndrunner",
 },
 },
 },

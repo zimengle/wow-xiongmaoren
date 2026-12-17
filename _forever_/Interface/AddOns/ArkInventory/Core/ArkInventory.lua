@@ -3199,7 +3199,8 @@ function ArkInventory.OnInitialize( )
 		--["MOUNT_JOURNAL_SEARCH_UPDATED"] = "",
 		--["MOUNT_JOURNAL_USABILITY_CHANGED"] = "EVENT_ARKINV_COLLECTION_MOUNT_UPDATE",
 		["NEW_MOUNT_ADDED"] = "EVENT_ARKINV_COLLECTION_MOUNT_UPDATE",
-		["UNIT_AURA"] = "EVENT_ARKINV_UNIT_AURA",
+		-- This event is used exclusively for the Dragonriding race item.
+		["UNIT_AURA"] = ArkInventory.ClientCheck( ArkInventory.ENUM.EXPANSION.DRAGONFLIGHT ) and "EVENT_ARKINV_UNIT_AURA" or nil,
 		--["PLAYER_CAN_GLIDE_CHANGED"] = "EVENT_ARKINV_PLAYER_CAN_GLIDE_CHANGED",
 
 		["BATTLE_PET_CURSOR_CLEAR"] = "EVENT_ARKINV_COLLECTION_PET_UPDATE",
@@ -3738,79 +3739,69 @@ end
 
 function ArkInventory.ItemCacheClear( h )
 
+	local cache = ArkInventory.db.cache
 	if not h then
-
-		ArkInventory.Table.Clean( ArkInventory.db.cache.rule )
-		ArkInventory.Table.Clean( ArkInventory.db.cache.default )
-
+		ArkInventory.Table.Clean( cache.rule )
+		ArkInventory.Table.Clean( cache.default )
 	else
+		-- Accept one link or the set completed by the object data worker.
+		local links = type( h ) == "table" and h or { [h] = true }
+		if not next( links ) then return end
 
-		--ArkInventory.Output( "ItemCacheClear( ", h, " )" )
-
-		local cid
-		local i = { h = h }
-
-		for loc_id_window in pairs( ArkInventory.Util.MapGetWindow( ) ) do
-
-			i.loc_id = loc_id_window
-
-			for bag_id_window in ipairs( ArkInventory.Util.MapGetWindow( loc_id_window ) ) do
-
-				i.bag_id = bag_id_window
-
-				for k, v in pairs( ArkInventory.ENUM.ITEM.BINDING ) do
-
-					i.sb = v
-
-					cid = ArkInventory.ObjectIDRule( i )
-					ArkInventory.db.cache.rule[cid] = nil
-
-					cid = ArkInventory.ObjectIDCategory( i )
-					ArkInventory.db.cache.default[cid] = nil
-
-				end
-
-			end
-
+		local changed = { }
+		for link in pairs( links ) do
+			local osd = ArkInventory.GetObjectInfo( link ).osd
+			local id = osd.class == "keystone" and osd.instance or osd.id
+			changed[string.format( "%s:%i", osd.class, id )] = true
 		end
 
+		-- ObjectIDCategory: catset:class:id[:binding]. ObjectIDRule adds
+		-- location:bag:slot:binding in front and may append equipment data.
+		-- Invalidate existing slots and variants in one pass per batch.
+		for cid in pairs( cache.default ) do
+			if type( cid ) == "string" and changed[string.match( cid, "^[^:]+:([^:]+:[^:]+)" )] then
+				cache.default[cid] = nil
+			end
+		end
+		for rid in pairs( cache.rule ) do
+			if type( rid ) == "string" and changed[string.match( rid, "^[^:]+:[^:]+:[^:]+:[^:]+:[^:]+:([^:]+:[^:]+)" )] then
+				cache.rule[rid] = nil
+			end
+		end
 	end
 
 	ArkInventory.CategoryGenerate( )
 
 end
 
-function ArkInventory.Frame_Main_DrawStatus( location, level )
+local function helper_SetDrawStatus( loc_id, loc_data, level, draw )
+	if not loc_data or not loc_data.isMapped or not loc_data.canView then return end
+	if level < loc_data.drawState then
+		loc_data.drawState = level
+		ArkInventory.OutputDebug( "set draw status for ", loc_id, " to [", level, "] (SET)" )
+	end
+	if draw then ArkInventory.Frame_Main_DrawLocation( loc_id ) end
+end
 
+local function helper_UpdateWindows( location, level, draw )
 	local level = level or ArkInventory.Const.Window.Draw.None
-
-	for loc_id, loc_data in pairs( ArkInventory.Global.Location ) do
-		if loc_data.isMapped and loc_data.canView then
-			if not location or loc_id == location then
-				--ArkInventory.OutputDebug( "set draw status for ", loc_id, " to [", level, "], it is currently [", ArkInventory.Global.Location[loc_id].drawState, "]" )
-				if level < loc_data.drawState then
-					loc_data.drawState = level
-					ArkInventory.OutputDebug( "set draw status for ", loc_id, " to [", loc_data.drawState, "] (SET)" )
-				end
-			end
+	local locations = ArkInventory.Global.Location
+	if location then
+		helper_SetDrawStatus( location, locations[location], level, draw )
+	else
+		for loc_id, loc_data in pairs( locations ) do
+			helper_SetDrawStatus( loc_id, loc_data, level, draw )
 		end
 	end
+end
 
+function ArkInventory.Frame_Main_DrawStatus( location, level )
+	helper_UpdateWindows( location, level, false )
 end
 
 function ArkInventory.Frame_Main_Generate( location, drawstatus )
-
 	ArkInventory.OutputDebug( "Frame_Main_Generate( ", location, ", ", drawstatus, " )" )
-
-	for loc_id, loc_data in pairs( ArkInventory.Global.Location ) do
-		if loc_data.isMapped and loc_data.canView then
-			if not location or loc_id == location then
-				ArkInventory.Frame_Main_DrawStatus( loc_id, drawstatus )
-				ArkInventory.Frame_Main_DrawLocation( loc_id )
-			end
-		end
-	end
-
+	helper_UpdateWindows( location, drawstatus, true )
 end
 
 function ArkInventory.Frame_Main_DrawLocation( loc_id )
@@ -4296,12 +4287,14 @@ function ArkInventory.Frame_Main_Draw( frame )
 
 	local thread_id = string.format( ArkInventory.Global.Thread.Format.Window, loc_id )
 
+	-- Keep the pending draw state for Frame_Main_Show. Preloads and active
+	-- draws still need the normal startup / restart logic below.
+	if not frame:IsVisible( ) and not ArkInventory.Global.Location[loc_id].preloadwindow and not ArkInventory.ThreadRunning( thread_id ) then
+		return
+	end
+
 	local thread_func = function( )
-		local tz = debugprofilestop( )
---		ArkInventory.OutputDebug( "draw location ", loc_id, " started" )
 		ArkInventory.Frame_Main_Draw_Threaded( frame, thread_id )
-		tz = debugprofilestop( ) - tz
---		ArkInventory.OutputDebug( "draw location ", loc_id, " complete ", string.format( "%s took %0.0fms", thread_id, tz ) )
 		ArkInventory.Global.Location[loc_id].preloadwindow = nil
 	end
 
@@ -15015,11 +15008,15 @@ function ArkInventory.ThreadResume( )
 	-- the onupdate timer controls the resume loop
 
 
-	-- find the first suspended thread that is allowed to resume, then resume it
-	-- it lets us run them in a priority order (based on a sorted thread_id)
+	-- This timer only processes the first priority, including event/timer waits.
+	-- Find the minimum key without allocating and sorting a list every frame.
+	local thread_id
+	for id in pairs( threads ) do
+		if not thread_id or id < thread_id then thread_id = id end
+	end
 
-	for thread_id, data in ArkInventory.spairs( threads, function( a, b ) return a < b end ) do
-
+	if thread_id then
+		local data = threads[thread_id]
 		if data and data.thread and type( data.thread ) == "thread" then
 
 			if coroutine.status( data.thread ) == "suspended" then
@@ -15088,7 +15085,9 @@ function ArkInventory.ThreadResume( )
 
 					tz = debugprofilestop( ) - data.resumed
 					data.duration = data.duration + tz
-					ArkInventory.OutputThread( string.format( "%s %s after %0.2fms (%0.2fms)", thread_id, coroutine.status( data.thread ), tz, data.duration ) )
+					if ArkInventory.db and ArkInventory.db.option.thread.debug then
+						ArkInventory.OutputThread( string.format( "%s %s after %0.2fms (%0.2fms)", thread_id, coroutine.status( data.thread ), tz, data.duration ) )
+					end
 
 					if not ok then
 						ArkInventory.OutputWarning( errmsg )
@@ -15202,13 +15201,10 @@ function ArkInventory.ThreadYield( thread_id, force_override, temp_timer, temp_e
 	end
 
 
-	if thread_id == ArkInventory.Global.Thread.Format.Tooltip then
+	if thread_id == ArkInventory.Global.Thread.Format.Tooltip or thread_id == ArkInventory.Global.Thread.Format.ObjectData then
 
-		--timeout = ArkInventory.db.option.thread.timeout.tooltip
-
-	elseif thread_id == ArkInventory.Global.Thread.Format.ObjectData then
-
-		--timeout = ArkInventory.db.option.thread.timeout.objectdata
+		-- Long background scans can otherwise monopolize an entire frame.
+		timeout = 6
 
 	elseif thread_id == ArkInventory.Global.Thread.Format.Search then
 

@@ -33,7 +33,7 @@ DungeonsForeverProfDB = {
 },
 ["Player-6749-17BD3A3C"] = {
 ["nextID"] = 0,
-["observerSession"] = 58,
+["observerSession"] = 60,
 ["version"] = 2,
 ["active"] = {
 },
@@ -64,12 +64,12 @@ DungeonsForeverProfDB = {
 [17559] = "alchemy",
 [17563] = "alchemy",
 [1317279] = "alchemy",
-[19566] = "leatherworking",
+[11480] = "alchemy",
 [17560] = "alchemy",
 [17564] = "alchemy",
 [25146] = "alchemy",
 [17187] = "alchemy",
-[11480] = "alchemy",
+[19566] = "leatherworking",
 },
 ["cls"] = {
 },

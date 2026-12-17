@@ -1,0 +1,164 @@
+local addonName, private = ...
+local A = _G.LycheeGroupForever or {}
+_G.LycheeGroupForever = A
+local definition={
+ schema=1,id="lycheegroupforever.default",revision=2,
+ settings={
+  reduceMotion=false,nativeLFGEntry=false,minimap=true,minimapAngle=225,
+  font="default",fontScale=100,language="auto",
+  floating=true,floatingCompatibility=true,floatingLocked=false,floatingScale=100,uiScale=100,
+  memberIconShape="square",memberClassBorder=false,memberLeaderMark=true,memberIconScale=100,
+ },
+ layout={
+  window={width=1080,height=740},floating={position=false},find={railCollapsed=true},
+  tables={
+   findResults={order={"title","activities","leader","members","level","age"},widths={
+    title=.28,activities=.24,leader=.15,members=.15,level=.06,age=.12,
+   },sortKey="age",descending=false},
+   notesRecords={widths={player=.67164179104477617,timestamp=.32835820895522388},sortKey="timestamp",descending=true},
+   blockedLeaders={widths={},sortKey=false,descending=false},
+  },
+ },
+ appearance={
+  main={tokens={
+   width=1299.2,height=840,headerHeight=72,contentHeight=752,contentWidth=1267.2,pageInset=16,mainInset=24,
+   sidebarWidth=208,contentGap=16,navGap=32,railFontSize=14,
+   brandDuration=1.386,logoSize=34,
+   surfaceHighest={68/255,68/255,68/255,1},
+   primaryHover={200/255,75/255,89/255,1},primaryPressed={173/255,55/255,69/255,1},floatingHover={.04,.04,.04,.66},
+   gameTextTint={1,1,1,1},
+   tooltipFontSize=12,tooltipLineHeight=18,tooltipPadding=20,tooltipPanelRadius=16,
+   tooltipMaxHeight=760,tooltipGroupWidth=320,tooltipRaidWidth=624,tooltipRaidExpandedWidth=880,
+   compactSize=13,compactLineHeight=20,bodySize=14,metaSize=14,titleSize=24,headingSize=18,
+   listTitleSize=18,listTitleLineHeight=24,listMetaSize=14,listMetaLineHeight=20,
+   fontSizeDelta=3,lineHeightDelta=4,
+   productMedia=A.Media(""),
+   rosterSize=23,rosterGap=5,rosterRoleSize=10,rosterCountIconSize=18,rosterCountStride=44,rosterCountTextWidth=22,rosterCountGap=3,
+   hostNavTextReserve=38,hostSettingsTextReserve=52,windowScreenInset=20,
+   hostIconLeftX=4,hostIconWidth=22,hostLabelLeftX=34,
+   hostSettingsIconLeftX=12,hostSettingsIconWidth=20,hostSettingsLabelLeftX=40,hostUnderlineHeight=3,
+   memberCrownGap=1,memberCrownSize=14,memberSquareBorderWidth=.5,
+   minimapButtonSize=32,minimapFrameLevelOffset=5,minimapIconSize=26,minimapOrbitInset=6,minimapPressedAlpha=0.75,minimapTooltipTextColor={1,1,1,1},
+   createPickerMotionDuration=0.16,createPickerMotionOffset=8,
+   findFilterMotionDuration=0.18,findFilterMotionOffset=8,
+   findPickerMotionDuration=0.16,findPickerMotionOffset=8,
+   windowFirstPageMotionOffset=4,windowFontHeightGrowth=240,windowFontWidthGrowth=220,
+   windowMinHeight=560,windowMinWidth=860,
+   windowNavMotionDuration=0.18,windowPageMotionDuration=0.18,windowPageMotionOffset=32,
+  }},
+  floating={tokens={
+   fontSizeDelta=0,lineHeightDelta=0,brandDuration=1.386,
+   productMedia=A.Media(""),
+   surfaceHighest={68/255,68/255,68/255,1},
+   primaryHover={200/255,75/255,89/255,1},primaryPressed={173/255,55/255,69/255,1},
+   floatingProviderGap=5,floatingProviderPadding=12,floatingProviderHeight=44,
+   floatingProviderTitleFont=16,floatingProviderTitleLine=22,
+   floatingProviderDetailFont=14,floatingProviderDetailLine=20,
+   floatingHideDelay=.06,
+   floatingPanelSurface={.07,.08,.06,.68},
+   floatingCardSurface={.25,.27,.22,.16},
+   floatingCardHover={.30,.32,.25,.22},
+   floatingPanelRadius=10,floatingCardRadius=6,
+   floatingIconFilter="TRILINEAR",
+   floatingHeaderGap=14,floatingHeaderDotSize=8,floatingHeaderDotOffsetY=2,
+   floatingWaitIconSize=28,floatingWaitIconGap=8,floatingAnchorGap=8,
+   floatingCountLeftX=4,floatingCountMinWidth=18,
+   floatingEmptyCardHeight=44,floatingEmptyMinWidth=120,floatingEmptyTextInset=16,
+   floatingEnterDuration=0.17,floatingEntryHeight=44,floatingEntryRightInset=8,floatingEntryWidth=80,
+   floatingFadeOutDuration=0.055,
+   floatingFrameTopleftX=25.660334,floatingFrameTopleftY=-2.884586,
+   floatingLogoAnchorLeftX=8,floatingLogoAnchorRightX=-4,floatingLogoSize=30,
+   floatingPanelBottomInset=6,floatingPanelPaddingX=6,floatingPanelTopInset=8,
+   floatingRowWidth=348,floatingScreenInset=8,
+  }},
+ }
+}
+A.ThemeDefaults=definition
+A.StyleDefaults={main=definition.appearance.main.tokens,floating=definition.appearance.floating.tokens}
+for _,tokens in pairs(A.StyleDefaults) do
+ tokens.surface={24/255,24/255,24/255,1}
+ tokens.surfaceLow={36/255,36/255,36/255,1}
+ tokens.surfaceContainer={44/255,44/255,44/255,1}
+ tokens.surfaceHigh={52/255,52/255,52/255,1}
+ tokens.primary={200/255,67/255,83/255,1}
+ tokens.brand={232/255,121/255,131/255,1}
+end
+definition.appearance.main.components={
+ navigationText={
+  base={label={color="muted"}},
+  states={selected={label={color="text"}},hover={label={color="text"}}},
+  variants={icons={}},
+ },
+ labelAction={base={label={color="muted"}},states={hover={label={color="text"}}}},
+ iconButton={
+  variants={
+   creditsLink={base={icon={color="muted"}},states={hover={icon={color="text"}},pressed={icon={color="accent"}}}},
+  },
+ },
+ selectableSurface={
+  base={surface={color="rowAlternate",shown=false}},
+  states={selected={surface={color="rowAlternate",shown=true}},hover={surface={color="rowHover",shown=true}}},
+ },
+ hoverSurface={
+  base={surface={shown=false}},states={hover={surface={shown=true}}},
+ },
+}
+definition.appearance.floating.components={}
+
+local frostedMain={
+ surface={8/255,10/255,13/255,.82},
+ surfaceLow={20/255,24/255,31/255,.32},
+ surfaceContainer={28/255,34/255,43/255,.30},
+ surfaceHigh={37/255,44/255,54/255,.62},
+ field={28/255,34/255,43/255,1},
+ fieldFocus={28/255,34/255,43/255,1},
+ focusBorder={174/255,112/255,126/255,1},
+ raised={18/255,22/255,28/255,.96},
+ secondaryContainer={43/255,50/255,60/255,.50},
+ surfaceHighest={48/255,57/255,70/255,.70},
+ surfaceLowHover={35/255,42/255,53/255,.38},
+ surfaceLowPressed={25/255,31/255,40/255,.44},
+ refreshHover={50/255,60/255,75/255,.58},
+ secondaryPressed={36/255,45/255,57/255,.64},
+ primary={216/255,93/255,114/255,1},
+ primaryHover={228/255,111/255,130/255,1},
+ primaryPressed={188/255,75/255,95/255,1},
+ primaryContainer={64/255,34/255,46/255,.76},
+ brand={242/255,151/255,166/255,1},
+ text={245/255,246/255,248/255,1},
+ muted={207/255,210/255,217/255,1},
+ dim={174/255,181/255,193/255,1},
+ onPrimary={1,1,1,1},
+ onPrimaryContainer={1,239/255,242/255,1},
+ onSecondaryContainer={245/255,246/255,248/255,1},
+ warning={235/255,197/255,139/255,1},
+ outline={168/255,180/255,199/255,.24},
+ outlineVariant={168/255,180/255,199/255,.12},
+ rowAlternate={226/255,234/255,247/255,.025},
+ rowHover={226/255,234/255,247/255,.075},
+ pressed={226/255,234/255,247/255,.12},
+}
+local frostedFloating={}
+for k,v in pairs(frostedMain) do frostedFloating[k]=v end
+frostedFloating.surface={8/255,10/255,13/255,.72}
+frostedFloating.floatingPanelSurface={8/255,10/255,13/255,.72}
+frostedFloating.floatingCardSurface={48/255,56/255,69/255,.28}
+frostedFloating.floatingCardHover={66/255,77/255,94/255,.34}
+
+A.BuiltinThemes={
+ ["lycheegroupforever.frosted"]={
+  schema=1,id="lycheegroupforever.frosted",revision=1,name="透明毛玻璃",
+  appearance={
+   main={
+    tokens=frostedMain,
+    elements={
+     modal={base={surface={color={18/255,22/255,28/255,.96}}}},
+     ["find.filterPanel"]={base={surface={color={18/255,22/255,28/255,.94}}}},
+     ["find.picker"]={base={surface={color={18/255,22/255,28/255,.94}}}},
+     ["create.picker"]={base={surface={color={18/255,22/255,28/255,.94}}}},
+    },
+   },
+   floating={tokens=frostedFloating},
+  },
+ },
+}

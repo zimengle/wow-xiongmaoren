@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="FOGGER_TOGGLE_FOG" header="FOGGER" category="ADDONS">
+		Fogger_ToggleFog()
+	</Binding>
+	<Binding name="FOGGER_PANEL" category="ADDONS">
+		Fogger_TogglePanel()
+	</Binding>
+</Bindings>

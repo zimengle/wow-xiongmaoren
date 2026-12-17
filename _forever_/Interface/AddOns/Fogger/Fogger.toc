@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Fogger
+## Title-zhCN: 雾化器
+## Notes: Clears the fog and visual clutter for a clean, sharp picture and high FPS, in one small panel. Type /fg
+## Notes-zhCN: 在一个小面板里清除雾效与画面杂物，画质干净锐利、帧数更高。输入 /fg 打开。
+## Author: Wern
+## Version: 3.4.1.1
+## IconTexture: Interface\AddOns\Fogger\icon.tga
+## SavedVariables: FoggerDB
+## AddonCompartmentFunc: Fogger_OnCompartmentClick
+
+Fogger.lua

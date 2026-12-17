@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="FBUIfunction.lua"/>
+    <Script file="DuiZhangUIfunction.lua"/>
+    <Script file="CreateFBUI.lua"/>
+</Ui>

@@ -2,51 +2,29 @@
 LFGForeverCharDB = {
 ["searchSelection"] = {
 ["activities"] = {
-837,
+883,
+884,
+888,
+889,
+890,
+1991,
+860,
+863,
+864,
+869,
+870,
 },
-["category"] = 2,
+["category"] = 116,
 },
 ["raidManagerMembers"] = {
-["奶小 还有毒"] = {
-["guid"] = "Player-6956-28F23543",
-["slot"] = 4,
-},
-["走马 遛猫"] = {
-["guid"] = "Player-6955-1323D40D",
-["slot"] = 5,
-},
-["想去哪就去哪 蒙多"] = {
-["guid"] = "Player-6955-0B5F4E22",
-["slot"] = 7,
-},
-["鹅在 地上跑"] = {
-["guid"] = "Player-6749-28F02C46",
-["slot"] = 1,
-},
-["苏州宋钟基 帅比"] = {
-["guid"] = "Player-6747-001850C6",
-["slot"] = 9,
-},
-["Ciallo Neeko"] = {
-["guid"] = "Player-6745-10C7531D",
-["slot"] = 2,
-},
 ["巴菲特 李家沱"] = {
 ["guid"] = "Player-6749-17BD3A3C",
 ["slot"] = 3,
 },
-["为往圣继绝学 霜雪"] = {
-["guid"] = "Player-6749-000F3804",
-["slot"] = 6,
-},
-["吾单三路 李"] = {
-["guid"] = "Player-6954-0015D0AB",
-["slot"] = 8,
-},
 },
 ["inviteMessage"] = "Hey! Want to join %dungeon_en%?",
 ["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
-["raidListingSize"] = 10,
+["raidListingSize"] = 5,
 ["filters"] = {
 ["playerRoles"] = {
 ["tank"] = true,
@@ -61,8 +39,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
 ["playerClasses"] = {
 ["HUNTER"] = true,
@@ -72,15 +50,15 @@ LFGForeverCharDB = {
 ["PRIEST"] = true,
 ["WARLOCK"] = true,
 ["DRUID"] = true,
-["PALADIN"] = true,
 ["SHAMAN"] = true,
+["PALADIN"] = true,
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
-["Expert"] = true,
 ["Learning"] = true,
-["FunSerious"] = true,
 ["FunRelaxed"] = true,
+["FunSerious"] = true,
+["Expert"] = true,
 },
 ["languages"] = {
 ["zhCN"] = true,
@@ -100,8 +78,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
 ["playerLevels"] = {
 ["min"] = 0,

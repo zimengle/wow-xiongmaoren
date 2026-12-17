@@ -418,6 +418,7 @@ function ArkInventory:EVENT_ARKINV_COMBAT_LEAVE( ... )
 	ArkInventory.OutputDebug( "EVENT: ", event )
 	
 	ArkInventory.Global.Mode.Combat = false
+	ArkInventory.LDB.ResumeAfterCombat( )
 	
 	
 	for loc_id in pairs( ArkInventory.Global.ScanAfterCombat ) do
@@ -443,6 +444,7 @@ function ArkInventory:EVENT_ARKINV_COMBAT_LEAVE( ... )
 	end
 	
 	ArkInventory:SendMessage( "EVENT_ARKINV_TOOLTIP_REBUILD_QUEUE_UPDATE_BUCKET", "START" )
+	ArkInventory:SendMessage( "EVENT_ARKINV_GETOBJECTINFO_QUEUE_UPDATE_BUCKET", "EXIT_COMBAT" )
 	
 	for loc_id, loc_data in pairs( ArkInventory.Global.Location ) do
 		if loc_data.isMapped and loc_data.canView then
@@ -493,7 +495,7 @@ function ArkInventory:EVENT_ARKINV_LOCATION_SCANNED_BUCKET( bucket )
 	end
 	
 	
-	ArkInventory.LDB.Update( )
+	ArkInventory.LDB.Update( bucket )
 	
 end
 
@@ -2340,6 +2342,7 @@ function ArkInventory.isScanStateQueued( blizzard_id )
 	
 end
 
+local bindingPatterns
 local function helper_ItemBindingStatus( tooltip )
 	
 	if not ArkInventory.TooltipIsReady( tooltip ) then
@@ -2347,14 +2350,33 @@ local function helper_ItemBindingStatus( tooltip )
 		return -1
 	end
 	
-	for _, binding in pairs( ArkInventory.Const.BindingText ) do
-		if binding.text and binding.id then
-			local text = string.format( "^%s$", binding.text )
-			if ArkInventory.TooltipContains( tooltip, nil, text, false, true, false, ArkInventory.Const.Tooltip.Search.Short ) then
-				return binding.id
+	-- Build the localized patterns once, after the addon has finished loading.
+	if not bindingPatterns then
+		bindingPatterns = { }
+		for _, binding in ipairs( ArkInventory.Const.BindingText ) do
+			if binding.text and binding.id then
+				local pattern = ArkInventory.TooltipCleanText( string.format( "^%s$", binding.text ) )
+				bindingPatterns[#bindingPatterns + 1] = { id = binding.id, pattern = string.lower( pattern ) }
 			end
 		end
 	end
+
+	-- Same boundary as Tooltip.Search.Short. Read each line once and preserve
+	-- binding priority even when a higher priority text occurs further down.
+	local best = #bindingPatterns + 1
+	for line = 2, ArkInventory.TooltipGetNumLines( tooltip ) do
+		local left, _, clean = ArkInventory.TooltipGetLine( tooltip, line )
+		if clean == "" or string.find( left, "^\n" ) or string.find( left, "^|n" ) then break end
+		clean = string.lower( clean )
+		for index = 1, best - 1 do
+			if string.match( clean, bindingPatterns[index].pattern ) then
+				if index == 1 then return bindingPatterns[index].id end
+				best = index
+				break
+			end
+		end
+	end
+	if bindingPatterns[best] then return bindingPatterns[best].id end
 	
 	return ArkInventory.ENUM.ITEM.BINDING.NEVER
 	
@@ -2871,8 +2893,6 @@ function ArkInventory.ScanBag_Threaded( blizzard_id, thread_id, rescan )
 		
 		ArkInventory.ThreadYield_Scan( thread_id )
 		
-		local tz = debugprofilestop( )
-		
 		if not bag.slot[slot_id] then
 			
 			bag.slot[slot_id] = {
@@ -2913,11 +2933,11 @@ function ArkInventory.ScanBag_Threaded( blizzard_id, thread_id, rescan )
 		h = itemInfo.hyperlink
 		quality = itemInfo.quality
 		
-		local info = ArkInventory.GetObjectInfo( h )
 		local sb = ArkInventory.ENUM.ITEM.BINDING.NEVER
 		
 		if h then
 			
+			ArkInventory.GetObjectInfo( h )
 			ArkInventory.Util.clearMovedItemBlock( blizzard_id, slot_id )
 			
 			--ArkInventory.Output( h )
@@ -2961,7 +2981,7 @@ function ArkInventory.ScanBag_Threaded( blizzard_id, thread_id, rescan )
 		
 		i.rune = nil
 		
-		if i.h then
+		if i.h and C_Engraving and C_Engraving.IsEngravingEnabled then
 			local status, rune = xpcall( runeCheckInventory, runeErrorHandling, blizzard_id, slot_id )
 			i.rune = rune
 		end
@@ -2982,9 +3002,6 @@ function ArkInventory.ScanBag_Threaded( blizzard_id, thread_id, rescan )
 			--ArkInventory:SendMessage( "EVENT_ARKINV_ITEM_UPDATE_BUCKET", id )
 			
 		end
-		
-		--tz = debugprofilestop( ) - tz
-		--ArkInventory.OutputThread( "Scanned [", string.format( "%0.2fms", tz ), "] [", blizzard_id, " / ", loc_id, "] [", bag_id, "] [", slot_id, "] = ", i.h or "empty" )
 		
 	end
 	
@@ -5788,7 +5805,7 @@ function ArkInventory.ScanChanged( old, h, sb, count )
 			
 		end
 		
-		if ArkInventory.ObjectInfoItemString( h ) ~= ArkInventory.ObjectInfoItemString( old.h ) then
+		if h ~= old.h and ArkInventory.ObjectInfoItemString( h ) ~= ArkInventory.ObjectInfoItemString( old.h ) then
 			
 			-- different item
 			ArkInventory.ScanCleanupCountAdd( old.h, old.loc_id )
@@ -6121,14 +6138,8 @@ function ArkInventory.ObjectCountGetRaw( search_id, thread_id )
 										local matches = ( search_id == oit ) and search_id
 										
 										-- secondary match
-										if not matches and search_alt then
-											for sa in pairs( search_alt ) do
-												--ArkInventory.OutputDebug( "alt search [", sa, "] for [", search_id, "]" )
-												if sa == oit then
-													matches = sa
-													break
-												end
-											end
+										if not matches and search_alt and search_alt[oit] ~= nil then
+											matches = oit
 										end
 										
 										if matches then

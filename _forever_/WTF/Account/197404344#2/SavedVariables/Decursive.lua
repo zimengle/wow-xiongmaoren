@@ -1,22 +1,12 @@
 
 DecursiveDB = {
 ["global"] = {
-["LastVersionAnnounce"] = 1797487900,
-["delayedDebuffOccurences"] = 9,
-["delayedUnDebuffOccurences"] = 2,
+["LastVersionAnnounce"] = 1797492805,
+["delayedDebuffOccurences"] = 11,
+["delayedUnDebuffOccurences"] = 3,
 ["NonRelease"] = "2.9.0-RC5",
 ["t_SpellIDsSoundReg"] = {
-[16249] = {
-["enabled"] = true,
-["from"] = "history",
-["spellType"] = 1,
-},
-[15588] = {
-["enabled"] = true,
-["spellType"] = 1,
-["from"] = "history",
-},
-[16536] = {
+[15570] = {
 ["enabled"] = true,
 ["from"] = "history",
 ["spellType"] = 1,
@@ -31,10 +21,45 @@ DecursiveDB = {
 ["from"] = "history",
 ["spellType"] = 4,
 },
-[15570] = {
+[9672] = {
+["enabled"] = true,
+["spellType"] = 1,
+["from"] = "history",
+},
+[15089] = {
+["enabled"] = true,
+["spellType"] = 1,
+["from"] = "history",
+},
+[17008] = {
+["enabled"] = true,
+["spellType"] = 1,
+["from"] = "history",
+},
+[15588] = {
+["enabled"] = true,
+["spellType"] = 1,
+["from"] = "history",
+},
+[16536] = {
 ["enabled"] = true,
 ["from"] = "history",
 ["spellType"] = 1,
+},
+[16249] = {
+["enabled"] = true,
+["from"] = "history",
+["spellType"] = 1,
+},
+[6136] = {
+["enabled"] = true,
+["spellType"] = 1,
+["from"] = "history",
+},
+[12738] = {
+["enabled"] = true,
+["spellType"] = 1,
+["from"] = "history",
 },
 },
 },

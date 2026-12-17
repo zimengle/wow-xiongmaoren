@@ -55,8 +55,8 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["spacing"] = 1,
-["slot"] = "LAST",
+["iconHeight"] = 30,
+["menuDirection"] = "AUTO",
 ["order"] = {
 1494,
 19883,
@@ -74,11 +74,11 @@ RurutiaSuiteDB = {
 ["y"] = -350,
 ["x"] = 0,
 ["alignment"] = "CENTER",
-["iconHeight"] = 30,
+["spacing"] = 1,
 ["iconWidth"] = 30,
 ["perLine"] = 9,
 ["useAspectStyle"] = true,
-["menuDirection"] = "AUTO",
+["slot"] = "LAST",
 },
 },
 },
@@ -139,11 +139,11 @@ RurutiaSuiteDB = {
 ["仓库 - 存放"] = {
 ["session"] = {
 ["lastXP"] = 55,
-["lastXPMax"] = 400,
-["levelPlayed"] = 2565,
 ["startTime"] = 1796563261,
-["totalPlayed"] = 2565,
 ["playedAt"] = 1796564261,
+["lastXPMax"] = 400,
+["totalPlayed"] = 2565,
+["levelPlayed"] = 2565,
 },
 },
 ["露露缇娅 - 喵呜"] = {
@@ -187,12 +187,12 @@ RurutiaSuiteDB = {
 },
 ["profileKeys"] = {
 ["仓库 - 存放"] = "Default",
-["露露缇娅 - 啾啾"] = "Default",
-["重庆 - 智能体"] = "Default",
-["露露缇娅 - 嗷呜"] = "Default",
 ["露露缇娅 - 喵呜"] = "Default",
-["Rurumage Minazuki - Classic Beta PvE"] = "Default",
+["重庆 - 智能体"] = "Default",
 ["巴菲特 - 李家沱"] = "Default",
+["露露缇娅 - 啾啾"] = "Default",
+["Rurumage Minazuki - Classic Beta PvE"] = "Default",
+["露露缇娅 - 嗷呜"] = "Default",
 ["吴彦祖 - 李家沱"] = "Default",
 },
 ["profiles"] = {

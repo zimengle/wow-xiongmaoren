@@ -84,13 +84,14 @@ local scanQueue = { }
 local scanActive = false
 
 local function helper_QueueAdd( hs )
+
+	if scanQueue[hs] then return end
+	scanQueue[hs] = true
 	
 	if not C_Item.IsItemDataCachedByID( hs ) then
 		--ArkInventory.Output( "requesting [", hs, "]" )
 		C_Item.RequestLoadItemDataByID( hs )
 	end
-	
-	scanQueue[hs] = true
 	
 	ArkInventory:SendMessage( "EVENT_ARKINV_GETOBJECTINFO_QUEUE_UPDATE_BUCKET", "QUEUE_ADD" )
 	
@@ -494,8 +495,10 @@ local function helper_UpdateObjectInfo( info, thread_id )
 	
 	info.retry = ( info.retry or 0 ) + 1
 	
-	if info.retry > 1 then
-		--ArkInventory.Output( "retry #", info.retry, " ", info.h )
+	-- Data can arrive on any attempt, including during fallback retries.
+	if info.ready then
+		info.dead = nil
+		return
 	end
 	
 	--if info.retry > ArkInventory.Const.ObjectInfoMaxRetry then
@@ -523,16 +526,18 @@ local function helper_Scan_Threaded( thread_id )
 	
 	ArkInventory.OutputDebug( "object queue size ", ArkInventory.Table.Elements( scanQueue ) )
 	
-	local redo = { }
+	-- Requests arriving while the worker yields belong to the next batch.
+	local pending = scanQueue
+	scanQueue = { }
 	local clear = { }
-	
-	for hs in pairs( scanQueue ) do
+
+	for hs in pairs( pending ) do
 		
 		local info = cacheGetObjectInfo[hs]
 		if info then
 			helper_UpdateObjectInfo( info )
 		else
-			return ArkInventory.GetObjectInfo( hs )
+			info = ArkInventory.GetObjectInfo( hs )
 		end
 		
 		--ArkInventory.Output( "queue ", hs )
@@ -542,7 +547,7 @@ local function helper_Scan_Threaded( thread_id )
 		if info.ready then
 			if info.dead == 1 then
 				ArkInventory.OutputDebug( "dead - retry (attempt ", info.retry, ") ", hs )
-				redo[hs] = true
+				helper_QueueAdd( hs )
 			else
 				ArkInventory.OutputDebug( "ready (attempt ", info.retry, ") ", hs )
 				scanQueue[hs] = nil
@@ -555,19 +560,13 @@ local function helper_Scan_Threaded( thread_id )
 				clear[hs] = true
 			else
 				ArkInventory.OutputDebug( "retry - not ready (attempt ", info.retry, ") ", hs )
-				--redo[hs] = true
+				helper_QueueAdd( hs )
 			end
 		end
 		
 	end
 	
-	for hs in pairs( clear ) do
-		ArkInventory.ItemCacheClear( hs )
-	end
-	
-	for hs in pairs( redo ) do
-		helper_QueueAdd( hs )
-	end
+	if next( clear ) then ArkInventory.ItemCacheClear( clear ) end
 	
 end
 
@@ -584,6 +583,8 @@ local function helper_Scan( )
 end
 
 function ArkInventory:EVENT_ARKINV_GETOBJECTINFO_QUEUE_UPDATE_BUCKET( bucket )
+
+	if not next( scanQueue ) then return end
 	
 	ArkInventory.OutputDebug( "EVENT: QUEUE_UPDATE - ", bucket )
 	
@@ -594,7 +595,7 @@ function ArkInventory:EVENT_ARKINV_GETOBJECTINFO_QUEUE_UPDATE_BUCKET( bucket )
 		return
 	end
 	
-	if not scanActive then
+	if not scanActive and not ArkInventory.ThreadRunning( ArkInventory.Global.Thread.Format.ObjectData ) then
 		scanActive = true
 		helper_Scan( )
 		scanActive = false
@@ -1192,6 +1193,8 @@ function ArkInventory.ObjectIDCountClear( )
 end
 
 function ArkInventory.ObjectIDCount( h, i )
+
+	if cacheObjectIDCount[h] then return cacheObjectIDCount[h] end
 	
 	local hr = string.trim( h or "" )
 	
@@ -1270,6 +1273,8 @@ function ArkInventory.ObjectIDSearchClear( )
 end
 
 function ArkInventory.ObjectIDSearch( h, i )
+
+	if cacheObjectIDSearch[h] then return cacheObjectIDSearch[h] end
 	
 	local hr = string.trim( h or "" )
 	
@@ -1288,6 +1293,8 @@ function ArkInventory.ObjectIDSearch( h, i )
 end
 
 function ArkInventory:EVENT_ARKINV_ITEM_DATA_LOAD_RESULT( ... )
+
+	if not next( scanQueue ) then return end
 	
 	local event, id, success = ...
 --	ArkInventory.OutputDebug( "[", event, "] [", id, "] [", success, "]" )

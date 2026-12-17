@@ -2302,17 +2302,15 @@ function ArkInventory.TooltipMyDataSave( tooltip, fn, ... )
 end
 
 function ArkInventory.HookTooltipOnUpdate( tooltip, elapsed )
-	
-	if not ArkInventory:IsEnabled( ) then return end
 
-
+	local update = tooltip and tooltip.ARKTTD and tooltip.ARKTTD.onupdate
+	if not update or not update.timer or not update.fn then return end
 	if checkAbortItemCount( tooltip ) then return end
-	
-	if not tooltip.ARKTTD or not tooltip.ARKTTD.onupdate.timer or not tooltip.ARKTTD.onupdate.fn then return end
-	tooltip.ARKTTD.onupdate.timer = tooltip.ARKTTD.onupdate.timer - elapsed
-	if tooltip.ARKTTD.onupdate.timer > 0 then return end
-	
-	tooltip.ARKTTD.onupdate.timer = ArkInventory.Const.BLIZZARD.GLOBAL.TOOLTIP.UPDATETIMER
+
+	update.timer = update.timer - elapsed
+	if update.timer > 0 then return end
+
+	update.timer = ArkInventory.Const.BLIZZARD.GLOBAL.TOOLTIP.UPDATETIMER
 	
 	if tooltip == ItemRefTooltip then
 		
@@ -3214,7 +3212,7 @@ function ArkInventory.TooltipRebuildQueueAdd( search_id )
 	
 	if not ArkInventory.db.option.tooltip.show then return end
 	if not ArkInventory.db.option.tooltip.itemcount.enable then return end
-	if not search_id then return end
+	if not search_id or TooltipRebuildQueue[search_id] then return end
 	
 	--ArkInventory.OutputDebug( "adding [", search_id, "] to tooltip rebuild queue" )
 	TooltipRebuildQueue[search_id] = true
@@ -3227,15 +3225,15 @@ local function Scan_Threaded( thread_id )
 	
 	--ArkInventory.OutputDebug( "rebuilding TooltipRebuildQueue [", ArkInventory.Table.Elements( TooltipRebuildQueue ), "]" )
 	
-	for search_id in pairs( TooltipRebuildQueue ) do
+	-- A second update for this item during a yield must survive this pass.
+	local pending = TooltipRebuildQueue
+	TooltipRebuildQueue = { }
+	for search_id in pairs( pending ) do
 		
 		--ArkInventory.Output( "rebuilding [", search_id, "]" )
 		
 		ArkInventory.TooltipObjectCountGet( search_id, thread_id )
 		ArkInventory.ThreadYield( thread_id )
-		
-		TooltipRebuildQueue[search_id] = nil
-		
 	end
 	
 end
@@ -3253,7 +3251,8 @@ local function Scan( )
 end
 
 function ArkInventory:EVENT_ARKINV_TOOLTIP_REBUILD_QUEUE_UPDATE_BUCKET( events )
-	
+
+	if not next( TooltipRebuildQueue ) then return end
 	if not ArkInventory:IsEnabled( ) then return end
 
 	
@@ -3261,7 +3260,7 @@ function ArkInventory:EVENT_ARKINV_TOOLTIP_REBUILD_QUEUE_UPDATE_BUCKET( events )
 		return
 	end
 	
-	if not scanning then
+	if not scanning and not ArkInventory.ThreadRunning( ArkInventory.Global.Thread.Format.Tooltip ) then
 		scanning = true
 		Scan( )
 		scanning = false
