@@ -294,9 +294,9 @@ local ROLE_ATLAS = { TANK = "groupfinder-icon-role-micro-tank", HEALER = "groupf
     DAMAGER = "groupfinder-icon-role-micro-dps" }
 local LARGE_ATLAS = { TANK = "groupfinder-icon-role-large-tank", HEALER = "groupfinder-icon-role-large-heal",
     DAMAGER = "groupfinder-icon-role-large-dps" }
-local ELL_ROLE = { TANK = "Interface\\AddOns\\EllesmereUIRaidFrames\\media\\tank.png",
-    HEALER = "Interface\\AddOns\\EllesmereUIRaidFrames\\media\\healer.png",
-    DAMAGER = "Interface\\AddOns\\EllesmereUIRaidFrames\\media\\dps.png" }
+local ELL_ROLE = { TANK = "Interface\\AddOns\\EllesmereUI\\media\\icons\\roles\\tank.png",
+    HEALER = "Interface\\AddOns\\EllesmereUI\\media\\icons\\roles\\healer.png",
+    DAMAGER = "Interface\\AddOns\\EllesmereUI\\media\\icons\\roles\\dps.png" }
 local ROLE_RGB = { TANK = { 0.16, 0.38, 0.78 }, HEALER = { 0.16, 0.62, 0.24 }, DAMAGER = { 0.72, 0.16, 0.16 } }
 local ROLE_ORDER = { "TANK", "HEALER", "DAMAGER" }
 local CROWN = "groupfinder-icon-leader"
@@ -3459,6 +3459,13 @@ local function Build()
             if ns.ForeverSecret(id) then dirty[0] = true
             elseif type(id) == "number" then dirty[id] = true end
             flusher:Show()
+        elseif event == "CVAR_UPDATE" then
+            -- show all level ranges flipped: out of level dungeons open up (or close)
+            if id == "disableSuggestedLevelActivityFilter" then
+                ns.ForeverSquares()
+                Collect()
+                Paint()
+            end
         else
             SyncButtons()
         end
@@ -3488,6 +3495,7 @@ function ns.ForeverRefresh()
         if active then
             frame:RegisterEvent("LFG_LIST_SEARCH_RESULT_UPDATED")
             frame:RegisterEvent("GROUP_ROSTER_UPDATE")
+            frame:RegisterEvent("CVAR_UPDATE")
         else
             frame:UnregisterAllEvents()
             if BF.NoResultsFound then BF.NoResultsFound:SetAlpha(1) end

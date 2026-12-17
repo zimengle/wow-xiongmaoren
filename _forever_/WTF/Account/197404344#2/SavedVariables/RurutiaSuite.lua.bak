@@ -2,23 +2,20 @@
 RurutiaSuiteDB = {
 ["global"] = {
 ["lastSeenChangelogViews"] = {
-["classic-infinite"] = "5.1.1:9bf2501eadba51a9e330",
+["classic-infinite"] = "5.1.5:16807a019c31441bb3bf",
 },
-["lastSeenVersion"] = "5.1.1",
+["lastSeenVersion"] = "5.1.5",
 },
 ["namespaces"] = {
+["VersionDisplay"] = {
+["profiles"] = {
+["Default"] = {
+["text"] = "Rurutia 10.22.1-E Forever 露露緹婭@BiliBili",
+},
+},
+},
 ["ExperienceBar"] = {
 ["char"] = {
-["吴彦祖 - 李家沱"] = {
-["session"] = {
-["lastXP"] = 1523,
-["gainedXP"] = 2826,
-["playedAt"] = 1795872214,
-["lastXPMax"] = 2100,
-["totalPlayed"] = 1164,
-["startTime"] = 1795871802,
-},
-},
 ["露露缇娅 - 嗷呜"] = {
 ["session"] = {
 ["lastXP"] = 33,
@@ -37,12 +34,14 @@ RurutiaSuiteDB = {
 ["startTime"] = 1791925009,
 },
 },
-["巴菲特 - 李家沱"] = {
+["吴彦祖 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 133965,
-["gainedXP"] = 12400,
-["lastXPMax"] = 187900,
-["startTime"] = 1797088136,
+["lastXP"] = 1523,
+["gainedXP"] = 2826,
+["playedAt"] = 1795872214,
+["lastXPMax"] = 2100,
+["totalPlayed"] = 1164,
+["startTime"] = 1795871802,
 },
 },
 ["露露缇娅 - 喵呜"] = {
@@ -137,6 +136,15 @@ RurutiaSuiteDB = {
 },
 },
 },
+["CombatReminder"] = {
+["profiles"] = {
+["Default"] = {
+["timer"] = {
+["positionVersion"] = 2,
+},
+},
+},
+},
 ["ExtraTools"] = {
 ["profiles"] = {
 ["Default"] = {
@@ -157,22 +165,6 @@ RurutiaSuiteDB = {
 },
 },
 },
-["CombatReminder"] = {
-["profiles"] = {
-["Default"] = {
-["timer"] = {
-["positionVersion"] = 2,
-},
-},
-},
-},
-["VersionDisplay"] = {
-["profiles"] = {
-["Default"] = {
-["text"] = "Rurutia 10.22.1-E Forever 露露緹婭@BiliBili",
-},
-},
-},
 ["MapEnhancement"] = {
 ["profiles"] = {
 ["Default"] = {
@@ -180,8 +172,8 @@ RurutiaSuiteDB = {
 ["scale"] = 1,
 ["revealDefaultVersion"] = 1,
 ["centerHorizontal"] = false,
-["y"] = 157.851318359375,
-["x"] = 294.147705078125,
+["y"] = 277.65966796875,
+["x"] = 497.9889221191406,
 },
 },
 },

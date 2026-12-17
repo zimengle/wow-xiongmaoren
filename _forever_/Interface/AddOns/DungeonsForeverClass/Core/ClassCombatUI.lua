@@ -900,6 +900,32 @@ CB.SRC_CAT = {
     ["Tribute"] = "b", ["稀有"] = "b",
 }
 
+local TokenOutIdx = nil
+local function TokenDropOf(n)
+    local idx = TokenOutIdx
+    if idx == nil then
+        idx = {}
+        TokenOutIdx = idx
+        local toks = ns.LootToken and ns.LootToken.tokens
+        if type(toks) == "table" then
+            for tid, outs in pairs(toks) do
+                if type(tid) == "number" and type(outs) == "table" then
+                    for i = 1, #outs do
+                        local oid = tonumber(outs[i])
+                        if oid and not idx[oid] then idx[oid] = tid end
+                    end
+                end
+            end
+        end
+    end
+    local tid = idx[n]
+    if not tid then return nil end
+    local A = ns.T1Access
+    local rec = type(A) == "table" and type(A.tokens) == "table" and A.tokens[tid] or nil
+    if type(rec) ~= "table" or type(rec.drop) ~= "string" or rec.drop == "" then return nil end
+    return tid, rec
+end
+
 function CB.GearSrcRaw(id)
     local n = tonumber(id)
     if not n then return nil end
@@ -938,6 +964,24 @@ function CB.GearSrcRaw(id)
             end
             return T("首领掉落", "首领掉落") .. "|" .. iname
         end
+    end
+    local tid, trec = TokenDropOf(n)
+    if tid then
+        local zoneName = ""
+        local dz = trec.dropZone
+        if type(dz) == "string" and dz ~= "" then
+            local rd = ns.RaidModule and ns.RaidModule.DETAILS
+            if type(rd) == "table" then
+                for cn, r in pairs(rd) do
+                    if type(cn) == "string" and type(r) == "table" and r.id == dz then zoneName = cn break end
+                end
+            end
+        end
+        local lc = (type(DF_Locale) == "function") and DF_Locale() or "zhCN"
+        local boss = trec.drop
+        local sep = (lc == "enUS") and " · " or "·"
+        if zoneName ~= "" then return T("首领掉落", "首领掉落") .. "|" .. zoneName .. sep .. boss end
+        return T("首领掉落", "首领掉落") .. "|" .. boss
     end
     return nil
 end
@@ -1057,11 +1101,11 @@ local function QColor(q)
 end
 
 local SRC_TXT = {
-    b = T("地下城", "地下城"), q = T("任务", "任务"), c = T("专业", "专业"),
+    b = T("五人本", "五人本"), q = T("任务", "任务"), c = T("专业", "专业"),
     v = T("商人", "商人"), w = T("世界", "世界"), r = T("稀有", "稀有"),
 }
 local SRC_CHIP = {
-    b = T("地下城", "地下城"), q = T("任务", "任务"), c = T("专业", "专业"),
+    b = T("五人本", "五人本"), q = T("任务", "任务"), c = T("专业", "专业"),
     v = T("商人", "商人"), w = T("世界", "世界"), r = T("稀有", "稀有"),
 }
 local SRC_INK = {
@@ -1070,9 +1114,57 @@ local SRC_INK = {
 }
 local SRC_INK_N = CB.QCOL[0]
 
-local function PaintSrcTag(bt, k)
-    local txt = SRC_TXT[k] or T("未知", "未知")
-    local ink = SRC_INK[k] or SRC_INK_N
+local RaidPlaceCache = nil
+local function RaidPlaceSet()
+    if RaidPlaceCache ~= nil then return RaidPlaceCache end
+    local t = {}
+    RaidPlaceCache = t
+    local function add(s)
+        if type(s) == "string" and s ~= "" then t[s] = true end
+    end
+    local rd = ns.RaidModule and ns.RaidModule.DETAILS
+    if type(rd) == "table" then
+        for cn, rec in pairs(rd) do
+            add(cn)
+            if type(rec) == "table" then add(rec.nameEn) end
+        end
+    end
+    local dd = ns.DungeonData and ns.DungeonData.dungeons
+    if type(dd) == "table" then
+        for i = 1, #dd do
+            local d = dd[i]
+            if type(d) == "table" and type(d.name) == "string" and d.name ~= "" then
+                if d.name:find("巢穴", 1, true) or d.name:find("海加尔", 1, true) or d.name:find("深穴", 1, true) then
+                    add(d.name)
+                    add(d.nameEn)
+                end
+            end
+        end
+    end
+    return t
+end
+
+local function IsRaidPlace(place)
+    if type(place) ~= "string" or place == "" then return false end
+    local t = RaidPlaceSet()
+    if t[place] then return true end
+    local core = place:match("^(.-)[·（(]")
+    if core and core ~= "" and t[core] then return true end
+    for nm in pairs(t) do
+        if #place > #nm and place:find(nm, 1, true) then return true end
+    end
+    return false
+end
+
+local function TagOf(k, place)
+    if k == "b" and IsRaidPlace(place) then return "r" end
+    return k
+end
+
+local function PaintSrcTag(bt, k, place)
+    local kk = TagOf(k, place)
+    local txt = (kk == "r" and T("团本", "团本")) or SRC_TXT[k] or T("未知", "未知")
+    local ink = (kk == "r" and CB.TAG_INK.b) or SRC_INK[k] or SRC_INK_N
     local hui = ns.hui
     if bt.tag and hui and hui.PaintSolidChip then
         hui.PaintSolidChip(bt.tag, txt, ink, nil, 12)
@@ -1596,7 +1688,7 @@ function CB.PresetList(slug, key)
             for j = 1, #c.specs do
                 local sp = c.specs[j]
                 if type(sp) == "table" and sp.key == key and type(sp.presets) == "table" then
-                    return sp.presets
+                    return CB.SortedPresets(sp.presets)
                 end
             end
         end
@@ -1607,20 +1699,31 @@ end
 function CB.PresetIsRaid(preset)
     if type(preset) ~= "table" then return false end
     local tab = preset.tab or preset.label
-    return type(tab) == "string" and tab == T("团本推荐", "Raid Recommended")
+    if type(tab) ~= "string" or tab == "" then return false end
+    local base = T("团本推荐", "Raid Recommended")
+    if tab == base then return true end
+    local short = T("团本", "Raid")
+    if tab == short then return true end
+    if tab:find(short .. "·", 1, true) == 1 then return true end
+    if tab:find(short .. " ", 1, true) == 1 then return true end
+    if tab:find(base, 1, true) ~= nil then return true end
+    return false
 end
 
 function CB.SortedPresets(presets)
     if type(presets) ~= "table" or #presets < 2 then return presets end
-    local raidIdx = nil
+    local raid, rest = {}, {}
     for i = 1, #presets do
-        if CB.PresetIsRaid(presets[i]) then raidIdx = i break end
+        if CB.PresetIsRaid(presets[i]) then
+            raid[#raid + 1] = presets[i]
+        else
+            rest[#rest + 1] = presets[i]
+        end
     end
-    if raidIdx == nil or raidIdx == 1 then return presets end
-    local out = { presets[raidIdx] }
-    for i = 1, #presets do
-        if i ~= raidIdx then out[#out + 1] = presets[i] end
-    end
+    if #raid == 0 then return presets end
+    local out = {}
+    for i = 1, #raid do out[#out + 1] = raid[i] end
+    for i = 1, #rest do out[#out + 1] = rest[i] end
     return out
 end
 
@@ -1765,16 +1868,41 @@ function CB.PresetCols(preset)
 end
 
 
+CB.NAME_GIVEUP_AT = 3
+
+local NAME_FAIL = {}
+local NAME_FAIL_N = 0
+
+local function NameFailed(id)
+    local n = (NAME_FAIL[id] or 0) + 1
+    NAME_FAIL[id] = n
+    NAME_FAIL_N = NAME_FAIL_N + 1
+    if NAME_FAIL_N > 3000 then
+        for k in pairs(NAME_FAIL) do NAME_FAIL[k] = nil end
+        NAME_FAIL_N = 0
+        NAME_FAIL[id] = n
+    end
+    return n
+end
+
+local function NameOK(id)
+    if not NAME_FAIL[id] then return end
+    NAME_FAIL[id] = nil
+    NAME_FAIL_N = NAME_FAIL_N > 0 and (NAME_FAIL_N - 1) or 0
+end
+
 local function NameOf(id)
     local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
-    if type(n) == "string" and n ~= "" then return n end
+    if type(n) == "string" and n ~= "" then NameOK(id) return n end
     local ok, n2 = pcall(GetItemInfo, id)
-    if ok and type(n2) == "string" and n2 ~= "" then return n2 end
+    if ok and type(n2) == "string" and n2 ~= "" then NameOK(id) return n2 end
+    if (NAME_FAIL[id] or 0) >= CB.NAME_GIVEUP_AT then return format("#%d", id) end
     if C_Item and type(C_Item.RequestLoadItemDataByID) == "function" then
         pcall(C_Item.RequestLoadItemDataByID, id)
     elseif type(Item) == "table" and type(Item.CreateFromItemID) == "function" then
         pcall(function() return Item:CreateFromItemID(id) end)
     end
+    NameFailed(id)
     CB.__nameMiss = true
     return format("#%d", id)
 end
@@ -2144,9 +2272,53 @@ function CB.PaintSel(fr, top, presets)
     CB.selLb:Show()
     local lbW = CB.selLb.GetStringWidth and tonumber(CB.selLb:GetStringWidth()) or nil
     if not lbW or lbW <= 0 then lbW = 56 end
-    local avail = CB.LEFT_W - 10 - lbW - CB.SEL_GAP - (n - 1) * CB.SEL_GAP
-    local maxW = math.floor(avail / n)
-    if maxW < 56 then maxW = 56 end
+    local totalAvail = CB.LEFT_W - 10 - lbW - CB.SEL_GAP * n
+    if totalAvail < 40 then totalAvail = 40 end
+
+    local SEL_FS = CB.SEL_FS or 12
+    local SEL_FS_MIN = CB.SEL_FS_MIN or 10
+    local PAD = 14
+    local MIN_W = 40
+
+    local widths, fsUse = {}, SEL_FS
+    local function applyFS(bt, fs)
+        local f = bt.GetFontString and bt:GetFontString()
+        if not f then return end
+        if not bt.__fontPath then
+            local okp, path = pcall(f.GetFont, f)
+            bt.__fontPath = (okp and type(path) == "string" and path ~= "") and path or STANDARD_TEXT_FONT
+        end
+        pcall(f.SetFont, f, bt.__fontPath, fs)
+    end
+    local function measure(fs)
+        local sum = 0
+        for i = 1, n do
+            local txt = CB.PresetLabel(presets[i])
+            local w = 0
+            local bt = CB.selBtns[i]
+            if bt then
+                bt:SetWidth(CB.LEFT_W)
+                bt:SetText(txt)
+                applyFS(bt, fs)
+                local f = bt.GetFontString and bt:GetFontString()
+                if f and f.GetStringWidth then w = tonumber(f:GetStringWidth()) or 0 end
+            end
+            if w <= 0 then w = #txt * (fs * 0.9) end
+            widths[i] = w + PAD
+            sum = sum + widths[i]
+        end
+        return sum
+    end
+
+    local sumW = measure(fsUse)
+    while sumW > totalAvail and fsUse > SEL_FS_MIN do
+        fsUse = fsUse - 1
+        sumW = measure(fsUse)
+    end
+
+    local scaleW = 1
+    if sumW > totalAvail and sumW > 0 then scaleW = totalAvail / sumW end
+
     local prev = CB.selLb
     for i = 1, CB.SEL_MAX do
         local bt = CB.selBtns[i]
@@ -2154,13 +2326,10 @@ function CB.PaintSel(fr, top, presets)
             local txt = CB.PresetLabel(presets[i])
             bt:SetWidth(CB.LEFT_W)
             bt:SetText(txt)
-            local fs = bt.GetFontString and bt:GetFontString()
-            local w = nil
-            if fs and fs.GetStringWidth then w = tonumber(fs:GetStringWidth()) end
-            if not w or w <= 0 then w = #txt * 12 end
-            w = w + 20
-            if w < 56 then w = 56 end
-            if w > maxW then w = maxW end
+            applyFS(bt, fsUse)
+            local w = widths[i] or MIN_W
+            if scaleW < 1 then w = w * scaleW end
+            if w < MIN_W then w = MIN_W end
             bt:SetWidth(w)
             bt:ClearAllPoints()
             bt:SetPoint("LEFT", prev, "RIGHT", CB.SEL_GAP, 0)
@@ -2178,9 +2347,26 @@ function CB.PaintSel(fr, top, presets)
     end
 end
 
+local function PageLive()
+    local fr = CB.frame
+    if not fr then return false end
+    if fr.IsVisible then
+        local ok, v = pcall(fr.IsVisible, fr)
+        if ok then return v and true or false end
+    end
+    local ok2, v2 = pcall(fr.IsShown, fr)
+    return (ok2 and v2) and true or false
+end
+CB.PageLive = PageLive
+
 function CB.Paint()
     local fr = CB.frame
     if not fr then return end
+    if not PageLive() then
+        CB.__nameMiss = nil
+        return
+    end
+    CB.__nameMiss = nil
     if CB.view == "route" then
         CB.ShowRoute()
         CB.PaintViewButtons()
@@ -2484,6 +2670,93 @@ function CB.Paint()
         end
     end
     if CB.optIdx > #list2 then CB.optIdx = 1 end
+    if type(presets) == "table" and #presets > 1 and type(pool) == "table" then
+        local curP = presets[CB.presetIdx]
+        local seen = {}
+        for i = 1, #list2 do
+            local id = list2[i] and list2[i][1]
+            if id then seen[id] = true end
+        end
+
+        local function mkrec(id)
+            local rec
+            local row = byId[id]
+            if type(row) == "table" then
+                rec = {}
+                for nn = 1, 7 do rec[nn] = row[nn] end
+            else
+                local q, lv = CB.ItemMeta(id)
+                local k2, pl2, bs2 = CB.GearSrc(id)
+                if k2 then
+                    rec = { id, k2, pl2 or "", bs2 or "", lv > 0 and lv or "", q }
+                else
+                    rec = { id, "n", "", "", lv > 0 and lv or "", q }
+                end
+            end
+            CB.FixRec(rec)
+            return rec
+        end
+
+        local head = {}
+        if type(curP) == "table" and type(curP.items) == "table" then
+            local pids = curP.items[key]
+            if type(pids) == "table" and #pids > 0 and pids[1] ~= nil then
+                local id = pids[1]
+                if CB.Resolvable(id) and CB.ClassUsable(id) then
+                    seen[id] = true
+                    local rec = mkrec(id)
+                    rec[CB.TIER_F] = 1
+                    head[#head + 1] = rec
+                end
+            end
+        end
+
+        local extra = {}
+        local extraId = {}
+        local inHead = {}
+        for i = 1, #head do inHead[head[i][1]] = true end
+        for pi = 1, #presets do
+            local p2 = presets[pi]
+            if pi ~= CB.presetIdx and type(p2) == "table" and type(p2.items) == "table" then
+                local pids = p2.items[key]
+                if type(pids) == "table" and #pids > 0 then
+                    local id = pids[1]
+                    if id ~= nil and not extraId[id] and not inHead[id]
+                        and CB.Resolvable(id) and CB.ClassUsable(id) then
+                        extraId[id] = true
+                        local rec = nil
+                        for li = 1, #list2 do
+                            if list2[li] and list2[li][1] == id then rec = list2[li] break end
+                        end
+                        if not rec then rec = mkrec(id) end
+                        rec[CB.TIER_F] = 1
+                        extra[#extra + 1] = rec
+                    end
+                end
+            end
+        end
+
+        if #head > 0 or #extra > 0 then
+            local merged = {}
+            for i = 1, #head do merged[#merged + 1] = head[i] end
+            for i = 1, #extra do merged[#merged + 1] = extra[i] end
+            for i = 1, #list2 do
+                local id = list2[i] and list2[i][1]
+                local skip = false
+                if id then
+                    if inHead[id] then skip = true end
+                    for e = 1, #extra do
+                        if extra[e][1] == id then skip = true break end
+                    end
+                end
+                if not skip then
+                    merged[#merged + 1] = list2[i]
+                end
+            end
+            list2 = merged
+        end
+    end
+
     local nopt = #list2
     local rowH = cellH
     if rowH < CB.CELL_MIN then rowH = CB.CELL_MIN end
@@ -2599,7 +2872,7 @@ function CB.Paint()
             end
             if srcW < 60 then srcW = 60 end
             bt.src:SetWidth(srcW)
-            PaintSrcTag(bt, it[2])
+            PaintSrcTag(bt, it[2], it[3])
             bt:ClearAllPoints()
             bt:SetSize(listW, rowH)
             bt:SetPoint("TOPLEFT", CB.optChild, "TOPLEFT", 0, -y)
@@ -2847,11 +3120,18 @@ function CB.SrcLine(it)
     return tostring(CB.KIND[k] or CB.KIND.n or "")
 end
 
-function CB.PaintTag(k)
-    local txt = SRC_CHIP[k] or CB.KIND[k] or CB.KIND.n
+function CB.PaintTag(k, place)
+    local kk = TagOf(k, place)
+    local txt
+    if kk == "r" then
+        txt = T("团本", "团本")
+    else
+        txt = SRC_CHIP[k] or CB.KIND[k] or CB.KIND.n
+    end
+    local ink = (kk == "r" and CB.TAG_INK.b) or CB.TAG_INK[k] or CB.TAG_INK_N
     local hui = ns.hui
     if CB.boxChip and hui and hui.PaintSolidChip then
-        hui.PaintSolidChip(CB.boxChip, txt, CB.TAG_INK[k] or CB.TAG_INK_N)
+        hui.PaintSolidChip(CB.boxChip, txt, ink)
         CB.boxChip:ClearAllPoints()
         CB.boxChip:SetPoint("LEFT", CB.boxTitle, "RIGHT", CB.TAG_GAP, hui.ChipDY(14))
         CB.boxChip:Show()
@@ -2922,7 +3202,7 @@ function CB.PaintSrc(it, zh)
     end
     local k = it[2]
     local q = it[7]
-    CB.PaintTag(k)
+    CB.PaintTag(k, it[3])
     CB.boxTitle:SetText(" ")
     CB.boxMeta:SetText("")
     CB.boxMeta:Hide()
@@ -3273,7 +3553,7 @@ RT.SLOT_ORDER = { "head", "neck", "shoulder", "back", "chest", "wrist", "hands",
 RT.SRC_COLS = {
     { key = "q", label = T("任务", "任务") },
     { key = "c", label = T("专业制作", "专业制作") },
-    { key = "b", label = T("五人副本", "五人副本") },
+    { key = "b", label = T("副本", "副本") },
     { key = "v", label = T("声望·商人", "声望·商人") },
     { key = "w", label = T("稀有·世界", "稀有·世界"), wide = true },
 }
@@ -3491,7 +3771,7 @@ function CB.RouteColItems(list, col)
             if col.wide then
                 hit = (k == "w" or k == "r" or k == "n")
             else
-                hit = (k == col.key)
+                hit = (k == col.key) or (col.key == "b" and k == "r")
             end
             if hit then out[#out + 1] = list[i] end
         end
@@ -3733,25 +4013,86 @@ end
 local nameWatch = CreateFrame("Frame")
 local NAME_WATCH_MS = 0.25
 local nameWait = 0
+local NAME_MAX_ROUNDS = 6
 
-local function NameArrived()
-    if not CB.__nameMiss then return end
-    CB.__nameMiss = nil
-    if CB.built and CB.frame and CB.frame:IsShown() then
+local function NamePending()
+    if not CB.__nameMiss then return false end
+    if (CB.__nameRounds or 0) >= NAME_MAX_ROUNDS then
+        CB.__nameMiss = nil
+        CB.__nameRounds = nil
+        return false
+    end
+    return true
+end
+
+local function NameTick(_, dt)
+    if not NamePending() then
+        CB.__nameArmed = nil
+        nameWait = 0
+        nameWatch:SetScript("OnUpdate", nil)
+        return
+    end
+    nameWait = nameWait + (dt or 0)
+    if nameWait < NAME_WATCH_MS then return end
+    nameWait = 0
+    if CB.built and PageLive() then
+        CB.__nameRounds = (CB.__nameRounds or 0) + 1
+        CB.__nameMiss = nil
         pcall(CB.Paint)
+    else
+        CB.__nameMiss = nil
     end
 end
 
-nameWatch:SetScript("OnUpdate", function(_, dt)
+local function ArmNameTicker()
+    if CB.__nameArmed then return end
+    CB.__nameArmed = true
+    CB.__nameRounds = 0
+    nameWait = 0
+    nameWatch:SetScript("OnUpdate", NameTick)
+end
+
+local function NameArrived()
     if not CB.__nameMiss then return end
-    nameWait = nameWait + (dt or 0)
-    if nameWait >= NAME_WATCH_MS then
-        nameWait = 0
-        NameArrived()
+    if not (CB.built and PageLive()) then
+        CB.__nameMiss = nil
+        return
     end
-end)
-nameWatch:SetScript("OnEvent", function()
+    CB.__nameMiss = nil
+    CB.__nameRounds = 0
+    ArmNameTicker()
+end
+
+CB.NameBecameAvailable = NameOK
+
+local function ReviveOnItem(id)
+    if not id then return end
+    if not NAME_FAIL[id] then return end
+    local ok, nm = pcall(function()
+        local a = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+        if type(a) == "string" and a ~= "" then return a end
+        local b = GetItemInfo and select(1, GetItemInfo(id))
+        if type(b) == "string" and b ~= "" then return b end
+        return nil
+    end)
+    if not (ok and type(nm) == "string" and nm ~= "") then return end
+    NameOK(id)
+    if CB.built and PageLive() and not CB.__nameMiss then
+        CB.__nameMiss = true
+        CB.__nameRounds = 0
+        ArmNameTicker()
+    end
+end
+
+nameWatch:SetScript("OnEvent", function(_, event, arg1)
+    if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+        if type(arg1) == "number" then
+            pcall(ReviveOnItem, arg1)
+        end
+        return
+    end
     NameArrived()
 end)
+
 nameWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 nameWatch:RegisterEvent("ITEM_DATA_LOAD_RESULT")

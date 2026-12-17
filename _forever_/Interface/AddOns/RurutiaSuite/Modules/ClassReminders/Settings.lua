@@ -86,7 +86,43 @@ local function AddInfiniteOptions(row, module, key)
             end,
         }
     end
-    if key == "food" then
+    if key == "arcaneBlast" then
+        local strata = Option("dropdown", "blastFrameStrata", "显示层级")
+        strata.options = {LOW = "低", MEDIUM = "中", HIGH = "高（默认）", DIALOG = "对话框",
+            FULLSCREEN = "全屏", FULLSCREEN_DIALOG = "全屏对话框"}
+        strata.order = {"LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG"}
+        local level = Option("slider", "blastFrameLevel", "同层顺序")
+        level.min, level.max, level.step = 1, 100, 1
+        level.tooltip = "显示层级相同时，数字越大越靠前。默认 20。"
+        local mode = Option("dropdown", "blastHighlightMode", "剩余时间高亮")
+        mode.options = {fixed = "手动设置", smart = "智能匹配读条", off = "关闭高亮"}
+        mode.order = {"fixed", "smart", "off"}
+        local changeMode = mode.onChange
+        mode.onChange = function(control, value)
+            if not changeMode(control, value) then return false end
+            control.settingsPopoverOwner:Refresh()
+            return true
+        end
+        local seconds = Option("slider", "blastHighlightSeconds", "低于几秒")
+        seconds.min, seconds.max, seconds.step, seconds.valueSuffix = 0.1, 5, 0.01, " 秒"
+        seconds.sliderValueWidth = 84
+        seconds.getVisible = function() return module.db.profile.blastHighlightMode == "fixed" end
+        seconds.getEnabled = function()
+            local p = module.db.profile
+            return CanEdit(module) and p.arcaneBlast and p.blastHighlightMode == "fixed"
+        end
+        row:Popover("arcaneBlastOptions", {
+            attachTo = key, title = "奥冲层数", tooltip = "设置奥冲剩余时间高亮和图标层级",
+            getTitle = function()
+                local p = module.db.profile
+                if p.blastHighlightMode ~= "smart" then return "奥冲层数" end
+                local cast = module:BlastCastSeconds()
+                if cast then return string.format("奥冲层数（按当前急速约 %.3f 秒）", cast) end
+                return string.format("奥冲层数（急速未知，使用 %.2f 秒）", p.blastHighlightSeconds)
+            end,
+            rows = {mode, seconds, strata, level},
+        })
+    elseif key == "food" then
         local duration = Option("dropdown", "foodDuration", "提示时长")
         duration.options, duration.order = {[3] = "3 秒", [5] = "5 秒", [10] = "10 秒", [0] = "常驻"}, {3, 5, 10, 0}
         row:Popover("foodOptions", {attachTo = key, title = "食物提醒", tooltip = "设置食物提醒", rows = {
@@ -132,7 +168,7 @@ local function BuildClassPage(context, module)
                     onChange = function(control, value)
                         local ok = module:SetSetting(key, value)
                         if not ok then control:SetValue(module.db.profile[key], true) end
-                        if ok and module.settingGroups and (key == "food" or weaponWarningOptions[key]) then
+                        if ok and module.settingGroups and (key == "food" or key == "arcaneBlast" or weaponWarningOptions[key]) then
                             page:Refresh("reminder-options")
                         end
                         return ok
@@ -204,6 +240,8 @@ function Settings:Register(module)
     }
     if module.settingGroups then
         local keywords = classDefinition.searchKeywords
+        keywords[#keywords + 1] = "奥冲层数"
+        keywords[#keywords + 1] = "奥术冲击"
         for _, keyword in ipairs({"怒吼", "食物", "毒药", "武器附魔", "萨满", "风怒", "火舌", "冰封", "石化"}) do
             keywords[#keywords + 1] = keyword
         end

@@ -218,7 +218,7 @@ end))
 -- Forever has the retail menus: Menu.ModifyMenu adds entries to the player menus
 -- (target and party frames, chat names). A player of our faction can be watched, an
 -- enemy put on Kill On Sight.
-
+--[[
 local MENUS = { "PLAYER", "TARGET", "FOCUS", "PARTY", "RAID_PLAYER", "RAID", "FRIEND", "ENEMY_PLAYER",
 	"CHAT_ROSTER", "COMMUNITIES_GUILD_MEMBER", "COMMUNITIES_WOW_MEMBER", "GUILD" }
 
@@ -275,6 +275,91 @@ local function addMenuEntries(owner, description, contextData)
 		Spy.ForeverLastError = "WatchMenu: " .. tostring(err)
 	end
 end
+---- some fix that did not work
+function Spy:MenuPlayer(contextData)
+	if type(contextData) ~= "table" then
+		return nil
+	end
+
+	-- Skip self menus immediately without calling UnitIsUnit
+	if Spy:Readable(contextData.which) == "SELF" then
+		return nil
+	end
+
+	-- Prefer contextData.name / server directly; NEVER call UnitName/UnitIsEnemy here
+	local name = Spy:Readable(contextData.name)
+	if type(name) ~= "string" or name == "" or name == Spy.CharacterName then
+		return nil
+	end
+
+	local server = Spy:Readable(contextData.server)
+	if not name:find("-", 1, true) and type(server) == "string" and server ~= "" and server ~= Spy.RealmName then
+		name = name .. "-" .. server
+	end
+
+	-- Double-check self after appending realm
+	if name == Spy.CharacterName or name == (Spy.CharacterName .. "-" .. (Spy.RealmName or "")) then
+		return nil
+	end
+
+	local playerData = SpyPerCharDB.PlayerData[name]
+	if playerData then
+		return name, playerData.isEnemy and true or false
+	end
+
+	-- Optional fallback: check contextData.which for enemy menus without touching Unit* APIs
+	local which = Spy:Readable(contextData.which)
+	local isEnemy = (which == "ENEMY_PLAYER")
+	return name, isEnemy
+end
+
+local function isSecret(val)
+	return issecretvalue and issecretvalue(val)
+end
+
+local function addMenuEntries(owner, description, contextData)
+	if InCombatLockdown() or Spy:SkipPlayerMenus() then
+		return
+	end
+
+	-- 1. Validate contextData before passing it anywhere, checking for 12.0+ secret values
+	if not contextData
+		or isSecret(contextData.name)
+		or isSecret(contextData.server)
+		or isSecret(contextData.unit)
+		or isSecret(contextData.guid)
+	then
+		return
+	end
+
+	-- 2. Resolve player info without pcall wrapping CreateDivider/CreateTitle/CreateButton
+	local name, isEnemy = Spy:MenuPlayer(contextData)
+	if not name or isSecret(name) or isSecret(isEnemy) then
+		return
+	end
+
+	-- 3. Add menu elements directly on the top-level ModifyMenu stack (no pcall!)
+	description:CreateDivider()
+	description:CreateTitle("Spy")
+
+	if isEnemy then
+		local onList = SpyPerCharDB.KOSData[name] ~= nil
+		description:CreateButton(onList and L["MenuKOSRemove"] or L["MenuKOSAdd"], function()
+			-- 4. Defer DB/UI mutations out of Blizzard_Menu's click stack
+			C_Timer.After(0, function()
+				Spy:ToggleKOSPlayer(not SpyPerCharDB.KOSData[name], name)
+			end)
+		end)
+	else
+		local isWatched = Spy:IsWatched(name)
+		description:CreateButton(isWatched and L["MenuWatchRemove"] or L["MenuWatchAdd"], function()
+			C_Timer.After(0, function()
+				Spy:ToggleWatch(name)
+			end)
+		end)
+	end
+end
+--
 
 if Menu and Menu.ModifyMenu then
 	for _, which in ipairs(MENUS) do
@@ -282,7 +367,7 @@ if Menu and Menu.ModifyMenu then
 	end
 	Spy.WatchMenus = true
 end
-
+]]--
 -- Options, slash commands, /spy debug ------------------------------------------------
 
 local function ago(seconds)
@@ -337,7 +422,7 @@ Spy.options.args.WatchOptions = {
 		WarnOnWatch = toggle("WarnOnWatch", 2),
 		WarnOnWatchGroup = toggle("WarnOnWatchGroup", 3),
 		WatchSound = toggle("WatchSound", 4),
-		PlayerMenuEntries = toggle("PlayerMenuEntries", 4.5),
+--		PlayerMenuEntries = toggle("PlayerMenuEntries", 4.5),
 		add = {
 			name = L["WatchAdd"],
 			desc = L["WatchAddDescription"],

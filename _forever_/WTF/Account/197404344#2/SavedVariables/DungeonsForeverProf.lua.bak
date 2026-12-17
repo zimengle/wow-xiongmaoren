@@ -33,7 +33,7 @@ DungeonsForeverProfDB = {
 },
 ["Player-6749-17BD3A3C"] = {
 ["nextID"] = 0,
-["observerSession"] = 34,
+["observerSession"] = 58,
 ["version"] = 2,
 ["active"] = {
 },
@@ -133,10 +133,10 @@ DungeonsForeverProfDB = {
 ["Player-6749-17BD3A3C"] = {
 ["learningRequirements"] = {
 },
-["clientInputRevision"] = 7,
+["clientInputRevision"] = 12,
 ["recipeRosters"] = {
 },
-["recipeBuild"] = "1.60.1:71346",
+["recipeBuild"] = "1.60.1:71427",
 ["recipes"] = {
 },
 },

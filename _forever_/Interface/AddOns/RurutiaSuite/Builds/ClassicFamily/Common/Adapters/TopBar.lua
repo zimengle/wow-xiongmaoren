@@ -49,24 +49,40 @@ function Adapter:GetMeetingStoneAddon()
     end
     return nil
 end
-function Adapter:HasMeetingStoneAddon()
-    local index
-    for index = 1, #ADDON_ORDER do
-        local name = ADDON_ORDER[index]
-        if self:IsAddonLoaded(name) then return true end
-        local api = _G.C_AddOns
-        local info = api and api.GetAddOnInfo
-        if type(info) == "function" then
-            local ok, data = pcall(info, name)
-            if ok and data ~= nil then return true end
-        end
+local function LycheeLauncher(adapter)
+    local addon = _G.LycheeGroupForever
+    if type(addon) ~= "table" or not adapter:IsAddonLoaded("LycheeGroupForever") then return end
+    -- Floating availability controls mounting only. Its click API also works
+    -- with both the standalone window and external bar integration turned off.
+    local api = addon.API and addon.API.Floating
+    if api and type(api.Toggle) == "function" then return api, api.Toggle end
+    if type(addon.Toggle) == "function" then return addon, addon.Toggle end
+    if type(addon.Open) == "function" then return addon, addon.Open end
+end
+
+function Adapter:GetGroupLauncherLabel()
+    if LycheeLauncher(self) then
+        return "荔枝组队", "荔枝组队", "Interface\\AddOns\\LycheeGroupForever\\Media\\addon-logo.tga"
     end
-    return false
+    if self:IsAddonLoaded("MeetingHorn") then return "集结号", "集结号" end
+    return "组队", "预创建队伍"
 end
 function Adapter:OpenMeetingStone()
+    if self.buildId == "classic-infinite" then
+        local owner, toggle = LycheeLauncher(self)
+        if toggle then
+            local ok, result = pcall(toggle, owner)
+            if ok and result ~= false then return true end
+        end
+        local open = ns.Compat and ns.Compat.OpenMeetingStoneAddon
+        if type(open) == "function" and self:IsAddonLoaded("MeetingHorn") then
+            local ok, result = pcall(open, "MeetingHorn")
+            if ok and result ~= false then return true end
+        end
+        return self:OpenGroupFinder()
+    end
     local name = self:GetMeetingStoneAddon()
     if not name then
-        if self.buildId == "classic-infinite" then return self:OpenGroupFinder() end
         return false, "未检测到集结号插件。"
     end
     local compat = ns.Compat

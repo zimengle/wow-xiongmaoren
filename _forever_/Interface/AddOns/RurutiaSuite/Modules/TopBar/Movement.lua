@@ -22,7 +22,7 @@ local function Cleanup(frame)
 end
 
 local LABELS = {
-    meetingstone = "集合石",
+    meetingstone = ns.TopBarAdapter.buildId == "classic-infinite" and "组队" or "集合石",
     handbook = "手册",
     questguide = "北极星",
     hearthstone = "炉石和标记",
@@ -56,6 +56,10 @@ function Movement:GetNudgeConfig(key, target)
             local module = owner.module
             local position = module.db.defaults.profile[key].position
             rawset(module:GetProfile()[key], "position", nil)
+            if module.db.defaults.profile[key].fitLabel then
+                module.view:LayoutQuickLabels(module:GetProfile(), module.db.defaults.profile)
+                return true
+            end
             target:ClearAllPoints()
             target:SetPoint(position.point, module.adapter:GetRootFrame(), position.relativePoint, position.x, position.y)
             return true

@@ -2,9 +2,9 @@
 RurutiaSuiteDB = {
 ["global"] = {
 ["lastSeenChangelogViews"] = {
-["classic-infinite"] = "5.1.1:9bf2501eadba51a9e330",
+["classic-infinite"] = "5.1.5:16807a019c31441bb3bf",
 },
-["lastSeenVersion"] = "5.1.1",
+["lastSeenVersion"] = "5.1.5",
 },
 ["namespaces"] = {
 ["VersionDisplay"] = {
@@ -118,16 +118,6 @@ RurutiaSuiteDB = {
 },
 ["ExperienceBar"] = {
 ["char"] = {
-["仓库 - 存放"] = {
-["session"] = {
-["lastXP"] = 55,
-["lastXPMax"] = 400,
-["levelPlayed"] = 2565,
-["startTime"] = 1796563261,
-["totalPlayed"] = 2565,
-["playedAt"] = 1796564261,
-},
-},
 ["露露缇娅 - 嗷呜"] = {
 ["session"] = {
 ["lastXP"] = 33,
@@ -146,19 +136,21 @@ RurutiaSuiteDB = {
 ["startTime"] = 1791925009,
 },
 },
+["仓库 - 存放"] = {
+["session"] = {
+["lastXP"] = 55,
+["lastXPMax"] = 400,
+["levelPlayed"] = 2565,
+["startTime"] = 1796563261,
+["totalPlayed"] = 2565,
+["playedAt"] = 1796564261,
+},
+},
 ["露露缇娅 - 喵呜"] = {
 ["session"] = {
 ["lastXP"] = 25176,
 ["lastXPMax"] = 27300,
 ["startTime"] = 1792641253,
-},
-},
-["巴菲特 - 李家沱"] = {
-["session"] = {
-["lastXP"] = 151191,
-["gainedXP"] = 17226,
-["startTime"] = 1797089809,
-["lastXPMax"] = 187900,
 },
 },
 ["吴彦祖 - 李家沱"] = {
@@ -180,8 +172,8 @@ RurutiaSuiteDB = {
 ["scale"] = 1,
 ["revealDefaultVersion"] = 1,
 ["centerHorizontal"] = false,
-["y"] = 157.851318359375,
-["x"] = 294.147705078125,
+["y"] = 277.65966796875,
+["x"] = 497.9889221191406,
 },
 },
 },

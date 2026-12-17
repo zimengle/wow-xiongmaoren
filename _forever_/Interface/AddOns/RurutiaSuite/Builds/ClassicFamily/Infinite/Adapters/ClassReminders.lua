@@ -156,13 +156,21 @@ function Adapter:BuildStates(rows, armorRow, selectedArmor, includeShamanWeapon)
         local state = states[index]
         if state.known and spec.requiredTalent then
             state.known = HasTalent(spec.requiredTalent)
-            if state.known and spec.skipHealer then
+            if state.known and spec.tankOnly then
                 local ok, preset = pcall(TalentRole.PlayerStatsPreset, "PALADIN")
-                state.known = ok and preset ~= "healer"
+                state.tankPreset = ok and preset == "tankPaladin"
             end
         end
     end
     return states, weapon and {known = weapon.known, iconID = weapon.iconID, previewID = 8232}
+end
+
+-- Role changes do not invalidate the cached spellbook or talent scan.
+function Adapter:IsTank(state)
+    local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player")
+    if IsSecret(role) then return false end
+    if role == nil or role == "NONE" then return state.tankPreset end
+    return role == "TANK"
 end
 
 function Adapter:ResolveShamanWeaponImbue(rows, armorRow, selectedArmor)

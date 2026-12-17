@@ -1,0 +1,15 @@
+
+giweimianDB = {
+["layer"] = {
+["officerMax"] = 1,
+["orderT"] = {
+},
+["xmap"] = {
+},
+["helpCount"] = 0,
+["order"] = {
+},
+["on"] = true,
+["helper"] = true,
+},
+}

@@ -78,16 +78,25 @@ local function LeftRightTooltip(view, leftAction, rightAction)
         .. "\n" .. White("右：") .. ClassColor(view, rightAction)
 end
 
-local function MeetingStoneTooltip(view, label)
+-- Older external launchers claim records.meetingstone and re-anchor adjacent
+-- buttons. Keep the Forever launcher private, retaining the original profile key.
+local function RecordSlot(view, key)
+    if key == "meetingstone" and view.adapter.buildId == "classic-infinite" then return "groupLauncher" end
+    return key
+end
+
+local function MeetingStoneLabel(view)
+    if view.adapter.buildId == "classic-infinite" then return view.adapter:GetGroupLauncherLabel() end
+    return view.adapter.family == "retail" and "集合石" or "集结号"
+end
+
+local function MeetingStoneTooltip(view)
+    local label, action = MeetingStoneLabel(view)
+    if action then return LeftRightTooltip(view, action, "预创建队伍") end
     if view.adapter.family ~= "retail" and view.adapter.buildId ~= "classic-infinite" then
         return White("打开/关闭 ") .. ClassColor(view, label)
     end
-    local text = LeftRightTooltip(view, label, "队伍查找器")
-    if view.adapter.buildId == "classic-infinite" and type(view.adapter.HasMeetingStoneAddon) == "function"
-        and not view.adapter:HasMeetingStoneAddon() then
-        text = text .. "\n" .. White("未安装集结号时，左键打开队伍查找器")
-    end
-    return text
+    return LeftRightTooltip(view, label, "队伍查找器")
 end
 
 function View:New(module, adapter, data, microMenu)
@@ -186,7 +195,7 @@ function View:CreateBase(key, name, profile, secure)
     else
         Call(frame, "RegisterForClicks", "AnyUp")
     end
-    self.records[key] = record
+    self.records[RecordSlot(self, key)] = record
     self.builds = self.builds + 1
     return record
 end
@@ -198,14 +207,7 @@ function View:BindFeedback(record, profile)
     Call(frame, "SetScript", "OnLeave", function() self:HideTooltip() end)
 end
 
-function View:CreateMeetingStone(profile)
-    local record = self:CreateBase("meetingstone", "RSTopBar_MeetingStone", profile, false)
-    if not record then return nil end
-    record.icon = Call(record.frame, "CreateTexture", nil, "ARTWORK")
-    record.text = Call(record.frame, "CreateFontString", nil, "OVERLAY")
-    Call(record.icon, "SetTexture", "Interface\\AddOns\\RurutiaSuite\\Media\\Menu\\LFG")
-    Call(record.icon, "SetVertexColor", 0.216, 0.816, 0.918, 1)
-    Call(record.icon, "SetBlendMode", "ADD")
+local function BindMeetingStone(self, record)
     Call(record.frame, "SetScript", "OnClick", function(_, mouseButton)
         local ok, message
         if (self.adapter.family == "retail" or self.adapter.buildId == "classic-infinite") and mouseButton == "RightButton" then
@@ -218,9 +220,30 @@ function View:CreateMeetingStone(profile)
         if not ok and message then self.module:Print(message) end
     end)
     Call(record.frame, "SetScript", "OnEnter", function()
-        local label = self.adapter.family == "retail" and "集合石" or "集结号"
-        self:ShowTooltip(record, MeetingStoneTooltip(self, label))
+        self:ShowTooltip(record, MeetingStoneTooltip(self))
     end)
+end
+
+local function SetLauncherIcon(record, logo)
+    local texture = logo or "Interface\\AddOns\\RurutiaSuite\\Media\\Menu\\LFG"
+    if record.launcherTexture == texture then return end
+    Call(record.icon, "SetTexture", texture)
+    if logo then
+        Call(record.icon, "SetVertexColor", 1, 1, 1, 1)
+        Call(record.icon, "SetBlendMode", "BLEND")
+    else
+        Call(record.icon, "SetVertexColor", 0.216, 0.816, 0.918, 1)
+        Call(record.icon, "SetBlendMode", "ADD")
+    end
+    record.launcherTexture = texture
+end
+
+function View:CreateMeetingStone(profile)
+    local record = self:CreateBase("meetingstone", "RSTopBar_MeetingStone", profile, false)
+    if not record then return nil end
+    record.icon = Call(record.frame, "CreateTexture", nil, "ARTWORK")
+    record.text = Call(record.frame, "CreateFontString", nil, "OVERLAY")
+    BindMeetingStone(self, record)
     self:BindFeedback(record, profile)
     return record
 end
@@ -413,21 +436,7 @@ function View:RebindRecord(record, profile)
     end
 
     if record.key == "meetingstone" then
-        Call(frame, "SetScript", "OnClick", function(_, mouseButton)
-            local ok, message
-            if (self.adapter.family == "retail" or self.adapter.buildId == "classic-infinite") and mouseButton == "RightButton" then
-                ok, message = self.adapter:OpenGroupFinder()
-            elseif mouseButton == "LeftButton" then
-                ok, message = self.adapter:OpenMeetingStone()
-            else
-                return
-            end
-            if not ok and message then self.module:Print(message) end
-        end)
-        Call(frame, "SetScript", "OnEnter", function()
-            local label = self.adapter.family == "retail" and "集合石" or "集结号"
-            self:ShowTooltip(record, MeetingStoneTooltip(self, label))
-        end)
+        BindMeetingStone(self, record)
     elseif record.key == "handbook" then
         Call(frame, "SetScript", "OnClick", function(_, mouseButton)
             if mouseButton == "LeftButton" then self.adapter:OpenGuide() end
@@ -614,7 +623,7 @@ function View:HideAddonProfileMenu()
 end
 
 function View:Ensure(key, profile)
-    local record = self.records[key]
+    local record = self.records[RecordSlot(self, key)]
     if record then
         if not self:AcquireRecord(record, profile) then return nil end
         return record
@@ -639,15 +648,52 @@ function View:ApplyPosition(record, position)
     return true
 end
 
+local LABELS_FROM_RIGHT = { "handbook", "meetingstone", "questguide" }
+local LABEL_GAP = 10
+
+function View:LayoutQuickLabels(profile, defaults)
+    -- Compute independent UIParent anchors. A dragged frame never becomes
+    -- another button's anchor or contributes its coordinates to the row.
+    local right = defaults.handbook.position.x + defaults.handbook.width / 2
+    for _, key in ipairs(LABELS_FROM_RIGHT) do
+        local record = self.records[RecordSlot(self, key)]
+        if record and record.active then
+            local item, base = profile[key], defaults[key]
+            local position = self.data:CopyPosition(item.position, base.position)
+            local width = record.labelWidth or base.width
+            if not position.manual and position.point == base.position.point
+                and position.relativePoint == base.position.relativePoint
+                and position.x == base.position.x and position.y == base.position.y then
+                position.x = right - width / 2
+            end
+            self:ApplyPosition(record, position)
+            right = right - width - LABEL_GAP
+        end
+    end
+end
+
 function View:RefreshQuick(key, profile, default)
     local record = self:Ensure(key, profile)
     if not record then return false end
-    Call(record.frame, "SetSize", tonumber(profile.width) or default.width, tonumber(profile.height) or default.height)
+    local buttonWidth, buttonHeight = tonumber(profile.width) or default.width, tonumber(profile.height) or default.height
+    if not default.fitLabel then Call(record.frame, "SetSize", buttonWidth, buttonHeight) end
+    local label, logo
+    if key == "meetingstone" then
+        local name, _, texture = MeetingStoneLabel(self)
+        label, logo = name, texture
+        SetLauncherIcon(record, logo)
+    end
+    local textOffset = tonumber(profile.textOffsetX) or 6
+    -- The launcher logo has almost no transparent padding. Match the visible
+    -- edges and icon-to-text gap of the inset guide and handbook textures.
+    if logo then textOffset = textOffset + 2 end
     self:StyleButton(record, profile)
     if record.icon and record.text then
         local width, height = tonumber(profile.iconWidth) or 33, tonumber(profile.iconHeight) or 34
         local left = tonumber(profile.iconOffsetX) or -4
-        if key == "questguide" then
+        if logo then
+            left, width, height = 3, 20, 20
+        elseif key == "questguide" then
             local size = math.min(width, height)
             left, width, height = left + (width - size) / 2, size, size
             self:RefreshQuestGuide(record)
@@ -659,15 +705,31 @@ function View:RefreshQuick(key, profile, default)
     if record.text then
         Call(record.text, "ClearAllPoints")
         Call(record.text, "SetPoint", profile.textPoint or "CENTER", record.frame,
-            profile.textRelativePoint or "CENTER", tonumber(profile.textOffsetX) or 6, tonumber(profile.textOffsetY) or 0)
-        if profile.textWidth then Call(record.text, "SetWidth", tonumber(profile.textWidth) or 64) end
+            profile.textRelativePoint or "CENTER", textOffset, tonumber(profile.textOffsetY) or 0)
+        if default.fitLabel then
+            Call(record.text, "SetWordWrap", false)
+        elseif profile.textWidth then Call(record.text, "SetWidth", tonumber(profile.textWidth) or 64) end
         Call(record.text, "SetJustifyH", profile.textJustify or "CENTER")
         self.adapter:ApplyFont(record.text, self.adapter:GetFontPath("interface"), tonumber(profile.fontSize) or 18, "OUTLINE")
-        Call(record.text, "SetText", record.label or
-            (key == "meetingstone" and (self.adapter.family == "retail" and "集合石" or "集结号") or "手册"))
+        Call(record.text, "SetText", record.label or label or "手册")
         Call(record.text, "SetTextColor", 1, 1, 1, 1)
+        if default.fitLabel then
+            local textWidth = Call(record.text, "GetUnboundedStringWidth")
+            if not textWidth or textWidth <= 0 then textWidth = Call(record.text, "GetStringWidth") end
+            if textWidth and textWidth > 0 then
+                local fitted = textOffset + math.ceil(textWidth)
+                buttonWidth = buttonWidth == default.width and fitted or math.max(buttonWidth, fitted)
+            end
+            record.labelWidth = buttonWidth
+        end
     end
-    self:ApplyPosition(record, self.data:CopyPosition(profile.position, default.position))
+    if default.fitLabel then
+        if Call(record.frame, "GetWidth") ~= buttonWidth or Call(record.frame, "GetHeight") ~= buttonHeight then
+            Call(record.frame, "SetSize", buttonWidth, buttonHeight)
+        end
+    else
+        self:ApplyPosition(record, self.data:CopyPosition(profile.position, default.position))
+    end
     Call(record.frame, "Show")
     self.refreshes = self.refreshes + 1
     return true
@@ -680,7 +742,7 @@ function View:ShowComponent(key, visible, profile, default)
         self.microMenu:ReleaseOwnership()
         return true
     end
-    local record = self.records[key]
+    local record = self.records[RecordSlot(self, key)]
     if not visible then
         if key == "rolemarker" then self.module.fastFocusHub:HideMenu("owner-hidden") end
         if record then Call(record.frame, "Hide") self:ReleaseRecord(record) end
@@ -752,9 +814,8 @@ end
 
 function View:GetMovableFrames()
     local frames = {}
-    local key
     local record
-    for key, record in pairs(self.records) do if record.active then frames[key] = record.frame end end
+    for _, record in pairs(self.records) do if record.active then frames[record.key] = record.frame end end
     if self.microMenu.active and self.microMenu.frame then frames.micromenu = self.microMenu.frame end
     return frames
 end
@@ -778,11 +839,10 @@ function View:ReleaseOwnership()
 end
 
 function View:RefreshTheme()
-    local key
     local record
-    for key, record in pairs(self.records) do
+    for _, record in pairs(self.records) do
         if record.active then
-            local profile = self.module:GetProfile()[key] or { alpha = 1 }
+            local profile = self.module:GetProfile()[record.key] or { alpha = 1 }
             self:StyleButton(record, profile)
         end
     end

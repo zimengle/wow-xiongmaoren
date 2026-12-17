@@ -3,10 +3,11 @@ if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_C
 -- EllesmereUIQuestTracker_Sections.lua
 --
 -- Retail's other tracked kinds in our own quest tracker, each a section laid
--- out as the Professions section is: collections, achievements, Traveler's
--- Log activities and endeavors before the recipes, the area's bonus
--- objectives (a scenario's bonus steps with them) and the world quests after
--- them (Blizzard's order). Each section
+-- out as the Professions section is: the world quests lead the list, above
+-- every quest group whatever the sorting and grouping; collections,
+-- achievements, Traveler's Log activities and endeavors come before the
+-- recipes, the area's bonus objectives (a scenario's bonus steps with them)
+-- after them (Blizzard's order for those). Each section
 -- lists what Blizzard's own module would, read from the same plain lists and
 -- written as that module writes it.
 --
@@ -30,7 +31,6 @@ if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_C
 -------------------------------------------------------------------------------
 local _, ns = ...
 if EllesmereUI.IS_FOREVER == true then return end
-if ns.TRACKER_DEV ~= true then return end   -- RETAIL TRACKER GATE
 local EQT = ns.EQT
 local R = EQT.CustomRows
 local IsSecret = EllesmereUI.IsSecret
@@ -111,7 +111,7 @@ end
 -------------------------------------------------------------------------------
 -- Rows
 -------------------------------------------------------------------------------
-local anyRows = false       -- a section placed a row in this render
+local anyRows = false       -- a section placed a row in this render (or held its world quests back)
 local listed = {}           -- kind -> true while it has an entry (its update events)
 local state = {}            -- one line's progress, for the objective color
 local FAILED = OBJECTIVE_TRACKER_COLOR and OBJECTIVE_TRACKER_COLOR.Failed or DIM_RED_FONT_COLOR
@@ -414,9 +414,10 @@ local function Task(kind, questID, tracked, y, width, titleX, objX)
     for i = 1, numObjectives do
         local text, objectiveType, finished = GetQuestObjectiveInfo(questID, i, false)
         if text and text ~= "" then
-            -- A progress objective: its percent in the text, and a bar under it.
+            -- A progress objective: its percent in the text (many of the
+            -- game's texts carry it already), and a bar under it.
             local pct = objectiveType == "progressbar" and not finished and (GetQuestProgressBarPercent(questID) or 0)
-            if pct then text = text .. " (" .. math.floor(pct) .. "%)" end
+            if pct and not text:find("%", 1, true) then text = text .. " (" .. math.floor(pct) .. "%)" end
             local row
             y, row = Line(questID, "- " .. text, y, y < itemBottom and width - room or width, objX, finished)
             if pct then
@@ -437,7 +438,7 @@ local function Task(kind, questID, tracked, y, width, titleX, objX)
     return Close(first, y, width, titleX)
 end
 
-local areaTasks          -- GetTasksTable, read once per render (Steps or Bonus, then WorldQuests)
+local areaTasks          -- GetTasksTable, read once per render (WorldQuests, then Steps and Bonus)
 local bonusHead          -- this render's Bonus Objectives header: nil = not placed, else whether folded shut
 
 -- The one header of a scenario's bonus steps and the area's bonus objectives,
@@ -572,16 +573,21 @@ local function ByArea(a, b)
 end
 
 -- The section's header before its first row: the next y, and whether folded.
+-- World quests count as quests (owner 2026-12-16): the tracker's header
+-- folded, they fold with the quests, no header shown, and still keep the
+-- tracker from counting as empty.
 local function WorldQuestHeader(y, width, collapsed)
     anyRows = true
     listed.wq = true
+    if collapsed.all then return y, true end
     return Header("@wq", TRACKER_HEADER_WORLD_QUESTS, y, width, collapsed)
 end
 
 local function WorldQuests(y, width, titleX, objX, collapsed)
     local shut, header
-    local tasks = areaTasks or GetTasksTable()
-    areaTasks = nil
+    -- The render's first section: the list is kept for Steps and Bonus.
+    local tasks = GetTasksTable()
+    areaTasks = tasks
     for i = 1, #tasks do
         local questID = tasks[i]
         if C_QuestLog.IsWorldQuest(questID) and not C_QuestLog.GetQuestWatchType(questID) then
@@ -653,7 +659,8 @@ local function SyncEvents()
 end
 
 -------------------------------------------------------------------------------
--- The tracker's render calls in twice: before its recipes and after them. A
+-- The tracker's render calls in three times: before its quests ("top": the
+-- world quests), before its recipes and after them. A
 -- section that fails (a value the game keeps secret inside an instance cannot
 -- be compared or measured) leaves no row behind and the rest of the list
 -- stands. Its first error of a session is named only under dev mode
@@ -674,24 +681,29 @@ local function Run(fn, y, width, titleX, objX, collapsed)
     return y
 end
 
-function EQT.AddSections(y, width, titleX, objX, collapsed, afterRecipes, rise)
+-- where: "top" (the render's first call), false (before the recipes), true
+-- (after them).
+function EQT.AddSections(y, width, titleX, objX, collapsed, where, rise)
     topRise = rise
-    if not afterRecipes then
+    if where == "top" then
         anyRows = false
         wqTick = false
         timedN = 0
         wipe(listed)
+        bonusHead, areaTasks = nil, nil
+        return Run(WorldQuests, y, width, titleX, objX, collapsed)
+    end
+    if not where then
         y = Run(Collections, y, width, titleX, objX, collapsed)
         y = Run(Achievements, y, width, titleX, objX, collapsed)
         y = Run(Activities, y, width, titleX, objX, collapsed)
         return Run(Endeavors, y, width, titleX, objX, collapsed)
     end
-    bonusHead, areaTasks = nil, nil
     local before = y
     y = Run(Steps, y, width, titleX, objX, collapsed)
     if y == before then bonusHead = nil end   -- nothing placed, or the section failed and left no row
     y = Run(Bonus, y, width, titleX, objX, collapsed)
-    y = Run(WorldQuests, y, width, titleX, objX, collapsed)
+    areaTasks = nil
     SyncEvents()
     if wqTick then
         if not renderTimer then renderTimer = C_Timer.NewTimer(30, RenderTick) end
@@ -708,33 +720,10 @@ function EQT.AddSections(y, width, titleX, objX, collapsed, afterRecipes, rise)
     return y
 end
 
--- Something a section would list, asked of the game: a list folded shut
--- renders no section, and must still not count as empty.
-local function Tracked()
-    local l = Lists()
-    if l.ach[1] or l.activity[1] or l.endeavor[1] or l.collect[1] then return true end
-    if C_QuestLog.GetNumWorldQuestWatches() > 0 then return true end
-    local tasks = GetTasksTable()
-    for i = 1, #tasks do
-        local inArea, _, numObjectives = GetTaskInfo(tasks[i])
-        if inArea and numObjectives then return true end
-    end
-    local steps = StepList()
-    if steps then
-        for i = 1, #steps do
-            local _, _, _, _, _, _, show = C_Scenario.GetStepInfo(steps[i])
-            if show and not stepHidden[steps[i]] then return true end
-        end
-    end
-    return false
-end
-
--- folded: the list is folded shut, so this render placed no section.
-function EQT.SectionsAny(folded)
-    if not folded then return anyRows end
-    local ok, any = pcall(Tracked)
-    return ok and any or false
-end
+-- Whether this render placed a section's row, or held back world quests
+-- under the tracker's folded header (it folds the quests and the world
+-- quests alone, web bug #785; every other section is placed).
+function EQT.SectionsAny() return anyRows end
 
 EQT.retailInits[#EQT.retailInits + 1] = function()
     for _, e in ipairs({ "CONTENT_TRACKING_UPDATE", "CONTENT_TRACKING_IS_ENABLED_UPDATE", "TRACKED_ACHIEVEMENT_LIST_CHANGED",

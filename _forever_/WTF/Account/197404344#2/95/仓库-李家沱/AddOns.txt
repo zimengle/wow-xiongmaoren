@@ -1,7 +1,7 @@
 RurutiaSuite: disabled
 SharedMedia_Rurutia: disabled
 RurutiaSuite_Setup: disabled
-ArkInventory: disabled
+ArkInventory: enabled
 ArkInventoryConfig: disabled
 ArkInventoryRules: disabled
 ArkInventorySearch: disabled

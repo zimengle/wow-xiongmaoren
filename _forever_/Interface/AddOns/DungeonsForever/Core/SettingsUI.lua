@@ -410,6 +410,10 @@ function H.row(card, spec, w)
     elseif kind == "button" then rf = H.button(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
+    if rf and spec.dim then
+        rf:SetAlpha(0.40)
+        rf.__dim = true
+    end
     if rf and H.building and H.indexing and kind ~= "note" then H.recordIndex(rf, spec) end
     return rf
 end
@@ -2027,7 +2031,7 @@ function H.resetTab(pageKey, ti)
         local d = H.dg()
         if ti == 1 then
             d.mapBossHidden = nil; d.mapQuestHidden = nil; d.mapNoteHidden = nil; d.mapOtherHidden = nil
-            d.mapSelfHidden = nil; d.mapRoutePal = nil; d.mapRouteThin = nil; d.mapNoSize = nil; d.mapStep = nil
+            d.mapSelfHidden = nil; d.mapRoutePal = nil; d.mapRouteThin = nil; d.mapNoSize = nil; d.mapStep = nil; d.mapRouteStyle = nil
             d.mapSkin = nil; d.mapWinScale = nil; d.miniAlpha = nil; d.autoMini = nil; d.mKeyOpen = nil; d.closeToMini = nil
             if H.db() then H.db().mapLocSize = nil end
             if H.applyMapFlags then pcall(H.applyMapFlags) end
@@ -2201,6 +2205,11 @@ function H.applyRouteCfg()
     local d = H.dg()
     if d.mapRoutePal then M2.routePalette = d.mapRoutePal end
     M2.routeThin = (d.mapRouteThin ~= false)
+    if M2.SetRouteStyle then
+        local st = d.mapRouteStyle
+        if st ~= "dots" and st ~= "sparkle" then st = "line" end
+        M2.SetRouteStyle(st)
+    end
     if d.mapNoSize then ns.RouteNoSize = d.mapNoSize end
     do
         local base = M2.__stepBase or M2.ROUTE_STEP
@@ -2209,6 +2218,16 @@ function H.applyRouteCfg()
         if st ~= 4 and st ~= 2 and st ~= 1 then st = 2 end
         M2.ROUTE_STEP = base * st
     end
+end
+
+function H.resyncMaps()
+    local M2 = ns.MapModule
+    if M2 and M2.ResyncRouteAll then pcall(M2.ResyncRouteAll) end
+    local MWm = ns.MapWindowModule
+    if MWm and MWm.Sync then pcall(MWm.Sync) end
+    if MWm and MWm.MiniSync then pcall(MWm.MiniSync, true) end
+    local W = ns.MapWorldModule
+    if W and W.Sync then pcall(W.Sync) end
 end
 
 function H.onChange()
@@ -2223,9 +2242,10 @@ function H.onChange()
         if live == "self" then
             if H.drawSelf then H.drawSelf(ih, ih:GetWidth() or 700, ih:GetHeight() or 328) end
         elseif live == "route" or live == "pins" then
+            if H.applyMapFlags then H.applyMapFlags() end
+            if H.applyRouteCfg then H.applyRouteCfg() end
+            if H.resyncMaps then H.resyncMaps() end
             if ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
-                if H.applyMapFlags then H.applyMapFlags() end
-                if H.applyRouteCfg then H.applyRouteCfg() end
                 local w, h = ih:GetWidth() or 700, ih:GetHeight() or 328
                 pcall(ns.MapWindowModule.EndRenderPreview)
                 pcall(ns.MapWindowModule.RenderPreview, ih, "shapers_terrace", w, h)
@@ -2920,6 +2940,10 @@ P.tooltipQuest = function(body, w)
     local rows = {
         H.tipToggle("quest", "来源任务", pageFrame),
         H.tipToggle("questStatus", "任务完成状态", pageFrame),
+        H.tipToggle("questClassFilter", "只显示本职业可接任务", pageFrame),
+        H.tipToggle("questFactionFilter", "只显示本阵营任务", pageFrame),
+        H.tipToggle("questMat", "显示材料相关任务", pageFrame),
+        H.tipToggle("questPotion", "显示药水相关任务", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "任务", rows = rows, single = true }, xr)
     return -math.min(yL, y) + 6
@@ -3101,8 +3125,9 @@ P.mapsDungeon = function(pf, w)
     local routeRows = {
         { kind = "select", live = "route", label = "路线配色", options = { { "rainbow", "彩虹渐变" }, { "sunset", "落日渐变" }, { "lime", "青柠渐变" }, { "nebula", "蓝紫渐变" }, { "aurora", "极光渐变" } },
           get = function() return H.dg().mapRoutePal or "sunset" end, set = function(v) H.dg().mapRoutePal = v end },
-        { kind = "toggle", live = "route", label = "路线细线", get = function() return H.dg().mapRouteThin ~= false end, set = function(v) H.dg().mapRouteThin = v end },
-        { kind = "stepper", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
+        { kind = "select", live = "route", label = "路线样式", options = { { "line", "线条" }, { "dots", "圆点" }, { "sparkle", "星星" } },
+          get = function() return H.dg().mapRouteStyle or "line" end, set = function(v) H.dg().mapRouteStyle = v end },
+        { kind = "stepper", live = "route", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
         { kind = "select", live = "route", label = "路线精度（性能向）", options = { { "4", "低" }, { "2", "中" }, { "1", "高" } }, get = function() local v = tonumber(H.dg().mapStep); if v ~= 4 and v ~= 2 and v ~= 1 then v = 2 end return tostring(v) end, set = function(v) H.dg().mapStep = tonumber(v) or 2 end },
     }
     local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = pinRows }, mapW + GAP)
@@ -3154,18 +3179,41 @@ end
 P.mapsPins = function(pf, w)
     local y = -2
     local function qc() local c = H.dg().mapQuestPinsCfg; if type(c) ~= "table" then c = {}; H.dg().mapQuestPinsCfg = c end; if type(c.scope) ~= "table" then c.scope = {} end; return c end
+    local function questOn() return H.dg().mapQuestPins ~= false end
+    local function setQuestOn(v)
+        H.dg().mapQuestPins = v and true or false
+        local M2 = ns.MapModule
+        if M2 then
+            if M2.SyncPins then pcall(M2.SyncPins) end
+            if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+        end
+        if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
+        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
+        if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
+    end
+    local function dsub(rows)
+        local on = questOn()
+        for _, r in ipairs(rows) do r.dim = not on end
+        return rows
+    end
     y = H.section(pf, y, w, { title = "任务图钉", cols = 3, rows = {
+        { kind = "toggle", full = true, label = "启用任务图钉", help = "总开关：关闭后，副本地图与大地图上的任务图钉一律不再显示（下面的细节设置保留，重新打开即恢复）", get = questOn, set = setQuestOn },
+    } })
+    y = H.section(pf, y, w, { title = "显示", cols = 3, rows = dsub({
         { kind = "stepper", label = "图钉大小", min = 12, max = 48, step = 2, get = function() return qc().size or 18 end, set = function(v) qc().size = v end },
+        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end, set = function(v) qc().world = v end },
+        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end, set = function(v) qc().layer = v end },
+    }) })
+    y = H.section(pf, y, w, { title = "显示范围", cols = 3, rows = dsub({
         { kind = "toggle", label = "不显示无法接取的任务", get = function() return qc().scope.take == true end, set = function(v) qc().scope.take = v end },
         { kind = "toggle", label = "按等级能接的", get = function() return qc().scope.lv ~= false end, set = function(v) qc().scope.lv = v end },
         { kind = "toggle", label = "当前推荐副本", get = function() return qc().scope.reco ~= false end, set = function(v) qc().scope.reco = v end },
         { kind = "toggle", label = "可进入的副本", get = function() return qc().scope.enter ~= false end, set = function(v) qc().scope.enter = v end },
         { kind = "toggle", label = "全部任务", get = function() return qc().scope.all == true end, set = function(v) qc().scope.all = v end },
         { kind = "toggle", label = "任务难度灰色不显示", get = function() return qc().scope.grey ~= false end, set = function(v) qc().scope.grey = v end },
-        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end, set = function(v) qc().world = v end },
-        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end, set = function(v) qc().layer = v end },
-    } })
-    return -y + 6
+    }) })
+    return -y
 end
 
 P.reminders2 = function(pf, w)

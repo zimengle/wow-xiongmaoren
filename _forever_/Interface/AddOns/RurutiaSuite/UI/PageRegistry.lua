@@ -448,6 +448,8 @@ function PageRegistry:GetNavigationEntries(reusableResult)
             -- stay after them instead of depending on the extension load order.
             item.navigationOrder = tonumber(definition.navigationOrder) or (1000 + index)
             item.navigationSwitch = definition.navigationSwitch
+            -- Reserve item.onAction for external search results (also invoked by Enter).
+            item.navigationAction = definition.navigationAction
             -- Keep the old field while callers migrate to the explicit name.
             item.order = item.navigationOrder
             item.registrationIndex = index

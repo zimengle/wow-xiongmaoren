@@ -207,6 +207,15 @@ local function OnNavigationClicked(component)
     if owner then
         if component.mainWindowSearchAction then return component.mainWindowSearchAction() end
         local pageId = component.mainWindowPageId
+        -- Keep restore, search submission and programmatic SelectPage action-free.
+        local page = owner.navigationMetadata[pageId]
+        if page and page.navigationAction then
+            local handled, closeMain = page.navigationAction()
+            if handled then
+                if closeMain == true then owner:Close() end
+                return
+            end
+        end
         local selected = owner:SelectPage(pageId)
         if selected then
             owner:FocusMatchForPage(owner.currentPage or pageId)

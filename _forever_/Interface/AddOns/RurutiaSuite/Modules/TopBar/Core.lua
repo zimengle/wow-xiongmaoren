@@ -442,6 +442,7 @@ function Definition:RefreshState()
         local key = QUICK_KEYS[index]
         self.view:ShowComponent(key, self:IsComponentVisible(key), profile[key], DEFAULT_PROFILE[key])
     end
+    if DEFAULT_PROFILE.questguide then self.view:LayoutQuickLabels(profile, DEFAULT_PROFILE) end
     self.view:ShowComponent("micromenu", self:IsComponentVisible("micromenu"), profile.micromenu, DEFAULT_PROFILE.micromenu)
     if ns.Build.HasModule("FastFocus") or ns.Build.HasModule("RoleMarker") then
         self.view:ShowComponent("rolemarker", self:IsRoleMarkerVisible())
@@ -989,6 +990,7 @@ function Definition:SaveButtonPosition(key, round)
     local point, _, relativePoint, x, y = Call(frame, "GetPoint", 1)
     if round then x, y = round(x or 0), round(y or 0) end
     component.position = { point = point or "CENTER", relativePoint = relativePoint or "CENTER", x = x or 0, y = y or 0 }
+    if DEFAULT_PROFILE[key] and DEFAULT_PROFILE[key].fitLabel then component.position.manual = true end
     return true
 end
 
@@ -1063,7 +1065,7 @@ function Definition:CaptureInteractionSnapshot()
         }
         snapshot.frames[key] = row
     end
-    for key, record in pairs(self.view.records) do capture(key, record.frame, record.active) end
+    for _, record in pairs(self.view.records) do capture(record.key, record.frame, record.active) end
     local menu = self.view.microMenu
     capture("micromenu", menu.frame, menu.active)
     for key, record in pairs(menu.records) do capture("menu." .. tostring(key), record.frame, menu.active) end

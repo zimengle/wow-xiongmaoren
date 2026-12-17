@@ -1,0 +1,19 @@
+
+LFGForeverDB = {
+["showAllLevelRanges"] = false,
+["advancedMessaging"] = false,
+["showActivityLevelRanges"] = true,
+["windowY"] = -43.88516235351563,
+["showRaidManager"] = true,
+["windowX"] = 881.656982421875,
+["askToJoinAutoWhisper"] = true,
+["inviteAutoWhisper"] = true,
+["markGuildmates"] = true,
+["whisperLogSize"] = 200,
+["markFriends"] = true,
+["armoryRegion"] = "auto",
+["playerSortOrder"] = "newest",
+["showMinimapButton"] = true,
+["showChatMessages"] = true,
+["showListingNotes"] = true,
+}

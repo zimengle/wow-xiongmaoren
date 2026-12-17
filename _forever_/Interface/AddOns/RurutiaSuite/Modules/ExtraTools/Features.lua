@@ -148,6 +148,7 @@ Register("PluginEnhancements", {
             if p.bwHideDungeonNames then self:HideBWHideDungeonNames() else self:RestoreBWHideDungeonNames() end
             if self._meetingStonePending then self:ApplyMeetingStoneChoice() end
         else self:ApplyExternalUpdateBlockers() end
+        if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Sync(self) end
         if Adapter.features.minimapVolume then self:ApplyMinimapVolumeState() end
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
         if ns.EllesmereStatFonts then ns.EllesmereStatFonts:Sync(self) end
@@ -159,6 +160,7 @@ Register("PluginEnhancements", {
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Detach(self, false) end
     end,
     PLAYER_REGEN_ENABLED = function(self)
+        if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Sync(self) end
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
         return self:ApplyMeetingStoneChoice()
     end,
@@ -191,8 +193,11 @@ Register("PluginEnhancements", {
         local wanted = Adapter.family == "retail" and
             (p.tinyInspectYellowSpamFix or p.detailsNumberFix or p.bwHideDungeonNames or p.ellesmereMinimapVolume or p.ellesmereTimerCompact)
             or Adapter.family ~= "retail" and self:GetUpdateBlockerDB().enabled
+            or ns.QuestieUpdateBlocker and p.questieUpdateBlocker
             or Adapter.features.minimapVolume and p.ellesmereMinimapVolume
-        if ns.EllesmereKeyringOption then self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED) end
+        if ns.EllesmereKeyringOption or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker) then
+            self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED)
+        end
         if wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText then
             self:RegisterEvent("ADDON_LOADED", self.Apply)
             self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply)
@@ -215,6 +220,7 @@ Register("PluginEnhancements", {
         self:RestoreDetailsNumberFix()
         self:RestoreBWHideDungeonNames()
         Providers:RestoreUpdateBlockers(self)
+        if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Detach() end
         self._detailsHook, self._bigWigsHook = nil, nil
     end,
 })

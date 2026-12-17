@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: PerfWatch
+## Notes: Which addon costs you FPS or makes the game stutter? Reads the game's built-in addon profiler. Type /perf.
+## Author: kd3595
+## Version: 2.2
+## SavedVariables: PerfWatchDB
+## IconTexture: Interface\AddOns\PerfWatch\Icon.tga
+## AddonCompartmentFunc: PerfWatch_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: PerfWatch_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: PerfWatch_OnAddonCompartmentLeave
+
+Core.lua
+Profiler.lua
+Session.lua
+History.lua
+Test.lua
+Window.lua

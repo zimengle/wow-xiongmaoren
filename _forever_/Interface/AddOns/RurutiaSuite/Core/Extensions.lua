@@ -4,7 +4,7 @@ local _, ns = ...
 -- 不直接持有 Assembly、Runtime、PageRegistry 等内部实现。
 local Extensions = {
     API_VERSION = 1,
-    API_REVISION = 4,
+    API_REVISION = 5,
     active = false,
 }
 ns.Extensions = Extensions
@@ -184,6 +184,22 @@ local function PageCallback(entry, phase, callback, returnsFailure)
     end
 end
 
+-- Rev 5: onAction({ id = route }, handle) -> handled, closeMain; no page build needed.
+-- A declined click (false/nil) is normal, unlike a failed lifecycle callback.
+local function NavigationAction(entry, page, visible)
+    local callback = page.source.onAction
+    if type(callback) ~= "function" then return nil end
+    return function()
+        if not visible() then return false end
+        local ok, handled, closeMain = pcall(callback, { id = page.route }, entry.handle)
+        if not ok then
+            SetError(entry, "page.onAction:" .. page.id, handled)
+            return false
+        end
+        return handled, closeMain
+    end
+end
+
 local function RemoveEntry(entry)
     entryByKey[entry.key] = nil
     local index
@@ -264,6 +280,8 @@ function Extensions:_PreparePages(entry)
         end
         definition.build = PageCallback(entry, "page.build:" .. page.id,
             page.source.build, true)
+        definition.onAction = nil
+        definition.navigationAction = NavigationAction(entry, page, definition.visible)
         definition.onShow = PageCallback(entry, "page.onShow:" .. page.id,
             page.source.onShow, false)
         definition.onHide = PageCallback(entry, "page.onHide:" .. page.id,

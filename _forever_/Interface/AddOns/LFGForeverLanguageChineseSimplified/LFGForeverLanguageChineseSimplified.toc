@@ -1,0 +1,50 @@
+## Interface: 16001
+## Title: LFG Forever - Language Pack Chinese Simplified
+## Notes: Simplified Chinese translation for LFG Forever. Enable it to show LFG Forever in Simplified Chinese; disable it to go back to English.
+## Category: Group Finder
+## Group: LFGForever
+## Dependencies: LFGForever
+## IconAtlas: friends-icon-tab-quickJoin
+## LoadOnDemand: 1
+## AllowAddOnTableAccess: 1
+## X-LFGForever-LanguagePack: 1
+## Author: Artefius
+## Version: 3.7.0
+## X-License: GPLv3
+## X-Category: Chat/Communication
+## X-Curse-Project-ID: 1757947
+## X-Website: https://discord.com/invite/z6BU5Rkdsy
+
+# A LANGUAGE PACK for LFG Forever: data only, and nothing runs on its own.
+# .claude/rules/language-packs.md in the source repository has the design.
+#
+# Interface 16001 is GetBuildInfo() dumped from a running Forever 1.60.1 client,
+# the same number LFG Forever declares. It must move with LFG Forever's: a pack
+# the client marks "Out of date" is not loaded, and LFG Forever stays English.
+#
+# LoadOnDemand + X-LFGForever-LanguagePack: the client never loads this addon by
+# itself. LFG Forever's first file (core/locale.lua) finds it by that field and
+# loads it while LFG Forever is loading, so the words are in place before any of
+# LFG Forever's text is made. Enabling or disabling this addon in the AddOns list
+# is the language switch; the list already asks for the reload it needs.
+#
+# AllowAddOnTableAccess: lets LFG Forever read this addon's own table (filled by
+# ChineseSimplified.lua) with C_AddOns.GetAddOnLocalTable. That table holds
+# only words.
+#
+# Dependencies: LFGForever, by the author's decision: the client never loads
+# this pack without LFG Forever, and the AddOns list ties the two together. The
+# CurseForge project's "Required Dependency" relation installs it too.
+# Observed working in the client with the Ukrainian pack (2026-10-05, gate G2):
+# LFG Forever loads a pack that depends on it while it is itself still loading.
+#
+# Group, Category and IconAtlas: listed under LFG Forever in the AddOns list,
+# with its icon. Title and Notes are English so the list's search finds them;
+# the Chinese name is in the data (language = "简体中文").
+#
+# Version stays literal (no @project-version@): releases are zipped by hand.
+# It is ALWAYS LFG Forever's version, by the author's decision: a change to
+# either addon bumps both, and they are released together. A spec holds it.
+# X-Curse-Project-ID: the CurseForge app matches installed copies to the project
+# by it. X-Wago-ID is added when a Wago project exists.
+ChineseSimplified.lua

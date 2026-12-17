@@ -315,7 +315,7 @@ end
 local POISON_ORDER = { "instant", "deadly", "wound", "crippling", "mindnumbing" }
 
 Definition.CATEGORIES = Adapter.supportsCategoryEffects and {
-    {key="flask", name="合剂", icon="Interface\\Icons\\INV_Potion_62"},
+    {key="flask", name="合剂", icon="Interface\\Icons\\INV_Potion_41"},
     {key="elixir", name="药剂", icon=134731},
     {key="scroll", name="卷轴", icon=134943},
     {key="misc", name="其他", icon="Interface\\Icons\\INV_Misc_Bag_10"},
@@ -323,7 +323,7 @@ Definition.CATEGORIES = Adapter.supportsCategoryEffects and {
     {key="poison", name="毒药", icon="Interface\\Icons\\Ability_Poisons"},
     {key="food", name="食物", icon="Interface\\Icons\\INV_Misc_Food_15"},
 } or {
-    {key="flask", name="合剂", icon="Interface\\Icons\\INV_Potion_62"},
+    {key="flask", name="合剂", icon="Interface\\Icons\\INV_Potion_41"},
     {key="battle", name="战斗药剂", icon=134812},
     {key="guardian", name="守护药剂", icon=134846},
     {key="scroll", name="卷轴", icon=134943},

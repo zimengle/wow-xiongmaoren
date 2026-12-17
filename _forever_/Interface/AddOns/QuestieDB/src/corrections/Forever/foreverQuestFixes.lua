@@ -52,8 +52,26 @@ function ForeverQuestFixes:LoadDynamic()
         [687] = { -- Theldurin the Lost
             [questKeys.preQuestSingle] = {688},
         },
+        [1198] = { -- In Search of Thaelrid
+            [questKeys.reputationReward] = {{factionIDs.ARGENT_DAWN,150}},
+        },
         [2278] = { -- The Platinum Discs
             [questKeys.nextQuestInChain] = 2280,
+        },
+        [2741] = { -- The Super Egg-O-Matic
+            [questKeys.reputationReward] = {{factionIDs.THUNDER_BLUFF, 100}},
+        },
+        [2747] = { -- An Extraordinary Egg
+            [questKeys.reputationReward] = {{factionIDs.THUNDER_BLUFF, 10}},
+        },
+        [2748] = { -- A Fine Egg
+            [questKeys.reputationReward] = {{factionIDs.THUNDER_BLUFF, 10}},
+        },
+        [2749] = { -- An Ordinary Egg
+            [questKeys.reputationReward] = {{factionIDs.THUNDER_BLUFF, 10}},
+        },
+        [2750] = { -- A Bad Egg
+            [questKeys.reputationReward] = {{factionIDs.THUNDER_BLUFF, 10}},
         },
         [2945] = { -- Grime-Encrusted Ring
             [questKeys.nextQuestInChain] = 2949,
@@ -154,7 +172,6 @@ function ForeverQuestFixes:LoadDynamic()
         [78150] = { -- Friend of the Library
             [questKeys.startedBy] = {{211022}},
             [questKeys.finishedBy] = {{211022}},
-            [questKeys.objectivesText] = {"You will need to hand in 10 books to complete this quest, however you can hand 1 in at any time."},
             [questKeys.zoneOrSort] = zoneIDs.UNDERCITY,
         },
         [79091] = { -- Archmage Antonidas: The Unabridged Autobiography
@@ -208,7 +225,6 @@ function ForeverQuestFixes:LoadDynamic()
         [79536] = { -- Greater Friend of the Library
             [questKeys.startedBy] = {{211022}},
             [questKeys.finishedBy] = {{211022}},
-            [questKeys.objectivesText] = {"You will need to hand in 20 books to complete this quest, however you can hand 1 in at any time."},
             [questKeys.zoneOrSort] = zoneIDs.UNDERCITY,
         },
         [79947] = { -- Geomancy: The Stone-Cold Truth
@@ -306,6 +322,11 @@ function ForeverQuestFixes:LoadDynamic()
             [questKeys.finishedBy] = {{211022}},
             [questKeys.zoneOrSort] = zoneIDs.UNDERCITY,
         },
+        [84394] = { -- Greater Friend of the Library
+            [questKeys.startedBy] = {{7825}},
+            [questKeys.finishedBy] = {{7825}},
+            [questKeys.zoneOrSort] = zoneIDs.UNDERCITY,
+        },
         [84395] = { -- Undead Potatoes
             [questKeys.startedBy] = {{7825},{463213}},
             [questKeys.finishedBy] = {{7825}},
@@ -388,6 +409,7 @@ function ForeverQuestFixes:LoadDynamic()
         },
         [93862] = { -- Crate Return
             [questKeys.zoneOrSort] = zoneIDs.THE_BARRENS,
+            [questKeys.reputationReward] = {{factionIDs.DUROTAR_SUPPLY_AND_LOGISTICS,50}},
         },
         [94004] = { -- Craftsman's Writ: Elixir of Ogre's Strength
             [questKeys.reputationReward] = {{factionIDs.DUROTAR_SUPPLY_AND_LOGISTICS,175}},
@@ -839,6 +861,9 @@ function ForeverQuestFixes:LoadDynamic()
         [94360] = { -- Craftsman's Writ: Soul Pouch
             [questKeys.reputationReward] = {{factionIDs.DUROTAR_SUPPLY_AND_LOGISTICS,300}},
         },
+        [95144] = { -- Overseas Delivery
+            [questKeys.reputationReward] = {},
+        },
         [96786] = { -- The Syndicate Sting
             [questKeys.childQuests] = {92867},
         },
@@ -848,6 +873,9 @@ function ForeverQuestFixes:LoadDynamic()
         },
         [97287] = { -- Shrewd Negotiations
             [questKeys.finishedBy] = {{269127}},
+        },
+        [97490] = { -- Halt the Hail
+            [questKeys.reputationReward] = {},
         },
     }
 
@@ -860,6 +888,21 @@ function ForeverQuestFixes:LoadDynamic()
         },
         [2278] = { -- The Platinum Discs
             [questKeys.nextQuestInChain] = 2279,
+        },
+        [2741] = { -- The Super Egg-O-Matic
+            [questKeys.reputationReward] = {{factionIDs.DARNASSUS, 100}},
+        },
+        [2747] = { -- An Extraordinary Egg
+            [questKeys.reputationReward] = {{factionIDs.DARNASSUS, 10}},
+        },
+        [2748] = { -- A Fine Egg
+            [questKeys.reputationReward] = {{factionIDs.DARNASSUS, 10}},
+        },
+        [2749] = { -- An Ordinary Egg
+            [questKeys.reputationReward] = {{factionIDs.DARNASSUS, 10}},
+        },
+        [2750] = { -- A Bad Egg
+            [questKeys.reputationReward] = {{factionIDs.DARNASSUS, 10}},
         },
         [2945] = { -- Grime-Encrusted Ring
             [questKeys.nextQuestInChain] = 2947,
@@ -960,7 +1003,6 @@ function ForeverQuestFixes:LoadDynamic()
         [78150] = { -- Friend of the Library
             [questKeys.startedBy] = {{211033}},
             [questKeys.finishedBy] = {{211033}},
-            [questKeys.objectivesText] = {"You will need to hand in 10 books to complete this quest, however you can hand 1 in at any time."},
             [questKeys.zoneOrSort] = zoneIDs.STORMWIND_CITY,
         },
         [79091] = { -- Archmage Antonidas: The Unabridged Autobiography
@@ -1014,7 +1056,6 @@ function ForeverQuestFixes:LoadDynamic()
         [79536] = { -- Greater Friend of the Library
             [questKeys.startedBy] = {{211033}},
             [questKeys.finishedBy] = {{211033}},
-            [questKeys.objectivesText] = {"You will need to hand in 20 books to complete this quest, however you can hand 1 in at any time."},
             [questKeys.zoneOrSort] = zoneIDs.STORMWIND_CITY,
         },
         [79947] = { -- Geomancy: The Stone-Cold Truth
@@ -1112,6 +1153,11 @@ function ForeverQuestFixes:LoadDynamic()
             [questKeys.finishedBy] = {{211033}},
             [questKeys.zoneOrSort] = zoneIDs.STORMWIND_CITY,
         },
+        [84394] = { -- Greater Friend of the Library
+            [questKeys.startedBy] = {{5497}},
+            [questKeys.finishedBy] = {{5497}},
+            [questKeys.zoneOrSort] = zoneIDs.STORMWIND_CITY,
+        },
         [84395] = { -- Undead Potatoes
             [questKeys.startedBy] = {{5497},{463213}},
             [questKeys.finishedBy] = {{5497}},
@@ -1189,6 +1235,7 @@ function ForeverQuestFixes:LoadDynamic()
         },
         [93862] = { -- Crate Return
             [questKeys.zoneOrSort] = zoneIDs.REDRIDGE_MOUNTAINS,
+            [questKeys.reputationReward] = {{factionIDs.AZEROTH_COMMERCE_AUTHORITY,50}},
         },
         [94004] = { -- Craftsman's Writ: Elixir of Ogre's Strength
             [questKeys.reputationReward] = {{factionIDs.AZEROTH_COMMERCE_AUTHORITY,175}},

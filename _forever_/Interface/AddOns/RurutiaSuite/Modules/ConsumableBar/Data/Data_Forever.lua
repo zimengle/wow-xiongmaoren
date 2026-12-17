@@ -457,7 +457,7 @@ DATASETS[H.EXP_FOREVER] = {
         -- Absorbed curated Classic/BG raid consumables from PR #101 (buffIDs left unset until verified in Forever).
         Entry({ key = "forever_item_20079", name = "赞扎之魂", kind = "elixir", category = "misc", itemID = 20079, requiredLevel = 55 }),
         Entry({ key = "forever_item_20081", name = "赞扎之速", kind = "elixir", category = "misc", itemID = 20081, requiredLevel = 55 }),
-        Entry({ key = "forever_item_21151", name = "黑标美味朗姆酒", kind = "food", itemID = 21151, requiredLevel = 1 }),
+        Entry({ key = "forever_item_21151", name = "黑标美味朗姆酒", kind = "food", itemID = 21151, requiredLevel = 1, buffID = 25804 }),
         Entry({ key = "forever_item_13810", name = "神圣太阳果", kind = "food", itemID = 13810, requiredLevel = 45, buffID = 18125 }),
         Entry({ key = "forever_item_23579", name = "强者特效药", kind = "potion", itemID = 23579, requiredLevel = 45, color = "ff4040", clickColors = { left = "ff4040", right = "ff4040" } }),
         Entry({ key = "forever_item_17348", name = "特效治疗药膏", kind = "potion", itemID = 17348, requiredLevel = 45, color = "ff4040", clickColors = { left = "ff4040", right = "ff4040" } }),

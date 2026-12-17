@@ -5,7 +5,7 @@ local Definition = {
     activationGate = "LootTools",
     databaseName = "QuestAutomation",
     defaults = { profile = { enabled = false, autoAccept = true, autoTurnIn = true,
-        externalAutomation = {rxp=false},
+        externalAutomation = {rxp=false}, collapseTrackerInRaids = true, collapseTrackerInRaidGroup = true,
         completionSound = "work", completionCooldown = 10 } },
 }
 local Data, Sound = ns.QuestAutomationData, ns.QuestAutomationSoundAdapter
@@ -170,7 +170,10 @@ function Definition:SetCompletionSound(value)
 end
 
 function Definition:OnQuestCompletionEvent(event, questID)
-    if event == "PLAYER_ENTERING_WORLD" then self:ApplyRXPPreference() end
+    if event == "PLAYER_ENTERING_WORLD" then
+        self:ApplyRXPPreference()
+        if self.raidTracker then ns.QuestAutomationTrackerIntegration.SyncRaid(self) end
+    end
     local states, scratch = self.questCompletionStates, self.questCompletionScratch
     if not states then return end
     if event == "QUEST_REMOVED" then
@@ -390,6 +393,7 @@ function Definition:Disable()
     self.lastCompletionSoundTime = nil
     self.questCompletionStates, self.questCompletionScratch, self.completionReady = nil, nil, nil
     self.runtimeActive = false
+    if self.raidTracker then ns.QuestAutomationTrackerIntegration:Unbind(self) end
     self.automationActive = false
     self.lastAction = nil
     self.blockedQuest = nil

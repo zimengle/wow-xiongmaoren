@@ -5,7 +5,7 @@ if not (ns.Build and ns.Build.HasModule and ns.Build.HasModule("TopBar")) then r
 local Settings = { registered = false }
 
 local BUTTON_LABELS = {
-    meetingstone = "集结号按钮",
+    meetingstone = ns.TopBarAdapter.buildId == "classic-infinite" and "组队按钮" or "集结号按钮",
     handbook = "手册按钮",
     questguide = "北极星按钮",
     hearthstone = "炉石按钮",

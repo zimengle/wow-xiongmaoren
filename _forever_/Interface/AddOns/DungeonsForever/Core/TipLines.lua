@@ -27,14 +27,15 @@ local C_SC_DOWN = { 0.92, 0.42, 0.38 }
 local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp:16:16:0:0:128:128:0:128:0:128|t "
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
-local TIP_VER = 3
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime" }
+local TIP_VER = 6
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
     src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
     questStatus = true, ahPrice = false, vendorPrice = false, ahFiltered = false, craftTier = true,
-    ahQty = false, ahScanTime = false,
+    ahQty = false, ahScanTime = false, questClassFilter = true, questMat = false, questPotion = false,
+    questFactionFilter = true,
 }
 
 local function Cfg()
@@ -69,6 +70,10 @@ local function Cfg()
         t.ahQty = false
         t.ahScanTime = false
         t.vendorPrice = false
+    end
+    if t.bisOtherVer ~= 1 then
+        t.bisOtherVer = 1
+        t.bisAllClass = false
     end
     if t.global == nil then t.global = true end
     return t
@@ -183,7 +188,172 @@ local function QRewIdx()
     return qrewIdx
 end
 
+local CLASS_TOKEN = {
+    WARRIOR = "WARRIOR", PALADIN = "PALADIN", HUNTER = "HUNTER", ROGUE = "ROGUE",
+    PRIEST = "PRIEST", DEATHKNIGHT = "DEATHKNIGHT", SHAMAN = "SHAMAN", MAGE = "MAGE",
+    WARLOCK = "WARLOCK", MONK = "MONK", DRUID = "DRUID", DEMONHUNTER = "DEMONHUNTER",
+    EVOKER = "EVOKER",
+}
+
+local CLASS_BITS = { 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096 }
+
+local CLASS_ORDER = {
+    "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST",
+    "SHAMAN", "MAGE", "WARLOCK", "DRUID", "DEATHKNIGHT",
+    "MONK", "DEMONHUNTER", "EVOKER",
+}
+
+local playerClassMask
+local function PlayerClassMask()
+    if playerClassMask ~= nil then return playerClassMask or nil end
+    local _, token = UnitClass("player")
+    if type(token) ~= "string" then return nil end
+    for i = 1, #CLASS_ORDER do
+        if CLASS_ORDER[i] == token then
+            playerClassMask = CLASS_BITS[i]
+            return playerClassMask
+        end
+    end
+    playerClassMask = false
+    return nil
+end
+
+local itemKindCache
+
+local function ItemKindOf(itemID)
+    if type(itemID) ~= "number" then return nil, nil end
+    if not itemKindCache then itemKindCache = {} end
+    local hit = itemKindCache[itemID]
+    if hit ~= nil then return hit[1], hit[2] end
+    local cls, sub
+    if C_Item and type(C_Item.GetItemInfoInstant) == "function" then
+        local ok, _, className, subName = pcall(C_Item.GetItemInfoInstant, itemID)
+        if ok then
+            if type(className) == "string" then cls = className end
+            if type(subName) == "string" then sub = subName end
+        end
+    end
+    if not cls then
+        local gi = GetItemInfo or (C_Item and C_Item.GetItemInfo)
+        if type(gi) == "function" then
+            local p = { pcall(gi, itemID) }
+            if type(p[7]) == "string" then cls = p[7] end
+            if type(p[8]) == "string" then sub = p[8] end
+        end
+    end
+    itemKindCache[itemID] = { cls, sub }
+    return cls, sub
+end
+
+local function IsMaterialItem(itemID)
+    local cls = ItemKindOf(itemID)
+    return type(cls) == "string" and cls == L["商品"]
+end
+
+local function IsPotionItem(itemID)
+    local cls, sub = ItemKindOf(itemID)
+    if type(cls) ~= "string" or cls ~= L["消耗品"] then return false end
+    if type(sub) ~= "string" then return false end
+    return sub == L["药水"] or sub == L["药剂"]
+end
+
+local questReqCache = {}
+local questReqN = 0
+
+local function QuestReqOf(qid, sdb)
+    local hit = questReqCache[qid]
+    if hit ~= nil then
+        if hit == false then return nil end
+        return hit
+    end
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then
+        return nil
+    end
+    local ok, rec = pcall(sdb.GetQuestReq, qid)
+    if not ok or type(rec) ~= "table" then
+        questReqN = questReqN + 1
+        if questReqN > 4096 then questReqCache = {} questReqN = 1 end
+        questReqCache[qid] = false
+        return nil
+    end
+    questReqN = questReqN + 1
+    if questReqN > 4096 then questReqCache = {} questReqN = 1 end
+    questReqCache[qid] = rec
+    return rec
+end
+
+local function QuestClassAllowed(qid, sdb)
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
+    local myMask = PlayerClassMask()
+    if not myMask then return true end
+    local rec = QuestReqOf(qid, sdb)
+    if type(rec) ~= "table" then return true end
+    local cm = tonumber(rec.requiredClasses) or 0
+    if cm <= 0 then return true end
+    if cm % (myMask * 2) >= myMask then return true end
+    return false
+end
+
+local A_RACE = { 1, 4, 8, 64, 1024 }
+local H_RACE = { 2, 16, 32, 128, 256, 512 }
+local A_MARK = 4294967296
+local H_MARK = 8589934592
+
+local function PlayerFaction()
+    local f = type(UnitFactionGroup) == "function" and UnitFactionGroup("player") or nil
+    if f and not IsSecret(f) and type(f) == "string" then
+        if f:sub(1, 1) == "A" then return "A" end
+        if f:sub(1, 1) == "H" then return "H" end
+    end
+    return nil
+end
+
+local function HasAnyRaceBit(rm, bits)
+    for i = 1, #bits do
+        local b = bits[i]
+        if rm % (b * 2) >= b then return true end
+    end
+    return false
+end
+
+local function QuestFactionAllowed(qid, sdb)
+    if not sdb or type(sdb.GetQuestReq) ~= "function" then return true end
+    local mySide = PlayerFaction()
+    if not mySide then return true end
+    local rec = QuestReqOf(qid, sdb)
+    if type(rec) ~= "table" then return true end
+    local rm = tonumber(rec.requiredRaces) or 0
+    if rm <= 0 then return true end
+    local myMark, otherMark, myBits, otherBits
+    if mySide == "A" then
+        myMark, otherMark = A_MARK, H_MARK
+        myBits, otherBits = A_RACE, H_RACE
+    else
+        myMark, otherMark = H_MARK, A_MARK
+        myBits, otherBits = H_RACE, A_RACE
+    end
+    if rm % (myMark * 2) >= myMark or HasAnyRaceBit(rm, myBits) then return true end
+    if rm % (otherMark * 2) >= otherMark or HasAnyRaceBit(rm, otherBits) then return false end
+    return true
+end
+
+TL.QuestFactionAllowed = QuestFactionAllowed
+
+local questQidsCache = {}
+local questQidsN = 0
+
+local function DropQuestQidsCache()
+    questQidsCache = {}
+    questQidsN = 0
+end
+
+function TL.DropQuestQidsCache()
+    DropQuestQidsCache()
+end
+
 local function QuestQids(id)
+    local hit = questQidsCache[id]
+    if hit then return hit end
     local ids = {}
     local gq = GearSrcQ()
     if type(gq) == "table" and type(gq[id]) == "number" then
@@ -213,6 +383,25 @@ local function QuestQids(id)
             end
         end
     end
+    if Cfg().questClassFilter then
+        local sdb2 = ns.LocalQuestDB
+        local kept = {}
+        for i = 1, #ids do
+            if QuestClassAllowed(ids[i], sdb2) then kept[#kept + 1] = ids[i] end
+        end
+        ids = kept
+    end
+    if Cfg().questFactionFilter then
+        local sdb3 = ns.LocalQuestDB
+        local kept = {}
+        for i = 1, #ids do
+            if QuestFactionAllowed(ids[i], sdb3) then kept[#kept + 1] = ids[i] end
+        end
+        ids = kept
+    end
+    questQidsN = questQidsN + 1
+    if questQidsN > 2048 then DropQuestQidsCache() questQidsN = 1 end
+    questQidsCache[id] = ids
     return ids
 end
 
@@ -495,6 +684,8 @@ local function BisPlanIndex()
     return idx
 end
 
+local BIS_SHOW_OTHER_MAX = 2
+
 function TL.BisHits(id)
     if type(id) ~= "number" then return nil end
     local e = BisIndex()[id]
@@ -505,25 +696,44 @@ function TL.BisHits(id)
     end
     local cfg = Cfg()
     local mySlug = KnownSlug(ClassSlug())
-    local planIdx = BisPlanIndex()
-    local out = {}
+    local showOther = cfg.bisAllClass and BIS_SHOW_OTHER_MAX > 0
+    local mine, others
     for slug, bySpec in pairs(e) do
-        if type(bySpec) == "table" and (slug ~= "__p" and slug ~= "cls") then
-            for specKey, tier in pairs(bySpec) do
-                if type(tier) == "number" then
-                    if slug == mySlug then
-                        local pl = planIdx[id .. "|" .. tostring(slug)]
-                        out[#out + 1] = { spec = specKey, tier = tier, cls = slug,
-                                          cat = pl and pl.tab or nil }
-                    elseif cfg.bisAllClass then
-                        local pl = planIdx[id .. "|" .. tostring(slug)]
-                        out[#out + 1] = { spec = specKey, tier = tier, cls = slug,
-                                          cat = pl and pl.tab or nil }
+        if type(bySpec) == "table" and slug ~= "__p" and slug ~= "cls" then
+            local bucket
+            if slug == mySlug then
+                bucket = mine
+                if not bucket then bucket = {} mine = bucket end
+            elseif showOther then
+                bucket = others
+                if not bucket then bucket = {} others = bucket end
+            end
+            if bucket then
+                for specKey, tier in pairs(bySpec) do
+                    if type(tier) == "number" then
+                        bucket[#bucket + 1] = { spec = specKey, tier = tier, cls = slug }
                     end
                 end
             end
         end
     end
+    if not mine and not others then return nil end
+    local planIdx = BisPlanIndex()
+    local out = {}
+    local function append(list, cap)
+        if not list then return end
+        local used = 0
+        for i = 1, #list do
+            if cap and used >= cap then break end
+            local h = list[i]
+            local pl = planIdx[id .. "|" .. tostring(h.cls)]
+            h.cat = pl and pl.tab or nil
+            out[#out + 1] = h
+            used = used + 1
+        end
+    end
+    append(mine, nil)
+    append(others, BIS_SHOW_OTHER_MAX)
     if #out == 0 then return nil end
     table.sort(out, function(a, b)
         if a.tier ~= b.tier then return a.tier < b.tier end
@@ -1222,10 +1432,56 @@ local function PackRows(rows, base)
     return out
 end
 
+local lineCache, lineCacheTick = {}, 0
+
+local function CfgStamp(cfg)
+    local t = {}
+    for i = 1, #TIP_KEYS do
+        local k = TIP_KEYS[i]
+        t[i] = (cfg[k] and "1" or "0")
+    end
+    t[#t + 1] = tostring(cfg.global and 1 or 0)
+    return table.concat(t)
+end
+
+local function CacheKey(id, title, opts)
+    local skipCraft = type(opts) == "table" and opts.skipCraftPrice == true
+    return id .. "\0" .. tostring(title or "") .. "\0" .. (skipCraft and "1" or "0") .. "\0" .. CfgStamp(Cfg())
+end
+
+function TL.InvalidateLines(id)
+    if id == nil then
+        lineCache = {}
+        lineCacheTick = 0
+        return
+    end
+    lineCache[id] = nil
+    for k in pairs(lineCache) do
+        if type(k) == "string" and k:sub(1, #tostring(id) + 1) == tostring(id) .. "\0" then
+            lineCache[k] = nil
+        end
+    end
+end
+
 function TL.Lines(id, link, title, opts)
+    if type(id) ~= "number" then return nil end
+    local out, scoreN = TL.LinesCompute(id, link, title, opts)
+    if type(out) == "table" then
+        local cp = {}
+        for i = 1, #out do
+            local r = out[i]
+            cp[i] = { r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10] }
+        end
+        out = cp
+    end
+    return out, scoreN
+end
+
+function TL.LinesCompute(id, link, title, opts)
     if type(id) ~= "number" then return nil end
     local cfg = Cfg()
     local out
+    local scoreN = 0
     local function add(text, col, cont, mark)
         if not out then out = {} end
         out[#out + 1] = { text, col[1], col[2], col[3], cont, mark }
@@ -1300,9 +1556,10 @@ function TL.Lines(id, link, title, opts)
     if cfg.bisScore then
         local rows = ScoreRows(id, link)
         if rows then
+            scoreN = #rows
             for i = 1, #rows do
                 local r = rows[i]
-                add(r[1], r[2], i > 1, r[3])
+                add(r[1], r[2], i > 1, true)
             end
         end
     end
@@ -1316,7 +1573,10 @@ function TL.Lines(id, link, title, opts)
         end
     end
 
-    if cfg.quest then
+    local matHidden = false
+    if not cfg.questMat and IsMaterialItem(id) then matHidden = true end
+    if not cfg.questPotion and IsPotionItem(id) then matHidden = true end
+    if cfg.quest and not matHidden then
         local nm = QuestOf(id)
         if nm then
             local status = QuestStatusText(id)
@@ -1329,7 +1589,7 @@ function TL.Lines(id, link, title, opts)
             end
         end
     end
-    if cfg.questStatus then
+    if cfg.questStatus and not matHidden then
         local st, done, total = QuestStatusOf(id)
         local multi = (tonumber(total) or 0) > 1
         if st == "all" then
@@ -1406,16 +1666,17 @@ function TL.Lines(id, link, title, opts)
             out[#out + 1] = { L["扫描时间"], C_WHITE[1], C_WHITE[2], C_WHITE[3], false, nil, st, C_WHITE[1], C_WHITE[2], C_WHITE[3] }
         end
     end
-    return out
+    return out, scoreN
 end
 
-local function Append(tip, lines, skipN)
-    if type(lines) ~= "table" then return end
+local function Append(tip, lines, skipN, scoreN)
+    if type(lines) ~= "table" then return 0, 0 end
     local total = #lines
     local from = skipN or 0
-    if from >= total then return end
+    if from >= total then return 0, 0 end
     if from == 0 then tip:AddLine(" ") end
     local first = from == 0
+    local written = 0
     for i = from + 1, total do
         local ln = lines[i]
         if type(ln) == "table" and type(ln[1]) == "string" then
@@ -1428,9 +1689,13 @@ local function Append(tip, lines, skipN)
             else
                 tip:AddLine(pre .. ln[1], ln[2] or 1, ln[3] or 1, ln[4] or 1, true)
             end
+            written = written + 1
             first = false
         end
     end
+    local sn = tonumber(scoreN) or 0
+    if sn > written then sn = written end
+    return written, sn
 end
 TL.Append = Append
 
@@ -1498,18 +1763,13 @@ local function Augment(tt, data)
     end
     augStamp[tt] = id
     tt.__dfAugId = id
-    local lines = TL.TipLines(id, link, TipTitle(tt))
-    Append(tt, lines, 0)
+    local lines, scoreN = TL.TipLines(id, link, TipTitle(tt))
+    local written, appended = Append(tt, lines, 0, scoreN)
     if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
     local n = type(lines) == "table" and #lines or 0
     tt.__dfAugN = n
-    for i = 1, n do
-        local ln = lines[i]
-        if type(ln) == "table" and ln[6] then
-            tt.__dfScoreShown = true
-            break
-        end
-    end
+    tt.__dfScoreN = tonumber(appended) or 0
+    tt.__dfScoreShown = tt.__dfScoreN > 0
     if cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not tt.__dfScoreShown then
         tt.__dfAugTries = 3
         local function Retry()
@@ -1517,20 +1777,26 @@ local function Augment(tt, data)
             if tt.__dfOwn or augStamp[tt] ~= id then return end
             if DG2 and DG2.__tipBusy then return end
             if tt.__dfAugId ~= id then return end
+            if tt.__dfScoreShown then return end
             local rows = ScoreRows(id, link)
             if rows then
                 if (tt.__dfAugN or 0) == 0 then
-                    local ls = TL.TipLines(id, link, TipTitle(tt))
-                    Append(tt, ls, 0)
+                    local ls, sN = TL.TipLines(id, link, TipTitle(tt))
+                    local _, got = Append(tt, ls, 0, sN)
                     tt.__dfAugN = type(ls) == "table" and #ls or 0
+                    tt.__dfScoreN = (tt.__dfScoreN or 0) + (tonumber(got) or 0)
                 else
+                    local addedN = 0
                     for i = 1, #rows do
                         local r = rows[i]
                         tt:AddLine(LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
                         tt.__dfAugN = (tt.__dfAugN or 0) + 1
+                        addedN = addedN + 1
                     end
+                    tt.__dfScoreN = (tt.__dfScoreN or 0) + addedN
                 end
-                tt.__dfScoreShown = true
+                tt.__dfScoreShown = (tt.__dfScoreN or 0) > 0
+                if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
             elseif tt.__dfAugTries > 0 then
                 tt.__dfAugTries = tt.__dfAugTries - 1
                 C_Timer.After(0.6, Retry)
@@ -1548,6 +1814,7 @@ local function HookTip(tt, withSetItem)
         augStamp[self] = nil
         self.__dfAugId = nil
         self.__dfAugN = nil
+        self.__dfScoreN = nil
         self.__dfAugTries = nil
         self.__dfScoreShown = nil
     end)
@@ -1654,6 +1921,16 @@ svbFrame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 svbFrame:SetScript("OnEvent", function()
     svbHit = {}
     svbN = 0
+    augStamp = {}
+    lineCache = {}
+    lineCacheTick = 0
+    local tt = _G.GameTooltip
+    if tt and tt.ClearLines then
+        local haveO = type(tt.GetOwner) == "function"
+        local okO, owner = true, nil
+        if haveO then okO, owner = pcall(tt.GetOwner, tt) end
+        if not haveO or not okO or owner ~= nil then pcall(tt.ClearLines, tt) end
+    end
 end)
 
 local function SvbVersion(BG)
@@ -1841,7 +2118,8 @@ function TL.EnsurePreview(card)
         end
         if not id then return end
         augStamp[self] = id
-        Append(self, TL.TipLines(id, link))
+        local ls, sN = TL.TipLines(id, link)
+        Append(self, ls, 0, sN)
     end)
     tip:Hide()
     return tip
@@ -1897,7 +2175,8 @@ function TL.RefreshPreview()
     end
     if augStamp[tip] ~= id then
         augStamp[tip] = id
-        Append(tip, TL.TipLines(id))
+        local ls, sN = TL.TipLines(id)
+        Append(tip, ls, 0, sN)
     end
     tip:Show()
     local w = PlainWidth(tip) or 0

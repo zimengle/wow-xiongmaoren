@@ -3,6 +3,7 @@ DungeonsForeverExploreDB = {
 ["explore"] = {
 ["charFound"] = {
 ["巴菲特-李家沱"] = {
+[210177] = true,
 },
 ["重庆-智能体"] = {
 },

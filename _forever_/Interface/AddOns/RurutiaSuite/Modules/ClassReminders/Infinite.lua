@@ -9,6 +9,7 @@ end
 
 local Definition = {defaultEnabled = true, defaults = {profile = {
     classEnabled = true, generalEnabled = false, intellect = true, frostArmor = true, hideResting = true, arcaneBlast = true,
+    blastHighlightMode = "fixed", blastHighlightSeconds = 1.45, blastFrameStrata = "HIGH", blastFrameLevel = 20,
     fortitude = true, innerFire = false, wild = true, righteousFury = true, warlockArmor = true, elementalShield = false,
     shout = true, food = false, foodDuration = 3, foodOwnedOnly = true,
     poison = true, poisonMain = true, poisonOff = true, poisonWarnMinutes = 3,
@@ -31,7 +32,7 @@ local ClassRows = {
     },
     PALADIN = {
         {setting = "righteousFury", label = "正义之怒", key = "class.righteousFury", order = 10,
-            spellID = 25780, members = {{id = 25780, level = 16}}, requiredTalent = 20468, skipHealer = true, text = "正义之怒没了"},
+            spellID = 25780, members = {{id = 25780, level = 16}}, requiredTalent = 20468, tankOnly = true, text = "正义之怒没了"},
     },
     DRUID = {
         {setting = "wild", label = "爪子提醒", key = "class.wild", order = 10,
@@ -58,6 +59,29 @@ end
 
 local blastSpells = { [400574] = true, [1239696] = true, [1239697] = true, [1239699] = true, [1239700] = true }
 local blastDuration = 18
+local blastModes = {fixed = true, smart = true, off = true}
+local blastStrata = {LOW = true, MEDIUM = true, HIGH = true, DIALOG = true, FULLSCREEN = true, FULLSCREEN_DIALOG = true}
+
+local function ValidBlastLevel(value)
+    return type(value) == "number" and value >= 1 and value <= 100 and value == math.floor(value)
+end
+
+function Definition:ApplyBlastLayer()
+    local icon, p = self.blastIcon, self.db.profile
+    if not icon then return end
+    local strata = blastStrata[p.blastFrameStrata] and p.blastFrameStrata or Definition.defaults.profile.blastFrameStrata
+    local level = ValidBlastLevel(p.blastFrameLevel) and p.blastFrameLevel or Definition.defaults.profile.blastFrameLevel
+    -- 子框体继承图标的层级。先排好同层顺序，再让移动遮罩按最终高度定位。
+    if icon:GetFrameLevel() ~= level then icon:SetFrameLevel(level) end
+    if icon.cooldown:GetFrameLevel() ~= level + 1 then icon.cooldown:SetFrameLevel(level + 1) end
+    if icon.labels:GetFrameLevel() ~= level + 2 then icon.labels:SetFrameLevel(level + 2) end
+    if ns.MoveOverlay and ns.MoveOverlay.SetTargetStrata then
+        ns.MoveOverlay:SetTargetStrata(icon, strata)
+    elseif icon:GetFrameStrata() ~= strata then
+        icon:SetFrameStrata(strata)
+    end
+end
+
 local blastKey = "class.arcaneBlast"
 local foodKey = "class.food"
 local weaponWarnMinutes = {[0] = true, [1] = true, [2] = true, [3] = true, [5] = true}
@@ -144,6 +168,30 @@ function Definition:SetUnlocked(value)
     return true
 end
 
+-- 与 RSA 饰品的 ProcGlow 循环段一致。复用数字层，在冷却扫光上方、白字下方绘制。
+local function CreateBlastGlow(icon, labels)
+    local glow = labels:CreateTexture(nil, "ARTWORK")
+    labels.blastGlow = glow
+    glow:SetAtlas("UI-HUD-ActionBar-Proc-Loop-Flipbook")
+    local offset = icon:GetWidth() * 0.2
+    glow:SetPoint("TOPLEFT", icon, "TOPLEFT", -offset, offset)
+    glow:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", offset, -offset)
+    glow:Hide()
+
+    local loop = labels:CreateAnimationGroup()
+    loop:SetLooping("REPEAT")
+    local flip = loop:CreateAnimation("FlipBook")
+    flip:SetChildKey("blastGlow")
+    flip:SetDuration(1)
+    flip:SetOrder(0)
+    flip:SetFlipBookRows(6)
+    flip:SetFlipBookColumns(5)
+    flip:SetFlipBookFrames(30)
+    flip:SetFlipBookFrameWidth(0)
+    flip:SetFlipBookFrameHeight(0)
+    icon.blastGlow, icon.blastGlowLoop = glow, loop
+end
+
 function Definition:RenderBlast()
     local icon = self.blastIcon
     if not (self.blastStacks or self.blastUnlocked) then
@@ -177,25 +225,27 @@ function Definition:RenderBlast()
         local labels = self:CreateFrame("Frame", nil, icon, nil, nil, "Arcane Blast stacks")
         icon.labels = labels
         labels:SetAllPoints(icon)
-        labels:SetFrameLevel(cooldown:GetFrameLevel() + 1)
+        CreateBlastGlow(icon, labels)
         icon.secondsText = labels:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         icon.secondsText:SetPoint("CENTER", icon, "CENTER")
         ns.Font:ApplyFontString(icon.secondsText, ns.Font:GetDefaultFontPath(), 16, "OUTLINE")
+        icon.secondsText:SetTextColor(1, 1, 1)
         icon.stackText = labels:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         icon.stackText:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
         ns.Font:ApplyFontString(icon.stackText, ns.Font:GetDefaultFontPath(), 14, "OUTLINE")
+        icon.stackText:SetTextColor(1, 1, 1)
     elseif not self.blastOwned then
         self:OwnFrame(icon, nil, blastKey)
         self:OwnFrame(icon.cooldown, nil, "Arcane Blast sweep")
         self:OwnFrame(icon.labels, nil, "Arcane Blast stacks")
     end
+    if not self.blastOwned then self:ApplyBlastLayer() end
     self.blastOwned = true
     icon.labels:Show()
     icon.stackText:SetText(self.blastStacks or 2)
     if self.blastStart then
         icon.cooldown:SetCooldown(self.blastStart, blastDuration)
         icon.cooldown:Show()
-        icon.secondsText:SetText(math.max(1, math.ceil(self.blastStart + blastDuration - GetTime())))
     else
         icon.cooldown:Hide()
         icon.secondsText:SetText("")
@@ -203,19 +253,73 @@ function Definition:RenderBlast()
     icon:Show()
 end
 
+local function SetBlastHighlight(icon, active)
+    if not icon or icon.blastGlow:IsShown() == active then return end
+    if active then
+        icon.blastGlow:Show()
+        icon.blastGlowLoop:Play()
+    else
+        icon.blastGlowLoop:Stop()
+        icon.blastGlow:Hide()
+    end
+end
+
 function Definition:ClearBlast()
     Cancel(self, "blastTimer")
+    if self.blastWatchHaste then self:UnregisterEvent("UNIT_SPELL_HASTE") end
+    self.blastWatchHaste, self.blastThreshold = nil, nil
     self.blastStacks, self.blastStart = nil, nil
+    SetBlastHighlight(self.blastIcon, false)
     self:RenderBlast()
 end
 
 function Definition:UpdateBlastSeconds()
-    local remaining = math.ceil(self.blastStart + blastDuration - GetTime())
-    if remaining <= 0 then
-        self:ClearBlast()
+    self.blastTimer = nil
+    if not self.active or not self.blastStart then return end
+    local remaining = self.blastStart + blastDuration - GetTime()
+    if remaining <= 0 then return self:ClearBlast() end
+    local threshold = self.blastThreshold
+    SetBlastHighlight(self.blastIcon, threshold ~= nil and remaining < threshold)
+    -- 只预约下一个数字或高亮边界。显示取整不能参与判定。
+    local seconds, delay = math.ceil(remaining), nil
+    if threshold and remaining <= 2 then
+        local tenths = math.max(1, math.ceil(remaining * 10 - 0.5))
+        seconds = string.format("%.1f", tenths / 10)
+        delay = tenths == 1 and remaining or remaining - (tenths - 0.5) / 10
     else
-        self.blastIcon.secondsText:SetText(remaining)
+        delay = remaining - (seconds - 1)
     end
+    self.blastIcon.secondsText:SetText(seconds)
+    if threshold and remaining >= threshold then
+        delay = math.min(delay, remaining - threshold + 0.001)
+    end
+    self.blastTimer = self:Schedule(math.max(0.001, delay), self.UpdateBlastSeconds, "Arcane Blast seconds")
+end
+
+-- 无限服五级奥冲均为 1500ms（SpellCastTimes 16）。法术急速已包含种族与临时增益。
+function Definition:BlastCastSeconds()
+    if type(UnitSpellHaste) ~= "function" then return end
+    local ok, haste = pcall(UnitSpellHaste, "player")
+    if not ok or (issecretvalue and issecretvalue(haste)) or type(haste) ~= "number" then return end
+    if haste > -100 and haste < math.huge then return 1.5 / (1 + haste / 100) end
+end
+
+function Definition:RefreshBlastThreshold()
+    if not self.blastStart then return end
+    local p = self.db.profile
+    local smart = p.blastHighlightMode == "smart"
+    if smart and not self.blastWatchHaste then
+        self:RegisterUnitEvent("UNIT_SPELL_HASTE", self.RefreshBlastThreshold, "player")
+    elseif not smart and self.blastWatchHaste then
+        self:UnregisterEvent("UNIT_SPELL_HASTE")
+    end
+    self.blastWatchHaste = smart
+    self.blastThreshold = nil
+    if p.blastHighlightMode ~= "off" then
+        self.blastThreshold = smart and self:BlastCastSeconds() or p.blastHighlightSeconds
+    end
+    Cancel(self, "blastTimer")
+    self:UpdateBlastSeconds()
 end
 
 function Definition:OnBlastCast(event, unit, castGUID, spellID)
@@ -223,10 +327,9 @@ function Definition:OnBlastCast(event, unit, castGUID, spellID)
         or unit ~= "player" or not blastSpells[spellID] then return end
     local now = GetTime()
     if not self.blastStart or now >= self.blastStart + blastDuration then
-        Cancel(self, "blastTimer")
         self.blastStart, self.blastStacks = now, 1
-        self.blastTimer = self:ScheduleRepeating(1, self.UpdateBlastSeconds, "Arcane Blast seconds")
         self:RenderBlast()
+        self:RefreshBlastThreshold()
     elseif self.blastStacks < 4 then
         self.blastStacks = self.blastStacks + 1
         self.blastIcon.stackText:SetText(self.blastStacks)
@@ -317,6 +420,24 @@ end
 
 function Definition:SetSetting(key, value)
     if Adapter:IsInCombat() or self.db.profile[key] == nil then return false end
+    if key == "blastFrameStrata" or key == "blastFrameLevel" then
+        if key == "blastFrameStrata" and not blastStrata[value] then return false end
+        if key == "blastFrameLevel" and not ValidBlastLevel(value) then return false end
+        self.db.profile[key] = value
+        self:ApplyBlastLayer()
+        return true
+    end
+    if key == "blastHighlightMode" or key == "blastHighlightSeconds" then
+        if key == "blastHighlightMode" then
+            if not blastModes[value] then return false end
+        else
+            if type(value) ~= "number" or not (value >= 0.1 and value <= 5) then return false end
+            value = math.floor(value * 100 + 0.5) / 100
+        end
+        self.db.profile[key] = value
+        self:RefreshBlastThreshold()
+        return true
+    end
     local options = numericSettings[key]
     if options then
         if not options[value] then return false end
@@ -484,7 +605,8 @@ function Definition:Render()
     for index = 1, #self.buffRows do
         local spec, state = self.buffRows[index], self.states[index]
         local missing = self.db.profile[spec.setting] == true
-            and ((preview and state.previewID ~= nil) or (state.known and state.has == false))
+            and ((preview and state.previewID ~= nil) or (state.known and state.has == false
+                and (not spec.tankOnly or Adapter:IsTank(state))))
         View:RenderRow(self, spec.key, spec.order, spec.text, missing and (state.iconID or state.previewID) or nil)
     end
     self:RenderFood(preview)
@@ -607,6 +729,9 @@ function Definition:StartWork()
         self:RegisterEvent("PLAYER_UNGHOST", self.OnContextChanged)
         if self.watchBuffs and self.buffRows[1].requiredTalent then
             for event in pairs(TalentRole.talentEvents) do self:RegisterEvent(event, self.OnTalentChanged) end
+            self:RegisterEvent("PLAYER_ROLES_ASSIGNED", self.OnContextChanged)
+            self:RegisterEvent("ROLE_CHANGED_INFORM", self.OnContextChanged)
+            self:RegisterEvent("GROUP_ROSTER_UPDATE", self.OnContextChanged)
         end
     end
     self.states = nil

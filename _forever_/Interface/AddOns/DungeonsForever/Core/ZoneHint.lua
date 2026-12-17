@@ -90,6 +90,7 @@ local function CFG()
     if c.bossCard == nil then c.bossCard = true end
     if c.bossToast == nil then c.bossToast = true end
     if c.bossDrop == nil then c.bossDrop = true end
+    if c.bossWin == nil then c.bossWin = true end
     local _bc = tonumber(c.bossCols)
     if _bc == nil or _bc < 6 or _bc > 10 then c.bossCols = 8 end
     if c.mapCard == nil then c.mapCard = true end
@@ -494,6 +495,8 @@ end
 local function BookRows(ctx)
     local EG = ns.ExploreModule
     if not (EG and EG.IsBookFound) then return nil end
+    if EG.ScanAuto then pcall(EG.ScanAuto) end
+    local Got = EG.IsBookGot or EG.IsBookFound
     local books = ns.ExploreBooks
     if type(books) ~= "table" then return nil end
     local keys, locs = {}, {}
@@ -502,10 +505,10 @@ local function BookRows(ctx)
         if loc then
             local iid = (rec and rec[1]) or bk
             local found = false
-            local ok, v = pcall(EG.IsBookFound, bk)
+            local ok, v = pcall(Got, bk)
             if ok and v then found = true end
-            if not found then
-                local ok2, v2 = pcall(EG.IsBookFound, iid)
+            if not found and iid ~= bk then
+                local ok2, v2 = pcall(Got, iid)
                 if ok2 and v2 then found = true end
             end
             if not found and not Z.IsIgnored(ItemKey("book", iid)) then
@@ -3122,7 +3125,11 @@ ns.Init(function()
             end
         elseif event == "BAG_UPDATE_DELAYED" or event == "QUEST_LOG_UPDATE" then
             local EG = ns.ExploreModule
-            if EG then EG._auto = nil end
+            if EG then
+                if EG.ScanAuto then pcall(EG.ScanAuto, true) end
+                if EG.PersistAutoFound then pcall(EG.PersistAutoFound) end
+            end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
             questCache.t = -1e9
             qscan = nil
             Z.ScheduleSoft(0.6, true)

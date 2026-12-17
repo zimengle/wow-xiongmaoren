@@ -7,14 +7,62 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "classic-infinite" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-infinite",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "none:forever-product-starts-at-4.x",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.5",
+            date = "2026-12-16",
+            noticeKey = "5.1.5:16807a019c31441bb3bf",
+            content = [=[%sv5.1.5（2026-12-16）|r
+
+%s[设置菜单]|r
+• 非战斗时，点击「副本模块」直接打开副本语音设置。
+
+%s[顶部菜单]|r
+• 组队按钮，左键优先打开荔枝组队、集结号，右键打开预创建队伍。
+• 荔枝组队，显示原图标和完整名称。
+• 快捷按钮，按文字宽度调整默认间距，保留手动拖动的位置。
+• 修复荔枝组队和北极星按钮重叠、拖动后回弹的问题。
+
+%s[聊天条]|r
+• 「掉」按钮，按实际加载插件分别显示荔枝百科或无限副本手册。
+• 左键提示统一为「掉落查询」，两个插件都已加载时同时打开。
+
+%s[任务与拾取]|r
+• Questie追踪栏，进团和进团本自动折叠默认都开启，重载后重新判断。
+
+%s[插件增强]|r
+• Questie，默认屏蔽普通更新提醒，保留大版本提醒。
+
+%s[消耗品动作条]|r
+• 黑标美味朗姆酒，修复不显示增益剩余时间的问题。
+
+%s[职业提醒]|r
+• 奥冲倒计时，低于1.45秒时图标发金光，可改秒数、匹配读条或关闭。
+• 奥冲图标，默认调高显示层级，可自定义层级和同层顺序。
+
+%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.2（2026-12-13）|r
+
+%s[聊天条]|r
+• 掉落按钮，左键「副本手册」优先打开荔枝百科的首领掉落列表。
+
+%s[职业增益提醒]|r
+• 正义之怒，修复惩戒骑点出强化正义之怒后误报缺失的问题。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
@@ -1214,14 +1262,27 @@ end
 if buildID == "classic-era" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-era",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:f96ddfec892d53be83e1",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 「隐藏友方蓝名」默认改为关闭。
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
@@ -1915,14 +1976,27 @@ end
 if buildID == "classic-anniversary" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-anniversary",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:f96ddfec892d53be83e1",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 「隐藏友方蓝名」默认改为关闭。
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
@@ -2616,14 +2690,27 @@ end
 if buildID == "classic-wrath-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-wrath-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:f96ddfec892d53be83e1",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 「隐藏友方蓝名」默认改为关闭。
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
@@ -3287,14 +3374,27 @@ end
 if buildID == "classic-cata-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-cata-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:f96ddfec892d53be83e1",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 「隐藏友方蓝名」默认改为关闭。
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
@@ -3968,14 +4068,27 @@ end
 if buildID == "classic-mists" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-mists",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:f96ddfec892d53be83e1",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 「隐藏友方蓝名」默认改为关闭。
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。
@@ -4660,14 +4773,27 @@ end
 if buildID == "classic-titan" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-titan",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:f96ddfec892d53be83e1",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 「隐藏友方蓝名」默认改为关闭。
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.3（2026-12-13）|r
+
+%s[消耗品动作条]|r
+• 合剂分类，默认图标改为超级能量合剂的图标。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。

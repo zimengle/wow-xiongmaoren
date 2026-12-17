@@ -173,6 +173,23 @@ local function BuildQuestAutomation(container, page, module)
                 onChange = function(_, value) quest:SetAutomationOption(key, value) end,
             })
         end
+        local tracker = ns.QuestAutomationTrackerIntegration
+        if tracker and tracker.supportsRaidCollapse then
+            local function CollapseOption(key, text, condition)
+                actions:Checkbox(key, {
+                    text = text,
+                    getValue = function() return quest.db.profile[key] end,
+                    getEnabled = function() return quest.runtimeActive == true end,
+                    tooltip = condition .. " 两项都开启时，退团且离开团本后恢复。战斗中延后处理。Questie 自带的副本最小化或隐藏优先。",
+                    onChange = function(_, value)
+                        quest.db.profile[key] = value == true
+                        tracker:ConfigureRaid(quest)
+                    end,
+                })
+            end
+            CollapseOption("collapseTrackerInRaidGroup", "进团折叠Questie", "加入团队时折叠追踪栏，在副本外也生效。")
+            CollapseOption("collapseTrackerInRaids", "进团本折叠Questie", "进入团队副本时折叠追踪栏，五人本不触发此项。")
+        end
         section:GridRow(1, { height = 48 }):Label("questAutomationOwner", {
             text = quest:GetAutomationState().description,
             getText = function() return quest:GetAutomationState().description end,
@@ -813,6 +830,14 @@ local function BuildPluginsClassic(page, module)
         })
     end
     if module.adapter.features.minimapVolume then BuildPluginsEllesmere(page, module) end
+    if ns.QuestieUpdateBlocker then
+        page:Section("Questie"):QuadRow():Checkbox("questieUpdateBlocker", {
+            text = "屏蔽普通更新提醒", value = module:GetProfile().questieUpdateBlocker,
+            getValue = function() return module:GetProfile().questieUpdateBlocker end,
+            tooltip = "屏蔽 Questie 已经过期、请考虑更新插件两行提示。保留大版本更新和通信异常提醒。",
+            onChange = function(_, value) SetRootBoolean(module, "questieUpdateBlocker", value) end,
+        })
+    end
     local blocker = module:GetUpdateBlockerDB()
     page:Section(module.adapter.buildId == "classic-infinite" and "ElvUI" or "ElvUI 更新屏蔽"):QuadRow():Checkbox("elvuiUpdateBlocker", {
         text = "屏蔽 ElvUI 更新提醒", value = blocker.enabled,
@@ -940,6 +965,8 @@ function Settings:Register(module, features)
             searchKeywords = {
                 "任务与拾取", "任务", "拾取", "自动出售垃圾", "自动修理", "公会资金修理", "修理", "自动拾取", "快速拾取",
                 "任务自动交接", "自动接任务", "自动交任务", "任务完成语音", "播音冷却", "工作完成", "Bingo", "Shift", "体验优化",
+                module.adapter.buildId == "classic-infinite" and "进团折叠Questie" or nil,
+                module.adapter.buildId == "classic-infinite" and "进团本折叠Questie" or nil,
             },
             builder = function(page, module)
                 BuildQuestAutomation(page, page, module)
@@ -993,6 +1020,7 @@ function Settings:Register(module, features)
                 "管理工具", "插件增强", "EllesmereUI", "ElvUI", "BigWigs",
                 "Details", "TinyInspect", "集合石", "国服符文兼容",
                 "小地图音量", "角色属性字号", "面板位置清理", "更新屏蔽", "钥匙扣",
+                ns.QuestieUpdateBlocker and "Questie" or nil,
             },
             builder = function(page, module)
                 if module.adapter.family == "retail" then

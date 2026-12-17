@@ -7,6 +7,29 @@ local Settings = {
 
 local FRIENDLY_PLAYER_NAME_LABELS = { off = "关闭", city = "仅主城", always = "总是隐藏" }
 
+local FRIENDLY_NAME_DIALOG = "RURUTIASUITE_SHOW_FRIENDLY_PLAYER_NAMES"
+
+function Settings:OfferFriendlyPlayerNames(module, mode, onAccept)
+    local panel = _G.SettingsPanel or _G.InterfaceOptionsFrame
+    if not panel or not panel.IsShown or not panel:IsShown() then return end
+    local label = FRIENDLY_PLAYER_NAME_LABELS[mode]
+    local dialogs, show = _G.StaticPopupDialogs, _G.StaticPopup_Show
+    if onAccept and type(dialogs) == "table" and type(show) == "function" then
+        if _G.StaticPopup_Visible and _G.StaticPopup_Visible(FRIENDLY_NAME_DIALOG) then return end
+        dialogs[FRIENDLY_NAME_DIALOG] = dialogs[FRIENDLY_NAME_DIALOG] or {
+            text = "RS 的「隐藏友方蓝名」当前设为「%s」，因此无法勾选友方玩家名字。\n\n关闭隐藏并显示友方玩家名字吗？宠物等名字会恢复原设置。",
+            button1 = "关闭隐藏并显示", button2 = "保持隐藏",
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+            OnAccept = function(_, action) if action then action() end end,
+        }
+        if show(FRIENDLY_NAME_DIALOG, label, nil, onAccept) then return end
+    end
+    local now = _G.GetTime and _G.GetTime() or 0
+    if self.lastFriendlyNameHint and now - self.lastFriendlyNameHint < 5 then return end
+    self.lastFriendlyNameHint = now
+    module:Print("RS 正在隐藏友方蓝名（%s）。请在脱战后输入 /rs，搜索「隐藏友方蓝名」并选「关闭」，再勾选友方玩家名字。", label)
+end
+
 local function SettingOrder(data, category)
     local result = {}
     local cvar
@@ -497,7 +520,7 @@ local function BuildPage(context, module, data, adapter)
     if module:HasAnyFriendlyPlayerNameCVar() then
         interface:FieldRow():Dropdown("friendlyPlayerNameMode", {
             text = "隐藏友方蓝名",
-            tooltip = ("隐藏友方玩家、宠物、仆从、守卫和图腾头顶的蓝色名字。关闭时恢复原设置并交还控制。仅主城模式在主城隐藏，出城时显示友方玩家名字，宠物等恢复原设置。总是隐藏在所有区域生效。默认设为%s。")
+            tooltip = ("隐藏友方玩家、宠物、仆从、守卫和图腾头顶的蓝色名字。关闭时恢复原设置并交还控制。仅主城模式在主城隐藏，出城时恢复进城前的设置。总是隐藏在所有区域生效。默认设为%s。")
                 :format(defaultFriendlyPlayerNameLabel),
             options = FRIENDLY_PLAYER_NAME_LABELS,
             order = { "off", "city", "always" },

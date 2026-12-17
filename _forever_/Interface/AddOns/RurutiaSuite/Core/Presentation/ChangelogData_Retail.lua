@@ -7,14 +7,21 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:52161dc6ed70ac44d7aef4457cb49757c04968b8ed62f95715cbafb8172388ca",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.1",
-            date = "2026-12-12",
-            noticeKey = "5.1.1:9bf2501eadba51a9e330",
-            content = [=[%sv5.1.1（2026-12-12）|r
+            version = "5.1.4",
+            date = "2026-12-13",
+            noticeKey = "5.1.4:b47cd64f8af6c72f0993",
+            content = [=[%sv5.1.4（2026-12-13）|r
+
+%s[游戏设置]|r
+• 修复「仅主城」在野外自动开启友方玩家名字的问题。
+• 出城时，友方玩家名字恢复进城前的设置。
+• 在游戏选项勾选友方玩家名字时，可按提示关闭「隐藏友方蓝名」。
+
+%sv5.1.1（2026-12-12）|r
 
 %s[游戏设置]|r
 • 隐藏友方蓝名，修复「仅主城」模式下野外仍隐藏玩家名字。

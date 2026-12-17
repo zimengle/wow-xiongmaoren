@@ -176,6 +176,8 @@ local function Copy(value)
 end
 
 local function SetInfiniteLabelLayout(button, left, width, centerY)
+    -- Keep the saved layout baseline stable. Only the view fits these labels.
+    button.fitLabel = true
     button.width = width
     button.textPoint = "LEFT"
     button.textRelativePoint = "LEFT"
@@ -233,6 +235,7 @@ function Data:CopyPosition(position, fallback)
         relativePoint = position.relativePoint or fallback.relativePoint or "CENTER",
         x = tonumber(position.x) or tonumber(fallback.x) or 0,
         y = tonumber(position.y) or tonumber(fallback.y) or 0,
+        manual = position.manual or nil,
     }
 end
 
