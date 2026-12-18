@@ -1,4 +1,3 @@
 
 EllesmereUIBagsDB = {
 }
-EllesmereUIBagsInventoryDB = nil

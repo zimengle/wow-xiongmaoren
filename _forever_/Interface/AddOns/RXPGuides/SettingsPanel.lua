@@ -13,7 +13,6 @@ local IsAddOnLoaded = C_AddOns and C_AddOns.IsAddOnLoaded or _G.IsAddOnLoaded
 local GetNumAddOns =  C_AddOns and C_AddOns.GetNumAddOns or _G.GetNumAddOns
 local GetAddOnInfo = C_AddOns and C_AddOns.GetAddOnInfo or _G.GetAddOnInfo
 
-local GetItemInfo = C_Item and C_Item.GetItemInfo or _G.GetItemInfo
 
 local fmt, tostr, next, GetTime = string.format, tostring, next, GetTime
 
@@ -171,7 +170,6 @@ local settingsDBDefaults = {
         xprate = 1,
         guideFontSize = 9,
         activeItemsScale = 1,
-        questLogSize = addon.game == "CLASSIC" and 20 or addon.game == "FOREVER" and 40 or 25,
 
         showEnabled = true,
 
@@ -889,14 +887,6 @@ function addon.settings:CreateAceOptionsPanel()
                         width = optionsWidth,
                         order = 4.1
                     },
-                    enableQuestRewardAutomation = { -- Hard-coded .turnin reward choices
-                        name = L("Quest auto rewards"), -- TODO locale
-                        desc =
-                            L"Allows guides to choose quest rewards automatically",
-                        type = "toggle",
-                        width = optionsWidth,
-                        order = 4.2
-                    },
                     enableTrainerAutomation = {
                         name = L("Trainer automation"),
                         desc =
@@ -928,6 +918,21 @@ function addon.settings:CreateAceOptionsPanel()
                         type = "toggle",
                         width = optionsWidth,
                         order = 4.7
+                    },
+                    enableQuestChoiceRecommendation = {
+                        name = L("Quest Reward Recommendation"),
+                        desc = L("Automatically chooses the best calculated quest reward"),
+                        type = "toggle",
+                        width = optionsWidth * 1.5,
+                        order = 4.8
+                    },
+                    enableQuestChoiceGoldRecommendation = {
+                        name = L("Quest Sellable Recommendation"),
+                        desc = L("Displays the best sellable quest reward"),
+                        type = "toggle",
+                        width = optionsWidth * 1.5,
+                        order = 4.9,
+                        hidden = addon.gameVersion > 40000
                     },
                     v2UIHeader = {
                         name = L("Interface Version 2"),
@@ -2381,14 +2386,6 @@ function addon.settings:CreateAceOptionsPanel()
                         end,
                         hidden = true -- TODO Zarant
                     },
-                    enableQuestChoiceGoldRecommendation = {
-                        name = L("Quest Sellable Recommendation"), -- TODO locale
-                        desc = L("Displays the best sellable quest reward"),
-                        type = "toggle",
-                        width = optionsWidth,
-                        order = 1.3,
-                        hidden = addon.gameVersion > 40000
-                    },
                     drowningHeader = {
                         name = _G.STRING_ENVIRONMENTAL_DAMAGE_DROWNING,
                         type = "header",
@@ -2444,7 +2441,8 @@ function addon.settings:CreateAceOptionsPanel()
                         name = L("Emergency Actions"), -- TODO locale
                         type = "header",
                         width = "full",
-                        order = 3.0
+                        order = 3.0,
+                        hidden = not (addon.tips and addon.tips:CanEmergencyActions())
                     },
                     enableEmergencyActions = {
                         name = L("Enable Warning"), -- TODO locale
@@ -2453,7 +2451,8 @@ function addon.settings:CreateAceOptionsPanel()
                         order = 3.1,
                         disabled = function()
                             return not self.profile.enableTips
-                        end
+                        end,
+                        hidden = not (addon.tips and addon.tips:CanEmergencyActions())
                     },
                     emergencyThreshold = {
                         name = L("Threshold"), -- TODO locale
@@ -2467,7 +2466,8 @@ function addon.settings:CreateAceOptionsPanel()
                         disabled = function()
                             return not self.profile.enableTips or
                                        not self.profile.enableEmergencyActions
-                        end
+                        end,
+                        hidden = not (addon.tips and addon.tips:CanEmergencyActions())
                     },
                     enableEmergencyIconAnimations = {
                         name = L("Enable Animations"), -- TODO locale
@@ -2477,7 +2477,8 @@ function addon.settings:CreateAceOptionsPanel()
                         disabled = function()
                             return not self.profile.enableTips or
                                        not self.profile.enableEmergencyActions
-                        end
+                        end,
+                        hidden = not (addon.tips and addon.tips:CanEmergencyActions())
                     },
                     enableEmergencyScreenFlash = {
                         name = _G.SHOW_FULLSCREEN_STATUS_TEXT,
@@ -2489,7 +2490,8 @@ function addon.settings:CreateAceOptionsPanel()
                         disabled = function()
                             return not self.profile.enableTips or
                                        not self.profile.enableEmergencyActions
-                        end
+                        end,
+                        hidden = not (addon.tips and addon.tips:CanEmergencyActions())
                     },
                     dangerousMobsHeader = {
                         name = addon.gameVersion < 30000 and L("Dangerous Mobs Tracking") or L("Rare Tracker"),
@@ -2664,44 +2666,12 @@ function addon.settings:CreateAceOptionsPanel()
                                        addon.player.level == addon.player.maxlevel
                         end
                     },
-                    enableQuestChoiceRecommendation = {
-                        name = L("Quest Reward Recommendation"), -- TODO locale
-                        desc = L("Displays the best calculated item upgrade"),
-                        type = "toggle",
-                        width = optionsWidth * 1.5,
-                        order = 5.4,
-                        hidden = function()
-                            return not addon.itemUpgrades
-                        end,
-                        disabled = function()
-                            return not (self.profile.enableTips and
-                                       self.profile.enableItemUpgrades) or
-                                       addon.player.level == addon.player.maxlevel
-                        end
-                    },
-                    enableQuestChoiceAutomation = {
-                        name = L("Quest Reward Automation"), -- TODO locale
-                        desc =
-                            L"Automatically chooses the best calculated quest reward",
-                        type = "toggle",
-                        width = optionsWidth * 1.5,
-                        order = 5.5,
-                        hidden = function()
-                            return not addon.itemUpgrades
-                        end,
-                        disabled = function()
-                            return not (self.profile.enableTips and
-                                       self.profile.enableItemUpgrades and
-                                       self.profile.enableQuestChoiceRecommendation) or
-                                       addon.player.level == addon.player.maxlevel
-                        end
-                    },
                     disableUpgradeTooltip = {
                         name = L("Disable Tooltips"), -- TODO locale
                         --desc = L("Displays upgrade information on items"),
                         type = "toggle",
                         width = optionsWidth * 1.5,
-                        order = 5.6,
+                        order = 5.5,
                         hidden = function()
                             return not addon.itemUpgrades
                         end,
@@ -2717,7 +2687,7 @@ function addon.settings:CreateAceOptionsPanel()
                         desc = L("Include untrained weapon recommendations"),
                         type = "toggle",
                         width = optionsWidth * 1.5,
-                        order = 5.7,
+                        order = 5.6,
                         hidden = function()
                             return not addon.itemUpgrades
                         end,
@@ -2733,7 +2703,7 @@ function addon.settings:CreateAceOptionsPanel()
                         desc = L("Auction Item Search"),
                         type = "toggle",
                         width = optionsWidth,
-                        order = 5.8,
+                        order = 5.7,
                         hidden = function()
                             return not addon.itemUpgrades or addon.game == "CATA"
                         end,
@@ -3480,6 +3450,7 @@ function addon.settings:CreateAceOptionsPanel()
                         min = 20,
                         max = 40,
                         step = 1,
+                        get = function() return addon.questLog:GetMaxQuests() end,
                         set = function(info, value)
                             SetProfileOption(info, value)
                         end
@@ -3904,8 +3875,6 @@ function addon.GetXPBonuses(ignoreBuffs,playerLevel)
     end
     local calculatedRate = not ignoreBuffs and CheckBuff(377749) and 1.5 or 1.0 -- Joyous Journeys
 
-    local GetInventoryItemLink = GetInventoryItemLink
-
     --Fast track guild perk
     if addon.IsPlayerSpell(78632) then
         calculatedRate = calculatedRate + 0.1
@@ -3950,42 +3919,26 @@ function addon.GetXPBonuses(ignoreBuffs,playerLevel)
         calculatedRate = calculatedRate + (cloakBonus + warModeBonus + warbandBonus + legionRemix)/100
         return calculatedRate
     elseif addon.game == "WOTLK" then
-        local itemQuality
-        local itemLink = GetInventoryItemLink("player", 3) -- Shoulder
-
-        if itemLink then
-            itemQuality = select(3, GetItemInfo(itemLink))
-
-            if itemQuality == INV_HEIRLOOM then
-                calculatedRate = calculatedRate + 0.1
-
-                addon.comms.PrettyDebug("Heirloom detected in Shoulder slot")
-            end
+        local itemData = addon.GetEquippedItemData(3) -- Shoulder
+        if itemData and itemData.quality == INV_HEIRLOOM then
+            calculatedRate = calculatedRate + 0.1
+            addon.comms.PrettyDebug("Heirloom detected in Shoulder slot")
         end
 
-        itemLink = GetInventoryItemLink("player", 5) -- Chest
-
-        if itemLink then
-            itemQuality = select(3, GetItemInfo(itemLink))
-
-            if itemQuality == INV_HEIRLOOM then
-                calculatedRate = calculatedRate + 0.1
-
-                addon.comms.PrettyDebug("Heirloom detected in Chest slot")
-            end
+        itemData = addon.GetEquippedItemData(5) -- Chest
+        if itemData and itemData.quality == INV_HEIRLOOM then
+            calculatedRate = calculatedRate + 0.1
+            addon.comms.PrettyDebug("Heirloom detected in Chest slot")
         end
     else
         --Parses tooltips to figure out heirloom xp bonuses
         local tooltipShown
         local heirloomSlots = {}
         local lastScan = addon.settings.heirloomSlots
+        local itemData
         for i = 1, _G.INVSLOT_LAST_EQUIPPED do
-            local itemLink = GetInventoryItemLink("player", i)
-            local itemQuality
-            if itemLink then
-                itemQuality = select(3, GetItemInfo(itemLink))
-            end
-            if itemQuality == INV_HEIRLOOM then
+            itemData = addon.GetEquippedItemData(i)
+            if itemData and itemData.quality == INV_HEIRLOOM then
                 heirloomSlots[i] = 0
             end
         end

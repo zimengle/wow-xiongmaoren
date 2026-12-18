@@ -28,12 +28,16 @@ local CARROT = 11122
 -- 地区（uiMapID + 区域名兜底；GetBestMapForUnit 有时给洞穴 / 大陆 → 往上找三层父地图）
 local Z_WS = { 1452, "冬泉谷", "Winterspring", zh = "冬泉谷", en = "Winterspring" }
 local Z_PL = { 1422, 1423, "西瘟疫之地", "东瘟疫之地", "Western Plaguelands", "Eastern Plaguelands", zh = "东西瘟疫之地", en = "the Plaguelands" }
--- ⚠️ 「沙漠地区」具体是哪几张图没核实：先认塔纳利斯（掉落地祖尔法拉克所在）/ 希利苏斯，且沙漠玫瑰是「要实测」的，读不到骑速就不换
-local Z_DS = { 1446, 1451, "塔纳利斯", "希利苏斯", "Tanaris", "Silithus", zh = "沙漠地区（塔纳利斯 / 希利苏斯，未核实）", en = "desert zones (Tanaris / Silithus, unverified)" }
+-- 沙漠玫瑰说明只写「在沙漠地区坐骑速度提高 7%」，没说是哪几张图。
+-- 12-14 GI-465（她不一样，萨满）：「有胡萝卜和沙漠玫瑰也只换胡萝卜；实测有的地方沙漠玫瑰也生效，不只希利苏斯和塔纳利斯」
+--   → 塔纳利斯 / 希利苏斯 = 确认生效（zk），直接换、不实测、读不到骑速也换；
+--     其他地图（zt = 按地图记）骑着马读得到骑速时试一次：变快就留着，不变快按「物品@地图」记进 mtBad，这张图以后不再试
+local Z_DS = { 1446, 1451, "塔纳利斯", "希利苏斯", "Tanaris", "Silithus", zh = "沙漠地区（塔纳利斯 / 希利苏斯；其他图实测一次）", en = "desert areas (Tanaris / Silithus; other zones tested once)" }
 -- c = 哪一格（tr 饰品 / gl 手套 / ft 靴子 / pl 瘟疫套装）· p = 坐骑速度 % · z = 只在这些地区 · m = 要实测（和坐骑同类 / 范围未核实）· s = 套装件的装备栏
+-- zk = 这些地区确认生效（不实测）· zt = 「无效」按地图记（物品@地图）
 local ITEMS = {
     [CARROT] = { c = "tr", p = 3, n = { "棍子上的胡萝卜", "Carrot on a Stick" } },
-    [274648] = { c = "tr", p = 7, z = Z_DS, m = true, n = { "沙漠玫瑰", "The Desert Rose" } },
+    [274648] = { c = "tr", p = 7, zk = Z_DS, zt = true, m = true, n = { "沙漠玫瑰", "The Desert Rose" } },
     [284266] = { c = "gl", p = 6, z = Z_WS, n = { "冬泉豹皮衬里手套", "Wintersaber Hide Lined Gloves" } },
     [287010] = { c = "gl", p = 5, m = true, n = { "先锋骑手手套", "Outrider's Gloves" } },
     [282631] = { c = "ft", p = 5, m = true, n = { "佐罗斯裹脚布", "Xorothian Footwraps" } },
@@ -64,6 +68,22 @@ local function idOf(x)
 end
 local function enchOf(link) return type(link) == "string" and tonumber(link:match("item:%-?%d+:(%d+)") or "") or nil end
 MT.idOf, MT.enchOf = idOf, enchOf
+-- 12-15 GI-467（凉瓜瓜，猎人）「骑乘手套跟鞋子自动切换出问题」：只比物品号，同款两件（一件骑乘附魔 / 马刺，一件普通附魔）分不清
+--   → 换上 / 换回的确认、「玩家自己换过」都连附魔号一起比（记录里 e = 换上那件的附魔号；老记录没有 e = 只比物品号）
+local function enchAt(slot) return enchOf(invLink(slot)) or 0 end
+local function wearing(slot, id, ench) return inv(slot) == id and (ench == nil or enchAt(slot) == ench) end
+MT.wearing = wearing
+-- 换装记录（最近 30 条，按角色）：/gi 上马饰品 日志 —— 玩家说「换得不对」时贴给我们看
+function MT.Log(s)
+    if not ns.db then return end
+    local t = ns.db.mtLog or {}
+    ns.db.mtLog = t
+    local k = me()
+    local l = t[k] or {}
+    t[k] = l
+    l[#l + 1] = (date and date("%m-%d %H:%M:%S") or "") .. " " .. tostring(s)
+    while #l > 30 do table.remove(l, 1) end
+end
 -- 物品信息（新客户端在 C_Item 下）→ pcall 的结果：ok, 名字, 链接, 品质, 物品等级, 需求等级, 类型, 子类型, 堆叠, 装备位置
 local function itemInfo(id)
     local C = rawget(_G, "C_Item")
@@ -159,6 +179,25 @@ end
 
 -- 开关（主插件 MountStub.lua 管）/ 换装范围 ns.db.mtOpt[tr 饰品 / gl 手套 / ft 靴子 / pl 瘟疫之地套装]：nil = 默认（瘟疫套装要换主手剑，默认关；其余默认开）
 function MT.Off() return ns.db ~= nil and ns.db.mountTrinket == false end
+-- 12-15 GI-464（嫣红牛乳茶）「进入战场时自动关闭，离开战场时自动恢复原状态」：设置勾选（内核 MountStub.lua，默认关）开着 + 在战场里 = 暂停
+--   暂停 = 不换上；身上是我们换上的就按原逻辑换回（战斗中排队，脱战再换）；不改总开关存档 ns.db.mountTrinket，出战场自然恢复
+--   竞技场 arena 一起算：无限是怀旧 60 级没有竞技场，竞技场里也上不了马，算进来只多一层保险
+--   战场里玩家自己开 / 关总开关（内核 mtSet 把 MT.bgUser 置成 MT.bgIn）= 听玩家的，这一场不再暂停；进 / 出战场清掉
+function MT.InBG()
+    local f = rawget(_G, "IsInInstance")
+    if not f then return false end
+    local ok, i, t = pcall(f)
+    return (ok and i and (t == "pvp" or t == "arena")) and true or false
+end
+function MT.Paused()
+    local bg = MT.InBG()
+    local on = ns.db and ns.db.mtOpt and ns.db.mtOpt.bg == true
+    if bg ~= MT.bgIn then
+        MT.bgIn, MT.bgUser = bg, nil
+        if on then MT.Log(bg and "进战场：暂停上马换装" or "出战场：恢复上马换装") end
+    end
+    return (bg and on and not MT.bgUser) and true or false
+end
 function MT.Opt(c)
     local v = ns.db and ns.db.mtOpt and ns.db.mtOpt[c]
     if v == nil then return c ~= "pl" end
@@ -192,6 +231,10 @@ local function inZone(zl, z)
     for _, k in ipairs(zl) do if z.ids[k] then return true end end
     return false
 end
+-- 「实测无效」记录的键：限地区 / 按地图记的 = 物品@地图，其余 = 物品号
+function MT.Key(it, id, z) return (it.z or it.zt) and (id .. "@" .. z.k) or tostring(id) end
+-- 这一件在这里要不要实测：m 要实测，但在 zk（确认生效的地区）里不用
+function MT.NeedTest(it, z) return it.m and not (it.zk and inZone(it.zk, z)) or false end
 -- 当前骑速（码 / 秒）；读不到 / 秘密值 / 0 = nil
 function MT.Speed()
     local f = rawget(_G, "GetUnitSpeed")
@@ -215,9 +258,10 @@ function MT.Val(id, link, z)
         if MT.Opt("pl") and inZone(Z_PL, z) then return 1, nil end   -- 套装件单件不加速：在区域里 = 「有用」，换不换由 Plan 数件数
         return 0, nil
     end
-    if it and MT.Opt(it.c) and (not it.z or inZone(it.z, z)) and (not it.m or z.spd) then
-        local k = it.z and (id .. "@" .. z.k) or tostring(id)
-        if not (it.m and MT.Bad(k)) then v = it.p; if it.m then keys = { k } end end   -- 只有「要实测」的才实测 / 认「无效」
+    local need = it and MT.NeedTest(it, z)
+    if it and MT.Opt(it.c) and (not it.z or inZone(it.z, z)) and (not need or z.spd) then
+        local k = MT.Key(it, id, z)
+        if not (need and MT.Bad(k)) then v = it.p; if need then keys = { k } end end   -- 只有「要实测」的才实测 / 认「无效」
     end
     local en = enchOf(link)
     local e = en and ENCH[en]
@@ -344,9 +388,15 @@ function MT.Plan(zi)
         end
     end
     -- 换回：我们换上的、现在不值了（出了地区 / 实测无效 / 范围关掉）且没有更好的替上
+    -- GI-465：戴着「要实测」的（沙漠玫瑰）进了一张还没测过的图 → 先换回原装，下一步再换上时读骑速实测（测过 = MT.ok，这次上线不再折腾）
     for _, sl in ipairs(WATCH) do
         local r = rec[sl]
-        if r and not r.z and not plan[sl] and inv(sl) == r[2] and MT.Val(inv(sl), invLink(sl), z) <= 0 then acts[#acts + 1] = { slot = sl, back = true } end
+        if r and not r.z and not plan[sl] and wearing(sl, r[2], r.e) then
+            local id = inv(sl)
+            local it = ITEMS[id]
+            local retest = it and z.spd and MT.NeedTest(it, z) and not (MT.ok and MT.ok[MT.Key(it, id, z)])
+            if retest or MT.Val(id, invLink(sl), z) <= 0 then acts[#acts + 1] = { slot = sl, back = true } end
+        end
     end
     for _, sl in ipairs(WATCH) do if plan[sl] then acts[#acts + 1] = plan[sl] end end
     return acts
@@ -356,6 +406,13 @@ function MT.Busy()
     if InCombatLockdown and InCombatLockdown() then return true end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return true end
     if CursorHasItem and CursorHasItem() then return true end   -- 玩家手上拿着东西：别把它放错地方
+    -- 12-16 GI-482（走头，法师）「放技能十次九次弹『GearInsight_Forever_Mount 已被禁用，该功能只对暴雪 UI 开放』」：
+    --   光标在「选目标」状态（法术等着点目标 / 地面施法圈 / 磨刀石·武器油点装备）时去拿背包格 / 点装备栏 = 把那个法术施在物品上，
+    --   那是只给暴雪 UI 的受保护操作 → 整个子插件被判；光标上拿着法术 / 宏 / 动作条按钮（GetCursorInfo 非空）同样不碰
+    local st = rawget(_G, "SpellIsTargeting")
+    if st then local ok, v = pcall(st); if ok and v then return true end end
+    local gc = rawget(_G, "GetCursorInfo")
+    if gc then local ok, v = pcall(gc); if ok and v ~= nil then return true end end
     for _, f in ipairs({ UnitCastingInfo or false, UnitChannelInfo or false }) do   -- ⛔ 别放 nil：ipairs 遇到 nil 就停
         if f then
             local ok, v = pcall(function() return f("player") ~= nil end)   -- 12.0 引擎的秘密值只许判空，出错当没在读条
@@ -444,6 +501,7 @@ function MT.Do(a)
         local k = "b" .. sl
         if tries(k) > MT.TRIES then
             MT.Note("msg", L("没换回 ", "Could not swap back ") .. MT.Name(o or r[2]) .. L("，请手动换", " - please swap it manually"))
+            MT.Log("换回失败3次 " .. (SLOTN[sl] or { tostring(sl) })[1] .. " " .. tostring(o or r[2]))
             MT.SetSlot(sl, nil)
             return false
         end
@@ -455,7 +513,7 @@ function MT.Do(a)
                 return false
             end
             put(b, s, sl)
-            MT.pend = { slot = sl, want = idOf(o), back = true, k = k, name = MT.Name(o), say = a.say }
+            MT.pend = { slot = sl, want = idOf(o), we = type(o) == "string" and (enchOf(o) or 0) or nil, back = true, k = k, name = MT.Name(o), say = a.say }
         else
             local b, s = MT.FreeSlot()
             local pick = cfn("PickupContainerItem")
@@ -473,24 +531,26 @@ function MT.Do(a)
         MT.skip = MT.skip or {}
         MT.skip[k] = true
         MT.Note("msg", L("没换上 ", "Could not equip ") .. MT.Name(e.link or e.id))
-        if r and inv(sl) ~= r[2] then MT.SetSlot(sl, nil) end
+        MT.Log("换上失败3次 " .. (SLOTN[sl] or { tostring(sl) })[1] .. " " .. tostring(e.link or e.id))
+        if r and not wearing(sl, r[2], r.e) then MT.SetSlot(sl, nil) end
         return false
     end
     if not MT.Any() then MT.base = MT.Speed() end   -- 这一轮第一件之前的骑速：图标「+N%」的基准
     local orig = r and r[1]
     if orig == nil then orig = invLink(sl) or inv(sl) or false end
-    MT.SetSlot(sl, a.z ~= false and { orig, e.id, z = a.z } or nil)   -- 先记再换：换到一半 /reload 也换得回（z = "ad"：委任徽章那格，只由区域逻辑换回；z = false：出区摘黎明饰品换上的，不记）
+    MT.SetSlot(sl, a.z ~= false and { orig, e.id, z = a.z, e = enchOf(e.link) or 0 } or nil)   -- 先记再换：换到一半 /reload 也换得回（z = "ad"：委任徽章那格，只由区域逻辑换回；z = false：出区摘黎明饰品换上的，不记）
     local s0 = a.keys and a.m and MT.Speed()
     put(e.b, e.s, sl)
-    MT.pend = { slot = sl, want = e.id, k = k, keys = a.keys, s0 = s0, name = MT.Name(e.link or e.id), z = a.z, say = a.say }
+    MT.pend = { slot = sl, want = e.id, we = enchOf(e.link) or 0, k = k, keys = a.keys, s0 = s0, name = MT.Name(e.link or e.id), z = a.z, say = a.say }
     return true
 end
 
 -- 确认上一步：那一格换成了没有；换上的读骑速比一比
 function MT.Check(p)
     local sl = p.slot
-    if inv(sl) ~= p.want then return false end   -- 没换成：记录留着，下一步按 tries 重试
+    if not wearing(sl, p.want, p.we) then return false end   -- 没换成：记录留着，下一步按 tries 重试
     if MT.tries then MT.tries[p.k] = nil end
+    MT.Log((p.back and (p.off and "摘下 " or "换回 ") or "换上 ") .. (SLOTN[sl] or { tostring(sl) })[1] .. " " .. tostring(invLink(sl) or p.name) .. (mounted() and "（骑马）" or "（没骑）"))
     if p.back then
         MT.SetSlot(sl, nil)
         MT.Note(p.say and "msg" or (p.off and "off" or "back"), p.say or p.name)
@@ -506,6 +566,7 @@ function MT.Check(p)
             if p.same < MT.M_READS then p.el = p.el + MT.RECHECK; MT.pend = p; return nil end   -- 连读 3 次（间隔 1 秒）都没变快才判
             local t = MT.BadT(true)
             for _, k in ipairs(p.keys) do t[k] = true end
+            MT.Log("实测不加速，记为无效 " .. tostring(p.name))
             MT.Note("msg", p.name .. L(" 实测不加速（可能被正义追击 / 公会骑乘加速盖过），换回，以后不再换", " gave no speed (another speed bonus overrides it) - swapping back, won't use it again"))
             return true
         end
@@ -514,6 +575,7 @@ function MT.Check(p)
         local r = MT.Rec()
         if r and r[sl] then r[sl].w = true; MT.SaveRec(r) end
     end
+    if p.keys then MT.ok = MT.ok or {}; for _, k in ipairs(p.keys) do MT.ok[k] = true end end   -- 实测过（变快 / 读不准都算）：这次上线在这张图不再重测
     MT.Note(p.say and "msg" or "on", p.say or p.name)
     return true
 end
@@ -532,11 +594,11 @@ function MT.Step()
     -- 玩家自己换过的那一格（不是我们换上的那件了）：不归我们管，清记录
     local r = MT.Rec()
     if r then
-        for _, sl in ipairs(WATCH) do if r[sl] and inv(sl) ~= r[sl][2] then if MT.AC then MT.AC.Lost(r[sl]) end; r[sl] = nil end end
+        for _, sl in ipairs(WATCH) do if r[sl] and not wearing(sl, r[sl][2], r[sl].e) then if MT.AC then MT.AC.Lost(r[sl]) end; r[sl] = nil end end
         MT.SaveRec(r)
     end
     local acts
-    if mounted() and not MT.Off() and not MT.hold then
+    if mounted() and not MT.Off() and not MT.hold and not MT.Paused() then
         acts = MT.Plan()
     else
         acts = {}
@@ -561,7 +623,7 @@ end
 function MT.Sync()
     local m = mounted()
     if m == MT.was and not MT.wait then return false end
-    if m ~= MT.was then MT.tries, MT.hold = nil, nil end   -- 上下马一次：重试次数 /「立即换回」清零
+    if m ~= MT.was then MT.tries, MT.hold = nil, nil; if MT.logM ~= m then MT.logM = m; MT.Log((m and "上马" or "下马") .. (MT.Busy() and "（战斗 / 读条中，稍后再换）" or "")) end end   -- 上下马一次：重试次数 /「立即换回」清零
     if MT.Busy() then if MT.AC then pcall(MT.AC.Want, true) end; MT.wait = true; MT.Later(); pcall(MT.BtnUpdate); return false end
     MT.was, MT.wait = m, nil
     if MT.stepping then return false end   -- 正在一步步换：那条链自己会按新状态走
@@ -598,9 +660,10 @@ function MT.SwapCount() local n = 0; for k, x in pairs(MT.Rec() or {}) do if typ
 -- 图标下的字
 function MT.BtnText()
     if MT.wait and MT.Busy() and (MT.Any() or not MT.Off()) then   -- 排队中（关掉了但还没换回的也算）
-        return "|cffffd200" .. ((mounted() and not MT.Off()) and L("脱战换上", "After combat") or L("脱战换回", "After combat")) .. "|r"
+        return "|cffffd200" .. ((mounted() and not MT.Off() and not MT.Paused()) and L("脱战换上", "After combat") or L("脱战换回", "After combat")) .. "|r"
     end
     if MT.Off() then return "|cffff5555" .. L("已关", "Off") .. "|r" end
+    if MT.Paused() then return "|cffffd200" .. L("战场暂停", "BG paused") .. "|r" end
     local n = MT.SwapCount()
     if mounted() then
         -- 11-29 用户截图「移动速度 207%」→「这里能显示这个速度吗」：骑着马写总移动速度（同角色面板，跑速 / 7 码），原来写换装多出来的「+105%」
@@ -760,14 +823,15 @@ function MT.Lines()
             local s = L(CATN[e.c][1], CATN[e.c][2]) .. L("：", ": ") .. MT.Name(e.link or e.id)
             if en and not (it and it.p) then s = s .. L("（", " (") .. L(en.n[1], en.n[2]) .. L("）", ")") end
             if e.c == "pl" then s = s .. L("　凑 2 件：+5%", "  2 pieces: +5%") elseif p > 0 then s = s .. "　+" .. p .. "%" end
-            if it and it.z then s = s .. L("　只在", "  only in ") .. L(it.z.zh, it.z.en) end
+            if it and it.z then s = s .. L("　只在", "  only in ") .. L(it.z.zh, it.z.en)
+            elseif it and it.zk then s = s .. L("　", "  ") .. L(it.zk.zh, it.zk.en) end
             if e.c == "pl" and not (it and it.z) then s = s .. L("　只在", "  only in ") .. L(Z_PL.zh, Z_PL.en) end
-            local k = (it and it.c == "pl" and ("pl@" .. z.k)) or (it and it.z and (e.id .. "@" .. z.k)) or (it and it.p and tostring(e.id)) or (en and ("e" .. enchOf(e.link)))
-            if MT.Bad(k) then
+            local k = (it and it.c == "pl" and ("pl@" .. z.k)) or (it and it.p and MT.Key(it, e.id, z)) or (en and ("e" .. enchOf(e.link)))
+            if MT.Bad(k) and not (it and it.zk and inZone(it.zk, z)) then
                 bad[#bad + 1] = s .. L("　实测不加速（可能被正义追击 / 公会骑乘加速盖过），不再换", "  measured no gain (another speed bonus overrides it), not used")
             else
                 if not MT.Opt(e.c) then s = s .. L("　（右键菜单里关着）", "  (off in the right-click menu)")
-                elseif it and it.m and not z.spd then s = s .. L("　（要实测：骑着马、读得到骑速时才试）", "  (needs a speed reading while mounted)")
+                elseif it and MT.NeedTest(it, z) and not z.spd then s = s .. L("　（要实测：骑着马、读得到骑速时才试）", "  (needs a speed reading while mounted)")
                 elseif e.b and unbound(e.b, e.s) then s = s .. L("　（还没绑定：先手动穿一次）", "  (not bound yet - equip it once by hand)") end
                 if e.slot then s = s .. L("　· 戴着", "  · worn") end
                 have[#have + 1] = s
@@ -782,6 +846,8 @@ function MT.BtnTip(self)
     GameTooltip:AddLine("GearInsight · " .. L("上马换装", "Mount gear"), 0.2, 1, 0.6)   -- 插件统一标题（和背包按钮同色）
     if MT.Off() then
         GameTooltip:AddLine(L("已关：上马不换", "Off: no swap when mounting"), 1, 0.4, 0.4, true)
+    elseif MT.Paused() then
+        GameTooltip:AddLine(L("战场里暂停：上马不换，离开战场自动恢复（设置 → 通用）", "Paused in battleground: resumes when you leave (Settings > General)"), 1, 0.82, 0, true)
     else
         GameTooltip:AddLine(L("开着：上马换上提速装备，下马换回原装备", "On: speed gear while mounted, your own gear back on dismount"), 0.4, 1, 0.6, true)
     end
@@ -856,8 +922,8 @@ function MT.RegOpts()
     for i, o in ipairs(MT.OPTS) do
         local c = o[1]
         local txt = (i == 4) and { o[2]:gsub("）$", "，默认关）"), o[3] .. " (default off)" } or { o[2], o[3] }
-        g.items[#g.items + 1] = { type = "check", id = "mounttrinket." .. c, indent = 18, keys = "坐骑 mount", group = g,
-            text = function() return L(txt[1], txt[2]) end, get = function() return MT.Opt(c) end, set = function(v) MT.SetOpt(c, v) end }
+        ns.AddSettingItem("mounttrinket", { type = "check", id = "mounttrinket." .. c, indent = 18, keys = "坐骑 mount",
+            text = function() return L(txt[1], txt[2]) end, get = function() return MT.Opt(c) end, set = function(v) MT.SetOpt(c, v) end }, i + 1)   -- 12-15 紧跟总开关（内核已加的战场暂停 / 委任徽章 / 游泳排在后面）
     end
 end
 pcall(MT.RegOpts)
@@ -877,8 +943,8 @@ function MT.CatStatus(c)
         if e.c == c then
             n = n + 1
             local it, en = ITEMS[e.id], ENCH[enchOf(e.link) or 0]
-            local k = (c == "pl" and ("pl@" .. z.k)) or (it and it.z and (e.id .. "@" .. z.k)) or (it and it.p and tostring(e.id)) or (en and ("e" .. enchOf(e.link)))
-            if MT.Bad(k) then bad = true else own = own or e end
+            local k = (c == "pl" and ("pl@" .. z.k)) or (it and it.p and MT.Key(it, e.id, z)) or (en and ("e" .. enchOf(e.link)))
+            if MT.Bad(k) and not (it and it.zk and inZone(it.zk, z)) then bad = true else own = own or e end
             if e.slot and rec[e.slot] then worn = e end
         end
     end
@@ -1157,6 +1223,13 @@ do
 end
 if ns.db then pcall(MT.Btn) end
 
+-- 12-16 GI-482：施法 / 光环事件只排一轮延后的 Sync（同一时间只排一个）
+local SOON = { UNIT_AURA = true, UNIT_SPELLCAST_STOP = true, UNIT_SPELLCAST_CHANNEL_STOP = true, UNIT_SPELLCAST_INTERRUPTED = true }
+function MT.Soon()
+    if MT.soon then return end
+    MT.soon = true
+    after(0.2, function() MT.soon = nil; pcall(MT.Sync) end)
+end
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_MOUNT_DISPLAY_CHANGED", "PLAYER_REGEN_ENABLED", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED" }) do
     pcall(ev.RegisterEvent, ev, e)   -- ⛔ 容错注册：客户端没有的事件名会报错
@@ -1172,7 +1245,13 @@ ev:SetScript("OnEvent", function(_, e)
     end
     if e == "BAG_UPDATE_DELAYED" or e == "PLAYER_EQUIPMENT_CHANGED" then if MT.btn then pcall(MT.BtnUpdate) else pcall(MT.Btn) end return end   -- 有没有提速装备变了：图标出 / 收
     -- 脱战 / 传送 / 进出副本 / 换地区（冬泉谷 / 瘟疫之地 / 沙漠）：不管上下马状态记没记错，都按现在补做一遍
-    if e == "PLAYER_REGEN_ENABLED" or e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then MT.wait = true end
+    if e == "PLAYER_REGEN_ENABLED" or e == "PLAYER_ENTERING_WORLD" or e == "ZONE_CHANGED_NEW_AREA" then MT.wait = true; pcall(MT.Paused) end   -- GI-464：进 / 出战场当场记下（战斗中也记，玩家之后动总开关才认得出）
+    -- 12-16 GI-482：施法 / 光环事件（法师放一个技能来好几个）不在事件里当场换装：没要做的直接不管；要做的排到 0.2 秒后单独一轮
+    --   （离开施法这一刻的执行，光标选目标 / 读条状态也落定了，MT.Busy 再看一眼）
+    if SOON[e] then
+        if mounted() ~= MT.was or MT.wait then MT.Soon() end
+        return
+    end
     pcall(MT.Sync)
 end)
 MT.ev = ev   -- 测试用
@@ -1184,6 +1263,12 @@ ns.ExtraSlash["上马饰品"] = function(rest, raw)
     if r:find("reset", 1, true) or (raw or ""):find("复位", 1, true) then   -- 11-23 图标拖丢了 / 被挡住：回到默认位置
         MT.BtnReset()
         ns.Print(L("胡萝卜开关图标：已回到默认位置（屏幕中间偏右下），按住左键可以拖", "Carrot icon reset to the default position - drag with the left button"))
+        return
+    end
+    if r == "log" or (raw or ""):find("日志", 1, true) then   -- 12-15 GI-467：最近 30 条换装记录（换得不对时截图发我们）
+        local l = ns.db and ns.db.mtLog and ns.db.mtLog[me()] or {}
+        ns.Print(L("上马换装最近记录（", "Mount gear swap log (") .. #l .. L(" 条）：", "):"))
+        for _, x in ipairs(l) do ns.Print("  " .. x) end
         return
     end
     if r == "icon" or (raw or ""):find("图标", 1, true) then   -- 11-23 开关图标隐藏 / 找回（中文按字面找：%s 在某些区域设置下会吃掉中文字节）

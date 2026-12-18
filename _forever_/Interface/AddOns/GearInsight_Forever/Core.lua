@@ -9,7 +9,7 @@ ns.clientZh = ns.zh
 --   对照表 ZhTW.lua（scripts/gi_forever_zhtw.py：界面文案整句 opencc s2twp + 领域例外，其余逐字兜底）；没加载这张表 = 照旧简体
 ns.tw = (LOC == "zhTW")
 ns.clientTw = ns.tw
-local twCache, twN = {}, 0
+local twCache, twN, twFix = {}, 0, nil
 function ns.ToTW(s)
     if type(s) ~= "string" or not ns.TW_CHAR or not s:find("[\228-\233]") then return s end
     local p = ns.TW_PHRASE and ns.TW_PHRASE[s]
@@ -17,6 +17,19 @@ function ns.ToTW(s)
     local c = twCache[s]
     if c then return c end
     c = s:gsub("[\228-\233][\128-\191][\128-\191]", ns.TW_CHAR)
+    -- 12-13 GI-453：地名 / 副本名逐字转出来不是台服名（死亡礦井→死亡礦坑、灰谷→梣谷…）→ 按词再换（表见 ZhTW.lua TW_FIX）
+    if ns.TW_FIX then
+        if not twFix then   -- 长词先换；纯文本查找（⛔ 别用 %p 转义：Windows 客户端区域设置下中文字节也算标点）
+            twFix = {}
+            for k, v in pairs(ns.TW_FIX) do twFix[#twFix + 1] = { k, v } end
+            table.sort(twFix, function(x, y) return #x[1] > #y[1] end)
+        end
+        for i = 1, #twFix do
+            local k, v = twFix[i][1], twFix[i][2]
+            local a, b = c:find(k, 1, true)
+            while a do c = c:sub(1, a - 1) .. v .. c:sub(b + 1); a, b = c:find(k, a + #v, true) end
+        end
+    end
     if twN > 4000 then twCache, twN = {}, 0 end
     twCache[s], twN = c, twN + 1
     return c
@@ -794,6 +807,7 @@ SlashCmdList.GEARINSIGHTFOREVER = function(msg)
         ns.Print(why == "combat" and ns.L("战斗中不能改键位，脱战再来", "Can't change keys in combat")
             or string.format(ns.L("放回了 %d 个被顶替的原功能键", "Restored %d replaced key(s)"), n or 0))
     elseif cmd == "keys" and ns.Keys then ns.ToggleMain("keys")   -- 键位页在 HOLD 里时不响应
+    elseif rawCmd == "弹框" then if ns.QuietToday then ns.QuietToday(false) end   -- 12-06「今天不弹」点错了马上恢复（GroupParts.lua）
     elseif cmd == "qun" or rawCmd == "群" then   -- 11-25 /gi 群：微信群二维码，真函数在资讯子插件 PageNews.lua（不走 ExtraSlash 占位：省内核表项）；DD 包没有 = 不响应
         if ns.ModLoad then ns.ModLoad("info") end
         if ns.WxGroupSlash then ns.WxGroupSlash() end

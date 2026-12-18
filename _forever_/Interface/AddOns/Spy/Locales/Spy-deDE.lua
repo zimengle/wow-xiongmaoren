@@ -1,4 +1,4 @@
-﻿local L = LibStub("AceLocale-3.0"):NewLocale("Spy", "deDE")
+local L = LibStub("AceLocale-3.0"):NewLocale("Spy", "deDE")
 if not L then return end
 -- TOC Note: Detektiert und warnt Sie vor, in der Nähe befindlichen, Gegnern.
 
@@ -65,6 +65,7 @@ L["Gadgetzan"] = "Gadgetzan"
 L["Ratchet"] = "Ratschet"
 L["The Salty Sailor Tavern"] = "Taverne \"Zum Salzigen Seemann\""
 L["Cenarion Hold"] = "Burg Cenarius"
+L["Nighthaven"] = "Nachthafen"
 L["Shattrath City"] = "Shattrath"
 L["Area 52"] = "Area 52"
 L["Dalaran"] = "Dalaran"
@@ -84,6 +85,7 @@ L["The Roasted Ram"] = "Gerösteten Geißbock"
 L["Dornogal"] = "Dornogal"
 L["Stonelight Rest"] = "Steinschattenrast"
 L["Delver's Headquarters"] = "Tiefenforscherhauptquartier"
+L["Powderfuse Port"] = "Hafen von Powderfuse"
 
 -- Display
 L["DisplayOptions"] = "Anzeigen"
@@ -139,7 +141,7 @@ L["RowHeight"] = "Wählen Sie die Zeilenhöhe aus"
 L["RowHeightDescription"] = "Wählen Sie die Zeilenhöhe für das Spy-Fenster aus."
 L["Texture"] = "Textur"
 L["TextureDescription"] = "Wählen Sie eine Textur für das SPY-Fenster"
- 
+
 -- Alerts
 L["AlertOptions"] = "Warnungen"
 L["AlertOptionsDescription"] = [[
@@ -211,7 +213,7 @@ L["ShowNearbyList"] = "Wechselt auf die In der Nähe-Liste bei Entdeckung feindl
 L["ShowNearbyListDescription"] = "Stellen Sie hier die Anzeige der In der Nähe-Liste ein, wenn sie nicht bereits bei Entdeckung feindlicher Spieler sichtbar ist."
 L["PrioritiseKoS"] = "Priorisiere feindliche Spieler auf der In der Nähe-Liste, die sofort getötet werden sollen."
 L["PrioritiseKoSDescription"] = "Stellen Sie hier ein, das feindliche Spieler, die sofort getötet werden sollen, immer zuerst  auf der In der Nähe-Liste erscheinen."
- 
+
 -- Map
 L["MapOptions"] = "Karte"
 L["MapOptionsDescription"] = [[
@@ -294,7 +296,7 @@ L["Nearby"] = "In der Nähe"
 L["LastHour"] = "Letzte Stunde"
 L["Ignore"] = "Ignorieren"
 L["KillOnSight"] = "Sofort zu Töten"
- 
+
 --Stats
 L["Won"] = "Gewonnen"
 L["Lost"] = "Verloren"
@@ -303,17 +305,17 @@ L["List"] = "Liste"
 L["Filter"] = "Filter"
 L["Show Only"] = "Zeige nur"
 L["Realm"] = "Realm"
-L["Won/Lost"] = "Gewonnen/Verloren"
 L["KOS"] = "KOS"
+L["Won/Lost"] = "Gewonnen/Verloren"
 L["Reason"] = "Grund"	
 L["HonorKills"] = "Ehrenvolle Siege"
 L["PvPDeaths"] = "PvP Tode"
 
 --Ausgabemeldungen
-L["VersionCheck"] = "|cffc41e3aWarnung! Die falsche Version von Spy ist installiert. Diese Version ist für World of Warcraft Classic."
+L["VersionCheck"] = "|cffc41e3aWarnung! Die falsche Version von Spy ist installiert. Deinstalliere diese Version und installiere diejenige, die zu deiner aktuellen Spielversion passt."
 L["SpyEnabled"] = "|cff9933ffSpy-Addon aktiviert."
 L["SpyDisabled"] = "|cff9933ffSpy-Addon deaktiviert. Tippen Sie |cffffffff/spy show|cff9933ff um es zu aktivieren."
-L["UpgradeAvailable"] = "|cff9933ffEine neue Version von Spy ist verfügbar. Es kann von: \n| cffffffffhttps://www.curseforge.com/wow/addons/spy-classic heruntergeladen werden."
+L["UpgradeAvailable"] = "|cff9933ffEine neue Version von Spy ist verfügbar. Es kann von: \n| cffffffffhttps://www.curseforge.com/wow/addons/spy-forever heruntergeladen werden."
 L["AlertStealthTitle"] = "Getarnte Spieler erkannt!"
 L["AlertKOSTitle"] = "Sofort zu tötenden Spieler erkannt!"
 L["AlertKOSGuildTitle"] = "Gilde eines Sofort zu tötenden Spielers erkannt!"
@@ -373,7 +375,7 @@ L["StatsLoses"] = "|cff0070ddNiederlagen:"
 L["Located"] = "lokalisiert:"
 L["DistanceUnit"] = "meter"
 L["LocalDefenseChannelName"] = "LokaleVerteidigung"
- 
+
 Spy_KOSReasonListLength = 6
 Spy_KOSReasonList = {
 	[1] = {
@@ -448,7 +450,7 @@ Spy_KOSReasonList = {
 		};
 	},
 }
- 
+
 -- Class descriptions
 L["UNKNOWN"] = "Unbekannt"
 L["DRUID"] = "Druide"
@@ -464,7 +466,7 @@ L["DEATHKNIGHT"] = "Todesritter"
 L["MONK"] = "Mönch"
 L["DEMONHUNTER"] = "Dämonenjäger"
 L["EVOKER"] = "Rufer"
- 
+
 -- Race descriptions
 L["Human"] = "Mensch"
 L["Orc"] = "Orc"
@@ -493,11 +495,11 @@ L["Dracthyr"] = "Dracthyr"
 L["Earthen"] = "Irdener"
 L["High Order Skyborne"] = "Himmelsgeborener des Hohen Ordens"
 L["Windshaper Skyborne"] = "Himmelsgeborener der Windformer"
- 
+
 -- Stealth Fähigkeiten
 L["Stealth"] = "Verstohlenheit"
 L["Prowl"] = "Schleichen"
- 
+
 -- Minimap-Farbcodes
 L["MinimapGuildText"] = "|cffffffff"
 L["MinimapClassTextUNKNOWN"] = "|cff191919"
@@ -514,7 +516,7 @@ L["MinimapClassTextDEATHKNIGHT"] = "|cffc41e3a"
 L["MinimapClassTextMONK"] = "|cff00ff96"
 L["MinimapClassTextDEMONHUNTER"] = "|cffa330c9"
 L["MinimapClassTextEVOKER"] = "|cff33937f"
- 
+
 Spy_IgnoreList = {
 	["Briefkasten"]=true, 
 	["Schatztruhe"]=true,

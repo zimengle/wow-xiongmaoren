@@ -1,0 +1,132 @@
+
+LFGForeverCharDB = {
+["inviteMessage"] = "Hey! Want to join %dungeon_en%?",
+["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
+["raidManagerMembers"] = {
+["振翅 肌肉咕"] = {
+["guid"] = "Player-7125-14951B8F",
+},
+["Nicholas Benshan"] = {
+["guid"] = "Player-6746-13BA012D",
+},
+["囚鸟 终始之律"] = {
+["guid"] = "Player-6752-0719B795",
+["slot"] = 2,
+},
+["大基大利 大篱笆"] = {
+["guid"] = "Player-6750-0F9C09EC",
+},
+["盾牌在手 抗下所有"] = {
+["guid"] = "Player-6748-0701363A",
+},
+["黑暗贝利亚 罗莹"] = {
+["guid"] = "Player-6754-087C37D7",
+},
+["中登会武术 乐途与钻石"] = {
+["guid"] = "Player-6750-071221C3",
+},
+["No Damage"] = {
+["guid"] = "Player-6748-1863A91C",
+["slot"] = 4,
+},
+["梓月 捌"] = {
+["guid"] = "Player-7125-01A5A5B2",
+},
+["吕 高兴"] = {
+["guid"] = "Player-6751-3148E4C7",
+},
+["豆豆 蓝"] = {
+["guid"] = "Player-6754-0710D480",
+},
+["是 恢恢"] = {
+["guid"] = "Player-6754-0764345C",
+},
+["永远十八岁 往来无白丁"] = {
+["guid"] = "Player-6753-255609E7",
+},
+["带崽的你 迷上无能的我"] = {
+["guid"] = "Player-6754-21FA87C2",
+},
+["Miracle Mini"] = {
+["guid"] = "Player-7125-1F2FE7DB",
+},
+["绵绵酥 大地母亲"] = {
+["guid"] = "Player-6960-0AC3BF67",
+},
+["鹿 歌"] = {
+["guid"] = "Player-6754-071D6DE7",
+},
+["重庆 智能体"] = {
+["guid"] = "Player-6750-0800D8CA",
+["slot"] = 1,
+},
+["邪鳃咽鱼 咕咕嘎嘎"] = {
+["guid"] = "Player-7125-027EEC50",
+["slot"] = 3,
+},
+["Kisshot Acerolaorion"] = {
+["guid"] = "Player-6751-00B74FDF",
+},
+["雨 此夜"] = {
+["guid"] = "Player-6746-0808DBFB",
+},
+["赵客幔胡缨 吴钩霜雪明"] = {
+["guid"] = "Player-6751-07146002",
+},
+["花畔霓裳舞 似岁月迟暮"] = {
+["guid"] = "Player-6752-0B6A8BCD",
+},
+["闲的蛋疼 憋的尿血"] = {
+["guid"] = "Player-7126-06C79ED4",
+},
+["光之殇 老登归来"] = {
+["guid"] = "Player-6752-00BF6788",
+},
+["壮壮妈 美艳"] = {
+["guid"] = "Player-6750-238599B0",
+},
+["圣光 正忽悠着你"] = {
+["guid"] = "Player-7126-01A1D55C",
+},
+["来敲敲 去打打"] = {
+["guid"] = "Player-6960-19FC9F15",
+},
+["无限的 地狱边缘"] = {
+["guid"] = "Player-7126-01047434",
+},
+["规矩立好 玩着不烧心"] = {
+["guid"] = "Player-6960-070CA42F",
+},
+["干涉那个萨满 快给我加血"] = {
+["guid"] = "Player-7123-0116D594",
+},
+["昭 恒"] = {
+["guid"] = "Player-7125-00CE6038",
+},
+["布偶 小黄"] = {
+["guid"] = "Player-6750-0E3A4E58",
+},
+["特斯拉 避雷针"] = {
+["guid"] = "Player-6960-0B2CB0B9",
+},
+["焚树者 希尔瓦娜斯"] = {
+["guid"] = "Player-7123-0E3B528A",
+},
+["鱼和 熊掌兼德"] = {
+["guid"] = "Player-6751-07097238",
+},
+["弥敦道九号 弥敦道九号"] = {
+["guid"] = "Player-6753-0715751C",
+},
+["兰兰 西奥"] = {
+["guid"] = "Player-6751-07FD9069",
+},
+["Cold Boby"] = {
+["guid"] = "Player-6750-2007544E",
+["slot"] = 5,
+},
+["流萤 四散"] = {
+["guid"] = "Player-6960-08C2BAEC",
+},
+},
+}

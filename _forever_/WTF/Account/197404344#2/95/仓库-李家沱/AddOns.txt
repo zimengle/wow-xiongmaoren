@@ -22,7 +22,7 @@ ConsolePort_World: disabled
 EllesmereUI: disabled
 EllesmereUIActionBars: disabled
 EllesmereUIAuraBuffReminders: disabled
-EllesmereUIBags: disabled
+EllesmereUIBags: enabled
 EllesmereUIBlizzardSkin: disabled
 EllesmereUIChat: disabled
 EllesmereUICooldownManager: disabled
@@ -97,3 +97,4 @@ GearInsight_Forever_Party: disabled
 GearInsight_Forever_PartyUI: disabled
 GearInsight_Forever_LfgScan: disabled
 DungeonsForeverSearch: enabled
+EllesmereUISimpleLootCouncil: enabled

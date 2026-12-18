@@ -65,6 +65,7 @@ L["Gadgetzan"] = "Gadgetzan"
 L["Ratchet"] = "Ratchet"
 L["The Salty Sailor Tavern"] = "The Salty Sailor Tavern"
 L["Cenarion Hold"] = "Cenarion Hold"
+L["Nighthaven"] = "Nighthaven"
 L["Shattrath City"] = "Shattrath City"
 L["Area 52"] = "Area 52"
 L["Dalaran"] = "Dalaran"
@@ -84,6 +85,7 @@ L["The Roasted Ram"] = "The Roasted Ram"
 L["Dornogal"] = "Dornogal"
 L["Stonelight Rest"] = "Stonelight Rest"
 L["Delver's Headquarters"] = "Delver's Headquarters"
+L["Powderfuse Port"] = "Powderfuse Port"
 
 -- Display
 L["DisplayOptions"] = "Display"
@@ -310,10 +312,10 @@ L["HonorKills"] = "Honor Kills"
 L["PvPDeaths"] = "PvP Deaths"
 
 -- Output Messages
-L["VersionCheck"] = "|cffc41e3aWarning! The wrong version of Spy is installed. This version is for World of Warcraft Classic."
+L["VersionCheck"] = "|cffc41e3aWarning! The wrong version of Spy is installed. Uninstall this version and install the one that matches your current game version."
 L["SpyEnabled"] = "|cff9933ffSpy addon enabled."
 L["SpyDisabled"] = "|cff9933ffSpy addon disabled. Type |cffffffff/spy show|cff9933ff to enable."
-L["UpgradeAvailable"] = "|cff9933ffA new version of Spy is available. It can be downloaded from:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-classic"
+L["UpgradeAvailable"] = "|cff9933ffA new version of Spy is available. It can be downloaded from:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-forever"
 L["AlertStealthTitle"] = "Stealth player detected!"
 L["AlertKOSTitle"] = "Kill On Sight player detected!"
 L["AlertKOSGuildTitle"] = "Kill On Sight player guild detected!"
@@ -517,6 +519,6 @@ L["MinimapClassTextEVOKER"] = "|cff33937f"
 
 Spy_IgnoreList = {
 	["Mailbox"]=true, 
-	["Treasure Chest"]=true, 
-	["Small Treasure Chest"]=true,	
+	["Treasure Chest"]=true,
+	["Small Treasure Chest"]=true,
 };

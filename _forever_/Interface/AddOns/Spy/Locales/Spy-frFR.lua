@@ -65,6 +65,7 @@ L["Gadgetzan"] = "Gadgetzan"
 L["Ratchet"] = "Cabestan"
 L["The Salty Sailor Tavern"] = "La taverne du Loup de mer"
 L["Cenarion Hold"] = "Fort Cénarien"
+L["Nighthaven"] = "Havrenuit"
 L["Shattrath City"] = "Shattrath"
 L["Area 52"] = "Zone 52"
 L["Dalaran"] = "Dalaran"
@@ -84,6 +85,7 @@ L["The Roasted Ram"] = "Bélier rôti"
 L["Dornogal"] = "Dornogal"
 L["Stonelight Rest"] = "Repos de la Lumière de pierre"
 L["Delver's Headquarters"] = "Quartier général des archéologues"
+L["Powderfuse Port"] = "Port de Poudremèche"
 
 -- Display
 L["DisplayOptions"] = "Affichage"
@@ -310,10 +312,10 @@ L["HonorKills"] = "l'honneur tue"
 L["PvPDeaths"] = "JcJ Morts"
 
 -- Output Messages
-L["VersionCheck"] = "|cffc41e3aAttention! La mauvaise version de Spy est installée. Cette version est pour World of Warcraft Classic."
+L["VersionCheck"] = "|cffc41e3aAttention! La mauvaise version de Spy est installée. Désinstallez cette version et installez celle qui correspond à votre version actuelle du jeu."
 L["SpyEnabled"] = "|cff9933ffAddon Spy activé"
 L["SpyDisabled"] = "|cff9933ffAddon Spy désactivé. Taper |cffffffff/spy show|cff9933ff pour l'activer"
-L["UpgradeAvailable"] = "|cff9933ffUne nouvelle version de Spy est disponible. Elle peut être téléchargée à partir de:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-classic"
+L["UpgradeAvailable"] = "|cff9933ffUne nouvelle version de Spy est disponible. Elle peut être téléchargée à partir de:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-forever"
 L["AlertStealthTitle"] = "Joueur furtif détecté!"
 L["AlertKOSTitle"] = "Joueur Tuer à vue détecté!"
 L["AlertKOSGuildTitle"] = "Guilde Tuer à vue détecté!"
@@ -460,7 +462,7 @@ L["ROGUE"] = "Voleur"
 L["SHAMAN"] = "Chaman"
 L["WARLOCK"] = "Démoniste"
 L["WARRIOR"] = "Guerrier"
-L["DEATHKNIGHt"] =" Chevalier de la mort "
+L["DEATHKNIGHT"] =" Chevalier de la mort "
 L["MONK"] = "Moine"
 L["DEMONHUNTER"] = "Chasseur de démons"
 L["EVOKER"] = "Évocateur"
@@ -493,11 +495,11 @@ L["Dracthyr"] = "Dracthyr"
 L["Earthen"] = "Terrestre"
 L["High Order Skyborne"] = "Éolide de l’Ordre suprême"
 L["Windshaper Skyborne"] = "Éolide sculpte-vents"
- 
+
 -- Capacités stealth
 L["Stealth"] = "Camouflage"
 L["Prowl"] = "Rôder"
- 
+
 --++ Minimap color codes
 L["MinimapGuildText"] = "|cffffffff"
 L["MinimapClassTextUNKNOWN"] = "|cff191919"

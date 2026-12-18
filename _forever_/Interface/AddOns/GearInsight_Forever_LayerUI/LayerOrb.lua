@@ -103,7 +103,7 @@ function O.State()
     if O.Pulling() then return "pull" end
     local l = LH.last
     if l and t - (l.t or -1e9) < O.RESULT then return l.ok and "ok" or "fail" end
-    -- 允许战斗中发起切位面：不再返回 "combat" 拦截状态
+    if LY.InCombat() then return "combat" end
     if why == "afterinst" or why == "ingroup" or why == "nolayer" or why == "cooldown" then return why end
     if d.pub and ns.LayerCredit and ns.LayerCredit.Blocked() then return "nocredit" end
     return "ready"
@@ -368,8 +368,7 @@ end
 function O.Combat(inC)
     local b = O.btn
     if not b then return end
-    local busy = O.st == "ask" or O.st == "confirm"
-    b:SetAlpha((inC and not busy) and 0.35 or 1)
+    b:SetAlpha(inC and 0.35 or 1)
     local was = O.inC
     O.inC = inC
     if inC == was or (not inC and was == nil) then return end   -- 没变 / 刚进新状态又不在战斗（本来就在播）
@@ -377,7 +376,7 @@ function O.Combat(inC)
         local g = A[k]
         local on = (k == "arc" and O.arcOn) or (k == "breath" and O.breathOn)
         if g and on then
-            if inC and not busy then pcall(g.Pause, g) else pcall(g.Play, g) end
+            if inC then pcall(g.Pause, g) else pcall(g.Play, g) end
         end
     end
 end
@@ -393,7 +392,7 @@ function O.Paint(st, sec)
     local tr, br, brCol = "", "", nil
     if st == "ask" then
         local ch = LH.pending and LH.pending.chain
-        if ch and ch.n and ch.n > 0 then tr = ch.n .. "/" .. LH.CHAIN_MAX end
+        if ch and ch.n then tr = ch.n .. "/" .. LH.CHAIN_MAX end
     elseif st == "asked" then
         tr = tostring(O.Asks())
     elseif BR[st] then
@@ -587,7 +586,7 @@ function O.Tip(self)
             if lx and not (LY.InGIGuild and LY.InGIGuild() == true) then
                 tt:AddLine(string.format(L("公会外换层：不限次数 · 求助优先（到 %s）", "Out-of-guild moves: unlimited - priority (until %s)"), date("%Y-%m-%d", lx)), 0.2, 1, 0.4)
             else
-                tt:AddLine(L("换层次数：不限（已解除次数限制）", "Layer moves: unlimited"), 0.2, 1, 0.4)
+                tt:AddLine(L("公会外换层额度：不限（Gearinsight 公会）", "Out-of-guild credits: unlimited (Gearinsight guild)"), 0.2, 1, 0.4)
             end
         else
             local lf, _, bank = LC.Left()
@@ -637,7 +636,7 @@ local function say(ok, w, sent, detail)
     if LP and LP.Msg then return LP.Msg(ok, w, sent, detail) end
     ns.Print(tostring(detail or sent or w))
 end
-O.SENT = function() return L("已向公会和同图的插件用户求助：收到邀请后请手动点「接受」进队", "Asked guildmates and nearby GI users - click Accept when invited") end
+O.SENT = function() return L("已向公会和同图的插件用户求助：别的层的人一邀请你就自动进队，换过去后自动退队", "Asked guildmates and nearby GI users - you'll auto-join, then leave once moved") end
 -- 「我想换一层」：走 LH.Request（_LayerUI 的 LayerCredit.lua 包过：公会外额度在这里扣 / 只找公会）
 function O.Request()
     local ok, w, detail = LH.Request(nil)
@@ -658,7 +657,7 @@ end
 -- 第一次左键：问一次「以后点球就直接求助吗」（存档 layer.orbClick；× = 这次先不定，下次再问）
 function O.AskFirst()
     return LY.AskOnce("orbClick", {
-        text = L("点位面小球 = 直接「我想换一层」（向公会会员和同图插件用户求助，收到邀请后手动点「接受」进队）。以后点球都直接求助吗？",
+        text = L("点位面小球 = 直接「我想换一层」（向公会会员和同图插件用户求助，有人一邀请你就自动进队换过去）。以后点球都直接求助吗？",
             "Clicking the layer orb = \"Switch layer\" (asks guildmates and nearby GI users). Always do that on click?"),
         yes = L("以后点球直接求助", "Always ask on click"), no = L("点球只打开位面页", "Just open the Layers tab"),
         onYes = function() O.Request() end,
@@ -738,6 +737,9 @@ function O.MenuItems()
         { text = can and L("我想换一层", "Switch layer") or (GREY .. L("我想换一层（现在不能，点了看原因）", "Switch layer (not now - click for why)") .. "|r"),
             fn = function() O.Request() end },
         { text = L("打开位面页", "Open the Layers tab"), fn = function() O.OpenPage() end },
+        -- 12-07 GI-431「第一次左击选了打开位面页，之后找不到地方改」：第一次问的答案在这里切换
+        { text = LY.DB().orbClick and L("左键：直接求助（点了改成打开位面页）", "Left: ask (click: open tab)") or L("左键：打开位面页（点了改成直接求助）", "Left: open tab (click: ask)"),
+            fn = function() local d = LY.DB(); d.orbClick = not d.orbClick end },
         { text = (LH.autoAll and "|cff33ff66√|r " or "    ") .. L("这次登录全自动帮人", "Auto-invite everyone this session"), fn = function()
             LH.autoAll = not LH.autoAll or nil
             ns.Print(LH.autoAll and L("这次登录没组队时自动拉人（重登恢复）", "Auto-invite while solo this session") or L("这次登录全自动帮人：关", "Session auto-invite: off"))
@@ -785,17 +787,21 @@ end
 O.Win = {
     title = function() return L("位面小球", "Layer orb") end,
     state = function()
-        if not LY.DB().on then return L("位面识别关着", "Layer detection off") end
-        if not O.Shown() then return L("没显示（默认不显示）", "Not shown (off by default)") end
+        -- 12-15 GI-469：功能关着写「已关」，第一个按钮就是「打开位面功能」（这一行不会因为关了就消失）
+        if not LY.DB().on then return L("已关（位面功能关着）", "Off (layer features are off)") end
+        if not O.Shown() then return L("没显示（隐藏过，点「显示」找回）", "Not shown (hidden - click Show)") end
+        if LY.InInstance() then return L("副本 / 战场里不显示（出去自动出来）", "Hidden inside instances (shows once you leave)") end   -- 12-16 GI-479：别让人以为点了没用
         return L("显示中（左键换层、右键菜单、按住拖动）", "Shown (left-click to switch, right-click menu, drag to move)")
     end,
     actions = function()
         local hid, on = not O.Shown(), LY.DB().on
-        return {
+        local sw = { text = on and L("关掉位面功能", "Turn off layers") or L("打开位面功能", "Turn on layers"), fn = function() O.Slash(on and "off" or "on") end }
+        local t = {
             { text = hid and L("显示", "Show") or L("隐藏", "Hide"), fn = function() O.Slash(hid and "show" or "hide") end },
             { text = L("复位位置", "Reset position"), fn = function() O.Slash("reset") end },
-            { text = on and L("关掉位面功能", "Turn off layers") or L("打开位面功能", "Turn on layers"), fn = function() O.Slash(on and "off" or "on") end },
         }
+        table.insert(t, on and 3 or 1, sw)
+        return t
     end,
 }
 

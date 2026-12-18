@@ -5,7 +5,7 @@
 --      同一个主人 30 分钟只问一次；自己的帐篷 / 已在他队里 / 已有露营效果 / 战斗中 / 副本里都不弹
 --   3. 点「请求加入」→ 发系统的入队申请（C_PartyInfo.RequestInviteFromUnit）+ 密一句；⛔ 不自动接受任何邀请（11-08 用户：
 --      「不要自动接收，都是等对方同意，咱们可以自动请求加入」），对方同意了才进队；进队后提示在帐篷旁坐下 60 秒
---   4. 感谢：跟主人同队过、之后离队 → 自动密一句谢谢（每个主人一次）；/gi camp thank off 关
+--   4. 感谢：跟主人同队过、之后离队 → 自动密一句谢谢（每个主人一次）；12-15 起默认关，/gi camp thank on 或设置页「帐篷蹭露营」勾上才发
 --   5. 探针：提示框原文 + 帐篷附近增益变化记进存档，/gi camp probe 弹框复制（露营增益是哪个、英文客户端格式都等它定）
 local _, ns = ...
 local L = ns.L
@@ -52,7 +52,10 @@ function CP.SetOn(v) CP.DB().on = v and true or false; if not v and CP.pop then 
 -- 11-24 GI-347「改成按 ctrl+鼠标指向弹窗，不然主城门口一直弹很烦；满级角色能不能就别弹了」：
 --   ctrl（11-25 用户「按ctrl是配置项，不是都改」「默认还是直接光标移上去就是」：true = 只按 Ctrl 才弹；nil = 默认鼠标路过就弹）：原 nil = 默认开，只在按住 Ctrl 指帐篷时弹 —— 主城门口帐篷一片，路过就弹正是投诉点；第一次没按 Ctrl 路过帐篷时聊天框说一次怎么用
 --   maxLv（nil = 默认满级不弹，true = 满级也弹）：60 级拿不到经验，弹了没用
---   设置页 camp.ctrl / camp.maxLv 直接读写这两个键（内核内存紧，不另包函数）
+--   12-07 群友截图「咋就不弹窗口了」（勾了只按 Ctrl）→ 用户「这个删了吧，不需要这个配置」「只要有开关就行」：「只按 Ctrl 才弹」整项去掉，老存档 ctrl 不再读
+--   12-09 GI-444 玩家「之前有按下 ctrl 然后点击帐篷出现弹窗的选项，这次更新之后没有了，希望恢复」→ 用户：恢复，换新存档键、默认关：
+--     ctrlOnly（true = 只按 Ctrl 才弹；nil = 默认路过就弹）；老键 ctrl 继续不读（12-07 前勾过的老存档不会又自己生效）
+--   设置页 camp.maxLv / camp.ctrlOnly 直接读写这两个键（内核内存紧，不另包函数）
 CP.MAX_LV = 60
 local function short(n) n = str(n); return n and (n:match("^([^%-]+)") or n) or nil end
 
@@ -226,7 +229,7 @@ function CP.CanOffer(who)
     if not on("on") then return false, "off" end
     local d = CP.DB()
     if not d.maxLv and (tonumber(UnitLevel and UnitLevel("player")) or 0) >= CP.MAX_LV then return false, "max" end   -- GI-409：满级不弹也说一句
-    if d.ctrl == true and not (CP.ctrlHeld or (IsControlKeyDown and IsControlKeyDown())) then return false, "ctrl" end
+    if d.ctrlOnly and not (CP.ctrlHeld or (IsControlKeyDown and IsControlKeyDown())) then return false, "ctrl" end   -- GI-444
     if InCombatLockdown and InCombatLockdown() then return false end
     if IsInInstance then local inst = IsInInstance(); if inst then return false end end
     -- GI-384 / GI-407：求组窗正开着（提示框会连着刷好几次）不再说「问过」；经验页自己点「附近 XX 的帐篷」不受 30 分钟限制
@@ -245,7 +248,7 @@ CP.WHY_CD = 1800
 CP.whyNoted = {}
 function CP.NoteWhy(who, why, extra)
     if not why then return end
-    if why == "off" or why == "ctrl" or why == "max" then
+    if why == "off" or why == "max" or why == "ctrl" then
         if CP.whyNoted[why] then return end
     elseif now() - (CP.whyNoted[why] or -1e9) < CP.WHY_CD then return end
     CP.whyNoted[why] = now()
@@ -255,8 +258,9 @@ function CP.NoteWhy(who, why, extra)
         msg = string.format(L("看到 %s 的帐篷，但帐篷蹭露营提示是关的（点过「不再提示」）：设置页「界面」栏或 %s camp on 打开（本次登录不再说）",
             "Saw %s's tent, but tent prompts are off - turn on in Settings or with %s camp on (won't repeat this session)"), who, slash)
     elseif why == "ctrl" then
-        msg = string.format(L("看到 %s 的帐篷：按住 Ctrl 再指帐篷才弹求组窗（设置 → 升级 → 经验加成 可改成路过就弹；本次登录不再说）",
-            "Saw %s's tent: hold Ctrl while pointing at a tent to get the prompt (change in Settings; won't repeat this session)"), who)
+        -- GI-444：勾了「只按 Ctrl 才弹」的人路过帐篷没弹，说一次（12-07 群友勾了以为插件坏了）
+        msg = string.format(L("看到 %s 的帐篷，没弹：你勾了「只按 Ctrl 才弹」，按住 Ctrl 再指就弹（帐篷设置里可取消；本次登录不再说）",
+            "Saw %s's tent: you chose Ctrl-only - hold Ctrl and point again"), who)
     elseif why == "max" then
         -- GI-409 玩家「1.8.0 鼠标移动到帐篷上没有蹭帐篷提示，设置里已经打开了」：满级默认不弹原来一声不吭，像坏了
         msg = string.format(L("看到 %s 的帐篷，没弹：满级拿不到帐篷经验，默认不弹（「升级 · 经验加成」页的帐篷设置里勾「满级（60 级）也弹」；本次登录不再说）",
@@ -442,8 +446,8 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4)
     elseif e == "CHAT_MSG_ADDON" then if a1 == CP.PREFIX and a2 == "ask" then pcall(CP.NoteCampAsk, a4) end
     elseif e == "WHO_LIST_UPDATE" then if CP.pendingWho then pcall(CP.OnWho) end
     elseif e == "MODIFIER_STATE_CHANGED" then
-        -- GI-347：已经指着帐篷再按下 Ctrl → 世界物体的提示框不会重画，这里重读一次（ReadTooltip 只认帐篷）
-        if a2 == 1 and (a1 == "LCTRL" or a1 == "RCTRL") and CP.DB().ctrl == true and GameTooltip and GameTooltip:IsShown() then CP.ctrlHeld = true; pcall(CP.ReadTooltip, GameTooltip); CP.ctrlHeld = nil end
+        -- GI-444：已经指着帐篷再按下 Ctrl → 世界物体的提示框不会重画，这里重读一次（ReadTooltip 只认帐篷）
+        if a2 == 1 and (a1 == "LCTRL" or a1 == "RCTRL") and CP.DB().ctrlOnly and GameTooltip and GameTooltip:IsShown() then CP.ctrlHeld = true; pcall(CP.ReadTooltip, GameTooltip); CP.ctrlHeld = nil end
     elseif CP.OnRoster then pcall(CP.OnRoster) end
 end)
 

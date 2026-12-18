@@ -1,12 +1,25 @@
 
 LycheeGroupForeverDB = {
-["schema"] = 1,
+["settings"] = {
+["settings.guideSeen"] = true,
+["settings.defaultAccountBindingSet"] = true,
+["settings.find.favorites"] = {
+{
+["selectedActivities"] = {
+},
+["key"] = "114:a=:g=1000838",
+["category"] = 114,
+["label"] = "奥妮克希亚的巢穴",
+["activityID"] = 838,
+["selectedGroups"] = {
+[1000838] = true,
+},
+},
+},
+},
 ["blockedLeaders"] = {
 },
-["settings"] = {
-["settings.defaultAccountBindingSet"] = true,
-["settings.guideSeen"] = true,
-},
+["schema"] = 1,
 ["themes"] = {
 ["packages"] = {
 },

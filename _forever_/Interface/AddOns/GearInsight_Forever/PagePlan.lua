@@ -492,12 +492,15 @@ local function bisView(body, fac)
 end
 -- 一个 WCL 专精（"Rogue/Combat"）→ { n = 样本, zh, full, lv, fac, head = { {id, pct, cnt, src, rank, alt, fac}… }… }，第一次用到才拆；pct = 人数 / 样本（一位小数）
 --   11-27 按玩家阵营取版本（alt = 另一阵营的对等件，悬停写「部落版：XXX」）；缓存按 专精 + 阵营
+-- 12-16 外网推荐：S 行 = 毕业（wowtbc t1），P 行 = 开荒前（wowtbc pre-raid）；BiS 页下拉选（ns.db.ui.bisPhase = "pre"），没有 P 行退回 S 行
+local function bisPhase() local u = ns.db and ns.db.ui; return (u and u.bisPhase == "pre") and "P" or "S" end
+ns.BisPhase = bisPhase
 local function bisSpec(full)
-    local fac = bisFaction()
-    local ck = full .. "|" .. (fac or "")
+    local fac, ph = bisFaction(), bisPhase()
+    local ck = full .. "|" .. (fac or "") .. ph
     local c = bisSpC[ck]
     if c then return c end
-    local raw = bisLine("S\t" .. full .. "\t")
+    local raw = (ph == "P" and bisLine("P\t" .. full .. "\t")) or bisLine("S\t" .. full .. "\t")
     if not raw then return nil end
     local f = splitTab(raw)
     local n = tonumber(f[1]) or 0
@@ -761,7 +764,7 @@ local function bisStatText(e)
         local p = e.pct or 0
         parts[#parts + 1] = string.format(ns.L("使用率 %s%% · %d 人", "%s%% used · %d players"), (p == math.floor(p)) and tostring(math.floor(p)) or tostring(p), e.cnt)
     end
-    if e.src == "curated" then parts[#parts + 1] = ns.L("人工清单", "curated list")
+    if e.src == "curated" then parts[#parts + 1] = ns.L("外网推荐", "wowtbc.gg")
     elseif e.src == "calc" then parts[#parts + 1] = ns.L("属性推算", "stat weights") end
     if #parts == 0 then parts[1] = ns.BisHowText(info.how) end
     return table.concat(parts, " · ")
@@ -1760,8 +1763,8 @@ local function refreshGear(tgt)
     gp.gearArtDn = (art and art.big) and topD or nil
     if art and art.big then
         gp.gearBg:SetTexture(art.big); gp.gearBg:SetTexCoord(ns.ArtCoord({ region = art.bigRegion }, W, H)); gp.gearBg:Show(); gp.gearShade:Show()
-        gp.gearBgCap:SetText(topD .. " · " .. topN .. ns.L(" 件", ""))
-        gp.gearBgFull = ns.L("背景是「", "Backdrop: ") .. topD .. ns.L("」：这套推荐里有 ", " — ") .. topN .. ns.L(" 件出自这个副本，是最多的", " pieces of this set drop here (the most)")
+        gp.gearBgCap:SetText(ns.TD(topD) .. " · " .. topN .. ns.L(" 件", ""))
+        gp.gearBgFull = ns.L("背景是「", "Backdrop: ") .. ns.TD(topD) .. ns.L("」：这套推荐里有 ", " — ") .. topN .. ns.L(" 件出自这个副本，是最多的", " pieces of this set drop here (the most)")
         gp.gearBgCap:Show()
     else
         gp.gearBg:Hide(); gp.gearShade:Hide(); gp.gearBgCap:Hide()
@@ -1774,7 +1777,8 @@ local function refreshGear(tgt)
         local names = {}
         for dn in pairs(byD) do names[#names + 1] = dn end
         table.sort(names, function(a, b) return byD[a] > byD[b] end)
-        for _, dn in ipairs(names) do GameTooltip:AddDoubleLine(dn, byD[dn] .. ns.L(" 件", ""), 1, 1, 1, 1, 1, 1) end
+        -- 12-13 GI-453 繁体端这里副本名原样出简体（黑石塔上层 / 厄运之槌：北区…），繁体字库缺「层」还显示成方框 → 过 ns.TD
+        for _, dn in ipairs(names) do GameTooltip:AddDoubleLine(ns.TD(dn), byD[dn] .. ns.L(" 件", ""), 1, 1, 1, 1, 1, 1) end
         if nq > 0 then GameTooltip:AddDoubleLine(ns.L("职业任务链", "Class quest chains"), nq .. ns.L(" 件", ""), 1, 1, 1, 1, 1, 1) end
         if nc > 0 then GameTooltip:AddDoubleLine(ns.L("专业制造", "Crafted"), nc .. ns.L(" 件", ""), 1, 1, 1, 1, 1, 1) end
         if nv > 0 then GameTooltip:AddDoubleLine(ns.L("商人出售", "Vendors"), nv .. ns.L(" 件", ""), 1, 1, 1, 1, 1, 1) end

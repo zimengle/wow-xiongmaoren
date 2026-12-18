@@ -218,10 +218,10 @@ end))
 -- Forever has the retail menus: Menu.ModifyMenu adds entries to the player menus
 -- (target and party frames, chat names). A player of our faction can be watched, an
 -- enemy put on Kill On Sight.
---[[
+
 local MENUS = { "PLAYER", "TARGET", "FOCUS", "PARTY", "RAID_PLAYER", "RAID", "FRIEND", "ENEMY_PLAYER",
 	"CHAT_ROSTER", "COMMUNITIES_GUILD_MEMBER", "COMMUNITIES_WOW_MEMBER", "GUILD" }
-
+--[[
 function Spy:MenuPlayer(contextData)
 	if type(contextData) ~= "table" then
 		return nil
@@ -275,6 +275,7 @@ local function addMenuEntries(owner, description, contextData)
 		Spy.ForeverLastError = "WatchMenu: " .. tostring(err)
 	end
 end
+
 ---- some fix that did not work
 function Spy:MenuPlayer(contextData)
 	if type(contextData) ~= "table" then
@@ -367,7 +368,8 @@ if Menu and Menu.ModifyMenu then
 	end
 	Spy.WatchMenus = true
 end
-]]--
+--]]--
+
 -- Options, slash commands, /spy debug ------------------------------------------------
 
 local function ago(seconds)

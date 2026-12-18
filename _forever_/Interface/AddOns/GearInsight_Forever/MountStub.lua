@@ -13,7 +13,7 @@ local function mtGet() return ns.db.mountTrinket ~= false end
 local function mtSet(v)
     if v then ns.db.mountTrinket = nil else ns.db.mountTrinket = false end
     local MT = ns.MountTrinket
-    if MT then MT.wait = true; pcall(MT.Sync); pcall(MT.BtnUpdate) end
+    if MT then MT.bgUser = MT.bgIn; MT.wait = true; pcall(MT.Sync); pcall(MT.BtnUpdate) end   -- 12-15 GI-464：战场里玩家自己开 / 关总开关 = 听玩家的，这一场不再暂停
 end
 ns.Feature({ key = "mounttrinket", cat = "bag", zh = "上马换饰品", en = "Mount trinket swap", def = true, cfg = "mounttrinket",
     get = mtGet, set = mtSet,
@@ -23,6 +23,18 @@ if ns.RegisterSettings then
     -- 11-24 换装范围（饰品 / 手套 / 靴子 / 瘟疫套装）四个勾选由子插件 MountTrinket.lua 加载时追加进这一组（内核放 4 项要 +4 KB）
     ns.RegisterSettings({ key = "mounttrinket", order = 25.5, data = "general", title = tt,
         items = { { type = "check", id = "mounttrinket.on", keys = "饰品 carrot trinket", text = tt, get = mtGet, set = mtSet } } })
+    -- 12-15 GI-464（嫣红牛乳茶）进战场暂停上马换装、离开战场自动恢复：默认关；只是暂停，不改上面总开关的存档（ns.db.mtOpt.bg = true；暂停逻辑在 _Mount 的 MT.Paused）
+    local function bg(v)
+        local o = ns.db.mtOpt
+        if v == nil then return (o and o.bg) == true end
+        o = o or {}
+        o.bg = v and true or nil
+        ns.db.mtOpt = o
+        local MT = ns.MountTrinket
+        if MT then MT.wait = true; pcall(MT.Sync) end
+    end
+    ns.AddSettingItem("mounttrinket", { type = "check", id = "mounttrinket.bg", indent = 18, get = bg, set = bg, keys = "战场 胡萝卜 上马 battleground pvp carrot mount",
+        text = function() return ns.L("进战场时暂停上马换装（离开战场自动恢复）", "Pause mount gear swap in battlegrounds (resumes when you leave)") end })   -- 函数：繁体表 / 切语言后现取
 end
 -- 11-24 子插件 GearInsight_Forever_Mount：直接 LoadAddOn（和 _LayerUI 一样不走 LazyModule、不进 ModManifest，省内核内存）；
 --   网易DD 包并进主文件夹时 ns.MountTrinket 登录就在。只试一次：没装 / 加载失败记成 false
@@ -31,7 +43,11 @@ end
 --   load(_, _, force)：事件钩子传进来的是 (框, 事件)，命令占位传 force = true（不管骑没骑马都加载）
 --   ⛔ 11-24 只认「没有事件名」时的 force：事件钩子的第 3 个参数是事件自带的（UNIT_AURA 的 "player"、PLAYER_ENTERING_WORLD 的 isInitialLogin），
 --      原来当成 force → 任何光环变化都加载子插件（不骑马也加载）
+-- 12-16 GI-482（法师放技能频繁弹「GearInsight_Forever_Mount 已被禁用」）：原来第一次光环变化（= 战斗里放技能）就当场 LoadAddOn，
+--   子插件的整段加载（建框体 / 注册事件 / 补做一轮换装）落在战斗里、施法事件里 → 战斗中一律不加载，记着脱战（PLAYER_REGEN_ENABLED）再加载
 local function load(_, e, force)
+    if ns.MountTrinket == nil and InCombatLockdown and InCombatLockdown() then ns._mtLate = true; return ns.MountTrinket end
+    if e == "PLAYER_REGEN_ENABLED" then if not ns._mtLate then return ns.MountTrinket end; ns._mtLate = nil end
     if ns.MountTrinket == nil and ns.db and ((force and not e) or ns.db.mtSwap or ns.db.mtSwaps or (IsMounted and IsMounted())) then
         ns.MountTrinket = false
         pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_Mount")   -- 加载完子插件 MountInit.lua 自己按现在骑没骑着补做一次
@@ -41,6 +57,7 @@ end
 local ev = ns._BagStubEv
 if ev then
     ev:RegisterEvent("PLAYER_MOUNT_DISPLAY_CHANGED")
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")   -- 12-16 GI-482：战斗里没加载的，脱战补加载
     pcall(ev.RegisterUnitEvent, ev, "UNIT_AURA", "player")   -- 上马 = 身上多一个光环：显示事件不来时兜底
     ev:HookScript("OnEvent", load)
 end

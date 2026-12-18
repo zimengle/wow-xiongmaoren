@@ -65,6 +65,7 @@ L["Gadgetzan"] = "Gadgetzan"
 L["Ratchet"] = "Trinquete"
 L["The Salty Sailor Tavern"] = "Taberna del Grumete Frito"
 L["Cenarion Hold"] = "Fuerte Cenarion"
+L["Nighthaven"] = "Amparo de la Noche"
 L["Shattrath City"] = "Ciudad de Shattrath"
 L["Area 52"] = "Area 52"
 L["Dalaran"] = "Dalaran"
@@ -84,6 +85,7 @@ L["The Roasted Ram"] = "El Carnero Asado"
 L["Dornogal"] = "Dornogal"
 L["Stonelight Rest"] = "Descanso de la Luz Pétrea"
 L["Delver's Headquarters"] = "Cuartel de los Exploradores de las Profundidades"
+L["Powderfuse Port"] = "Puerto Polvofusil"
 
 -- Display
 L["DisplayOptions"] = "Visualización"
@@ -310,10 +312,10 @@ L["HonorKills"] = "Muertes con honor"
 L["PvPDeaths"] = "Muertes de JcJ"
 
 -- Output Messages
-L["VersionCheck"] = "|cffc41e3a¡Advertencia! La versión incorrecta de Spy está instalada. Esta versión es para World of Warcraft Classic."
+L["VersionCheck"] = "|cffc41e3a¡Advertencia! La versión incorrecta de Spy está instalada. Desinstala esta versión e instala la que corresponda a tu versión actual del juego."
 L["SpyEnabled"] = "|cff9933ffAddon Spy activado."
 L["SpyDisabled"] = "|cff9933ffAddon Spy desactivado. Escribe |cffffffff/spy show|cff9933ff para activarlo."
-L["UpgradeAvailable"] = "|cff9933ffHay disponible una nueva versión de Spy. Puede descargarse desde:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-classic"
+L["UpgradeAvailable"] = "|cff9933ffHay disponible una nueva versión de Spy. Puede descargarse desde:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-forever"
 L["AlertStealthTitle"] = "¡Jugador en sigilo detectado!"
 L["AlertKOSTitle"] = "¡Jugador en la lista de matar a la vista detectado!"
 L["AlertKOSGuildTitle"] = "¡Guild de jugador en la lista de matar a la vista detectado!"
@@ -464,8 +466,6 @@ L["DEATHKNIGHT"] = "Caballero de la muerte"
 L["MONK"] = "Monje"
 L["DEMONHUNTER"] = "Cazador de demonios"
 L["EVOKER"] = "Evocador"
-L["High Order Skyborne"] = "Cielonato de la Orden Eminente"
-L["Windshaper Skyborne"] = "Cielonato Formavientos"
 
 -- Race descriptions
 L["Human"] = "Humano"
@@ -493,11 +493,12 @@ L["Mechagnome"] = "Mecagnomo"
 L["Vulpera"] = "Vulpera"
 L["Dracthyr"] = "Dracthyr"
 L["Earthen"] = "Terráneo"
- 
+L["High Order Skyborne"] = "Cielonato de la Orden Eminente"
+L["Windshaper Skyborne"] = "Cielonato Formavientos" 
 -- Stealth abilities
 L["Stealth"] = "Sigilo"
 L["Prowl"] = "Acechar"
- 
+
 -- Minimap color codes
 L["MinimapGuildText"] = "|cffffffff"
 L["MinimapClassTextUNKNOWN"] = "|cff191919"

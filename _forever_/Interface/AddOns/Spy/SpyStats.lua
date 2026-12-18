@@ -92,10 +92,10 @@ function SpyStats:Show()
     SpyStatsReasonCheckbox:SetChecked(false)
 	local HonorKills, _, HighestRank = GetPVPLifetimeStats("player")
 	-- Forever: the count can be missing or secret, and a secret cannot be concatenated.
-	HonorKills = Spy:Readable(HonorKills) or "?"
-	SpyStatsHonorKillsText:SetText(L["HonorKills"]..":  "..HonorKills)
---	SpyStatsHonorKillsText:SetText(L["HonorKills"]..":  "..GetStatistic(588))
---	SpyStatsPvPDeathsText:SetText(L["PvPDeaths"]..":  "..GetStatistic(1501))
+--	HonorKills = Spy:Readable(HonorKills) or "?"
+--	SpyStatsHonorKillsText:SetText(L["HonorKills"]..":  "..HonorKills) -- Classic
+	SpyStatsHonorKillsText:SetText(L["HonorKills"]..":  "..GetStatistic(588))
+	SpyStatsPvPDeathsText:SetText(L["PvPDeaths"]..":  "..GetStatistic(1501))
     SpyStatsFrame:Show()
     self:Recalulate()
     self:ScheduleRepeatingTimer("Refresh", 1)

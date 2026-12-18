@@ -1,0 +1,305 @@
+
+EllesmereUISimpleLootCouncilDB = {
+["log"] = {
+"--- 2026-12-17 22:18:59 session start ---",
+"--- 2026-12-18 19:01:51 session start ---",
+"--- 2026-12-18 19:08:40 session start ---",
+"--- 2026-12-18 19:19:17 session start ---",
+"19:19:17 INFO  [Council] applied  1  members  0  rank(s), from  巴菲特 李家沱-",
+"19:19:17 INFO  [Council] ready  0  configured  0  rank(s)  1  active",
+"19:19:17 INFO  [Session] ready",
+"19:19:17 INFO  [Roll] ready",
+"19:19:17 INFO  [Encounter] ready  0  logged",
+"19:19:17 INFO  [Attendance] ready,  0  night(s) recorded",
+"19:19:17 INFO  [Wishlist] wowutils  not installed, wishlist columns hidden",
+"19:19:17 INFO  [Loot] guild group at login  false  (no counts)",
+"19:19:17 INFO  [Loot] ready  guild loot funnel guard  on",
+"19:19:17 INFO  [AutoStart] ready",
+"19:19:17 INFO  [Trade] ready",
+"19:19:17 INFO  [BagShare] ready",
+"19:19:17 INFO  [History] ready  0  entries,  0  imported,  0  of them archived",
+"19:19:17 INFO  [Announce] ready",
+"19:19:17 INFO  [Whisper] ready  accepting whispers",
+"19:19:17 INFO  [Autopass] ready  enabled",
+"19:19:17 INFO  [RaidTeam] ready, guild  川渝殿  0  rank(s) marked as raiders, season  29  (start date not yet known)",
+"19:19:17 INFO  [UI] voter frame ready",
+"19:19:17 INFO  [UI] council frame ready",
+"19:19:17 INFO  [UI] queue frame ready",
+"19:19:17 INFO  [UI] trade queue frame ready",
+"19:19:17 INFO  [UI] history frame ready",
+"19:19:17 INFO  [UI] raid team frame ready",
+"19:19:17 INFO  [UI] attendance frame ready",
+"19:19:17 INFO  [UI] raid prompt ready",
+"19:19:17 INFO  [UI] version frame ready",
+"19:19:17 INFO  [UI] options ready (EllesmereUI page)",
+"19:19:17 INFO  [Core] login init 43 modules 1.0ms 120KB, slowest: Player 0.3ms 24KB, Comms 0.1ms 2KB, Council 0.1ms 5KB, UI.MinimapButton 0.1ms 1KB, Session 0.0ms 19KB, Roll 0.0ms 7KB",
+"19:19:19 INFO  [Storage] ready  0  held,  0  dropped",
+"19:19:19 INFO  [Snapshot] ready,  0  council snapshot(s),  0  packed,  0  candidate record(s) unpacked, ~  0KB",
+},
+["itemStorage"] = {
+},
+["windowAlpha"] = 1,
+["councilRankKept"] = {
+["members"] = {
+},
+["owner"] = "Player-6749-17BD3A3C",
+["guild"] = "川渝殿",
+["names"] = {
+},
+},
+["shareHistory"] = true,
+["imported"] = {
+},
+["windowScale"] = 1,
+["windows"] = {
+},
+["wishlistEnabled"] = true,
+["voterCompact"] = false,
+["bagReadings"] = {
+},
+["responses"] = {
+{
+["sort"] = 1,
+["r"] = 0.2,
+["id"] = "MAINSPEC",
+["text"] = "Mainspec",
+["g"] = 0.8,
+["b"] = 0.2,
+},
+{
+["sort"] = 2,
+["r"] = 1,
+["id"] = "OFFSPEC",
+["text"] = "Offspec",
+["g"] = 0.6,
+["b"] = 0.1,
+},
+},
+["councilHiddenColumns"] = {
+},
+["raidTeam"] = {
+["seasonId"] = 29,
+["ranks"] = {
+},
+},
+["mlCompact"] = false,
+["whispers"] = {
+["enabled"] = true,
+},
+["recordAttendance"] = true,
+["responseTab"] = false,
+["savedAt"] = 1797593989,
+["funnel"] = {
+["never"] = false,
+["ignore"] = {
+},
+["guildGroupOnly"] = true,
+},
+["historyPruneDays"] = 0,
+["wonCopies"] = {
+},
+["encounterLog"] = {
+},
+["logDetail"] = "quiet",
+["importMaxDays"] = 365,
+["playerCache"] = {
+["Player-6749-035F986F"] = {
+["name"] = "硬硬的坦 丶",
+["cachedAt"] = 1797517139,
+["fullName"] = "硬硬的坦 丶-",
+["guid"] = "Player-6749-035F986F",
+["classFile"] = "PALADIN",
+["class"] = "圣骑士",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6745-00094312"] = {
+["name"] = "很润一 走着",
+["cachedAt"] = 1797517139,
+["fullName"] = "很润一 走着-",
+["guid"] = "Player-6745-00094312",
+["classFile"] = "HUNTER",
+["class"] = "猎人",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6955-00111D77"] = {
+["name"] = "口水 马库斯",
+["cachedAt"] = 1797517139,
+["fullName"] = "口水 马库斯-",
+["guid"] = "Player-6955-00111D77",
+["classFile"] = "SHAMAN",
+["class"] = "萨满祭司",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6953-05632149"] = {
+["name"] = "盘串串 盘串串",
+["cachedAt"] = 1797517139,
+["fullName"] = "盘串串 盘串串-",
+["guid"] = "Player-6953-05632149",
+["classFile"] = "PALADIN",
+["class"] = "圣骑士",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6957-00AAF1B1"] = {
+["name"] = "蜜雪就是奶茶 饮尽茶思雨解",
+["cachedAt"] = 1797517139,
+["fullName"] = "蜜雪就是奶茶 饮尽茶思雨解-",
+["guid"] = "Player-6957-00AAF1B1",
+["classFile"] = "SHAMAN",
+["class"] = "萨满祭司",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6955-0FC508D4"] = {
+["name"] = "血落 无声",
+["cachedAt"] = 1797517139,
+["fullName"] = "血落 无声-",
+["guid"] = "Player-6955-0FC508D4",
+["classFile"] = "ROGUE",
+["class"] = "潜行者",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6953-0431E42D"] = {
+["name"] = "性感律师在线 发函",
+["cachedAt"] = 1797517139,
+["fullName"] = "性感律师在线 发函-",
+["guid"] = "Player-6953-0431E42D",
+["classFile"] = "MAGE",
+["class"] = "法师",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6954-250F250E"] = {
+["name"] = "天津卫 大腮梨",
+["cachedAt"] = 1797517139,
+["fullName"] = "天津卫 大腮梨-",
+["guid"] = "Player-6954-250F250E",
+["classFile"] = "MAGE",
+["class"] = "法师",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6953-0030D162"] = {
+["name"] = "软软的壳 丶",
+["cachedAt"] = 1797517139,
+["fullName"] = "软软的壳 丶-",
+["guid"] = "Player-6953-0030D162",
+["classFile"] = "PRIEST",
+["class"] = "牧师",
+["shape"] = 2,
+["realm"] = "",
+},
+["Player-6749-17BD3A3C"] = {
+["cachedAt"] = 1797517139,
+["fullName"] = "巴菲特 李家沱-",
+["guid"] = "Player-6749-17BD3A3C",
+["class"] = "牧师",
+["classFile"] = "PRIEST",
+["isCouncil"] = true,
+["name"] = "巴菲特 李家沱",
+["shape"] = 2,
+["realm"] = "",
+},
+},
+["historySnapshots"] = {
+},
+["historyFilter"] = {
+},
+["logMaxEntries"] = 10000,
+["boeSeen"] = {
+},
+["owedByOthers"] = {
+},
+["autoEnd"] = true,
+["historyArchive"] = {
+},
+["mains"] = {
+},
+["timer"] = {
+["enabled"] = false,
+["duration"] = 120,
+},
+["awardReasons"] = {
+{
+["id"] = "DISENCHANT",
+["text"] = "Disenchant",
+["log"] = true,
+},
+{
+["id"] = "BANK",
+["text"] = "Guild bank",
+["log"] = true,
+},
+{
+["id"] = "FREE",
+["text"] = "Free",
+["log"] = false,
+},
+},
+["silentAutopass"] = false,
+["deleted"] = {
+},
+["raidPrompt"] = {
+["dropPromotionOnLead"] = false,
+["autoHandover"] = false,
+["silence"] = false,
+["neverLead"] = false,
+},
+["ignoredItems"] = {
+},
+["noteMaxLength"] = 64,
+["schemaVersion"] = 18,
+["minimap"] = {
+["angle"] = 215,
+["hide"] = false,
+},
+["recordHistory"] = true,
+["council"] = {
+},
+["shareCouncilBags"] = true,
+["soundNotifications"] = {
+["responseFrame"] = true,
+["responseTab"] = true,
+},
+["activeRun"] = {
+},
+["suppressTradeWarnings"] = true,
+["autopassTransmog"] = true,
+["chatWarnings"] = true,
+["autoStart"] = true,
+["specs"] = {
+},
+["autopass"] = true,
+["wishlistSource"] = "wowutils",
+["history"] = {
+},
+["pride"] = false,
+["debug"] = false,
+["masterAutoLoot"] = true,
+["teamShowAlts"] = true,
+["vote"] = {
+["hideVotes"] = false,
+["multiVote"] = true,
+["selfVote"] = true,
+},
+["councilQueue"] = "off",
+["runCopy"] = {
+},
+["attendance"] = {
+["nights"] = {
+},
+},
+["perfRuns"] = {
+},
+["announce"] = {
+["trades"] = true,
+["rolls"] = true,
+["awards"] = true,
+},
+["councilRanks"] = {
+},
+}

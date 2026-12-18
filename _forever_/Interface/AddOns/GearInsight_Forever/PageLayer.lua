@@ -14,7 +14,7 @@ local WHY = ns.LateL({   -- 11-09 GI-202：手动切语言后跟着换
     ingroup = L("你在队伍里：先退队才能被别人拉过去", "You're in a group - leave it first"),
     nolayer = L("还没认出你在哪层：鼠标指一下附近任意一只 NPC / 怪", "Layer unknown - mouse over any nearby NPC"),
     cooldown = L("刚求助过，等一下再试", "Just asked - try again shortly"),
-    pending = L("已发出求助，等别人邀请你（收到邀请后请手动点「接受」）", "Asked - waiting for an invite (click Accept manually)"),
+    pending = L("已发出求助，等公会会员拉你（他一邀请你就自动进队）", "Asked - waiting for a guildmate's invite"),
     same = L("他和你在同一层", "Same layer as you"),
     nohelp = L("这层的公会会员都没开「帮公会会员换层」", "Nobody on that layer is helping"),
     nobody = L("没有能请的公会会员（都和你同层或刚换走了）", "Nobody to ask right now"),
@@ -112,7 +112,7 @@ local function mkCard(parent, p)
         -- 11-10 用户「一个人没接，会自动换一个人？」→ 30 秒没邀请自动换下一位（LH.AskChain，最多 3 位）
         if not (LH.PickHelper(c.list) or LH.PickHelper(c.farList)) then return end
         local who, why, detail = LH.AskChain(c.list, c.farList, c.z)
-        okMsg(who ~= nil, why, string.format(L("已请 %s 拉你过去：收到邀请后请手动点「接受」进队；%d 秒没邀请会自动换人", "Asked %s - click Accept when invited; auto-asks someone else after %d sec"), tostring(who), LH.ACCEPT_WIN), detail)
+        okMsg(who ~= nil, why, string.format(L("已请 %s 拉你过去：他一邀请你就自动进队，换过去后自动退队；30 秒没邀请会自动换人", "Asked %s - you'll auto-join, then leave once moved; auto-asks someone else after 30 sec"), tostring(who)), detail)
         p.refreshNow()
     end)
     c.go:SetPoint("RIGHT", -10, 0)
@@ -147,7 +147,7 @@ local function build(p)
     y = y - 24
     p.hop = btn(body, L("我想换一层", "Switch layer"), 150, 30, "primary", function()
         local ok, why, detail = LH.Request(nil)
-        okMsg(ok, why, L("已向公会和同图的插件用户求助：收到邀请后请手动点「接受」进队", "Asked guildmates and nearby users - click Accept when invited"), detail)
+        okMsg(ok, why, L("已向公会和同图的插件用户求助：别的层的公会会员一邀请你就自动进队，换过去后自动退队", "Asked guildmates on other layers - you'll auto-join, then leave once moved"), detail)
         p.refreshNow()
     end)
     p.hop:SetPoint("TOPLEFT", 12, y)
@@ -197,7 +197,7 @@ local function build(p)
         r.b = btn(r, L("请他们拉我", "Ask to pull"), 96, 22, "normal", function()
             if not LH.PickHelper(r.list) then return end
             local who, why, detail = LH.AskChain(nil, r.list)
-            okMsg(who ~= nil, why, string.format(L("已请 %s 拉你：收到邀请后请手动点「接受」进队；%d 秒没邀请会自动换人", "Asked %s to invite you - click Accept manually; auto-asks someone else after %d sec"), tostring(who), LH.ACCEPT_WIN), detail)
+            okMsg(who ~= nil, why, string.format(L("已请 %s 拉你：他一邀请你就自动进队；换了层自动退队，25 秒没换说明本来同层；30 秒没邀请会自动换人", "Asked %s to invite you; auto-asks someone else after 30 sec"), tostring(who)), detail)
             p.refreshNow()
         end)
         r.b:SetPoint("RIGHT", -10, 0)
@@ -213,7 +213,7 @@ local function build(p)
     p.bGo = btn(body, L("换过去", "Go"), 84, 22, "normal", function()
         if not p.bestZ then return end
         local ok, why, detail = LH.Request(p.bestZ)
-        okMsg(ok, why, L("已求助那一层的公会会员 / 插件用户，收到邀请后请手动点「接受」", "Asked helpers on that layer - click Accept when invited"), detail)
+        okMsg(ok, why, L("已求助那一层的公会会员 / 插件用户，有人拉你就自动进队", "Asked helpers on that layer"), detail)
         p.refreshNow()
     end)
     p.sHd = body:CreateFontString(nil, "OVERLAY", "GameFontNormal"); p.sHd:SetText(L("设置（都能关）", "Settings"))
@@ -232,6 +232,9 @@ local function build(p)
         function() return D().autoLeave end, own("autoLeave"))
     p.checks[4] = check(body, 310, 0, L("会长 / 官员的组队邀请自动接受", "Auto-accept leader / officer invites"),
         function() return D().autoAccept end, own("autoAccept"))
+    -- 12-08 用户「位面切换都要弹确认接受进组」「默认弹，可以自动接收设置」
+    p.checks[#p.checks + 1] = check(body, 10, 0, L("换层邀请自动接受（关掉 = 弹邀请框自己点接受）", "Auto-accept layer-hop invites (off = click Accept yourself)"),
+        function() return D().hopAccept end, own("hopAccept"))
     -- GI-201「自动添加GIForeverLY频道能不能加个开关」：默认开；关了退出频道，位面只和公会会员互通
     p.checks[#p.checks + 1] = check(body, 10, 0, L("加入公共频道（关了只和公会会员互通）", "Join public channel (off = guild only)"),
         function() return D().pub end, function(v) LY.SetPub(v); p.refreshNow() end)
@@ -239,6 +242,11 @@ local function build(p)
     --   存档 layer.hopPop / layer.flash / layer.leadBar（false = 关，nil = 开），弹框上「不再弹」、提示条右键、「窗口与提醒」读写同一份
     p.checks[#p.checks + 1] = check(body, 10, 0, L("别人求我拉他换层时弹框问", "Prompt when someone asks to join my layer"),
         offGet("hopPop"), offSet("hopPop"))
+    -- 12-13 GI-460「只懂索取从不贡献的机制要改」：两个都默认开（nil = 开），逻辑在 _LayerUI 的 LayerCredit.lua
+    p.checks[#p.checks + 1] = check(body, 10, 0, L("帮人多的人求助优先（帮过你的 / 近 7 天帮过别人的先拉，从不帮人的晚 5 秒）", "Prioritize requests from players who help others"),
+        offGet("recipPrio"), offSet("recipPrio"))
+    p.checks[#p.checks + 1] = check(body, 10, 0, L("帮人多的人没人拉时，弹框请我回报（我没开帮忙、但最近被别人拉过）", "Ask me to return the favor when a frequent helper is stuck"),
+        offGet("rcPop"), offSet("rcPop"))
     p.checks[#p.checks + 1] = check(body, 10, 0, L("位面提示也在屏幕上方出一行字（换层 / 求助结果）", "Layer notices as on-screen text (layer change / results)"),
         offGet("flash"), offSet("flash"))
     p.checks[#p.checks + 1] = check(body, 10, 0, L("集合时提示「你和会长不在同一层」", "Bar when I'm not on the leader's layer (gathering)"),
@@ -272,8 +280,6 @@ local function build(p)
             -- 11-23：亲眼读到队长那层才算换成，最多等 CONFIRM 秒（不再按队长报的层推断）→ 写出最多还等几秒、先别退队
             local left = math.max(0, math.ceil(LH.CONFIRM - (tn - pend.joinedAt)))
             p.hopSt:SetText("|cffffcc00" .. string.format(L("已进 %s 的队，先别退队：等插件亲眼读到新层（最多 %d 秒）· 指一下附近 NPC / 怪更快", "Joined %s - stay; confirming layer (up to %ds), mouse over an NPC"), who, left) .. "|r")
-        elseif pend and StaticPopup_Visible and StaticPopup_Visible("PARTY_INVITE") and LH.ctx and LH.ctx.miss then
-            p.hopSt:SetText("|cffffcc00" .. string.format(L("收到 %s 的组队邀请：请手动点击邀请框的「接受」换层", "Invited by %s - click Accept on the invite popup"), tostring(LH.ctx.miss)) .. "|r")
         elseif pend and tn - pend.t < LH.ACCEPT_WIN then
             -- 11-08「我到底切换了没」：等待中写清楚在等谁、还剩几秒；结果出来写结果
             local who = pend.helper and tostring(pend.helper):gsub("%-.*$", "") or askWho()

@@ -130,6 +130,7 @@ step << Skyborne
     .target Rorian the Dayseeker::251361
 step << Skyborne
     #completewith Harmony in Balance
+    .isOnQuest 92474 -- Falling With Style
     .goto 2521,42.06,23.48
     >>En tombant de la tour, utilisez |T132845:0|t[Marche sur l’air] et visez le donneur de quête.
     *Vous pouvez aussi sauter et spammez sur votre bouton sur le sol.
@@ -239,7 +240,7 @@ step << Horde !Warrior !Rogue/Alliance !Warrior !Rogue !Hunter
     .isQuestAvailable 93552 -- Harvesting Windstones
     .goto 2521,42.749,24.496
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Uualia Solcrête::251537|r
-    >>|cRXP_BUY_Achetez des|r [Eau de source] |cRXP_BUY_à K'waii|r << !Hunter !Shaman
+    >>|cRXP_BUY_Achetez des|r [Refreshing Spring Water] |cRXP_BUY_à Shara|r << !Hunter !Shaman
     .vendor 251537 >>Vendez tout ce dont nous n'avez pas besoin
     *Ne vendez pas votre |T133970:0|t[Viande maigre] et vos |T132889:0|t[Étoffes de lin]. << Alliance
     .collect 159,20 << !Hunter !Shaman --Refreshing Spring Water (20)
@@ -610,6 +611,21 @@ step << Horde
     .goto 2521,42.07,23.49
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Rorian le Cherchejour::251361|r.
     .turnin 92469,1 >>Rendez la quête Retour auprès de Rorian
+    .target Rorian the Dayseeker::251361
+step << Horde
+    #loop
+    .goto 2521/2991,1795.300,4142.800,40,0
+    .goto 2521/2991,1712.900,4141.200,40,0
+    .goto 2521/2991,1744.200,3977.300,40,0
+    .goto 2521/2991,1840.300,3911.600,40,0
+    >>Tuez les |cRXP_ENEMY_Jeunes vuldrènes::250873|r et les |cRXP_ENEMY_Mouche-cirrus agaçantes::251169|r.
+    .xp 4 >>Montez jusqu'au niveau 4.
+    .mob Juvenile Vuldren::250873
+    .mob Pesky Cirrusfly::251169
+step << Horde
+    .xp <4,1
+    .goto 2521,42.07,23.49
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Rorian le Cherchejour::251361|r.
     .accept 92471 >>Acceptez la quête Aetheen des Trombes -- Unlocks at 4
     .target Rorian the Dayseeker::251361
 step << Horde Skyborne
@@ -665,6 +681,21 @@ step << Alliance
     .goto 2521,42.07,23.49
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Rorian le Cherchejour::251361|r.
     .turnin 92469,1 >>Rendez la quête Retour auprès de Rorian
+    .target Rorian the Dayseeker::251361
+step << Alliance
+    #loop
+    .goto 2521/2991,1795.300,4142.800,40,0
+    .goto 2521/2991,1712.900,4141.200,40,0
+    .goto 2521/2991,1744.200,3977.300,40,0
+    .goto 2521/2991,1840.300,3911.600,40,0
+    >>Tuez les |cRXP_ENEMY_Jeunes vuldrènes::250873|r et les |cRXP_ENEMY_Mouche-cirrus agaçantes::251169|r.
+    .xp 4 >>Montez jusqu'au niveau 4.
+    .mob Juvenile Vuldren::250873
+    .mob Pesky Cirrusfly::251169
+step << Alliance
+    .xp <4,1
+    .goto 2521,42.07,23.49
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Rorian le Cherchejour::251361|r.
     .accept 92471 >>Acceptez la quête Aetheen des Trombes -- Unlocks at 4
     .target Rorian the Dayseeker::251361
 step << Alliance Skyborne
@@ -1059,7 +1090,7 @@ step << !Rogue !Warrior
     .vendor 254358 >>|cRXP_WARN_Vendez votre camelote|r.
     *Ne vendez pas votre |T133970:0|t[Viande maigre], vos |T132832:0|t[Petit œufs], votre |T133972:0|t[Viande de trotteur] ou vos |T132889:0|t[Étoffes de lin]. << Alliance
     *Ne vendez pas vos |T132832:0|t[Petits œufs], votre |T133972:0|t[Viande de trotteur] ou vos |T132889:0|t[Étoffes de lin]. << Horde
-    *|cRXP_WARN_Nous en avons besoin pour Cuisine plus tard|r.
+    *|cRXP_WARN_Nous en aurons besoin pour notre Cuisine ultérieurement.|r
 step << Rogue/Warrior
     #completewith The Next Step
     #label VendorStep
@@ -1069,7 +1100,7 @@ step << Rogue/Warrior
     .vendor 254360 >>|cRXP_WARN_Vendez votre camelote|r.
     *Ne vendez pas votre |T133970:0|t[Viande maigre], vos |T132832:0|t[Petit œufs], votre |T133972:0|t[Viande de trotteur] ou vos |T132889:0|t[Étoffes de lin]. << Alliance
     *Ne vendez pas vos |T132832:0|t[Petits œufs], votre |T133972:0|t[Viande de trotteur] ou vos |T132889:0|t[Étoffes de lin]. << Horde
-    *|cRXP_WARN_Nous en aurons besoin pour notre Cuisine ultérieurement.|r
+    *|cRXP_WARN_Nous en avons besoin pour Cuisine plus tard|r.
     .target Belandiel Farflight::254360
 step
     #requires The Next Step
@@ -1648,15 +1679,19 @@ step
 step
     #label Pilfered Windstone Finish
     #loop
-    .goto 2521/2991,1577.400,3611.000,40,0
-    .goto 2521/2991,1521.500,3516.300,70,0
-    .goto 2521/2991,1471.300,3518.700,60,0
+    .goto 2521/2991,1577.400,3611.000,50,0
+    .goto 2521/2991,1521.500,3516.300,60,0
+    .goto 2521/2991,1471.300,3518.700,40,0
+    .goto 2521/2991,1496.200,3470.400,60,0
     .goto 2521/2991,1510.100,3608.000,20,0
     .goto 2521/2991,1451.300,3628.200,25,0
     .goto 2521/2991,1460.200,3663.700,25,0
     .goto 2521/2991,1466.700,3695.500,25,0
     .goto 2521/2991,1411.300,3716.800,25,0
     .goto 2521/2991,1413.000,3683.500,25,0
+    .goto 2521/2991,1453.400,3647.800,20,0
+    .goto 2521/2991,1467.500,3619.800,20,0
+    .goto 2521/2991,1496.400,3622.700,20,0
     >>Tuez les |cRXP_ENEMY_Bandits des hautes-terres::251918|r. Dépouillez-les pour les |T5172975:0|t[|cRXP_LOOT_Pierres de vent chapardées|r].
     .complete 92517,1 --|10/10 Highlands Bandit slain
     .complete 93319,1 --|10/10 Pilfered Windstone
@@ -2863,7 +2898,7 @@ step
     .goto 2521,44.71,45.48
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Veena Vérinuage::254358|r
     .vendor 254358 >>Vendez votre camelote. |cRXP_BUY_Achetez jusqu'à trois|r |T133634:0|t[Petites sacoches marrons] |cRXP_BUY_si nécessaire|r.
-    *|cRXP_BUY_Achetez du|r [Lait frais] |cRXP_BUY_à Kauth|r << Druid/Mage/Priest/Warlock/Paladin
+    *|cRXP_BUY_Achetez du|r [Lait frais] |cRXP_BUY_à Grosk|r << Druid/Mage/Priest/Warlock/Paladin
     *|cRXP_BUY_Achetez des|r [Flèche pointue] << Hunter
     *|cRXP_WARN_Lorsque vous équipez des sacs, assurez-vous que votre Sac de composants est dans l'emplacement dédié au Sac de composants|r.
     *Ne vendez pas la |T133970:0|t[Viande maigre], les |T132832:0|t[Petits œufs], ou la |T133972:0|t[Viande de trotteur]. << Alliance
@@ -4506,7 +4541,7 @@ step << Horde Hunter
     >>|cRXP_WARN_Lancez|r |T132164:0|t[Apprivoise une bête] |cRXP_WARN_sur un |cRXP_ENEMY_Clampant chantevent::254588|r pour le dompter|r -- .tame 1997
     *|cRXP_WARN_NOTE:|r Si tous les crabes sont morts, vous pouvez aussi dompter un |cRXP_ENEMY_Trotteur des trombes hargneux::251707|r jusqu'à ce que vous trouviez un crabe.
     .train 2981 >> Attaquez des créatures avec pour qu'il apprenne [Griffe (Rang 2)]
-    .link https://www.wow-petopia.com/classic/training.php >> |cRXP_WARN_Cliquez ici pour plus d'information sur le dressage des familiers|r
+    .link https://www.wow-petopia.com/classic/training.php >> Cliquez ici pour plus d'information sur le dressage des familiers
 	.mob Windsong Crawler::254588
 step << Horde Hunter
     .isOnQuest 93317 --Crab Season
@@ -4719,7 +4754,7 @@ step << Alliance Hunter
     >>|cRXP_WARN_Lancez|r |T132164:0|t[Apprivoise une bête] |cRXP_WARN_sur un |cRXP_ENEMY_Clampant chantevent::254588|r pour le dompter|r -- .tame 1997
     *|cRXP_WARN_NOTE:|r Si tous les crabes sont morts, vous pouvez aussi dompter un |cRXP_ENEMY_Trotteur des trombes hargneux::251707|r jusqu'à ce que vous trouviez un crabe.
     .train 2981 >> Attaquez des créatures avec pour qu'il apprenne [Griffe (Rang 2)]
-    .link https://www.wow-petopia.com/classic/training.php >> |cRXP_WARN_Cliquez ici pour plus d'information sur le dressage des familiers|r
+    .link https://www.wow-petopia.com/classic/training.php >> Cliquez ici pour plus d'information sur le dressage des familiers
 	.mob Windsong Crawler::254588
 step << Mage
     #label SkyhopperMultiClass
@@ -6070,7 +6105,7 @@ step
     #label Wounds of Betrayal
     .goto 2521,63.93,34.5,15,0
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Elegael Piquepatte::257944|r.
-    .turnin 94489 >>Rendez la quête La douleur de la trahison
+    .turnin 94489 >>Rendez la quête The Wounds of Trahison
     .target Elegael Thornpaw::257944
 step
     #completewith Wounds of Betrayal
@@ -6079,7 +6114,7 @@ step
     #requires Wounds of Betrayal
     .goto 2521,61.77,39.14
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Elegael Piquepatte::257944|r.
-    .turnin 94489 >>Rendez la quête The Wounds of Trahison
+    .turnin 94489 >>Rendez la quête La douleur de la trahison
     .turnin 94490 >>Rendez la quête Missive déchirée
     .turnin 94488 >>Rendez la quête Ces liens qui nous entravent
     .accept 94491 >>Acceptez la quête Le sort des druides
@@ -6480,7 +6515,7 @@ step << Alliance
 step << Alliance
     .subzoneskip 16679,1
     .goto 2521,65.55,50.35
-    .subzone 16630 >>|TInterface/cursor/crosshair/interact.blp:20|tCliquez sur le |cRXP_PICK_Portail|r.
+    .subzone 16630 >>|TInterface/cursor/crosshair/interact.blp:20|tCliquez sur le |cRXP_PICK_Portail|r
 step << Alliance
     .subzoneskip 16630,1
     .goto 2521,69.11,51.19,10,0
@@ -6511,7 +6546,7 @@ step << Alliance
 step << Alliance
     .goto 2521,75.09,53.25
     .subzoneskip 16630,1
-    .subzone 16638 >>|TInterface/cursor/crosshair/interact.blp:20|tCliquez sur le |cRXP_PICK_Portail|r.
+    .subzone 16638 >>|TInterface/cursor/crosshair/interact.blp:20|tCliquez sur le |cRXP_PICK_Portail|r
 step << Alliance
     .goto 2521,66.63,79.93
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Elaadrin Trombecalme|r.
@@ -6740,7 +6775,7 @@ step << Alliance Druid
     .target Archmage Ansirem Runeweaver::2543
 step << Alliance
     .goto 1416/0,445.93,450.00
-    >>|TInterface/cursor/crosshair/interact.blp:20|tCliquez sur le |cRXP_PICK_Portail|r.
+    >>|TInterface/cursor/crosshair/interact.blp:20|tCliquez sur le |cRXP_PICK_Portail|r
     .complete 94947,1 --Take the Skyborne Portal to Stormwind
 step << Alliance Druid
     .goto 1453/0,1100.200,-8776.400
@@ -6762,7 +6797,7 @@ step << Alliance Hunter
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Thurman Mullby::1285|r
     >>|cRXP_BUY_Achetez un|r [Bois simple] |cRXP_BUY_et un|r [Silex et amadou] |cRXP_BUY_ à Neal|r
     >>|cRXP_WARN_Ils sont utilisés pour fabriquer des|r |T135805:0|t[Feu de camp basique] |cRXP_WARN_sur les bateaux pour monter le niveau de votre|r |T133971:0|t[Cuisine] |cRXP_WARN_sans perdre de temps|r
-    >>Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    >>Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
     .collect 4470,1 --Simple Wood (1)
     .collect 4471,1 --Flint and Tinder (1)
     .target Thurman Mullby::1285
@@ -6837,7 +6872,7 @@ step << Alliance
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez au |cRXP_FRIENDLY_Généralissime Bolvar Fordragon::1748|r |cRXP_WARN_dans le Donjon|r.
     .target Highlord Bolvar Fordragon::1748
     .turnin 94947 >>Rendez la quête Bienvenue sur Azeroth
-    .accept 93963 >>Acceptez la quête À la découverte de l’Alliance
+--    .accept 93963 >>Accept Exploring the Alliance
     .accept 98021 >>Acceptez la quête En route pour la colline des Sentinelles << !Hunter
 
 
@@ -6900,7 +6935,7 @@ step << Alliance Hunter
     #requires DarkshoreCook3
     #label DarkshoreCook4
     #completewith DarkshoreBoat
-    >>Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    >>Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
     >>|T133971:0|t[Cuisiner] les objets suivants:
     >>|T133971:0|t[Cuisiner] les |cRXP_LOOT_[Morceau de viande de sanglier]|r en [Viande de sanglier rôtie]
     >>|T133971:0|t[Cuisinez] les |cRXP_LOOT_[Stringy Wolf Meat]|r en [Viande de loup grillée]
@@ -6915,7 +6950,7 @@ step << Alliance Hunter
     #requires DarkshoreCook4
     #label DarkshoreCook5
     #completewith DarkshoreBoat
-    >>Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    >>Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
     >>|T133971:0|t[Cuisinez] les |cRXP_LOOT_[Stringy Wolf Meat]|r en [Viande de loup grillée]
     .usespell 2550
     .zoneskip Darkshore
@@ -6928,7 +6963,7 @@ step << Alliance Hunter
     #requires DarkshoreCook5
     #label DarkshoreCook6
     #completewith DarkshoreBoat
-    >>Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    >>Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
     >>|T133971:0|t[Cuisiner] les |cRXP_LOOT_[Morceau de viande de sanglier]|r en [Viande de sanglier rôtie]
     .usespell 2550
     .zoneskip Darkshore
@@ -7088,7 +7123,7 @@ step << Horde Druid Skyborne
     .goto 1456/1,-110.500,-970.700,15,0
     .goto 1456/1,-76.900,-1026.000,15,0
     .goto 1456/1,-48.800,-1037.300,8,0
-    .goto 1456/1,-7.300,-1089.600,25 >>Entrez dans Thunder Bluff
+    .goto 1456/1,-7.300,-1089.600,25 >>Entrez dans Pitons-du-Tonnerre
 step << Horde Druid Skyborne
     #requires ChildOfNatureB
     #completewith ChildOfNatureA
@@ -7141,7 +7176,7 @@ step << Horde !Druid
     .goto 1456/1,-110.500,-970.700,15,0
     .goto 1456/1,-76.900,-1026.000,15,0
     .goto 1456/1,-48.800,-1037.300,8,0
-    .goto 1456/1,-7.300,-1089.600,25 >>Entrez dans Pitons-du-Tonnerre
+    .goto 1456/1,-7.300,-1089.600,25 >>Entrez dans Thunder Bluff
 step << Horde
     #requires WelcomeToAzerothA << !Druid
     .isOnQuest 95350 -- Welcome to Azeroth

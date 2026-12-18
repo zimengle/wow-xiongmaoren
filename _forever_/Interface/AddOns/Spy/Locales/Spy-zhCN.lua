@@ -65,6 +65,7 @@ L["Gadgetzan"] = "加基森"
 L["Ratchet"] = "棘齿城"
 L["The Salty Sailor Tavern"] = "水手之家旅店"
 L["Cenarion Hold"] = "塞纳里奥要塞"
+L["Nighthaven"] = "永夜港"
 L["Shattrath City"] = "沙塔斯城"
 L["Area 52"] = "52区"
 L["Dalaran"] = "达拉然"
@@ -84,6 +85,7 @@ L["The Roasted Ram"] = "到脆烤山羊"
 L["Dornogal"] = "多恩诺嘉尔"
 L["Stonelight Rest"] = "石光歇"
 L["Delver's Headquarters"] = "地下堡行者总部"
+L["Powderfuse Port"] = "爆破引线港"
 
 -- Display
 L["DisplayOptions"] = "显示"
@@ -139,7 +141,7 @@ L["RowHeight"] = "选择列高"
 L["RowHeightDescription"] = "为Spy设置列高度。"
 L["Texture"] = "质地"
 L["TextureDescription"] = "选择Spy窗口的纹理"
- 
+
 -- Alerts
 L["AlertOptions"] = "警告设置"
 L["AlertOptionsDescription"] = [[
@@ -188,7 +190,7 @@ L["OnlySoundKoS"] = "仅开启KOS列表中敌对玩家的声音警告"
 L["OnlySoundKoSDescription"] = "设置仅开启KOS列表中敌对玩家的声音警告。"
 L["StopAlertsOnTaxi"] = "在飞行路线上关闭警报"
 L["StopAlertsOnTaxiDescription"] = "在飛行路線上停止所有新的警報和警告."
- 
+
 -- Nearby List
 L["ListOptions"] = "附近列表选项"
 L["ListOptionsDescription"] = [[
@@ -211,7 +213,7 @@ L["ShowNearbyList"] = "遭遇敌对玩家时自动切换至附近列表。"
 L["ShowNearbyListDescription"] = "设置侦测到敌对玩家时显示附近列表，如果原本没有显示。"
 L["PrioritiseKoS"] = "在附近列表中优先显示KOS列表中的敌对玩家"
 L["PrioritiseKoSDescription"] = "设置总在附近列表中优先显示KOS列表中的敌对玩家。"
- 
+
 -- Map
 L["MapOptions"] = "小地图选项"
 L["MapOptionsDescription"] = [[
@@ -308,12 +310,12 @@ L["Won/Lost"] = "胜/负"
 L["Reason"] = "原因"   
 L["HonorKills"] = "荣誉击杀"
 L["PvPDeaths"] = "PvP 死亡"
- 
+
 -- Output Messages
-L["VersionCheck"] = "|cffc41e3a警告！ 安装了错误的Spy版本。 此版本适用于 World of Warcraft Classic。"
+L["VersionCheck"] = "|cffc41e3a警告！ 安装了错误的Spy版本。 卸载此版本，并安装与您当前游戏版本相符的版本。"
 L["SpyEnabled"] = "|cff9933ffSpy 侦测敌方玩家插件已启动。"
 L["SpyDisabled"] = "|cff9933ffSpy 侦测敌方玩家插件已关闭。 输入 |cffffffff/spy show|cff9933ff 启动插件。"
-L["UpgradeAvailable"] = "|cff9933ff新版Spy 侦测敌方玩家 已有新的版本。 可以从这里下载新版本：\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-classic"
+L["UpgradeAvailable"] = "|cff9933ff新版Spy 侦测敌方玩家 已有新的版本。 可以从这里下载新版本：\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-forever"
 L["AlertStealthTitle"] = "侦测到潜行敌人！"
 L["AlertKOSTitle"] = "侦测到KOS敌对玩家！"
 L["AlertKOSGuildTitle"] = "侦测到KOS敌对公会！"
@@ -373,7 +375,7 @@ L["StatsLoses"] = "|cff0070dd失败："
 L["Located"] = "位置："
 L["DistanceUnit"] = "码"
 L["LocalDefenseChannelName"] = "本地防務"
- 
+
 Spy_KOSReasonListLength = 6
 Spy_KOSReasonList = {
     [1] = {

@@ -1,6 +1,6 @@
 ﻿## Interface: 16001
 ## Title: Spy
-## Version: 0.1.34
+## Version: 0.1.35
 ## X-Port: World of Warcraft: Forever, adapted from Spy 1.3.8 (Classic Era). See Forever.lua.
 ## Notes: Detects and alerts you to the presence of nearby enemy players.
 ## Notes-deDE: Detektiert und warnt Sie vor, in der Nähe befindlichen, Gegnern.
@@ -21,7 +21,7 @@
 ## X-Credits-deCN: Localization: Kidd8250
 ## X-Credits-koKR: Localization: Ringdove
 ## X-Credits-frFR: Localization: FishtrBone, Cruzluz and others
-## X-Credits-ruRU: Localization: TeHbZShadow
+## X-Credits-ruRU: Localization: TeHbZShadow, TemaZ
 ## X-Credits-esMX: Localization: Cruzluz
 ## X-Credits-esES: Localization: Cruzluz
 ## OptionalDeps: Ace3, LibSharedMedia-3.0, 
@@ -39,6 +39,7 @@ Locales\Spy-deDE.lua
 Locales\Spy-esES.lua
 Locales\Spy-esMX.lua
 Locales\Spy-frFR.lua
+Locales\Spy-itIT.lua
 Locales\Spy-koKR.lua
 Locales\Spy-ptBR.lua
 Locales\Spy-ruRU.lua

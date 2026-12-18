@@ -11,57 +11,286 @@ BiaoGe = {
 },
 ["boss12"] = {
 },
+["boss15"] = {
+},
 ["boss17"] = {
 },
 ["boss2"] = {
 },
-["boss5"] = {
+["boss7"] = {
 },
-["boss22"] = {
+["auctionLog"] = {
+{
+["type"] = 1,
+["color"] = {
+1,
+1,
+1,
 },
-["boss21"] = {
+["zhuangbei"] = "|cnIQ4:|Hitem:278551::::::::60:1489:::::::::|h[主母的呼唤]|h|r",
+["bindType"] = 1,
+["maijia"] = "豆豆 蓝",
+["itemlevel"] = 70,
+["time"] = 1797522822,
+["jine"] = "100",
+["log"] = {
+{
+["money"] = 100,
+["player"] = "|cffffffff豆豆 蓝|r",
+["i"] = 1,
 },
-["boss20"] = {
 },
-["boss19"] = {
+["level"] = 60,
+["class"] = "PRIEST",
+["quality"] = 4,
 },
-["boss13"] = {
+{
+["type"] = 2,
+["time"] = 1797522936,
+["jine"] = 100,
+["itemlevel"] = 68,
+["zhuangbei"] = "|cnIQ4:|Hitem:17064::::::::60:1489:::::::::|h[龙鳞碎片]|h|r",
+["quality"] = 4,
+["bindType"] = 1,
 },
-["boss18"] = {
+{
+["type"] = 1,
+["color"] = {
+0.95686274766922,
+0.5490196347236633,
+0.729411780834198,
 },
-["boss10"] = {
+["zhuangbei"] = "|cnIQ4:|Hitem:279032::::::::60:1489:::::::::|h[哨兵的腐化头盔]|h|r",
+["bindType"] = 1,
+["maijia"] = "圣光 正忽悠着你",
+["itemlevel"] = 68,
+["time"] = 1797523156,
+["jine"] = "100",
+["log"] = {
+{
+["money"] = 100,
+["player"] = "|cfff48cba圣光 正忽悠着你|r",
+["i"] = 1,
 },
-["boss4"] = {
 },
-["boss16"] = {
+["level"] = 60,
+["class"] = "PALADIN",
+["quality"] = 4,
+},
 },
 ["boss1"] = {
+["itemLevel6"] = 68,
+["zhuangbei4"] = "|cnIQ2:|Hitem:17966::::::::60:1489:::::::::|h[奥妮克希亚皮袋]|h|r",
+["zhuangbei3"] = "|cnIQ4:|Hitem:18423::::::::60:1489:::::::::|h[奥妮克希亚的头颅]|h|r",
+["itemLevel10"] = 70,
+["zhuangbei7"] = "|cnIQ4:|Hitem:279032::::::::60:1489:::::::::|h[哨兵的腐化头盔]|h|r",
+["itemLevel1"] = 59,
+["itemLevel3"] = 60,
+["itemLevel8"] = 68,
+["itemLevel5"] = 68,
+["itemLevel7"] = 68,
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["jine10"] = "100",
+["bindOnEquip1"] = true,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522609,
+["class"] = "WARLOCK",
+},
+},
+["jine7"] = "100",
+["itemLevel4"] = 55,
+["loot8"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["zhuangbei9"] = "|cnIQ4:|Hitem:17064::::::::60:1489:::::::::|h[龙鳞碎片]|h|r",
+["itemLevel9"] = 68,
+["loot10"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["bindOnEquip2"] = true,
+["zhuangbei2"] = "|cnIQ3:|Hitem:13075::::::::60:1489:::::::::|h[魔翼护腿]|h|r",
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522609,
+["class"] = "WARLOCK",
+},
+},
+["zhuangbei10"] = "|cnIQ4:|Hitem:278551::::::::60:1489:::::::::|h[主母的呼唤]|h|r",
+["loot6"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["loot7"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["loot5"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["itemLevel2"] = 63,
+["zhuangbei5"] = "|cnIQ4:|Hitem:279033::::::::60:1489:::::::::|h[先驱的腐化头盔]|h|r",
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["zhuangbei1"] = "|cnIQ3:|Hitem:13135::::::::60:1489:::::::::|h[气派护臂]|h|r",
+["loot9"] = {
+{
+["count"] = 1,
+["player"] = "邪鳃咽鱼 咕咕嘎嘎",
+["time"] = 1797522610,
+["class"] = "WARLOCK",
+},
+},
+["zhuangbei8"] = "|cnIQ4:|Hitem:279033::::::::60:1489:::::::::|h[先驱的腐化头盔]|h|r",
+["zhuangbei6"] = "|cnIQ4:|Hitem:279031::::::::60:1489:::::::::|h[守望者的腐化头盔]|h|r",
 },
 ["boss3"] = {
 },
-["boss15"] = {
+["boss6"] = {
+},
+["boss13"] = {
 },
 ["boss14"] = {
 },
-["boss7"] = {
+["boss21"] = {
 },
-["boss6"] = {
+["boss19"] = {
+},
+["boss4"] = {
+["zhuangbei1"] = "T补贴",
+["zhuangbei2"] = "N补贴",
+["zhuangbei3"] = "DPS补贴",
+},
+["boss10"] = {
+},
+["boss18"] = {
+},
+["boss22"] = {
+},
+["boss5"] = {
+["zhuangbei4"] = "分钱人数",
+["zhuangbei3"] = "净收入",
+["jine2"] = "0",
+["jine4"] = "40",
+["zhuangbei5"] = "人均工资",
+["zhuangbei1"] = "总收入",
+["jine5"] = "5",
+["zhuangbei2"] = "总支出",
+["jine1"] = "200",
+["jine3"] = "200",
+},
+["boss20"] = {
+},
+["boss16"] = {
+},
+["raidRoster"] = {
+["roster"] = {
+"邪鳃咽鱼 咕咕嘎嘎",
+"No Damage",
+"盾牌在手 抗下所有",
+"光之殇 老登归来",
+"囚鸟 终始之律",
+"带崽的你 迷上无能的我",
+"鹿 歌",
+"Cold Boby",
+"黑暗贝利亚 罗莹",
+"花畔霓裳舞 似岁月迟暮",
+"弥敦道九号 弥敦道九号",
+"Miracle Mini",
+"振翅 肌肉咕",
+"吕 高兴",
+"大基大利 大篱笆",
+"兰兰 西奥",
+"焚树者 希尔瓦娜斯",
+"壮壮妈 美艳",
+"干涉那个萨满 快给我加血",
+"无限的 地狱边缘",
+"昭 恒",
+"梓月 捌",
+"圣光 正忽悠着你",
+"流萤 四散",
+"中登会武术 乐途与钻石",
+"Kisshot Acerolaorion",
+"鱼和 熊掌兼德",
+"闲的蛋疼 憋的尿血",
+"永远十八岁 往来无白丁",
+"布偶 小黄",
+"豆豆 蓝",
+"Nicholas Benshan",
+"雨 此夜",
+"规矩立好 玩着不烧心",
+"是 恢恢",
+"来敲敲 去打打",
+"赵客幔胡缨 吴钩霜雪明",
+"绵绵酥 大地母亲",
+"重庆 智能体",
+"特斯拉 避雷针",
+},
+["time"] = 1797522601,
+["realm"] = "",
 },
 },
 ["point"] = {
+["Auction"] = {
+"TOPRIGHT",
+nil,
+"TOPRIGHT",
+-386.0758361816406,
+-271.5200805664063,
+},
 },
 ["disabledModules"] = {
 },
 ["realmName"] = {
 [0] = "",
 },
-["FB"] = "UBRSforever",
+["FB"] = "ONYforever",
 ["NotifyChannel"] = "RAID",
 ["sendMail"] = {
-["split"] = "\n",
+["body"] = "{C}，这是你的工资，请查收。\n感谢你参与本次金团活动！^_^\n\n邮件发送时间：{E}",
 ["member"] = "raid",
 ["title"] = "工资{A}金",
-["body"] = "{C}，这是你的工资，请查收。\n感谢你参与本次金团活动！^_^\n\n邮件发送时间：{E}",
+["split"] = "\n",
 },
 ["HSforever"] = {
 ["boss8"] = {
@@ -80,35 +309,35 @@ BiaoGe = {
 },
 ["boss5"] = {
 },
-["boss22"] = {
+["boss15"] = {
 },
-["boss21"] = {
-},
-["boss20"] = {
-},
-["boss19"] = {
+["boss7"] = {
 },
 ["boss13"] = {
 },
-["boss18"] = {
+["boss3"] = {
+},
+["boss14"] = {
+},
+["boss6"] = {
 },
 ["boss10"] = {
 },
 ["boss4"] = {
 },
-["boss16"] = {
-},
 ["boss1"] = {
 },
-["boss3"] = {
+["boss19"] = {
 },
-["boss15"] = {
+["boss22"] = {
 },
-["boss14"] = {
+["boss21"] = {
 },
-["boss7"] = {
+["boss18"] = {
 },
-["boss6"] = {
+["boss16"] = {
+},
+["boss20"] = {
 },
 },
 ["UBRSforever"] = {
@@ -121,6 +350,9 @@ BiaoGe = {
 ["boss11"] = {
 },
 ["boss12"] = {
+["zhuangbei2"] = "N补贴",
+["zhuangbei1"] = "T补贴",
+["zhuangbei3"] = "DPS补贴",
 },
 ["boss17"] = {
 },
@@ -128,35 +360,45 @@ BiaoGe = {
 },
 ["boss5"] = {
 },
-["boss22"] = {
-},
-["boss21"] = {
-},
-["boss20"] = {
-},
-["boss19"] = {
-},
-["boss13"] = {
-},
-["boss18"] = {
-},
-["boss10"] = {
-},
-["boss4"] = {
-},
-["boss16"] = {
-},
-["boss1"] = {
-},
-["boss3"] = {
-},
 ["boss15"] = {
-},
-["boss14"] = {
 },
 ["boss7"] = {
 },
+["boss13"] = {
+["zhuangbei4"] = "分钱人数",
+["zhuangbei3"] = "净收入",
+["jine2"] = "0",
+["jine4"] = 10,
+["zhuangbei5"] = "人均工资",
+["zhuangbei1"] = "总收入",
+["jine5"] = "0",
+["zhuangbei2"] = "总支出",
+["jine1"] = "0",
+["jine3"] = "0",
+},
+["boss3"] = {
+},
+["boss14"] = {
+},
 ["boss6"] = {
+},
+["boss21"] = {
+},
+["boss4"] = {
+},
+["boss1"] = {
+},
+["boss10"] = {
+},
+["boss22"] = {
+},
+["boss19"] = {
+},
+["boss18"] = {
+},
+["boss16"] = {
+},
+["boss20"] = {
 },
 },
 ["options"] = {
@@ -209,46 +451,47 @@ BiaoGe = {
 ["guoqiRemindMinTime"] = 30,
 ["autoMasterLoot"] = 0,
 ["auctionLogChoose"] = 1,
-["tradeMSG_channel"] = "WHISPER",
-["tradeFalseSound"] = 0,
+["mainIconFrameLevel"] = "HIGH",
+["aotoSendLate"] = 0,
 ["auctionHigh"] = 1,
 ["autoAuctionSureClick"] = 0,
 ["buttonSound"] = 1,
 ["auctionHighTime"] = 20,
-["auctionMoveByShift"] = 0,
+["SearchHistory"] = {
+["options250610"] = true,
+["showAuctionLogFrame260209"] = true,
+["firstOpenMainFrame"] = true,
+["BGNext 0.8.38"] = true,
+["sound250527"] = true,
+["autoAuctionHappySay261206"] = true,
+["autoShowTradeCopyMoney260218"] = true,
+},
 ["tradePreview"] = 1,
-["aotoSendLate"] = 0,
-["HighOnterItem"] = 1,
+["guoqiRemind"] = 1,
 ["alpha"] = 0.94,
+["lootTime"] = 8,
 ["autolootNotice"] = 1,
 ["fastCountPreview"] = 1,
 ["moLing"] = 1,
-["lastVer"] = "v2.4.2",
+["autoAdd0"] = 0,
 ["Sound"] = "AI",
 ["autoAuctionQianKuan"] = 1,
-["autoAdd0"] = 0,
+["zhichuPercent"] = 1,
 ["tradeFontSize"] = 20,
 ["tradeNotice"] = 1,
 ["autolootRemind"] = 1,
 ["tipsSound"] = 1,
 ["ignore"] = 1,
-["zhichuPercent"] = 1,
+["lastVer"] = "v2.4.2",
 ["autoAuctionPut"] = 1,
 ["autoAuctionUp"] = 0,
 ["mainIconScale"] = 1,
 ["autoAuctionSetMoney"] = 1,
-["guoqiRemind"] = 1,
+["HighOnterItem"] = 1,
 ["mouseFK"] = 1,
-["SearchHistory"] = {
-["showAuctionLogFrame260209"] = true,
-["BGNext 0.8.38"] = true,
-["autoAuctionHappySay261206"] = true,
-["sound250527"] = true,
-["autoShowTradeCopyMoney260218"] = true,
-["options250610"] = true,
-},
-["lootTime"] = 8,
-["mainIconFrameLevel"] = "HIGH",
+["tradeMSG_channel"] = "WHISPER",
+["auctionMoveByShift"] = 0,
+["tradeFalseSound"] = 0,
 },
 ["BGNext"] = {
 ["roleOverviewCharacterOrder"] = {
@@ -266,7 +509,7 @@ BiaoGe = {
 ["bootyBayWeekly"] = {
 ["status"] = "incomplete",
 ["resetsAt"] = 1798066799,
-["observedAt"] = 1797494829,
+["observedAt"] = 1797593773,
 },
 },
 ["realmId"] = 0,
@@ -277,13 +520,13 @@ BiaoGe = {
 ["maxSkill"] = 75,
 },
 },
-["restXpObservedAt"] = 1797494466,
+["restXpObservedAt"] = 1797592758,
 ["restXpPercent"] = 0,
 ["raidStates"] = {
 },
-["restXpResting"] = false,
+["restXpResting"] = true,
 ["currencies"] = {
-["undermineReal"] = 72,
+["undermineReal"] = 78,
 ["honorPoints"] = 0,
 ["merchantsFavor"] = 0,
 },
@@ -294,7 +537,7 @@ BiaoGe = {
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ1:|Hitem:16787::::::::60:1487::11:::::::|h[龙形护符]|h|r",
+["link"] = "|cnIQ3:|Hitem:13960::::::::60:1487::1::1:28:5248:::::|h[恶魔之心]|h|r",
 },
 {
 ["count"] = 1,
@@ -342,7 +585,7 @@ BiaoGe = {
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ2:|Hitem:11122::::::::60:1487::11:::::::|h[棍子上的胡萝卜]|h|r",
+["link"] = "|cnIQ3:|Hitem:19990::::::::60:1487::11:::::::|h[祝福珠串]|h|r",
 },
 {
 ["count"] = 1,
@@ -362,27 +605,204 @@ BiaoGe = {
 },
 },
 ["player"] = "巴菲特 李家沱",
-["updatedAt"] = 1797494841,
+["updatedAt"] = 1797593989,
 ["faction"] = "Horde",
 ["professions"] = {
 {
+["maxSkill"] = 150,
+["name"] = "炼金术",
+["icon"] = 136240,
+["skillLineId"] = 171,
+["skill"] = 78,
+},
+},
+["itemLevel"] = 58.0625,
+["money"] = 2717485,
+["level"] = 60,
+},
+["仓库 李家沱"] = {
+["activityStates"] = {
+["bootyBayWeekly"] = {
+["status"] = "incomplete",
+["resetsAt"] = 1798066799,
+["observedAt"] = 1797590478,
+},
+},
+["realmId"] = 0,
+["class"] = "WARRIOR",
+["secondarySkills"] = {
+},
+["restXpObservedAt"] = 1797590477,
+["restXpPercent"] = 150,
+["raidStates"] = {
+},
+["restXpResting"] = true,
+["currencies"] = {
+["undermineReal"] = 0,
+["honorPoints"] = 0,
+["merchantsFavor"] = 0,
+},
+["equipment"] = {
+[7] = {
+["count"] = 1,
+["link"] = "|cnIQ0:|Hitem:139::::::::1:1491::75:::::::|h[打斗者短裤]|h|r",
+},
+[18] = {
+["count"] = 1,
+["link"] = "|cnIQ1:|Hitem:3111::::::::1:1491::75:::::::|h[劣质飞斧]|h|r",
+},
+[4] = {
+["count"] = 1,
+["link"] = "|cnIQ1:|Hitem:6125::::::::1:1491::75:::::::|h[争斗者甲胄]|h|r",
+},
+[16] = {
+["count"] = 1,
+["link"] = "|cnIQ1:|Hitem:37::::::::1:1491::75:::::::|h[破损的斧头]|h|r",
+},
+[17] = {
+["count"] = 1,
+["link"] = "|cnIQ1:|Hitem:2362::::::::1:1491::75:::::::|h[用旧的木盾]|h|r",
+},
+},
+["player"] = "仓库 李家沱",
+["level"] = 1,
+["faction"] = "Horde",
+["items"] = {
+},
+["money"] = 6226,
+["updatedAt"] = 1797591634,
+["itemLevel"] = 0,
+},
+["重庆 智能体"] = {
+["activityStates"] = {
+["bootyBayWeekly"] = {
+["status"] = "incomplete",
+["resetsAt"] = 1798066799,
+["observedAt"] = 1797523488,
+},
+},
+["realmId"] = 0,
+["class"] = "SHAMAN",
+["secondarySkills"] = {
+["cooking"] = {
+["skill"] = 75,
 ["maxSkill"] = 75,
-["name"] = "草药学",
-["icon"] = 136246,
-["skillLineId"] = 182,
-["skill"] = 20,
+},
+},
+["restXpObservedAt"] = 1797523488,
+["restXpPercent"] = 0,
+["raidStates"] = {
+["ONYforever"] = {
+["completed"] = true,
+["resetsAt"] = 1798066802,
+["total"] = 1,
+["completedParts"] = 1,
+["difficulty"] = 9,
+["progress"] = 1,
+["totalParts"] = 1,
+},
+},
+["restXpResting"] = true,
+["money"] = 4671505,
+["level"] = 60,
+["items"] = {
+},
+["player"] = "重庆 智能体",
+["equipment"] = {
+{
+["count"] = 1,
+["link"] = "|cnIQ4:|Hitem:20134::::::::60:1489::11:::::::|h[天怒头盔]|h|r",
 },
 {
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:15411::::::::60:1489::11:::::::|h[弗丁印记]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:12927::::::::60:1489::1::1:28:7566:::::|h[强击护肩]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ1:|Hitem:154::::::::60:1489::75:::::::|h[粗糙的衬肩]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:13944::::::::60:1489::1:::::::|h[墓碑胸甲]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:14614::::::::60:1489::1::1:28:5248:::::|h[血链腰带]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:18524::::::::60:1489::1:::::::|h[毁灭护腿]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:13967::::::::60:1489::1::1:28:5248:::::|h[疾风胫甲]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:13211::::::::60:1489::1::1:28:5239:::::|h[狼爪护腕]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:20369::::::::60:1489::11:::::::|h[蓝铜之拳]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:12548::::::::60:1489::11:::::::|h[麦格尼的意志]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:22433::::::::60:1489::1:::::::|h[莫里希奥的统御指环]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:13965::::::::60:1489::11:::::::|h[黑手饰物]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ2:|Hitem:11122::::::::60:1489::11:::::::|h[棍子上的胡萝卜]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:11626::::::::60:1489::1::1:28:5238:::::|h[黑雾斗篷]|h|r",
+},
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:13983::::::::60:1489::1::1:28:5248:::::|h[墓石战斧]|h|r",
+},
+nil,
+{
+["count"] = 1,
+["link"] = "|cnIQ3:|Hitem:23199::::::::60:1489::1::1:28:5248:::::|h[风暴图腾]|h|r",
+},
+},
+["faction"] = "Alliance",
+["professions"] = {
+{
 ["maxSkill"] = 75,
-["name"] = "附魔",
-["icon"] = 136244,
-["skillLineId"] = 333,
-["skill"] = 5,
+["name"] = "制皮",
+["skillLineId"] = 165,
+["skill"] = 23,
+["icon"] = 136247,
+},
+{
+["maxSkill"] = 150,
+["name"] = "剥皮",
+["skillLineId"] = 393,
+["skill"] = 103,
+["icon"] = 134366,
 },
 },
-["itemLevel"] = 54.1875,
-["money"] = 2586782,
-["level"] = 60,
+["itemLevel"] = 59.875,
+["currencies"] = {
+["undermineReal"] = 115,
+["honorPoints"] = 135,
+["merchantsFavor"] = 0,
+},
+["updatedAt"] = 1797523615,
 },
 },
 },
@@ -390,10 +810,15 @@ BiaoGe = {
 ["currentSettlement"] = {
 ["trades"] = {
 },
-["returns"] = {
-},
+["raidId"] = "ONYforever@1797521942",
+["startedAt"] = 1797521942,
+["sourceRealm"] = "",
 ["mails"] = {
 },
+["returns"] = {
+},
+["sourceFb"] = "ONYforever",
+["expiresAt"] = 1798126742,
 },
 ["settings"] = {
 ["forever_defaults_v1"] = true,
@@ -403,15 +828,28 @@ BiaoGe = {
 },
 ["personalAuctionExpectations"] = {
 },
+["wishlist"] = {
+},
 ["leaderTools"] = {
 ["expenseTemplates"] = {
 },
-["historyRetentionDays"] = 90,
 ["localHistory"] = {
 },
+["historyRetentionDays"] = 90,
 },
 ["leaderAuctionPricePresets"] = {
 ["vanilla"] = {
+["ONYforever"] = {
+["presets"] = {
+["p1"] = {
+["basePrice"] = 100,
+["name"] = "默认方案",
+["itemPrices"] = {
+},
+},
+},
+["activePresetId"] = "p1",
+},
 ["UBRSforever"] = {
 ["presets"] = {
 ["p1"] = {
@@ -425,11 +863,25 @@ BiaoGe = {
 },
 },
 },
-["wishlist"] = {
-},
 ["equipmentFilters"] = {
 [0] = {
 ["巴菲特 李家沱"] = {
+["enabled"] = true,
+["order"] = {
+},
+["selectionMode"] = "follow-spec",
+["profiles"] = {
+},
+},
+["仓库 李家沱"] = {
+["enabled"] = true,
+["order"] = {
+},
+["selectionMode"] = "follow-spec",
+["profiles"] = {
+},
+},
+["重庆 智能体"] = {
 ["enabled"] = true,
 ["order"] = {
 },
@@ -443,6 +895,17 @@ BiaoGe = {
 ["filterClassNum"] = {
 [0] = {
 ["巴菲特 李家沱"] = 0,
+["仓库 李家沱"] = 0,
+["重庆 智能体"] = 0,
+},
+},
+["clearBiaoGeMoney"] = {
+["UBRSforever"] = {
+["name"] = "重庆 智能体",
+["money"] = 399,
+["realmID"] = 0,
+["FB"] = "UBRSforever",
+["time"] = 1797520816,
 },
 },
 ["Auction"] = {
@@ -457,6 +920,7 @@ BiaoGe = {
 },
 ["aotoSendLate"] = 3,
 },
+["migrated_dropIdentityFields"] = true,
 ["BDforever"] = {
 ["boss8"] = {
 },
@@ -474,49 +938,65 @@ BiaoGe = {
 },
 ["boss5"] = {
 },
-["boss22"] = {
+["boss15"] = {
 },
-["boss21"] = {
-},
-["boss20"] = {
-},
-["boss19"] = {
+["boss7"] = {
 },
 ["boss13"] = {
 },
-["boss18"] = {
+["boss3"] = {
+},
+["boss14"] = {
+},
+["boss6"] = {
 },
 ["boss10"] = {
 },
 ["boss4"] = {
 },
-["boss16"] = {
-},
 ["boss1"] = {
 },
-["boss3"] = {
+["boss19"] = {
 },
-["boss15"] = {
+["boss22"] = {
 },
-["boss14"] = {
+["boss21"] = {
 },
-["boss7"] = {
+["boss18"] = {
 },
-["boss6"] = {
+["boss16"] = {
+},
+["boss20"] = {
 },
 },
+["lastFrame"] = "FB",
 ["playerInfo"] = {
 [0] = {
 ["巴菲特 李家沱"] = {
+["faction"] = "Horde",
+["talent"] = 1,
+["iLevel"] = 58.0625,
+["class"] = "PRIEST",
+["level"] = 60,
+["raceID"] = 8,
+},
+["仓库 李家沱"] = {
 ["talent"] = 1,
 ["faction"] = "Horde",
-["level"] = 60,
-["class"] = "PRIEST",
+["class"] = "WARRIOR",
+["level"] = 1,
 ["iLevel"] = 0,
 ["raceID"] = 8,
+},
+["重庆 智能体"] = {
+["talent"] = 1,
+["faction"] = "Alliance",
+["level"] = 60,
+["class"] = "SHAMAN",
+["iLevel"] = 59.875,
+["raceID"] = 3,
 },
 },
 },
 ["font"] = "ARKai_T.ttf",
-["migrated_dropIdentityFields"] = true,
 }

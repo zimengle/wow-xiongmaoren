@@ -63,6 +63,7 @@ L["Gadgetzan"] = "Прибамбасск"
 L["Ratchet"] = "Кабестан"
 L["The Salty Sailor Tavern"] = "Таверна \"Старый моряк\""
 L["Cenarion Hold"] = "Крепость Кенария"
+L["Nighthaven"] = "Ночная Гавань"
 L["Shattrath City"] = "Шаттрат"
 L["Area 52"] = "Зона 52"
 L["Dalaran"] = "Даларан"
@@ -82,6 +83,7 @@ L["The Roasted Ram"] = "Жареный барашек"
 L["Dornogal"] = "Дорногал"
 L["Stonelight Rest"] = "Приют Каменного Света"
 L["Delver's Headquarters"] = "Штаб исследователей"
+L["Powderfuse Port"] = "Пороховой порт"
 
 -- Display
 L["DisplayOptions"] = "дисплей"
@@ -308,10 +310,10 @@ L["HonorKills"] = "Почетные убийства"
 L["PvPDeaths"] = "Смерти в PvP"
 
 -- Output messages
-L["VersionCheck"] = "|cffc41e3aПредупреждение! Неправильная версия Spy установлена. Удалите эту версию и установите Spy Classic."
+L["VersionCheck"] = "|cffc41e3aПредупреждение! Неправильная версия Spy установлена. Удалите эту версию и установите ту, которая соответствует вашей текущей версии игры."
 L["SpyEnabled"] = "|cff9933ffSpy аддон включен."
 L["SpyDisabled"] = "|cff9933ffSpy аддон отключен. Напишите |cffffffff/spy show|cff9933ff  для включения."
-L["UpgradeAvailable"] = "|cff9933ffA Новая версия Spy доступна для скачивания. Вы можете загрузить её тут:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-classic"
+L["UpgradeAvailable"] = "|cff9933ffA Новая версия Spy доступна для скачивания. Вы можете загрузить её тут:\n|cffffffffhttps://www.curseforge.com/wow/addons/spy-forever"
 L["AlertStealthTitle"] = "Обнаружен игрок в невидимости!"
 L["AlertKOSTitle"] = "Обнаружен враг из списка Kill On Sight!"
 L["AlertKOSGuildTitle"] = "Обнаружен враг из гильдии в списке Kill On Sight!"
@@ -370,7 +372,7 @@ L["StatsSeparator"] = "  "
 L["StatsLoses"] = "|cff0070ddпроигрыши: "
 L["Located"] = "обнаруженный:"
 L["DistanceUnit"] = "метры"
-L["LocalDefenseChannelName"] = "ОборонаЛокальный" 
+L["LocalDefenseChannelName"] = "ОборонаЛокальный"
 
 Spy_KOSReasonListLength = 6
 Spy_KOSReasonList = {
@@ -491,11 +493,11 @@ L["Dracthyr"] = "Драктир"
 L["Earthen"] = "Земельник"
 L["High Order Skyborne"] = "Небеснорожденный из Высшего ордена"
 L["Windshaper Skyborne"] = "Небеснорожденный из Ваятелей ветра"
- 
+
 -- Stealth abilities
 L["Stealth"] = "Незаметность"
 L["Prowl"] = "Крадущийся зверь"
- 
+
 -- Minimap color codes
 L["MinimapGuildText"] = "|cffffffff"
 L["MinimapClassTextUNKNOWN"] = "|cff191919"

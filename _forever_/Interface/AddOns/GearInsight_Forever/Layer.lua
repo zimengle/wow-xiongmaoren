@@ -23,11 +23,11 @@ local PUB = "GIForeverLY"
 LY.PREFIX, LY.PUB = PREFIX, PUB
 LY.EXPIRE = 150           -- 秒：这么久没心跳 = 离线
 LY.BEAT = 60              -- 秒：心跳间隔
-LY.MIN_GAP = 2            -- 秒：层变了立即补发，但最少隔这么久（优化加速：5 → 2）
+LY.MIN_GAP = 5            -- 秒：层变了立即补发，但最少隔这么久
 LY.SEEN_WINDOW = 180      -- 秒：「看到的怪」只算最近这么久
 LY.MAX_PEERS = 300
-LY.HOLD = 2               -- 秒：原来那层多久没见到才认新层（优化加速：6 → 2）
-LY.BOUNCE = 10            -- 秒：换回这么久以内刚离开的层，不走进退队后的放宽门槛（优化加速：60 → 10）
+LY.HOLD = 6               -- 秒：原来那层多久没见到才认新层（照 Guild Master Forever Layers.HOLD）
+LY.BOUNCE = 60            -- 秒：11-20 换回这么久以内刚离开的层，不走进退队后的放宽门槛
 -- 11-19 用户截图「展示还是有误」：小辛恶魔刚把我拉到第 10 层（0029），列表里他却在第 8 层（0020）、我那层写「没有别的公会会员」。
 --   ① 心跳里的层码没有「多久前读到的」：对方几分钟没读到怪，报的还是旧层，页面当成确定的事实 → 心跳带 za（读到距今秒数）/ zi（按队长推断），
 --      读到超过 STALE 秒的显示「N 分钟前 · 可能已变」；
@@ -142,7 +142,7 @@ end
 
 -- 11-20 用户录像「为啥这里狂刷」（被拉层、自动退队后一串「位面已切换：第 17 层 → 第 4 层」「第 8 层 → 第 4 层」…）：
 --   屏幕提示等层稳住 FLASH_SETTLE 秒再出，中间来回换几次只出一行「最早那层 → 最后那层」；换回原层 = 不出
-LY.FLASH_SETTLE = 1
+LY.FLASH_SETTLE = 4
 local function flashChange(old, new, map)
     local q = LY._flashQ
     if q and q.map == map then q.to = new else q = { map = map, from = old, to = new }; LY._flashQ = q end
@@ -569,7 +569,7 @@ end
 -- GI-215「加入聊天频道导致原有频道顺序错乱……能否往后加」：刚上线时系统频道（综合 / 交易 / 本地防务 / 寻求组队）还在一个个加，
 --   插件这时加频道会占掉前面的编号，系统频道被挤到后面、颜色跟着乱 → 真正上线（不是 /reload）后等 CHAN_WAIT 秒再加；
 --   /reload 时系统频道早就在了，不用等
-LY.CHAN_WAIT = 10
+LY.CHAN_WAIT = 30
 function LY.ChanReady()
     if not LY.loginAt then return true end
     return now() - LY.loginAt >= LY.CHAN_WAIT
@@ -977,20 +977,23 @@ function LY.AddAcceptRule(fn) LY.acceptRules[#LY.acceptRules + 1] = fn end
 -- 规则可多返回一个 kind：「officer」= 会长 / 官员 / 集合发起人那条，受 autoAccept 管 —— 开关还是 nil（没问过）时不算数，
 --   记成第三个返回值 ask（OnInvite 拿去弹「问一次」），接着看别的规则（自己求的换层帮手那条不受影响）
 --   11-19「no」= 一票否决（LayerHop 换好层后这轮求助的帮手晚到的邀请：不自动接、会长官员那条也不算）
+--   12-08 用户「位面切换都要弹确认接受进组」「默认弹，可以自动接收设置」：「hop」= 自己求的换层帮手那条，受 hopAccept 管（nil / false = 不自动接，
+--   暴雪邀请框留着让玩家自己点「接受」，记成第四个返回值 hold）
 function LY.AcceptReason(inviter)
     local s = short(inviter)
     if not s or secret(s) then return nil end
-    local ask
+    local ask, hold
     for _, fn in ipairs(LY.acceptRules) do
         local ok, why, kind = pcall(fn, s)
         if ok and why then
             if kind == "no" then return nil
             elseif kind == "officer" and LY.DB().autoAccept == nil then ask = ask or why
+            elseif kind == "hop" and LY.DB().hopAccept ~= true then hold = hold or why
             elseif kind then return why, kind
             else return why end
         end
     end
-    if ask then return nil, nil, ask end
+    if ask or hold then return nil, nil, ask, hold end
     return nil
 end
 -- 11-10 用户「有人点了换位面，然后是她组我……她的位面没动」：换层收发全记一笔（存档留 40 条），/gi layer log 弹框复制，下次出事看得到谁邀请了谁
@@ -1132,8 +1135,8 @@ end)
 LY._tentEv = tentEv   -- 测试用
 function LY.OnInvite(inviter)
     LY.noWhy = nil
-    local why, kind, ask = LY.AcceptReason(inviter)
-    LY.Log("收到邀请 from=" .. tostring(short(inviter)) .. " 自动接受=" .. tostring(why or (ask and "先问一次") or "否") .. (not why and LY.noWhy and (" " .. LY.noWhy) or ""))
+    local why, kind, ask, hold = LY.AcceptReason(inviter)
+    LY.Log("收到邀请 from=" .. tostring(short(inviter)) .. " 自动接受=" .. tostring(why or (ask and "先问一次") or (hold and "等玩家点接受") or "否") .. (not why and LY.noWhy and (" " .. LY.noWhy) or ""))
     if not why then
         -- 11-22 用户「老是过30秒没人组」：日志里邀请 18 秒就到了、只是没自动接 → 记下来，他的认领 / 心跳到了再判（LY.Recheck），换层这轮里提示玩家点接受
         LY.missInv = { who = inviter, t = now() }
@@ -1147,8 +1150,8 @@ function LY.OnInvite(inviter)
     local ok = pcall(AcceptGroup)
     if ok and StaticPopup_Hide then pcall(StaticPopup_Hide, "PARTY_INVITE") end
     LY.lastAccept = { who = short(inviter), why = why, ok = ok, t = now() }
-    -- 11-13「哪里关」：会长 / 官员这条（受 autoAccept 管）行末带「（右侧『位面』页签可关）」；自己发起的换层帮手那条不受开关管，不带
-    if ok then ns.Print(L("已自动接受 ", "Auto-accepted invite from ") .. tostring(short(inviter)) .. L("（" .. why .. "）", " (" .. why .. ")") .. (kind == "officer" and LY.OffHint() or "")) end
+    -- 11-13「哪里关」：会长 / 官员这条（受 autoAccept 管）行末带「（右侧『位面』页签可关）」；12-08 换层帮手那条受 hopAccept 管，也带
+    if ok then ns.Print(L("已自动接受 ", "Auto-accepted invite from ") .. tostring(short(inviter)) .. L("（" .. why .. "）", " (" .. why .. ")") .. ((kind == "officer" or kind == "hop") and LY.OffHint() or "")) end
     return ok
 end
 
@@ -1202,16 +1205,65 @@ end
 --   打开途径：位面页勾「屏幕上显示位面小球」/ 窗口与提醒「位面小球 → 显示」/ /gi layer orb show（LayerOrb.lua O.Shown / O.SetHide）
 --   「窗口与提醒」一行登记在内核（球隐藏时子插件没加载也找得回），名字 / 状态 / 按钮第一次被读时才加载 _LayerUI 去取（LayerOrb.lua 的 O.Win）
 --   ⛔ 内核内存：不给 LY 加字段；函数越少越好（每个函数原型都常驻）
+-- 12-15 GI-469「同子账号，不同角色，小号的位面小球没有这一选项」：存档 layer.on / layer.orb 都是账号级（GearInsightForeverDB），两个号一样；
+--   不一样的是「插件列表」—— 暴雪按角色记启用状态，小号上 _LayerUI（位面同图玩家）没勾 / LoadAddOn 回 DISABLED → 原来 avail 返回假，整行消失、也没处打开。
+--   现在：包里有 LayerOrb.lua 就一定出这一行；加载不上时内核自己给名字 / 状态 / 按钮（打开 / 关掉位面功能 + 启用小球模块），点「启用」才改插件列表（玩家自己点的）
+local orbWhy   -- 加载失败的原因（DISABLED …）：记住了就不在每次刷新设置页时反复 LoadAddOn
 local function orbLoad(force)
     local m, o = ns._ModFiles and ns._ModFiles.layerui, LY.DB().orb
     if not (m and m["LayerOrb.lua"]) then return false end   -- 包里没有（HOLD）：不加载
-    if not ns.LayerOrb and (force or LY.DB().on and not (o and o.hide)) then pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_LayerUI") end
+    if not ns.LayerOrb and not orbWhy and (force or LY.DB().on and not (o and o.hide)) then
+        local ok, done, why = pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_LayerUI")
+        if not ns.LayerOrb then orbWhy = tostring(ok and not done and why or "?") end
+    end
     return ns.LayerOrb
 end
+local function orbOn(v)   -- 打开 / 关掉位面功能（同 LayerOrb.lua O.Slash on / off；子插件没加载上时用这个）
+    LY.DB().on = v and true or false
+    pcall(LY.SyncPub)
+    if v then pcall(LY.Beat, true) end
+    if ns.LayerOrb then ns.LayerOrb.Update(true) end
+    ns.Print(v and L("位面识别已打开", "Layer detection on") or L("位面识别已关闭（小球跟着收起）", "Layer detection off (orb hidden)"))
+end
+-- 12-16 GI-479「点了启用小球也 /reload 了，依然没有小球」：原来「启用小球」只改插件列表 + 加载，两处漏：
+--   ① 存档 layer.orb.hide / layer.on 是账号级 —— 大号上隐藏过球（或位面功能关着），小号加载上了也照样不显示、/reload 后登录也不加载，玩家看来就是「点了没用」；
+--   ② 无限角色名是「名 姓」，UnitName 只回名 —— 按名字给「本角色」启用可能对不上，/reload 后还是 DISABLED。
+--   现在：启用 = 打开位面功能 + 取消隐藏 + 本角色和全部角色都勾上 + 当场加载；加载上了还不显示就说原因（副本里不显示）
+local function orbEnable()
+    local d, N = LY.DB(), "GearInsight_Forever_LayerUI"
+    if type(d.orb) ~= "table" then d.orb = {} end
+    d.orb.hide, d.orb.show = nil, true
+    if not d.on then orbOn(true) end
+    local en, who = (C_AddOns and C_AddOns.EnableAddOn) or EnableAddOn, UnitName and UnitName("player")
+    if type(who) == "string" and not (ns.Secret and ns.Secret(who)) then pcall(en, N, who) end
+    pcall(en, N)   -- 不带角色 = 全部角色（子插件跟主插件一样都勾上）
+    orbWhy = nil
+    local O = orbLoad(true)
+    if not O then
+        return ns.Print(L("已在插件列表里勾上「位面同图玩家」，/reload 后位面小球就有了", "\"Layers (other players)\" is enabled - /reload to get the layer orb"))
+    end
+    if O.Update(true) == "inst" then ns.Print(L("位面小球已打开：副本 / 战场里不显示，出去就有", "Layer orb on: hidden inside instances, it shows once you leave")) end
+end
+local ORB_FB = {
+    avail = function() local m = ns._ModFiles and ns._ModFiles.layerui; return m and m["LayerOrb.lua"] and true or false end,   -- 只有包里没有（HOLD）才不出
+    title = function() return L("位面小球", "Layer orb") end,
+    state = function()
+        if not LY.DB().on then return L("已关（位面功能关着）", "Off (layer features are off)") end
+        if orbWhy == "DISABLED" then return L("没加载：本角色插件列表里「位面同图玩家」没勾（点「启用小球」）", "Not loaded: \"Layers (other players)\" is off for this character in the AddOns list (click Enable orb)") end
+        return string.format(L("没加载（%s）：插件列表里看看「位面同图玩家」", "Not loaded (%s): check \"Layers (other players)\" in the AddOns list"), tostring(orbWhy or "?"))
+    end,
+    actions = function()
+        local on = LY.DB().on
+        return {
+            { text = on and L("关掉位面功能", "Turn off layers") or L("打开位面功能", "Turn on layers"), fn = function() orbOn(not on) end },
+            { text = L("启用小球", "Enable orb"), fn = orbEnable },
+        }
+    end,
+}
 if ns.RegisterWindow then ns.RegisterWindow(setmetatable({ key = "layerOrb", order = 74 }, { __index = function(_, k)
     local O = orbLoad(true)
     if O then return O.Win[k] end
-    if k == "avail" then return orbLoad end   -- 包里没有 / 加载不上：avail 返回假，这一行不出
+    return ORB_FB[k]   -- 加载不上（插件列表里本角色没勾 …）：这一行照样出，内核给状态和按钮
 end })) end
 
 -- ---------- 事件 ----------
@@ -1266,10 +1318,10 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4, a5, a6, a7, a8)
             LY.groupAt = inG and now() or nil   -- 11-12：进队时刻（rosterAt 在队里会被名单小变动反复刷新，不能拿来算「进队多久」）
             LY.fastUntil = now() + 90
             if C_Timer and C_Timer.After then
-                for _, d in ipairs({ 1, 3, 6, 10 }) do
+                for _, d in ipairs({ 3, 8, 15 }) do
                     C_Timer.After(d, function()
                         pcall(LY.ReadAll)
-                        if d == 6 then pcall(LY.Beat, true) end
+                        if d == 15 then pcall(LY.Beat, true) end   -- 11-09 同队的人在页面上显示成不同层：进退队后补一次心跳，别等 60 秒
                     end)
                 end
             end
@@ -1285,7 +1337,7 @@ ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4, a5, a6, a7, a8)
             -- GI-215：真正上线（isInitialLogin）记时间，等系统频道加完（CHAN_WAIT 秒后）再加公共频道；/reload、进出副本照旧 8 秒
             if a1 == true then LY.loginAt = now() end
             C_Timer.After(3, orbLoad)   -- 11-24 位面悬浮小球
-            local wait = LY.ChanReady() and 2 or (LY.CHAN_WAIT - (now() - LY.loginAt) + 1)
+            local wait = LY.ChanReady() and 8 or (LY.CHAN_WAIT - (now() - LY.loginAt) + 1)
             C_Timer.After(wait, function() pcall(LY.SyncPub); LY.Beat(true) end)
         else
             -- 换图：停稳 1 秒再换频道（11-28 用户「刚到哪个地图就加入」5 → 1；只防地图边上来回闪）
@@ -1310,10 +1362,10 @@ function LY.OnTick(fn) LY.tickHooks[#LY.tickHooks + 1] = fn end
 local function onUpdate(_, el)
     el = el or 0
     pumpAcc, scanAcc, uiAcc = pumpAcc + el, scanAcc + el, uiAcc + el
-    if pumpAcc >= 0.2 and #queue > 0 and now() >= (ns.GroupSendAt or 0) then
+    if pumpAcc >= 0.4 and #queue > 0 and now() >= (ns.GroupSendAt or 0) then
         pumpAcc = 0
         local item = queue[1]
-        ns.GroupSendAt = now() + 0.2   -- 和组队插件共用发包节奏，别撞客户端限流（优化加速：0.4 → 0.2）
+        ns.GroupSendAt = now() + 0.4   -- 和组队插件共用发包节奏，别撞客户端限流
         if rawSend(item[1], item[2]) then table.remove(queue, 1); LY.sendError = nil
         else
             item.tries = (item.tries or 0) + 1
@@ -1321,7 +1373,7 @@ local function onUpdate(_, el)
             if item.tries >= 3 then table.remove(queue, 1) end
         end
     end
-    if scanAcc >= 2 or (LY.scanAt and now() >= LY.scanAt) then
+    if scanAcc >= 5 or (LY.scanAt and now() >= LY.scanAt) then
         scanAcc = 0; LY.scanAt = nil
         pcall(LY.ScanPlates)
     end
@@ -1376,7 +1428,8 @@ ns.ExtraSlash.layer = function(rest, rawRest)
     local sub, arg = (rest or ""):match("^(%S*)%s*(.-)$")
     if sub == "" then return ns.ToggleMain("layer") end
     pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_LayerUI")
-    if ns.LayerSlash then ns.LayerSlash(sub, (rawRest or ""):match("^%S*%s*(.-)$") or arg, arg) end
+    if ns.LayerSlash then ns.LayerSlash(sub, (rawRest or ""):match("^%S*%s*(.-)$") or arg, arg)
+    elseif sub == "orb" and not (arg or ""):lower():find("hide", 1, true) then orbEnable() end   -- 12-16 GI-479：本角色没勾 _LayerUI 时 /gi layer orb 也能找回小球
 end
 ns.ExtraSlash["位面"] = ns.ExtraSlash.layer
 

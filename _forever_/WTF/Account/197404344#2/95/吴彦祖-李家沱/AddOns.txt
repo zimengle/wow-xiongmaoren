@@ -22,7 +22,7 @@ ConsolePort_World: enabled
 EllesmereUI: enabled
 EllesmereUIActionBars: enabled
 EllesmereUIAuraBuffReminders: enabled
-EllesmereUIBags: disabled
+EllesmereUIBags: enabled
 EllesmereUIBlizzardSkin: enabled
 EllesmereUIChat: enabled
 EllesmereUICooldownManager: enabled
@@ -84,3 +84,4 @@ Blizzard_CompactRaidFrames: enabled
 !Swatter: disabled
 !ImprovedErrorFrame: disabled
 DungeonsForeverSearch: enabled
+EllesmereUISimpleLootCouncil: enabled

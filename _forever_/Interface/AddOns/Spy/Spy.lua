@@ -7,7 +7,7 @@ local fonts = SM:List("font")
 local _
 
 Spy = LibStub("AceAddon-3.0"):NewAddon("Spy", "AceConsole-3.0", "AceEvent-3.0", "AceComm-3.0", "AceTimer-3.0")
-Spy.Version = "0.1.34"
+Spy.Version = "0.1.35"
 Spy.DatabaseVersion = "1.1"
 Spy.Signature = "[Spy]"
 Spy.ButtonLimit = 15
@@ -184,6 +184,7 @@ Spy.options = {
 						["Ratchet"] = L["Ratchet"],
 						["The Salty Sailor Tavern"] = L["The Salty Sailor Tavern"],
 						["Cenarion Hold"] = L["Cenarion Hold"],
+						["Nighthaven"] = L["Nighthaven"],						
 --						["Shattrath City"] = L["Shattrath City"],
 --						["Area 52"] = L["Area 52"],
 --						["Dalaran"] = L["Dalaran"],
@@ -202,6 +203,7 @@ Spy.options = {
 --						["Dornogal"] = L["Dornogal"],						
 --						["Stonelight Rest"] = L["Stonelight Rest"],
 --						["Delver's Headquarters"] = L["Delver's Headquarters"],
+						["Powderfuse Port"] = L["Powderfuse Port"],
 					},
 				},
 				ShowOnDetection = {
@@ -1941,7 +1943,7 @@ function Spy:OnInitialize()
 	Spy:ClampToScreen(Spy.db.profile.ClampToScreen)	
 	ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", Spy.FilterNotInParty)
 	Spy.WoWBuildInfo = select(4, GetBuildInfo())
-	if Spy.WoWBuildInfo > 20000 then
+	if Spy.WoWBuildInfo < 16000 or Spy.WoWBuildInfo > 20000 then	
 		DEFAULT_CHAT_FRAME:AddMessage(L["VersionCheck"])
 	end
 	

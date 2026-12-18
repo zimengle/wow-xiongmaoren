@@ -658,7 +658,7 @@ function BA.AutoCheck(reason)
             if done then for _, x in ipairs(p.list) do BA.runAsked[x.k] = true end end
         end
     else
-        if not BA.Send(BA.PartyText(plan), partyChan()) then return false, "send" end
+        if not BA.Send(BA.PartyText(plan), partyChan(), nil, true) then return false, "send" end   -- 12-15 自动要（dmode = auto）不带插件名
         sentAny = true
         for _, p in ipairs(plan) do BA.ArmThank(p.who, p.list) end
         for _, p in ipairs(plan) do
@@ -1124,7 +1124,7 @@ function BA.WantedEvents()
     local want = {}
     if not ns.db then return want end
     local function add(list) for _, e in ipairs(list) do want[e] = true end end
-    if BA.FieldOn() or (BA.frame and BA.frame:IsShown()) then add(BA.EVENTS.field) end
+    if BA.Opt("on") then add(BA.EVENTS.field) end   -- 12-07「野外弹框」关着也记附近能给的人（出发前清单用），弹不弹框在 onUnit 里分
     if BA.AutoOn() or (not ns.SoulstoneAsk and ssWant()) then add(BA.EVENTS.auto) end
     if ssPartyChk then for e in pairs(SS_EV) do want[e] = true end; if ns.SoulstoneParty then want.UNIT_AURA = true end end
     return want
@@ -1253,7 +1253,8 @@ function BA.SwapGiver()
 end
 -- 附近能给谁 / 点了怎么要（BA.Nearby / BA.AskNear）在按需加载的 GearInsight_Forever_Xp（XpSupply.lua）里，省主插件登录内存
 local function onUnit(u)
-    if BA.FieldOn() then pcall(BA.Note, u); pcall(BA.FieldCheck, u) end
+    if BA.Opt("on") then pcall(BA.Note, u) end
+    if BA.FieldOn() then pcall(BA.FieldCheck, u) end
 end
 ev:SetScript("OnEvent", function(_, e, a1)
     if SS_EV[e] or e == "UNIT_AURA" then
@@ -1379,7 +1380,16 @@ if ns.ModHas and ns.ModHas("mage", "SoulstoneParty.lua") then
     local function spChk()
         if ns.SoulstoneParty or not ns.db or combat() or not bool(call(IsInGroup)) then return end
         local m = spd().mode
-        if m == "all" or (m ~= "off" and (bool(call(UnitIsGroupLeader, "player")) or bool(call(UnitIsGroupAssistant, "player")))) then
+        -- 12-08 用户「改成队里有术士就显示」：默认 = 我是队长 / 助理，或队里有术士（含我自己）
+        local lock
+        if m ~= "off" and m ~= "all" then
+            local raid = bool(call(IsInRaid))
+            for i = 0, raid and math.min(tonumber(call(GetNumGroupMembers)) or 0, 40) or 4 do
+                local ok, _, c = pcall(UnitClass, i == 0 and "player" or (raid and "raid" or "party") .. i)
+                if ok and c == "WARLOCK" then lock = true; break end
+            end
+        end
+        if m == "all" or (m ~= "off" and (lock or bool(call(UnitIsGroupLeader, "player")) or bool(call(UnitIsGroupAssistant, "player")))) then
             pcall(ns.LoadModule, "mage", true)
             if ns.SoulstoneParty then pcall(BA.SyncEvents) end   -- 加载后加注册 UNIT_AURA（事件都由上面的 OnEvent 转给它）
         end
@@ -1388,8 +1398,8 @@ if ns.ModHas and ns.ModHas("mage", "SoulstoneParty.lua") then
     local g, all = ns.SettingsGroup and ns.SettingsGroup("buffask"), ns._SettingsItems
     if g and all then
         for _, d in ipairs({
-            { "ssparty.on", nil, "全队灵魂石：我是队长 / 团长 / 助理时显示谁身上有、剩多久、谁上的", "Party soulstones: as leader / assist, show who has one, time left, who cast it" },
-            { "ssparty.all", 18, "全队灵魂石：不是队长也显示", "Party soulstones: show even when not leader" },
+            { "ssparty.on", nil, "全队灵魂石：队里有术士（或我是队长 / 助理）时显示谁身上有、剩多久、谁上的", "Party soulstones: with a warlock in group (or as leader), show who has one, time left, who cast it" },
+            { "ssparty.all", 18, "全队灵魂石：队里没术士、不是队长也显示", "Party soulstones: show even with no warlock and not leader" },
             { "ssparty.pop", 18, "灵魂石没了时弹框问要不要提醒（点了按钮才发话）", "When a soulstone is gone, pop up a prompt (sends only when you click)" } }) do
             local id = d[1]
             local it = { type = "check", id = id, indent = d[2], keys = "灵魂石 soulstone 全队 队长 团长", group = g, text = L(d[3], d[4]),   -- 语言登录时就定了（ns.zh 按客户端），直接存字串省闭包

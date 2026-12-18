@@ -17,7 +17,7 @@ ConsolePort_World: enabled
 EllesmereUI: enabled
 EllesmereUIActionBars: enabled
 EllesmereUIAuraBuffReminders: enabled
-EllesmereUIBags: disabled
+EllesmereUIBags: enabled
 EllesmereUIBlizzardSkin: enabled
 EllesmereUIChat: enabled
 EllesmereUICooldownManager: enabled
@@ -61,7 +61,7 @@ Blizzard_CompactRaidFrames: enabled
 !Swatter: disabled
 !ImprovedErrorFrame: disabled
 DungeonsForeverSearch: enabled
-ArkInventory: enabled
+ArkInventory: disabled
 ArkInventoryConfig: enabled
 ArkInventoryRules: enabled
 ArkInventorySearch: enabled
@@ -100,3 +100,4 @@ GearInsight_Forever_BisShare: enabled
 GearInsight_Forever_Party: enabled
 GearInsight_Forever_PartyUI: enabled
 GearInsight_Forever_LfgScan: enabled
+EllesmereUISimpleLootCouncil: enabled

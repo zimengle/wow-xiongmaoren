@@ -41,20 +41,58 @@ function LC.State()
     if c.b > 0 and t - c.t >= LC.IDLE then c.b, c.lb, c.t = 0, 0, t end
     return c
 end
+-- ---------- 12-13 GI-460 互惠优先：近 7 天帮成几次 / 谁拉成过我（都只存自己的档）----------
+LC.WEEK = 7 * 86400
+local function wnow() return (time and time()) or 0 end
+-- 近 7 天帮成的次数（cr.hl = 帮成的 time() 列表，主插件 LayerHop.lua D 回执 +1 时这里记一笔，见下面 D 的包装）
+function LC.H7()
+    local c = LC.State()
+    local l, t = type(c.hl) == "table" and c.hl or {}, wnow()
+    for i = #l, 1, -1 do if t - (tonumber(l[i]) or 0) > LC.WEEK then table.remove(l, i) end end
+    c.hl = l
+    return #l
+end
+-- 近 7 天拉成过我的人 { 名字 = time() }（最多留 40 个）
+function LC.HM()
+    local c = LC.State()
+    local m, t, n = type(c.hm) == "table" and c.hm or {}, wnow(), 0
+    for k, v in pairs(m) do if t - (tonumber(v) or 0) > LC.WEEK then m[k] = nil else n = n + 1 end end
+    if n > 40 then local o; for k, v in pairs(m) do if not o or v < m[o] then o = k end end; if o then m[o] = nil end end
+    c.hm = m
+    return m
+end
+function LC.HelpedMe(name)
+    if type(name) ~= "string" or name == "" or (ns.Secret and ns.Secret(name)) then return false end
+    local s = LY.Short(name)
+    for k in pairs(LC.HM()) do if k == s or LH.SameName(k, s) then return true end end
+    return false
+end
+function LC.PrioOn() return LY.DB().recipPrio ~= false end   -- 设置「帮人多的人求助优先」nil = 开
+-- 我自己求助时的优先级：2 高（近 7 天帮过 ≥5 次）/ 1 普通 / 0 低（近 7 天没帮过、也没开帮忙）
+function LC.MyTier()
+    local n, d = LC.H7(), LY.DB()
+    if n >= 5 then return 2 end
+    return (n > 0 or d.on and d.helper) and 1 or 0
+end
 -- 还剩几次（赠送剩余 + 攒下的）, 赠送剩余, 攒下的, 累计帮过
 function LC.Left()
     local c = LC.State()
     local free = math.max(0, LC.FREE - c.u)
     return free + c.b, free, c.b, c.n
 end
--- 已解除次数限制：始终不限次数、不扣额度
+-- GearInsight 公会成员：不扣、不限（公会名还没读到 = 先按普通人算）
+-- 11-21 用户「我想测试下别的工会的互助次数」：/run GearInsightForever.db.layer.asOther=true 假装不在 Gearinsight 公会（=nil 恢复）
+-- 12-13 GI-460 用户拍板「关掉帮忙的取消公会不限」：Gearinsight 公会成员要开着「帮别人换层」才不限；关着 = 和公会外一样（每天送 3 次、帮人才攒）
+function LC.InGI() return not (ns.db and ns.db.layer and ns.db.layer.asOther) and LY.InGIGuild and LY.InGIGuild() == true or false end
 function LC.Unlimited()
-    return true
+    return LC.InGI() and LY.DB().helper and true or false
 end
--- 公会外的额度用完了（已解除限制，永远 false）
-function LC.Blocked() return false end
+-- 公会外的额度用完了（GearInsight 公会成员永远 false）
+function LC.Blocked() return not LC.Unlimited() and LC.Left() <= 0 end
 function LC.ChainMax()
-    return 10
+    local n = LC.State().n
+    for _, r in ipairs(LC.CHAIN) do if n >= r[1] then return r[2] end end
+    return LC.BASE_CHAIN
 end
 local function syncChain() LH.CHAIN_MAX = LC.ChainMax() end
 
@@ -73,9 +111,12 @@ function LC.IsGuildmate(who)
 end
 
 -- 扣 1：先扣当天赠送的，再扣攒下的
+-- 12-15 GI-471「开自动拉人在线时间够了不加次数」：在线计时只往「攒下的」里加、攒满 MAX 就停，可扣的时候总先扣当天赠送的 →
+--   攒下的一直是满的，在线多久都不再 +1（卡片上的数一直往下掉）。开着自动帮别人且攒满了：先扣攒下的（10 分钟后在线计时补回来），赠送的留着
 function LC.Spend()
     if LC.Unlimited() then return false end
     local c = LC.State()
+    if c.b >= LC.MAX and LC.AhOn() then c.b = c.b - 1; return "b" end
     if c.u < LC.FREE then c.u = c.u + 1; return "u" end   -- 11-23 返回扣的是哪种（赠送 u / 攒下的 b），回弹时原样退
     if c.b > 0 then c.b = c.b - 1; return "b" end
     return false
@@ -141,6 +182,9 @@ end
 -- 一轮换好了（主插件 receipt / 手动接了邀请都走这里，一轮只一次）：这轮发过公会外、拉我的人不是本公会的 → 扣 1
 LH._crFin0 = LH._crFin0 or LH.Finish
 LH.Finish = function(ok, who)
+    LC.rcUntil = nil
+    -- 12-13 GI-460：记下拉成过我的人（只存自己的档 cr.hm = {名字 = 时间}，留 7 天）→ 他求助时我优先拉；我没开帮忙时心跳带 rb（可被请回报）
+    if ok and type(who) == "string" and who ~= "" and not (ns.Secret and ns.Secret(who)) then LC.HM()[LY.Short(who)] = wnow() end
     local r = LH.round
     local k = ok and r and not r.done and r.cr and not LC.IsGuildmate(who) and LC.Spend()
     if k then
@@ -154,8 +198,176 @@ end
 -- 求助消息 R 带上自己累计帮过几次（hn，帮手弹框显示 / 优先；老版本帮手不认这个字段，忽略）
 LY._crEnc0 = LY._crEnc0 or LY.Encode
 LY.Encode = function(kind, t)
-    if kind == "R" and type(t) == "table" and t.hn == nil then t.hn = math.min(999, LC.State().n) end
+    if kind == "R" and type(t) == "table" then
+        if t.hn == nil then t.hn = math.min(999, LC.State().n) end
+        -- 12-13 GI-460：h7 = 近 7 天帮成几次 · hp = 我开着帮别人换层 · rc = 帮人多、群发没人接后的点名（请对方回报）
+        if t.h7 == nil then t.h7 = math.min(99, LC.H7()) end
+        local d = LY.DB()
+        if t.hp == nil and d.on and d.helper then t.hp = 1 end
+        if t.to and LC.rcUntil and now() < LC.rcUntil then t.rc = 1 end
+    end
     return LY._crEnc0(kind, t)
+end
+
+-- ---------- 12-13 GI-460 互惠优先：帮手这边（用户「我每天帮至少十几二十个，我想换的时候根本没人拉我」）----------
+--   原来开了自动帮人的人收到求助一律随机 0~1.5 秒抢答，帮人多的人求助没有任何优先（hn 只排弹框，默认自动拉几乎不弹框）。现在按求助里的 h7 分档：
+--   · 拉成过我的人 / 近 7 天帮过 ≥5 次 → 0~0.3 秒（高）；帮过 1~4 次、或开着帮忙 → 0.3~1.5 秒（普通）；近 7 天没帮过、也没开帮忙 → 晚 5~6 秒（低，期间被别人认领就不拉）
+--   · 我 10 分钟内的帮人名额（LH.HELP_MAX）最后一个只留给帮过人的（h7 ≥ 1 或拉成过我）
+--   · 老版本插件发的求助没有 h7 → 照原样随机 0~1.5 秒；设置里关掉「帮人多的人求助优先」也照原样
+local rq, rqN = {}, 0   -- 请求号 → { h7, hp, me 拉成过我, rc, hi, low }
+function LH.Delay(t, s, can)
+    if type(t) ~= "table" or not t.n then return nil end
+    if rqN > 60 then rq, rqN = {}, 0 end
+    local h7, me = tonumber(t.h7), LC.HelpedMe(s)
+    local i = { h7 = h7, hp = t.hp == "1", me = me, rc = t.rc == "1" }
+    rq[t.n], rqN = i, rqN + 1
+    if not LC.PrioOn() or (h7 == nil and not me) then return nil end
+    h7 = h7 or 0
+    i.hi = me or h7 >= 5
+    i.low = not me and h7 == 0 and not i.hp
+    if can and not me and h7 == 0 then
+        local tn, n = now(), 0
+        for _, x in ipairs(LH.helped) do if tn - x <= LH.HELP_WIN then n = n + 1 end end
+        if n >= LH.HELP_MAX - 1 then LY.Log("名额留给帮过人的 " .. tostring(s)); return false end
+    end
+    if i.hi then return math.random() * 0.3 end
+    if i.low then return 5 + math.random() end
+    return 0.3 + math.random() * 1.2
+end
+function LC.High(n) local i = rq[n]; return i and i.hi and LC.PrioOn() or false end   -- LayerLx.lua：高档不再按公会档晚拉
+-- 弹框：「他帮过你 / 近 7 天帮过别人 N 次 / 最近没帮过别人」；高档排前面（正弹着的不被低档顶掉）
+LH._rcPop0 = LH._rcPop0 or LH.ShowPopup
+LH.ShowPopup = function(n)
+    local p, i = LH.popups and LH.popups[n], rq[n]
+    if p and i then
+        local v = LC.PrioOn() and ((i.me and 2) or (i.hi and 1)) or 0
+        if v > 0 then p.pr = (p.pr or p.hn or 0) + v * 10000 end   -- 名单 / 公会档（LayerLx.lua，×100000）照旧在前，同档里拉过我 / 帮得多的在前
+        local x
+        if p.hn then x = string.format(L(" · 他帮过别人 %d 次", " - helped others %d"), math.min(999, p.hn)) end
+        if i.me then x = (x or "") .. L(" · 拉过你", " - helped you")
+        elseif i.h7 then x = (x or "") .. string.format(L("（近 7 天 %d）", " (%d/wk)"), i.h7) end
+        if i.rc then x = (x or "") .. L(" · 你也被人拉过，帮一把？", " - return the favor?") end
+        p.x = x and ("|cff88ccff" .. x .. "|r") or nil
+    end
+    return LH._rcPop0(n)
+end
+-- rc 点名：我没开帮忙、但近 7 天被别人拉成过 → 路人点名也弹框（主插件 LayerHop.lua R；POP_MAX 限流 / 今天不弹 / 不再弹照旧）
+function LH.RcOK(t)
+    local d = LY.DB()
+    return type(t) == "table" and t.rc == "1" and d.rcPop ~= false and not d.helper and next(LC.HM()) ~= nil or false
+end
+-- 求助方：近 7 天帮过 ≥5 次、群发 30 秒没人接 → 自动点名那一轮带 rc，名单里也加上「没开帮忙但最近被拉过」的人（LayerPub.lua LH.AutoChain）
+function LC.RcAsk() return LC.PrioOn() and LC.H7() >= 5 end
+-- 帮成一次：主插件 D 回执把 cr.n +1 → 这里记时间（近 7 天）
+local D0 = LY.handlers.D
+if D0 then
+    LY.handlers.D = function(t, s, ...)
+        local n0 = LC.State().n
+        local a, b = D0(t, s, ...)
+        local c = LC.State()
+        if c.n > n0 then
+            LC.H7()
+            c.hl[#c.hl + 1] = wnow()
+            while #c.hl > 200 do table.remove(c.hl, 1) end
+        end
+        return a, b
+    end
+end
+-- 心跳带 h7（近 7 天帮过几次）/ rb（我没开帮忙、但最近被别人拉过）；收到别人的记进 peer
+LY.AddFields(function(base)
+    local h, d = LC.H7(), LY.DB()
+    if h > 0 then base.h7 = math.min(99, h) end
+    if not d.helper and next(LC.HM()) ~= nil then base.rb = 1 end
+end)
+local H0 = LY.handlers.H
+if H0 then
+    LY.handlers.H = function(t, s, ...)
+        local a, b = H0(t, s, ...)
+        local pe = type(t) == "table" and s and LY.peers[s]
+        if pe then pe.h7, pe.rb = tonumber(t.h7), t.rb == "1" or nil end
+        return a, b
+    end
+end
+-- ---------- 12-15 GI-471「自动拉人总是失败不知道为什么」：我发出的换层邀请失败了，系统消息翻成本地一句（原因 + 怎么办）----------
+--   原来只说「已自动邀请」，之后系统只回一句「X已经加入了别的队伍」/「X拒绝了你的组队邀请」/「找不到玩家」，看不出是怎么回事。
+--   · 已在别的队伍：多个帮手同时自动拉，别人先一步（或他本来就在队里）—— 不是你的问题，也不扣额度
+--   · 拒绝 / 没点：12-08 起换层邀请默认要对方自己点「接受」，他没看到 / 已被别人拉走
+--   · 找不到名字：《无限》名字是「名 姓」，换写法（带 / 不带服务器）自动再邀一次；还不行 = 对方下线了
+--   · 不是队长：你在别人的队里，邀请不了（自动拉只在单人没组队时拉）
+--   只认我 2 分钟内为换层发出的邀请（LH.HelpInvite 包一层记下全名），别的邀请的系统消息不管；同一个人 30 秒只说一次
+LC.inv = {}
+LH._f471 = LH._f471 or LH.HelpInvite
+LH.HelpInvite = function(n)
+    local p = LH.popups and LH.popups[n]
+    local full = p and (p.full or p.from)
+    local ok = LH._f471(n)
+    if ok and type(full) == "string" then LC.inv[LY.Short(full)] = { full = full, t = now() } end
+    return ok
+end
+local function pat(f)
+    return type(f) == "string" and f:find("%s", 1, true) and ("^" .. f:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("%%%%%d?%%?%$?s", "(.-)") .. "$") or nil
+end
+-- 返回 kind, 名字：busy 已在别的队伍 / decl 拒绝 / nf 找不到 / lead 不是队长；不认识 = nil
+function LC.SysKind(msg)
+    if type(msg) ~= "string" or (ns.Secret and ns.Secret(msg)) then return nil end
+    for _, x in ipairs({ { "ERR_ALREADY_IN_GROUP_S", "busy", "^(.-)已经加入了别的队伍" }, { "ERR_DECLINE_GROUP_S", "decl", "^(.-)拒绝了你的组队邀请" },
+        { "ERR_BAD_PLAYER_NAME_S", "nf", "未找到名为(.-)的" }, { "ERR_CHAT_PLAYER_NOT_FOUND_S", "nf" } }) do
+        local p = pat(_G[x[1]])
+        local who = p and msg:match(p) or x[3] and msg:match(x[3])
+        if who then who = who:gsub("“", ""):gsub("”", ""):gsub("\"", "") end   -- ⛔ 全角引号按整串去，别塞进 [] 字符集
+        if who and who ~= "" then return x[2], who end
+    end
+    local nl = _G.ERR_NOT_LEADER
+    if (type(nl) == "string" and msg == nl) or msg == "你不是队长。" or msg == "You are not the party leader." then return "lead" end
+    return nil
+end
+function LC.InvFail(msg)
+    if not next(LC.inv) then return nil end
+    local k, who = LC.SysKind(msg)
+    if not k then return nil end
+    local t, x, key = now(), nil, nil
+    for nm, v in pairs(LC.inv) do
+        if t - v.t > 120 then LC.inv[nm] = nil
+        elseif k == "lead" or LH.SameName(nm, LY.Short(who)) then x, key = v, nm end
+    end
+    if not x then return nil end
+    if k == "nf" and not x.alt then
+        -- 换写法再邀一次：带服务器 ↔ 去掉服务器（同 _Raid 的 RaidAutoInv.lua）
+        local f = x.full
+        local r = GetNormalizedRealmName and select(2, pcall(GetNormalizedRealmName))
+        local alt = f:find("-", 1, true) and LY.Short(f) or (type(r) == "string" and r ~= "" and (f .. "-" .. r)) or nil
+        x.alt = true
+        if alt and alt ~= f and LY.Invite(alt) then x.full = alt; LY.Log("找不到 " .. tostring(f) .. "，换写法再邀 " .. alt); return "retry" end
+    end
+    LC.inv[key] = nil
+    if t - (LC.said or -1e9) < 30 and LC.saidK == k .. key then return k end
+    LC.said, LC.saidK = t, k .. key
+    local nm = ns.EnSafe and ns.EnSafe(key) or key
+    local s
+    if k == "busy" then
+        s = L("换层拉人：%s 已经进了别人的队（几个帮手同时拉，别人快了一步，或他本来就在队里）。不是你的问题，不扣额度，不用管",
+            "Layer invite: %s is already in another group (another helper was faster) - nothing to do")
+    elseif k == "decl" then
+        s = L("换层拉人：%s 没接受邀请（换层邀请默认要对方自己点「接受」，他可能没看到，或已被别人拉走）。不扣额度",
+            "Layer invite: %s didn't accept (they must click Accept; may have missed it or moved already)")
+    elseif k == "nf" then
+        s = L("换层拉人：找不到 %s（对方可能下线了，或名字写法对不上）。这次没拉成，不扣额度",
+            "Layer invite: %s not found (offline or name mismatch) - not pulled")
+    else
+        s = L("换层拉人：你在别人的队里、不是队长，邀请不了 %s。自动拉只在你单人没组队时拉：先退队，或请队长拉",
+            "Layer invite: you're not the group leader, can't invite %s - leave the group first")
+    end
+    ns.Print(string.format(s, nm))
+    LY.Log("邀请失败 " .. k .. " " .. tostring(key))
+    return k
+end
+LY.OnEvent("CHAT_MSG_SYSTEM", function(msg) pcall(LC.InvFail, msg) end)
+
+-- 位面页卡片 / 鼠标提示：「近 7 天帮过 N 次 · 求助优先级：高」
+function LC.PrioText()
+    local tr = LC.MyTier()
+    local w = tr == 2 and L("|cff33ff66高|r", "|cff33ff66high|r") or tr == 1 and L("普通", "normal") or L("|cffff7766低|r", "|cffff7766low|r")
+    return string.format(L("近 7 天帮过 %d 次 · 求助优先级：%s", "Helped %d this week - request priority: %s"), LC.H7(), w)
 end
 
 -- ---------- 11-22 换层成功率统计（计数在主插件 Layer.lua 的 LY.Stat，存档 layer.st[日期]，只留 14 天）----------
@@ -268,6 +480,7 @@ function LC.Tip()
         L("· 开着「自动帮别人」：在线每 10 分钟 +1（攒满就不加）", "- Auto-help ON: +1 every 10 min online (until max)") .. (LC.AhLeft() or ""),
         L("· 每天送的当天用不完不攒", "- Daily free credits don't carry over"),
         L("· 本公会内互相拉：不限、不扣", "- Guildmates: unlimited, free"),
+        "|cff88ccff" .. LC.PrioText() .. L("（帮 ≥5 次 = 高：先被拉；没帮过也没开帮忙 = 低：晚 5 秒）", " (5+ = first, none = 5s later)") .. "|r",
         string.format(L("· 你累计帮过别人 %d 次：求助时对方会看到；帮过 5 次一轮自动换人最多请 4 位，20 次 5 位（现在 %d 位）", "- You've helped %d times (shown to helpers); 5+ = up to 4 asks per round, 20+ = 5 (now %d)"), n, LC.ChainMax()),
         L("· 没有额度时：「我想换一层」只找公会会员", "- Out of credits: \"Switch layer\" asks guildmates only"),
         "", LC.StatTip(LC.Sum(7)),   -- 11-22 换层成功率细分（卡片上不再写，只在这里）
@@ -275,7 +488,18 @@ function LC.Tip()
 end
 -- 11-24 用户「打开自动帮助，每10分钟加一次，最多次数总数不变」：计时在主插件 LayerHop.lua（存档 cr.s 累计秒数），这里只写规则 / 进度
 LC.AH_SEC = 600
-function LC.AhOn() local d = LY.DB(); return d.on and d.helper and d.autoHelp == true end
+-- 12-15 GI-471：「这次登录全自动」（LH.autoAll）也算开着（同小球 O.AutoOn、主插件 LayerHop.lua 的在线计时）
+function LC.AhOn() local d = LY.DB(); return d.on and d.helper and (d.autoHelp == true or LH.autoAll) and true or false end
+-- 12-15 GI-471 在线满 10 分钟 +1（主插件 LayerHop.lua 计时调）：每次登录第一次 +1、攒满时聊天框各说一句（别的时候不刷屏）
+function LC.OnAh(b)
+    b = tonumber(b) or 0
+    if b >= LC.MAX then
+        ns.Print(string.format(L("自动帮别人：在线计时额度攒满 %d 次（公会外换层先用攒下的，用掉一次 10 分钟后补回）", "Auto-help: online credits full (%d) - spent first, refilled 10 min later"), LC.MAX))
+    elseif not LC.ahSaid then
+        ns.Print(string.format(L("自动帮别人：在线满 10 分钟，公会外换层额度 +1（攒下 %d / %d，之后每 10 分钟 +1）", "Auto-help: 10 min online, +1 credit (%d/%d banked, +1 every 10 min)"), b, LC.MAX))
+    end
+    LC.ahSaid = true
+end
 -- 开着时：「再过 N 分钟 +1」/「攒满了」；关着 = nil
 function LC.AhLeft()
     if not LC.AhOn() then return nil end
@@ -292,6 +516,7 @@ function LC.AhTip(tt)
     tt:AddLine(L("我没组队时，别人求换层直接邀请（不弹框）", "When solo, invite layer requests without a popup"), 1, 1, 1, true)
     tt:AddLine(L("队伍 / 战斗 / 副本里不拉", "Not while grouped, in combat or in instances"), 1, 1, 1, true)
     tt:AddLine(L("帮拉成一次另外 +1", "+1 more per successful pull"), 1, 1, 1, true)
+    tt:AddLine(L("攒满后用额度先扣攒下的，10 分钟后在线补回（每天送的留着）", "When full, banked credits are spent first and refill in 10 min"), 1, 1, 1, true)   -- 12-15 GI-471
 end
 -- 插一行到「我想换一层」和「XX 的位面」标题之间：标题和公会卡片整体下移 BOX_H（PageLayer.lua 每次刷新从 p.cardsY 往下排）
 function LC.Mount(p)
@@ -326,8 +551,7 @@ end
 -- 三行字（各一行、不折行）：今天还剩几次 / 怎么攒 / 帮过几次（LayerPub.lua 的 LP.Refresh 每次刷新调）
 function LC.Lines()
     if LC.Unlimited() then
-        return "|cff33ff66" .. L("换层额度：已解除次数限制，可无限制换层", "Help credits: unlimited layer switching") .. "|r",
-            string.format(L("你累计帮过别人 %d 次（求助时对方会看到）· 帮别人拉一次照样记一笔", "You've helped others %d times (shown when you ask)"), LC.State().n)
+        return "|cff33ff66" .. (LC.InGI() and L("互助额度：Gearinsight 公会 · 开着帮忙不限次数", "Help credits: Gearinsight guild, helping on - unlimited") or L("互助额度：换层不限次数", "Help credits: unlimited")) .. "|r", LC.PrioText()
     end
     local left, free, bank, n = LC.Left()
     local a
@@ -336,6 +560,8 @@ function LC.Lines()
     else
         a = "|cffff7766" .. string.format(L("公会外换层额度用完了：只找公会会员，明天再送 %d 次", "No credits: guild only, %d more tomorrow"), LC.FREE) .. "|r"
     end
+    -- 12-13 GI-460：Gearinsight 公会但关了帮忙 → 第二行写清楚怎么恢复不限
+    if LC.InGI() then return a, "|cffffaa33" .. L("开着「帮别人换层」就不限", "Turn on helping for unlimited") .. "|r · " .. LC.PrioText() end
     -- 11-24 加「开着自动帮别人每 10 分钟 +1」；「每天送的当天不攒」挪进鼠标提示（一行装不下）
     return a, L("|cffffaa33只有帮别人才能攒额度：帮拉成一次 +1|r · 开自动帮人每 10 分钟 +1 · 指这里看规则", "|cffffaa33Only helping earns: +1 per pull|r - auto-help ON: +1 / 10 min - hover for rules")
 end
@@ -374,16 +600,20 @@ function LC.AskRestore()
     local d = LY.DB(); local s = d.ask
     if type(s) ~= "table" then return end
     local tw, tn = time(), now()
-    for name, w in pairs(type(s.b) == "table" and s.b or {}) do
-        local ago = tw - w
-        if ago >= 0 and ago < LH.REASK and (LH.askedBy[name] or -1e9) < tn - ago then LH.askedBy[name] = tn - ago end
+    for k, tb in pairs({ a = LH.askedAt, b = LH.askedBy }) do
+        for name, w in pairs(type(s[k]) == "table" and s[k] or {}) do
+            local ago = tw - w
+            if ago >= 0 and ago < LH.REASK and (tb[name] or -1e9) < tn - ago then tb[name] = tn - ago end
+        end
     end
 end
 function LC.AskSave()
     local d = LY.DB(); local tw, tn = time(), now()
-    local s = { b = {} }
-    for name, t in pairs(LH.askedBy) do if tn - t < LH.REASK then s.b[name] = math.floor(tw - (tn - t)) end end
-    d.ask = next(s.b) and s or nil
+    local s = { a = {}, b = {} }
+    for k, tb in pairs({ a = LH.askedAt, b = LH.askedBy }) do
+        for name, t in pairs(tb) do if tn - t < LH.REASK then s[k][name] = math.floor(tw - (tn - t)) end end
+    end
+    d.ask = (next(s.a) or next(s.b)) and s or nil
 end
 pcall(LC.AskRestore)
 do

@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
-["session"] = 250,
 ["lastSanitation"] = 3,
+["session"] = 261,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",
@@ -213,8 +213,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/Spy/Spy.toc:68 Error loading Interface/AddOns/Spy/PetKills.lua",
-["time"] = 1794882840,
 ["session"] = 108,
+["time"] = 1794882840,
 ["counter"] = 1,
 },
 {
@@ -259,8 +259,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Questie'\nLua Taint: Questie\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["session"] = 147,
 ["time"] = 1795495911,
+["session"] = 147,
 ["counter"] = 1,
 },
 {
@@ -305,8 +305,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["session"] = 199,
 ["time"] = 1796140643,
+["session"] = 199,
 ["counter"] = 3,
 },
 {
@@ -335,8 +335,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:1 Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:29: '<eof>' expected near 'end'",
-["time"] = 1796310273,
 ["session"] = 204,
+["time"] = 1796310273,
 ["counter"] = 11,
 },
 {
@@ -389,62 +389,62 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/!BugGrabber/BugGrabber.lua:-1: insecure scripts exceeded execution limit for addon !BugGrabber",
-["session"] = 227,
 ["time"] = 1797174603,
+["session"] = 227,
 ["counter"] = 10,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:558: in function 'OnPreSendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:297: in function 'SendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:426: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["session"] = 227,
 ["time"] = 1797174607,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:415: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:414>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["session"] = 227,
 ["time"] = 1797174607,
+["session"] = 227,
 ["counter"] = 3,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:415: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:414>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["session"] = 227,
 ["time"] = 1797174607,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:394: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:393>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["session"] = 227,
 ["time"] = 1797174607,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:394: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:393>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["session"] = 227,
 ["time"] = 1797174607,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:389: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:388>\n[C]: in function 'Show'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:547: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["session"] = 227,
 ["time"] = 1797174712,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:389: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:388>\n[C]: in function 'Show'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:547: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["session"] = 227,
 ["time"] = 1797174712,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:407: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:406>\n[C]: in function 'SetFocus'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:548: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["session"] = 227,
 ["time"] = 1797174712,
+["session"] = 227,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:407: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:406>\n[C]: in function 'SetFocus'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:548: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["session"] = 227,
 ["time"] = 1797174712,
+["session"] = 227,
 ["counter"] = 4,
 },
 {
@@ -494,6 +494,22 @@ BugGrabberDB = {
 ["stack"] = "[Interface/AddOns/GearInsight_Forever_Bis/BisPage.lua]:571: in function <Interface/AddOns/GearInsight_Forever_Bis/BisPage.lua:560>\n",
 ["session"] = 245,
 ["counter"] = 7,
+},
+{
+["message"] = "Interface/AddOns/GearInsight_Forever_Bis/BisPage.lua:588: attempt to perform arithmetic on local 'b' (a nil value)",
+["time"] = 1797522806,
+["locals"] = "self=Button <BisPage.lua:255>{\n cell=<table>\n icon=Texture <BisPage.lua:262>\n Center=Texture <NineSlice.lua:52>\n RightEdge=Texture <NineSlice.lua:52>\n backdropInfo=<table>\n BottomEdge=Texture <NineSlice.lua:52>\n BottomLeftCorner=Texture <NineSlice.lua:52>\n BottomRightCorner=Texture <NineSlice.lua:52>\n TopEdge=Texture <NineSlice.lua:52>\n TopRightCorner=Texture <NineSlice.lua:52>\n TopLeftCorner=Texture <NineSlice.lua:52>\n LeftEdge=Texture <NineSlice.lua:52>\n}\ncc=true\nc=<table>{\n es=<table>\n est=\"miss\"\n entry=<table>\n cmp=\"inlist\"\n t5=Button <BisPage.lua:270>\n key=\"head\"\n inv=\"HeadSlot\"\n pickSpell=22840\n it=<table>\n top=<table>\n hex=\"a335ee\"\n eqRank=4\n side=\"R\"\n y=-16\n ehit=Button <BisPage.lua:288>\n x=4\n w=<table>\n hit=Button <BisPage.lua:287>\n bis=Button <BisPage.lua:255>\n l3=FontString <BisPage.lua:248>\n l2=FontString <BisPage.lua:248>\n l1=FontString <BisPage.lua:248>\n en=Button <BisPage.lua:255>\n worn=Button <BisPage.lua:255>\n slotKey=\"head\"\n}\nT=GameTooltip <GameTooltip.xml:249>{\n ItemTooltip=Frame <GameTooltip.xml:254>\n BottomOverlay=Texture <SharedTooltipTemplates.xml:28>\n NineSlice=Frame <SharedTooltipTemplates.xml:19>\n suppressAutomaticCompareItem=false\n textLeft1Font=\"GameTooltipHeaderText\"\n TopOverlay=Texture <SharedTooltipTemplates.xml:23>\n TextLeft1=GameTooltipTextLeft1 <SharedTooltipTemplates.xml:35>\n __gifBisHk=true\n processingInfo=<table>\n infoList=<table>\n shouldRefreshData=false\n supportsItemComparison=true\n supportsDataRefresh=true\n textLeft2Font=\"GameTooltipText\"\n textRight2Font=\"GameTooltipText\"\n shoppingTooltips=<table>\n TextRight1=GameTooltipTextRight1 <SharedTooltipTemplates.xml:36>\n StatusBar=GameTooltipStatusBar <GameTooltip.xml:9>\n waitingForData=false\n layoutType=\"TooltipDefaultLayout\"\n updateTooltipTimer=0.153000\n __dfAugHooked=true\n TextRight2=GameTooltipTextRight2 <SharedTooltipTemplates.xml:42>\n TextLeft2=GameTooltipTextLeft2 <SharedTooltipTemplates.xml:41>\n textRight1Font=\"GameTooltipHeaderText\"\n}\ninf=<table>{\n spell=22840\n s=\"任务：急速圣典 · 博学者莱德罗斯（厄运之槌）\"\n eff=\"攻击速度 +1%\"\n how=\"quest\"\n func=false\n ench=2543\n g=<table>\n prof=\"\"\n kit=18329\n sEn=\"Quest: Libram of Rapidity · Lorekeeper Lydros (Dire Maul)\"\n zh=\"急速秘药\"\n trainer=false\n}\ne=<table>{\n pctE=96\n spell=22840\n pct=93.300000\n rank=1\n n=291\n}\nok=true\nf=GameTooltipTextLeft1 <SharedTooltipTemplates.xml:35>\nr=\"急速秘药\"\nx=\"急速秘药\"\na=1\nb=nil\n(*temporary)=GameTooltipTextLeft1 <SharedTooltipTemplates.xml:35>\n(*temporary)=\"\"\n(*temporary)=\"急速秘药\"\n(*temporary)=\"急速秘药\"\n(*temporary)=1\n(*temporary)=\"急速秘药\"\n(*temporary)=\"[�-�]\"\n(*temporary)=1\n(*temporary)=\"attempt to perform arithmetic on local 'b' (a nil value)\"\nns=<table>{\n modules=<table>\n _SettingsItems=<table>\n ItemRecommendIds=<table>\n LANGS=<table>\n _planReady=true\n BisCurKeys=<table>\n PvPShout=<table>\n db=<table>\n RaidCmdIndex=<table>\n MerchantDock=<table>\n SpecGear=<table>\n TALENT_EVENTS=<table>\n Perf=<table>\n EnchantData=<table>\n LootIndex=<table>\n CLASSES=<table>\n WhatsNew=<table>\n ProfTrain=<table>\n ROLE_NAME=<table>\n TW_CHAR=<table>\n TalentWclData=<table>\n W=<table>\n clientTw=false\n PetTameObs=<table>\n InviteMenu=<table>\n Keys=<table>\n _BagStubEv=Frame <BagStub.lua:236>\n LayerGuild=<table>\n MacroPinRanks=<table>\n PartyPlan=<table>\n Dura=<table>\n VerNotice=<table>\n CLASS_ICON=<table>\n _LazySpecs=<table>\n inviteMenu=true\n _BagMod=<table>\n AHBtn=<table>\n MacroSpellNames=<table>\n _Features=<table>\n Layer=<table>\n Prof=<table>\n ProfAssistData=<table>\n LowRank=<table>\n DungeonNav=<table>\n _BagFull=<table>\n BuffAskMenu=<table>\n SellAH=<table>\n MageConjure=<table>\n zh=true\n KeysForms=<table>\n _TabGroups=<table>\n BisData=<table>\n DnavLoot=<table>\n _Pages=<table>\n SlashHint=\"/gi\"\n DungeonGuideData=<table>\n RareCall=<table>\n MageAskMenu=<table>\n CALL_PRESETS=<table>\n PartyGear=<table>\n Ammo=<table>\n CLASS_COLOR=<table>\n TrainNow=<table>\n Camp=<table>\n SideChains=<table>\n _ClassMod=<table>\n PetData=<table>\n SSGonePop=<table>\n ProfAssist=<table>\n BagButtons=<table>\n PerfGuard=<table>\n CALL_DEFAULT=\"老哥\"\n DnavPortrait=<t",
+["stack"] = "[Interface/AddOns/GearInsight_Forever_Bis/BisPage.lua]:588: in function <Interface/AddOns/GearInsight_Forever_Bis/BisPage.lua:577>\n",
+["session"] = 258,
+["counter"] = 76,
+},
+{
+["message"] = "[ADDON_ACTION_FORBIDDEN] 插件 'GearInsight_Forever_Raid' 尝试调用保护功能 'UNKNOWN()'。",
+["time"] = 1797523487,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_FORBIDDEN\"\naddonName=\"GearInsight_Forever_Raid\"\naddonFunc=\"UNKNOWN()\"\nname=\"GearInsight_Forever_Raid\"\nbadAddons=<table>{\n GearInsight_Forever_Raid=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: ?\n[C]: in function 'pcall'\n[Interface/AddOns/GearInsight_Forever_Raid/DeathLog.lua]:454: in function 'Zone'\n[Interface/AddOns/GearInsight_Forever_Raid/DeathLog.lua]:466: in function <...terface/AddOns/GearInsight_Forever_Raid/DeathLog.lua:460>\n",
+["session"] = 258,
+["counter"] = 1,
 },
 },
 }

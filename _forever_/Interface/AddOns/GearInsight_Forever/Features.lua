@@ -343,6 +343,11 @@ F({ key = "autobuff", cat = "class", zh = "一键给路人上BUFF", en = "One-ke
     end,
     dzh = "法师 / 牧师 / 德鲁伊：屏幕上一个按钮，自动挑附近缺你 BUFF 的玩家，按一下（或快捷键）给他上一个", den = "Mage / Priest / Druid: a button that picks nearby players missing your buff; press to buff one" })
 
+-- 12-16 用户「设置里搜「驱散」搜不到」：驱散面板进功能中心（功能页搜索找得到）。开关复用内核 GroupHookStub.lua 登记的 dispel.on（职业专属 + 没装 _Dispel 不登记 → 不显示）
+F({ key = "dispel", cat = "class", zh = "驱散面板", en = "Dispel panel", sw = "dispel.on", def = false,
+    avail = function() return (ns._SettingsItems or {})["dispel.on"] ~= nil end,
+    dzh = "牧师 / 骑士 / 萨满 / 德鲁伊 / 法师：小队伍框，队友中了你能驱的减益才亮，点格子直接驱散（战斗中可用）", den = "Priest / Paladin / Shaman / Druid / Mage: a small group frame that lights up when you can dispel someone; click to dispel" })
+
 -- ---------- 专业 ----------
 F({ key = "prof", cat = "prof", zh = "专业助手", en = "Profession helper", pageFeat = true, page = "prof", def = true,
     dzh = "每个专业最省材料的冲级路线、材料清单", den = "Cheapest leveling route and shopping list per profession" })
@@ -364,6 +369,10 @@ F({ key = "selljunk", cat = "bag", zh = "卖垃圾", en = "Sell junk", sw = "sel
 F({ key = "bagbuttons", cat = "bag", zh = "背包按钮", en = "Bag buttons", sw = "bagbtn.gen", def = true, files = { "BagButtons.lua" }, page = "trash",
     avail = function() return ns.BagButtons ~= nil end,
     dzh = "背包窗口上放「清背包」「卖垃圾」两个小按钮", den = "Bag cleanup / Sell junk buttons on your bag window" })
+-- 12-16 吃药转盘进功能中心（同驱散面板）：开关复用内核 GroupHookStub.lua 登记的 wheel.on（12-15 起默认开）
+F({ key = "wheel", cat = "bag", zh = "快速吃药转盘", en = "Consumable wheel", sw = "wheel.on", def = true,
+    avail = function() return (ns._SettingsItems or {})["wheel.on"] ~= nil end,
+    dzh = "屏幕上常驻一圈背包里的消耗品（药水 / 合剂 / 食物），点哪格用哪格，战斗中可用", den = "A ring of your bag consumables on screen; click one to use it (works in combat)" })
 
 -- ---------- 社交 ----------
 F({ key = "group", cat = "social", zh = "组队（附近任务）", en = "Group up (nearby quests)", sw = "group.load", def = true, mod = "group",
@@ -399,7 +408,7 @@ F({ key = "lvlshare", cat = "social", zh = "升级播报", en = "Level-up shout"
         local cur = db().lvlShare or "ask"
         if v and cur == "off" then ns.LevelShare.SetMode("ask") elseif not v and cur ~= "off" then ns.LevelShare.SetMode("off") end
     end,
-    dzh = "升级时发到公会频道（6 级起，逢 5 级自动、其他弹框问）", den = "Shouts level-ups to guild chat (from 6)" })
+    dzh = "升级时弹框问要不要发到公会频道（6 级起，点了才发；自动发档要自己选）", den = "Shouts level-ups to guild chat (from 6)" })
 F({ key = "lvlmute", cat = "social", zh = "屏蔽别人的升级播报", en = "Hide others' level-up spam", sw = "guild.mute", def = false, files = { "LevelMute.lua" },
     avail = function() return ns.LevelMute ~= nil end,
     dzh = "隐藏各家插件在公会 / 队伍里刷的升级 / 入会欢迎", den = "Hides addon level-up / welcome spam in guild and group chat" })
@@ -413,9 +422,9 @@ F({ key = "tentshout", cat = "social", zh = "帐篷通报", en = "Tent announce"
     get = function() return ns.PvPShout.On("tent") end,
     set = function(v) ns.PvPShout.Set("tent", v) end,
     dzh = "自己放帐篷时弹框问要不要通报公会 / 队伍（带坐标），点了才发", den = "Offers to announce your tent to guild or group (with location)" })
-F({ key = "trade", cat = "social", zh = "交易回执", en = "Trade receipt", sw = "trade.on", def = true, files = { "TradeReceipt.lua" },
+F({ key = "trade", cat = "social", zh = "交易回执", en = "Trade receipt", sw = "trade.on", def = false, files = { "TradeReceipt.lua" },
     avail = function() return ns.TradeReceipt ~= nil end,
-    dzh = "交易成功后私聊对方写明给了什么", den = "Whispers your partner what you gave after a trade" })
+    dzh = "交易成功后自动私聊对方写明给了什么（默认关）", den = "Whispers your partner what you gave after a trade" })
 F({ key = "invite", cat = "social", zh = "右键邀请入会", en = "Invite to guild", sw = "guild.invite", def = true, files = { "InviteMenu.lua" },
     avail = function() return ns.InviteMenu ~= nil and ns.InviteMenu.Enabled ~= nil end,
     dzh = "右键玩家菜单里加「邀请入会」", den = "Adds Invite to guild to the player right-click menu" })

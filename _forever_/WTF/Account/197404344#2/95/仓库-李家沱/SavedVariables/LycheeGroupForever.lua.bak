@@ -1,0 +1,2 @@
+
+LycheeGroupForeverPrefsDB = nil
