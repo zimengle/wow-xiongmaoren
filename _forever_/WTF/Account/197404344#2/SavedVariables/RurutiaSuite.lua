@@ -95,10 +95,10 @@ RurutiaSuiteDB = {
 ["friendlyPlayerNameSnapshots"] = {
 ["classic-infinite"] = {
 ["UnitNameFriendlyGuardianName"] = "0",
-["UnitNameFriendlyPlayerName"] = "0",
+["UnitNameFriendlyMinionName"] = "1",
 ["UnitNameFriendlyPetName"] = "1",
 ["UnitNameFriendlyTotemName"] = "0",
-["UnitNameFriendlyMinionName"] = "1",
+["UnitNameFriendlyPlayerName"] = "0",
 },
 },
 },

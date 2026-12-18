@@ -50,10 +50,10 @@ LFGForeverCharDB = {
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
-["Expert"] = true,
-["Learning"] = true,
-["FunSerious"] = true,
 ["FunRelaxed"] = true,
+["Expert"] = true,
+["FunSerious"] = true,
+["Learning"] = true,
 },
 ["languages"] = {
 ["zhCN"] = true,

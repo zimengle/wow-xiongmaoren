@@ -192,16 +192,16 @@ BiaoGe = {
 },
 ["boss14"] = {
 },
-["boss21"] = {
+["boss10"] = {
 },
-["boss19"] = {
+["boss21"] = {
 },
 ["boss4"] = {
 ["zhuangbei1"] = "T补贴",
 ["zhuangbei2"] = "N补贴",
 ["zhuangbei3"] = "DPS补贴",
 },
-["boss10"] = {
+["boss19"] = {
 },
 ["boss18"] = {
 },
@@ -509,7 +509,7 @@ nil,
 ["bootyBayWeekly"] = {
 ["status"] = "incomplete",
 ["resetsAt"] = 1798066799,
-["observedAt"] = 1797593773,
+["observedAt"] = 1797598943,
 },
 },
 ["realmId"] = 0,
@@ -520,7 +520,7 @@ nil,
 ["maxSkill"] = 75,
 },
 },
-["restXpObservedAt"] = 1797592758,
+["restXpObservedAt"] = 1797598940,
 ["restXpPercent"] = 0,
 ["raidStates"] = {
 },
@@ -605,7 +605,7 @@ nil,
 },
 },
 ["player"] = "巴菲特 李家沱",
-["updatedAt"] = 1797593989,
+["updatedAt"] = 1797599053,
 ["faction"] = "Horde",
 ["professions"] = {
 {
@@ -613,11 +613,11 @@ nil,
 ["name"] = "炼金术",
 ["icon"] = 136240,
 ["skillLineId"] = 171,
-["skill"] = 78,
+["skill"] = 83,
 },
 },
 ["itemLevel"] = 58.0625,
-["money"] = 2717485,
+["money"] = 2703351,
 ["level"] = 60,
 },
 ["仓库 李家沱"] = {
@@ -784,16 +784,16 @@ nil,
 {
 ["maxSkill"] = 75,
 ["name"] = "制皮",
+["icon"] = 136247,
 ["skillLineId"] = 165,
 ["skill"] = 23,
-["icon"] = 136247,
 },
 {
 ["maxSkill"] = 150,
 ["name"] = "剥皮",
+["icon"] = 134366,
 ["skillLineId"] = 393,
 ["skill"] = 103,
-["icon"] = 134366,
 },
 },
 ["itemLevel"] = 59.875,
@@ -899,28 +899,8 @@ nil,
 ["重庆 智能体"] = 0,
 },
 },
-["clearBiaoGeMoney"] = {
-["UBRSforever"] = {
-["name"] = "重庆 智能体",
-["money"] = 399,
-["realmID"] = 0,
-["FB"] = "UBRSforever",
-["time"] = 1797520816,
-},
-},
-["Auction"] = {
-["money"] = 100,
-["duration"] = 40,
-["fastMoney"] = {
-100,
-300,
-500,
-1000,
-2000,
-},
-["aotoSendLate"] = 3,
-},
 ["migrated_dropIdentityFields"] = true,
+["font"] = "ARKai_T.ttf",
 ["BDforever"] = {
 ["boss8"] = {
 },
@@ -969,13 +949,22 @@ nil,
 ["boss20"] = {
 },
 },
+["clearBiaoGeMoney"] = {
+["UBRSforever"] = {
+["name"] = "重庆 智能体",
+["money"] = 399,
+["realmID"] = 0,
+["FB"] = "UBRSforever",
+["time"] = 1797520816,
+},
+},
 ["lastFrame"] = "FB",
 ["playerInfo"] = {
 [0] = {
 ["巴菲特 李家沱"] = {
 ["faction"] = "Horde",
 ["talent"] = 1,
-["iLevel"] = 58.0625,
+["iLevel"] = 0,
 ["class"] = "PRIEST",
 ["level"] = 60,
 ["raceID"] = 8,
@@ -998,5 +987,16 @@ nil,
 },
 },
 },
-["font"] = "ARKai_T.ttf",
+["Auction"] = {
+["money"] = 100,
+["duration"] = 40,
+["fastMoney"] = {
+100,
+300,
+500,
+1000,
+2000,
+},
+["aotoSendLate"] = 3,
+},
 }

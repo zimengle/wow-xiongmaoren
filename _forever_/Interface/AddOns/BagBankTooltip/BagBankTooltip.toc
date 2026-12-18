@@ -1,0 +1,11 @@
+## Interface: 16001, 120000, 120001, 120005, 120007, 120100, 120105, 120107
+## Title: BagBankTooltip
+## Title-zhCN: |cff66ccff背包/离线银行数量提示|r (BagBankTooltip)
+## Notes: Shows current bag and offline bank item counts in item tooltips.
+## Notes-zhCN: 鼠标移动到物品上时，在提示框中分别显示当前背包和离线银行中已存在的个数。输入 /bbt 查看命令。
+## Author: BagBankTooltip
+## Version: 1.0.0
+## SavedVariables: BagBankTooltipDB
+## IconTexture: Interface\Icons\INV_Misc_Bag_08
+
+BagBankTooltip.lua

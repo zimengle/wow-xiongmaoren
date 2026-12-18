@@ -83,9 +83,9 @@ DungeonsForeverGearDB = {
 {
 ["items"] = {
 ["waist"] = 18104,
-["neck"] = 12103,
+["legs"] = 14612,
 ["finger"] = 18522,
-["finger2"] = 18522,
+["neck"] = 12103,
 ["trinket"] = 280060,
 ["two-hand"] = 18538,
 ["back"] = 22337,
@@ -96,7 +96,7 @@ DungeonsForeverGearDB = {
 ["hands"] = 14615,
 ["wrist"] = 17714,
 ["shoulder"] = 11722,
-["legs"] = 14612,
+["finger2"] = 18522,
 },
 ["t"] = 1795443141,
 ["sig"] = "2.1.124|23|shaman|pve|enh|dungeon|60|1|0|0|1|a",

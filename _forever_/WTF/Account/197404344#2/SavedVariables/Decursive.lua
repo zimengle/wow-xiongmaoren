@@ -1,7 +1,7 @@
 
 DecursiveDB = {
 ["global"] = {
-["LastVersionAnnounce"] = 1797591720,
+["LastVersionAnnounce"] = 1797597840,
 ["delayedDebuffOccurences"] = 13,
 ["delayedUnDebuffOccurences"] = 5,
 ["NonRelease"] = "2.9.0-RC5",

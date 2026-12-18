@@ -425,13 +425,13 @@ AutoBarDB2 = {
 ["buttonKey"] = "AutoBarButtonShields",
 ["defaultButtonIndex"] = 11,
 },
-["AutoBarButtonTrap"] = {
+["AutoBarButtonInterrupt"] = {
 ["barKey"] = "AutoBarClassBarHunter",
-["buttonClass"] = "AutoBarButtonTrap",
+["buttonClass"] = "AutoBarButtonInterrupt",
 ["square_popups"] = true,
 ["enabled"] = true,
-["buttonKey"] = "AutoBarButtonTrap",
-["defaultButtonIndex"] = 4,
+["buttonKey"] = "AutoBarButtonInterrupt",
+["defaultButtonIndex"] = 12,
 },
 ["AutoBarButtonDebuff"] = {
 ["barKey"] = "AutoBarClassBarHunter",
@@ -449,14 +449,6 @@ AutoBarDB2 = {
 ["buttonKey"] = "AutoBarButtonClassPet",
 ["defaultButtonIndex"] = 7,
 },
-["AutoBarButtonInterrupt"] = {
-["barKey"] = "AutoBarClassBarHunter",
-["buttonClass"] = "AutoBarButtonInterrupt",
-["square_popups"] = true,
-["enabled"] = true,
-["buttonKey"] = "AutoBarButtonInterrupt",
-["defaultButtonIndex"] = 12,
-},
 ["AutoBarButtonCharge"] = {
 ["barKey"] = "AutoBarClassBarHunter",
 ["buttonClass"] = "AutoBarButtonCharge",
@@ -464,6 +456,14 @@ AutoBarDB2 = {
 ["enabled"] = true,
 ["buttonKey"] = "AutoBarButtonCharge",
 ["defaultButtonIndex"] = 2,
+},
+["AutoBarButtonTrap"] = {
+["barKey"] = "AutoBarClassBarHunter",
+["buttonClass"] = "AutoBarButtonTrap",
+["square_popups"] = true,
+["enabled"] = true,
+["buttonKey"] = "AutoBarButtonTrap",
+["defaultButtonIndex"] = 4,
 },
 ["AutoBarButtonClassPets3"] = {
 ["barKey"] = "AutoBarClassBarHunter",

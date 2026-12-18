@@ -142,16 +142,16 @@ BiaoGe = {
 },
 ["boss14"] = {
 },
-["boss19"] = {
+["boss21"] = {
 },
-["boss10"] = {
+["boss19"] = {
 },
 ["boss4"] = {
 ["zhuangbei3"] = "DPS补贴",
 ["zhuangbei2"] = "N补贴",
 ["zhuangbei1"] = "T补贴",
 },
-["boss21"] = {
+["boss10"] = {
 },
 ["boss13"] = {
 },
@@ -200,17 +200,17 @@ BiaoGe = {
 },
 ["zhuangbei9"] = "|cnIQ4:|Hitem:17064::::::::60:1489:::::::::|h[龙鳞碎片]|h|r",
 ["itemLevel9"] = 68,
-["loot4"] = {
+["zhuangbei6"] = "|cnIQ4:|Hitem:279031::::::::60:1489:::::::::|h[守望者的腐化头盔]|h|r",
+["bindOnEquip2"] = true,
+["zhuangbei2"] = "|cnIQ3:|Hitem:13075::::::::60:1489:::::::::|h[魔翼护腿]|h|r",
+["loot2"] = {
 {
 ["player"] = "邪鳃咽鱼 咕咕嘎嘎",
 ["class"] = "WARLOCK",
-["time"] = 1797522610,
+["time"] = 1797522609,
 ["count"] = 1,
 },
 },
-["bindOnEquip2"] = true,
-["zhuangbei2"] = "|cnIQ3:|Hitem:13075::::::::60:1489:::::::::|h[魔翼护腿]|h|r",
-["zhuangbei6"] = "|cnIQ4:|Hitem:279031::::::::60:1489:::::::::|h[守望者的腐化头盔]|h|r",
 ["zhuangbei10"] = "|cnIQ4:|Hitem:278551::::::::60:1489:::::::::|h[主母的呼唤]|h|r",
 ["loot6"] = {
 {
@@ -220,15 +220,15 @@ BiaoGe = {
 ["count"] = 1,
 },
 },
-["loot2"] = {
+["loot9"] = {
 {
 ["player"] = "邪鳃咽鱼 咕咕嘎嘎",
 ["class"] = "WARLOCK",
-["time"] = 1797522609,
+["time"] = 1797522610,
 ["count"] = 1,
 },
 },
-["loot9"] = {
+["loot4"] = {
 {
 ["player"] = "邪鳃咽鱼 咕咕嘎嘎",
 ["class"] = "WARLOCK",
@@ -509,7 +509,7 @@ nil,
 ["bootyBayWeekly"] = {
 ["status"] = "incomplete",
 ["resetsAt"] = 1798066799,
-["observedAt"] = 1797592718,
+["observedAt"] = 1797597953,
 },
 },
 ["realmId"] = 0,
@@ -520,7 +520,7 @@ nil,
 ["maxSkill"] = 75,
 },
 },
-["restXpObservedAt"] = 1797592751,
+["restXpObservedAt"] = 1797597952,
 ["restXpPercent"] = 0,
 ["raidStates"] = {
 },
@@ -605,26 +605,19 @@ nil,
 },
 },
 ["player"] = "巴菲特 李家沱",
-["updatedAt"] = 1797592751,
+["updatedAt"] = 1797598200,
 ["faction"] = "Horde",
 ["professions"] = {
 {
-["maxSkill"] = 75,
-["name"] = "草药学",
-["icon"] = 136246,
-["skillLineId"] = 182,
-["skill"] = 20,
-},
-{
-["maxSkill"] = 75,
-["name"] = "附魔",
-["icon"] = 136244,
-["skillLineId"] = 333,
-["skill"] = 5,
+["maxSkill"] = 150,
+["name"] = "炼金术",
+["icon"] = 136240,
+["skillLineId"] = 171,
+["skill"] = 83,
 },
 },
 ["itemLevel"] = 58.0625,
-["money"] = 2750756,
+["money"] = 2703351,
 ["level"] = 60,
 },
 ["仓库 李家沱"] = {
@@ -725,16 +718,16 @@ nil,
 {
 ["maxSkill"] = 75,
 ["name"] = "制皮",
+["skillLineId"] = 165,
 ["skill"] = 23,
 ["icon"] = 136247,
-["skillLineId"] = 165,
 },
 {
 ["maxSkill"] = 150,
 ["name"] = "剥皮",
+["skillLineId"] = 393,
 ["skill"] = 103,
 ["icon"] = 134366,
-["skillLineId"] = 393,
 },
 },
 ["itemLevel"] = 59.875,
@@ -906,6 +899,7 @@ nil,
 ["重庆 智能体"] = 0,
 },
 },
+["font"] = "ARKai_T.ttf",
 ["Auction"] = {
 ["money"] = 100,
 ["duration"] = 40,
@@ -917,46 +911,6 @@ nil,
 2000,
 },
 ["aotoSendLate"] = 3,
-},
-["font"] = "ARKai_T.ttf",
-["migrated_dropIdentityFields"] = true,
-["playerInfo"] = {
-[0] = {
-["巴菲特 李家沱"] = {
-["talent"] = 1,
-["faction"] = "Horde",
-["class"] = "PRIEST",
-["level"] = 60,
-["iLevel"] = 57.9375,
-["raceID"] = 8,
-},
-["仓库 李家沱"] = {
-["faction"] = "Horde",
-["talent"] = 1,
-["iLevel"] = 0,
-["level"] = 1,
-["class"] = "WARRIOR",
-["raceID"] = 8,
-},
-["重庆 智能体"] = {
-["faction"] = "Alliance",
-["talent"] = 1,
-["iLevel"] = 59.875,
-["class"] = "SHAMAN",
-["level"] = 60,
-["raceID"] = 3,
-},
-},
-},
-["lastFrame"] = "FB",
-["clearBiaoGeMoney"] = {
-["UBRSforever"] = {
-["name"] = "重庆 智能体",
-["money"] = 399,
-["realmID"] = 0,
-["FB"] = "UBRSforever",
-["time"] = 1797520816,
-},
 },
 ["BDforever"] = {
 ["boss8"] = {
@@ -1004,6 +958,45 @@ nil,
 ["boss7"] = {
 },
 ["boss15"] = {
+},
+},
+["playerInfo"] = {
+[0] = {
+["巴菲特 李家沱"] = {
+["talent"] = 1,
+["faction"] = "Horde",
+["class"] = "PRIEST",
+["level"] = 60,
+["iLevel"] = 58.0625,
+["raceID"] = 8,
+},
+["仓库 李家沱"] = {
+["faction"] = "Horde",
+["talent"] = 1,
+["iLevel"] = 0,
+["level"] = 1,
+["class"] = "WARRIOR",
+["raceID"] = 8,
+},
+["重庆 智能体"] = {
+["faction"] = "Alliance",
+["talent"] = 1,
+["iLevel"] = 59.875,
+["class"] = "SHAMAN",
+["level"] = 60,
+["raceID"] = 3,
+},
+},
+},
+["lastFrame"] = "FB",
+["migrated_dropIdentityFields"] = true,
+["clearBiaoGeMoney"] = {
+["UBRSforever"] = {
+["name"] = "重庆 智能体",
+["money"] = 399,
+["realmID"] = 0,
+["FB"] = "UBRSforever",
+["time"] = 1797520816,
 },
 },
 }
