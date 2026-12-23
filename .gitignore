@@ -2,5 +2,25 @@ _classic_/WTF/Config.wtf
 _classic_ptr_/WTF/Config.wtf
 _classic_titan_/WTF/Config.wtf
 _retail_/WTF/Config.wtf
-_retail_/WTF/Config.wtf
 _anniversary_/WTF/Config.wtf
+
+# Forever: graphics, audio, text-to-speech and controller settings.
+/_forever_/WTF/Config.wtf
+/_forever_/WTF/**/tts-cache-account.txt
+/_forever_/WTF/**/tts-cache-character.txt
+/_forever_/WTF/GamePadConfig_Default.json
+/_forever_/WTF/GamePadConfig_Addons.json
+/_forever_/WTF/gamecontrollerdb.txt
+
+# Keep AutoBar and Fogger settings local without excluding the addons.
+/_forever_/WTF/**/SavedVariables/AutoBar.lua
+/_forever_/WTF/**/SavedVariables/Fogger.lua
+
+# Local backup copies and cache checksums.
+/_forever_/WTF/**/SavedVariables/*.lua.bak
+/_forever_/WTF/**/SavedVariables/*.lua.nbbbak
+/_forever_/WTF/**/*.old
+/_forever_/WTF/**/cache.md5
+
+# ForeverAH stores auction scans, separate from the addon code.
+/_forever_/WTF/Account/*/SavedVariables/ForeverAH.lua
