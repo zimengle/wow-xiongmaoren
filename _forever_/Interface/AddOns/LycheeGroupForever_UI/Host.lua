@@ -29,7 +29,7 @@ function UI:ClampPosition()
     local screenWidth, screenHeight, ratio = Resize:GetScreenBounds(frame)
     local parentLeft, parentBottom = (UIParent:GetLeft() or 0) * ratio, (UIParent:GetBottom() or 0) * ratio
     left, top = left - parentLeft, top - parentBottom
-    local x = math.max(0, math.min(screenWidth - frame:GetWidth(), left))
+    local x = math.max(0, math.min(screenWidth - frame:GetWidth() - (self.dockWidth or 0), left))
     local y = math.max(frame:GetHeight(), math.min(screenHeight, top))
     if math.abs(x - left) < .5 and math.abs(y - top) < .5 then return end
     frame:ClearAllPoints()
@@ -61,47 +61,45 @@ function UI:OpenMenu(anchor, items, onPick, options)
     return self:GetContext():OpenMenu(anchor, items, onPick, options)
 end
 
-function UI:SetGuideProviders(groupProvider, notesProvider)
-    if self.guideGroup == groupProvider and self.guideNotes == notesProvider then return end
-    self.guideGroup = groupProvider
-    self.guideNotes = notesProvider
+function UI:SetSandboxProviders(groupProvider, notesProvider)
+    if self.sandboxGroup == groupProvider and self.sandboxNotes == notesProvider then return end
+    if self.whisperEditor then self.overlays:Close("autoWhisper", "provider") end
+    local reopen = self.dockWidth
+    if groupProvider and not self.sandboxGroup then
+        self.restoreContacts = reopen
+        reopen = nil
+    elseif self.sandboxGroup and not groupProvider then
+        reopen, self.restoreContacts = self.restoreContacts, nil
+    end
+    if self.dockWidth then self:CloseContacts() end
+    self.sandboxGroup = groupProvider
+    self.sandboxNotes = notesProvider
+    if self.contactsButton and not self.hiding then
+        self:BindContacts()
+        if reopen then self:OpenContacts() end
+    end
     local current = self.current
     if current and current.controller and current.controller.active then
         current.controller:Leave()
+        if self.hiding then return end
         current.controller:Enter()
         self:LayoutPage(true)
     end
 end
 
-function UI:SetGuideGroup(provider)
-    return self:SetGuideProviders(provider, nil)
+function UI:ClearSandboxProviders()
+    self:SetSandboxProviders(nil, nil)
 end
 
 function UI:GetGroup()
-    return self.guideGroup or Registry:GetService("group")
+    return self.sandboxGroup or Registry:GetService("group")
 end
 
 function UI:GetNotes()
-    if self.guideNotes then return self.guideNotes end
+    if self.sandboxNotes then return self.sandboxNotes end
     local notes = Registry:GetService("notes")
     if notes then return notes end
     return Loader:EnsureModule("notes")
-end
-
-function UI:OpenGuide(opts)
-    if InCombatLockdown() then
-        local err = A:GetLocale() == "enUS" and "Start the guide after combat." or "请在战斗结束后开始引导。"
-        if not self:ShowNotice(err) then A:Print(err) end
-        return false, err
-    end
-    local guide, reason = Loader:EnsureModule("guide")
-    if guide and guide.Open then
-        local ok, err = guide:Open(opts)
-        if not ok and err and not self:ShowNotice(err) then A:Print(err) end
-        return ok, err
-    end
-    if reason and not self:ShowNotice(reason) then A:Print(reason) end
-    return false, reason
 end
 
 local function CreateNav(host, parent, entry, primary)
@@ -241,10 +239,10 @@ function UI:LayoutHeader()
         button:SetPoint("RIGHT", previous, "LEFT", -8, 0)
         right, previous = right - button:GetWidth() - 8, button
     end
-    if self.guideButton then
-        self.guideButton:ClearAllPoints()
-        self.guideButton:SetPoint("RIGHT", previous, "LEFT", -8, 0)
-        right, previous = right - self.guideButton:GetWidth() - 8, self.guideButton
+    if self.contactsButton then
+        self.contactsButton:ClearAllPoints()
+        self.contactsButton:SetPoint("RIGHT", previous, "LEFT", -8, 0)
+        right, previous = right - self.contactsButton:GetWidth() - 8, self.contactsButton
     end
     local brandRight = theme.pageInset + 8 + theme.logoSize + 6 + self.brandWidth
     local first = math.min(baseX, right - self.primaryWidth - math.max(0, #self.primaryPages - 1) * gap)
@@ -252,7 +250,7 @@ function UI:LayoutHeader()
         gap = 8
         first = math.min(baseX, right - self.primaryWidth - math.max(0, #self.primaryPages - 1) * gap)
     end
-    local brandVisible = first >= brandRight + 8
+    local brandVisible = not self.compactBrand and first >= brandRight + 8
     self.brandTitle:SetShown(brandVisible)
     first = math.max(brandVisible and brandRight + 8 or (theme.pageInset + theme.logoSize + 12), first)
     nav:ClearAllPoints()
@@ -297,13 +295,13 @@ function UI:RefreshNavigation()
             end
         end
     end
-    if self.guideButton then
-        local guideText = self:T("guideNav")
-        ctx:SetText(self.guideButton.label, guideText)
-        local guideWidth, missing = MeasureLabelWidth(self.guideButton.label, guideText, navSize)
+    if self.contactsButton then
+        local contactText = self:T("contacts")
+        ctx:SetText(self.contactsButton.label, contactText)
+        local contactWidth, missing = MeasureLabelWidth(self.contactsButton.label, contactText, navSize)
         if missing then unmeasured = true end
         local reserve = theme.hostSettingsTextReserve or 52
-        self.guideButton:SetWidth(guideWidth + reserve)
+        self.contactsButton:SetWidth(contactWidth + reserve)
     end
     local brand = ctx:Hex(theme.brand) .. self:T("brandName") .. "|r" .. self:T("brandSuffix")
     ctx:SetText(self.brandTitle, brand)
@@ -342,6 +340,7 @@ function UI:FinishHide()
     if not self.hiding and not self.current then return end
     self.hiding = true
     CancelNavMeasure(self)
+    if self.contactsButton then self:CloseContacts(); self:UnbindContacts() end
     self.overlays:CloseAll("hide")
     ClosePage(self)
     self.Native:ReleaseComment("hide")
@@ -363,10 +362,7 @@ function UI:HandleEscape()
     if controller and controller.CancelBindingCapture and controller:CancelBindingCapture() then return end
     if self:GetContext():IsMenuOpen() then self:CloseMenu(); return end
     if self.overlays:CloseTop("escape") then return end
-    if self.activeGuide and self.activeGuide.active then
-        self.activeGuide:Stop()
-        return
-    end
+    if self.dockWidth and self.overlays:CloseDock(self) then return end
     if controller and controller.OnEscape and controller:OnEscape() then return end
     self:Hide()
 end
@@ -379,7 +375,8 @@ function UI:Build()
     local frame = CreateFrame("Frame", nil, UIParent)
     self.frame, self.navItems, self.controllers = frame, {}, {}
     frame:Hide()
-    frame:SetFrameStrata("DIALOG")
+    frame:SetFrameStrata("HIGH")
+    frame:SetFrameLevel(500)
     frame:SetToplevel(true)
     frame:SetScale(Appearance:GetUIScale())
     frame:SetSize(Resize:Fit(self, self.desiredWidth, self.desiredHeight))
@@ -394,7 +391,7 @@ function UI:Build()
 
     local logo = CreateFrame("Button", nil, frame)
     logo:SetSize(theme.logoSize, theme.logoSize)
-    logo:SetPoint("TOPLEFT", theme.pageInset + 8, -(theme.headerHeight - theme.logoSize) / 2)
+    logo:SetPoint("TOPLEFT", theme.pageInset + (48 - theme.logoSize) / 2, -(theme.headerHeight - theme.logoSize) / 2)
     local texture = C.Icon(logo, theme.logoSize)
     texture:SetTexture(self.productMedia("brand-logo.tga"), nil, nil, "TRILINEAR")
     texture:SetPoint("CENTER")
@@ -413,25 +410,11 @@ function UI:Build()
     self.closeButton = close
     self:Element(close, "host.closeButton", "host")
 
-    local guideBtn = C.Button(frame, "", 40, function() self:OpenGuide() end,
-        { variant = "text", selectionFill = false, height = 40 })
-    guideBtn:SetTextColors("muted", "text", "onSecondaryContainer")
-    guideBtn.icon = C.Glyph(guideBtn, "settings", theme.hostSettingsIconWidth or 20)
-    guideBtn.icon:SetTexture(A.UIMedia("guide.tga"))
-    guideBtn.icon:SetPoint("LEFT", theme.hostSettingsIconLeftX or 12, 0)
-    guideBtn.icon:SetSelected(false, false)
-    guideBtn.label:ClearAllPoints()
-    guideBtn.label:SetPoint("LEFT", theme.hostSettingsLabelLeftX or 40, 0)
-    guideBtn:HookScript("OnEnter", function(btn)
-        if btn.icon then btn.icon:SetSelected(false, true) end
-        self:ShowHintTooltip(btn, self:T("quickTour"), self:T("quickTourTip"), { width = 264 })
-    end)
-    guideBtn:HookScript("OnLeave", function(btn)
-        if btn.icon then btn.icon:SetSelected(false, false) end
-        if self.Tooltip and self.Tooltip:IsOwned(btn) then self:HideTooltip(true) end
-    end)
-    self.guideButton = guideBtn
-    self:Element(guideBtn, "host.guideButton", "host")
+    self.contactsButton = C.Button(frame, self:T("contacts"), 126, function() self:ToggleContacts() end,
+        { variant = "tonal", height = 36 })
+    self.contactsDot = C.Text(self.contactsButton, "●", "font14", "brand")
+    self.contactsDot:SetPoint("RIGHT", -8, 0)
+    self.contactsDot:Hide()
 
     local nav = CreateFrame("Frame", nil, frame)
     nav:SetHeight(theme.headerHeight)
@@ -462,7 +445,7 @@ function UI:Build()
     Resize:Create(self)
     local blocker = CreateFrame("Button", nil, frame)
     blocker:SetAllPoints(frame)
-    blocker:SetFrameStrata("DIALOG")
+    blocker:SetFrameStrata("HIGH")
     blocker:SetFrameLevel(frame:GetFrameLevel() + 100)
     blocker:EnableMouse(true)
     blocker:EnableMouseWheel(true)
@@ -500,16 +483,20 @@ end
 
 function UI:Open(pageId, params)
     pageId = pageId or A:GetDefaultPage()
-    if params == nil and self.current and self.pageID == pageId and self:IsOpen() then return true end
+    if params == nil and self.current and self.pageID == pageId and self:IsOpen() then
+        if self.frame and self.frame.Raise then self.frame:Raise() end
+        return true
+    end
     local descriptor = Registry:GetPage(pageId)
     if not descriptor then return false, A:T("unknownPage", pageId) end
     local factory = self.Pages[pageId]
     if type(factory) ~= "function" then return false, self:T("pageUnavailable", self:T(descriptor.labelKey or pageId)) end
-    if descriptor.module then
+    if descriptor.module and not self.sandboxGroup then
         local modules, err = Loader:EnsureModules({ descriptor.module })
         if not modules then return false, A:T("openFailed", err) end
     end
     self:Build()
+    if self.contactsButton then self:BindContacts() end
     local frame, ctx = self.frame, self:GetContext()
     local shown, reopening = frame:IsShown(), self.hiding ~= nil
     if not shown or reopening then
@@ -519,6 +506,7 @@ function UI:Open(pageId, params)
         frame:Show()
         frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
     end
+    if frame.Raise then frame:Raise() end
     if self.navDirty then
         self:RefreshNavigation()
     elseif self.headerDirty then
@@ -542,6 +530,10 @@ function UI:Open(pageId, params)
         end
         page.container:Show()
         self.current, self.pageID = page, pageId
+        if pageId ~= "find" and self.compactBrand then
+            self.compactBrand = nil
+            self:LayoutHeader()
+        end
         self:UpdateNavigation(previous ~= nil)
     end
     page.controller:Enter(params)
@@ -554,16 +546,6 @@ function UI:Open(pageId, params)
     if not shown or reopening then
         ctx.Motion:Presence(true, function() self:ClampPosition() end)
         self.brandMotion:Play()
-        if not self.guideGroup and not self.firstRunChecked and not InCombatLockdown()
-            and A:GetSetting("guideSeen") ~= true and not (params and params.skipFirstRunGuide) then
-            self.firstRunChecked = true
-            C_Timer.After(0.18, function()
-                if self:IsOpen() and not self.guideGroup and not (self.activeGuide and self.activeGuide.active)
-                    and not InCombatLockdown() and A:GetSetting("guideSeen") ~= true then
-                    self:OpenGuide({ firstRun = true })
-                end
-            end)
-        end
     end
     if A.Floating and A.Floating.Dismiss then A.Floating:Dismiss() end
     return true
@@ -579,6 +561,7 @@ function UI:Hide()
     self:GetContext():ClearFocus()
     self.Native:ClearFocus()
     self.hiding = true
+    if self.onSandboxHide then self:onSandboxHide() end
     self.blocker:SetFrameLevel(frame:GetFrameLevel() + 100)
     self.blocker:Show()
     self:GetMotion():Presence(false, function() frame:Hide() end)
@@ -632,7 +615,7 @@ function UI:ShowNotice(message, duration)
     if not self.notice then
         local notice = self.C.Notice(self.frame, 440, function() self.overlays:Close("notice", "dismissed") end)
         notice:SetPoint("BOTTOM", self.frame, "BOTTOM", 0, 24)
-        notice:SetFrameStrata("DIALOG")
+        notice:SetFrameStrata("HIGH")
         notice:SetFrameLevel(self.frame:GetFrameLevel() + 80)
         self.overlays:Register("notice", notice, {
             reflow = function()

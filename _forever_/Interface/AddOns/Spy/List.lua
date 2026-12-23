@@ -42,7 +42,7 @@ function Spy:RefreshCurrentList(player, source)
 			local level = "??"
 			local class = "UNKNOWN"
 			local guild = "??"
-			local rank = 0
+--			local rank = 0 -- Classic
 			local opacity = 1
 
 			local playerData = SpyPerCharDB.PlayerData[data.player]
@@ -59,9 +59,9 @@ function Spy:RefreshCurrentList(player, source)
 				if playerData.guild then
 					guild = playerData.guild
 				end
-				if playerData.rank then
-					rank = playerData.rank
-				end
+--				if playerData.rank then  -- Classic
+--					rank = playerData.rank
+--				end
 			end
 			
 			if Spy.db.profile.DisplayListData == "1NameLevelClass" then
@@ -305,7 +305,7 @@ function Spy:ClearList()
 	end	
 end
 
-function Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, isGuess, rank)
+function Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, isGuess)
 	local info = {}
 	info.name = name  --++ added to normalize data
 	info.class = class
@@ -315,16 +315,15 @@ function Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, is
 	info.faction = faction
 	info.isEnemy = isEnemy
 	info.isGuess = isGuess
-	info.rank = rank
 	SpyPerCharDB.PlayerData[name] = info
 	return SpyPerCharDB.PlayerData[name]
 end
 
-function Spy:UpdatePlayerData(name, class, level, race, guild, faction, isEnemy, isGuess, rank)
+function Spy:UpdatePlayerData(name, class, level, race, guild, faction, isEnemy, isGuess)
 	local detected = true
 	local playerData = SpyPerCharDB.PlayerData[name]
 	if not playerData then
-		playerData = Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, isGuess, rank)
+		playerData = Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, isGuess)
 	else
 		if name ~= nil then playerData.name = name end  
 		if class ~= nil then playerData.class = class end
@@ -334,7 +333,6 @@ function Spy:UpdatePlayerData(name, class, level, race, guild, faction, isEnemy,
 		if faction ~= nil then playerData.faction = faction end
 		if isEnemy ~= nil then playerData.isEnemy = isEnemy end
 		if isGuess ~= nil then playerData.isGuess = isGuess end
-		if rank ~= nil then playerData.rank = rank end
 	end
 	if playerData then
 		playerData.time = time()
@@ -366,10 +364,10 @@ function Spy:UpdatePlayerData(name, class, level, race, guild, faction, isEnemy,
 	return detected
 end
 
-function Spy:UpdatePlayerStatus(name, class, level, race, guild, faction, isEnemy, isGuess, rank)
+function Spy:UpdatePlayerStatus(name, class, level, race, guild, faction, isEnemy, isGuess)
 	local playerData = SpyPerCharDB.PlayerData[name]
 	if not playerData then
-		playerData = Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, isGuess, rank)
+		playerData = Spy:AddPlayerData(name, class, level, race, guild, faction, isEnemy, isGuess)
 	else
 		if name ~= nil then playerData.name = name end  
 		if class ~= nil then playerData.class = class end
@@ -379,7 +377,6 @@ function Spy:UpdatePlayerStatus(name, class, level, race, guild, faction, isEnem
 		if faction ~= nil then playerData.faction = faction end
 		if isEnemy ~= nil then playerData.isEnemy = isEnemy end
 		if isGuess ~= nil then playerData.isGuess = isGuess end
-		if rank ~= nil then playerData.rank = rank end
 	end
 	if playerData.time == nil then
 		playerData.time = time()
@@ -752,8 +749,8 @@ function Spy:ToggleKOSPlayer(kos, player)
 		Spy:AddKOSData(player)
 		Spy:RemoveIgnoreData(player)
 		if player ~= SpyPerCharDB.PlayerData[name] then
---			Spy:UpdatePlayerData(player, nil, nil, nil, nil, nil, true, nil, nil)
-			Spy:UpdatePlayerStatus(player, nil, nil, nil, nil, nil, true, nil, nil)
+--			Spy:UpdatePlayerData(player, nil, nil, nil, nil, nil, true, nil)
+			Spy:UpdatePlayerStatus(player, nil, nil, nil, nil, nil, true, nil)
 			SpyPerCharDB.PlayerData[player].kos = 1
 		end	
 		if Spy.db.profile.EnableSound then
@@ -1028,7 +1025,7 @@ function Spy:ParseMinimapTooltip(tooltip)
 					newTooltip = newTooltip.."\r"..text.."|r"..desc
 				end	
 				if not SpyPerCharDB.IgnoreData[name] and not Spy.InInstance then
-					local detected = Spy:UpdatePlayerData(name, nil, nil, nil, nil, nil, true, nil, nil)
+					local detected = Spy:UpdatePlayerData(name, nil, nil, nil, nil, nil, true, nil)
 					if detected and Spy.db.profile.MinimapDetection then
 						Spy:AddDetected(name, time(), false)
 					end
@@ -1250,7 +1247,7 @@ function Spy:AppendUnitKoS()
 		if kosName then	
 			local playerData = SpyPerCharDB.PlayerData[kosName]
 			if not playerData then 
-				Spy:UpdatePlayerData(kosName, nil, nil, nil, nil, nil, true, nil, nil) 
+				Spy:UpdatePlayerData(kosName, nil, nil, nil, nil, nil, true, nil) 
 				SpyPerCharDB.PlayerData[kosName].kos = 1
 				SpyPerCharDB.PlayerData[kosName].time = value
 			end

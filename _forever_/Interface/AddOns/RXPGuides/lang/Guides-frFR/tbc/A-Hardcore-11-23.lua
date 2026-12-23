@@ -306,7 +306,7 @@ step
 step
     .goto 1439,39.373,43.483
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Terenthis|r
-    .accept 984 >> Acceptez How Big a Threat?
+    .accept 984 >> Acceptez Quelle est l'ampleur de la menace ?
     .target Terenthis
 step
     #optional
@@ -395,7 +395,7 @@ step
     .goto 1439,38.095,58.395,50,0
     .goto 1439,38.696,57.874,50,0
     .goto 1439,39.129,59.176,50,0
-    >>Utilisez l' [Espoir de Tharnariun] |cRXP_WARN_sur un |cRXP_ENEMY_Rabid Thistle Bear|r. Il peut être utilisé à n'importe quelle distance tant que vous l'avez en cible|r
+    >>|cRXP_WARN_Utiliser|r |T134335:0|t[Tharnariun's Hope] |cRXP_WARN_on a |cRXP_ENEMY_Rabid Thistle Bear|r. It can be used from any range as long as you have one targeted|r
     >>==N'UTILISEZ PAS L'OBJET DE QUÊTE SI IL N'Y A PAS D'OURS À PROXIMITÉ==
     >>Vous pouvez gaspiller le piège, ce qui rendra la quête impossible à compléter! Si cela se produit, vous devez retourner au donneur de quête et lui demander un autre piège
     .complete 2118,1 --Rabid Thistle Bear Captured (1)
@@ -472,7 +472,7 @@ step
     .goto 1439,39.373,43.483
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Terenthis|r
     .turnin 984 >> Rendez la quête Quelle est l’ampleur de la menace ?
-    .accept 985 >> Acceptez How Big a Threat?
+    .accept 985 >> Acceptez Quelle est l'ampleur de la menace ?
     .accept 4761 >> Acceptez la quête Thundris Tissevent
     .target Terenthis
 step

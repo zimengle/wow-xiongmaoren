@@ -1,0 +1,27 @@
+## Interface: 11508, 11509, 16001, 20505, 20506, 30405, 38002, 40402, 50503, 50504, 120100, 120105, 120007
+## Title: Auto Combat Logger
+## Notes: Automatically enables or disables combat logging based on location.
+## Author: Talryn
+## Version: 12.1.8
+## SavedVariables: AutoCombatLoggerDB
+## OptionalDeps: Ace3, LibDataBroker-1.1, LibDBIcon-1.0
+## AddonCompartmentFunc: AutoCombatLogger_OnAddonCompartmentClick
+## IconTexture: Interface\FriendsFrame\UI-FriendsList-Small-Up.blp
+## X-Embeds: Ace3
+## X-Category: Interface Enhancements
+## X-Curse-Project-ID: 25333
+## X-WoWI-ID: 24941
+## X-Wago-ID: WqKQonNx
+
+embeds.xml
+locale.xml
+
+Core.lua
+Data-Classic.lua
+Data-TBC.lua
+Data-Wrath.lua
+Data-Cataclysm.lua
+Data-Mists.lua
+Data-Forever.lua
+Data.lua
+AutoCombatLogger.lua

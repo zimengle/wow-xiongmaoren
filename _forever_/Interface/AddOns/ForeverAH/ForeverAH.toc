@@ -5,6 +5,7 @@
 ## Category-zhCN: 拍卖
 ## Category: Auctions
 ## Version: 1.0.0
+## OptionalDeps: Auctionator
 ## SavedVariables: ForeverAHDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 

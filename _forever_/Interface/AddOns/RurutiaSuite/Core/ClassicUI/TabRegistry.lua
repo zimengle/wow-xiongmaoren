@@ -12,7 +12,7 @@ local DEFAULT_TABS = {
     { id = "topBar", text = "顶部组件", order = 30, frameName = "RSTopBarOptions", optionsName = "顶部组件", pageId = "topBar" },
     { id = "chatBar", text = "聊天条", order = 40, frameName = "RSChatBarOptions", optionsName = "聊天条", pageId = "chatBar" },
     { id = "raidMarker", text = "标记栏", order = 50, frameName = "RSRaidMarkerOptions", optionsName = "标记栏", pageId = "raidMarker" },
-    { id = "cvar", text = "CVAR设置", order = 60, frameName = "RSCVarOptions", optionsName = "CVAR设置", pageId = "cvar" },
+    { id = "cvar", text = "游戏设置", order = 60, frameName = "RSCVarOptions", optionsName = "游戏设置", pageId = "cvar" },
     { id = "extratools", text = "插件增强", order = 70, frameName = "RSExtraToolsOptions", optionsName = "插件增强", pageId = "extratools" },
     { id = "about", text = "关于", order = 80, noOptionsChild = true, pageId = "about" },
     { id = "autoMark", text = "自动标记", order = 90, frameName = "RSAutoMarkOptions", optionsName = "自动标记", pageId = "autoMark", autoMark = true },

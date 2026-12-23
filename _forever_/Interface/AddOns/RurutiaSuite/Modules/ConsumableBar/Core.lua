@@ -632,7 +632,8 @@ function Definition:RetryGroupPosition(groupKey)
         if group.key == groupKey then
             local frame = self.groupFrames[group.key]
             local profile = self:GetProfile()
-            if frame and not (profile.positions and profile.positions[group.key]) then
+            local positions = profile.positions
+            if frame and (not positions or not positions[group.key] or (group.playerAnchor and positions.otherPlayer)) then
                 if self.previewMode then
                     if frame.preview then self:ApplyGroupPosition(frame.preview, group) end
                 else
@@ -877,6 +878,12 @@ local function WeaponHandHints(keySuffix)
     return "|cffffffff左" .. separator .. "主手|r", "|cffffffff右" .. separator .. "副手|r"
 end
 
+local function BombCastHints()
+    local color = ns:GetThemeColorCode(false)
+    local separator = "键：|r" .. color
+    return "|cffffffff左" .. separator .. "正常施放|r", "|cffffffff右" .. separator .. "脚下施放|r"
+end
+
 local function AddWeaponHandLines(tooltip)
     local left, right = WeaponHandHints("")
     tooltip:AddLine(left)
@@ -926,6 +933,11 @@ function Definition:ShowTooltip(button, previewContent)
             Call(tooltip, "AddLine", leftHint .. "　" .. rightHint, 1, 1, 1)
             tooltip.weaponHintLine = tooltip:NumLines()
             Adapter:PresentTooltip(tooltip)
+        elseif displayed and info.kind == "bomb" and info.groundTargeted then
+            local leftHint, rightHint = BombCastHints()
+            Call(tooltip, "AddLine", leftHint .. "　" .. rightHint, 1, 1, 1)
+            tooltip.weaponHintLine = tooltip:NumLines()
+            Adapter:PresentTooltip(tooltip)
         end
         return displayed
     end
@@ -942,8 +954,9 @@ function Definition:ShowTooltip(button, previewContent)
         self:GetClickFallbackName(info, "right")
     )
     if info.conjureSpellID then rightName = "制造" .. info.name end
-    local leftColor = info.clickColors and info.clickColors.left or info.color or "04f192"
-    local rightColor = info.clickColors and info.clickColors.right or info.color or "04f192"
+    local colors = rawget(info, "clickColors")
+    local leftColor = colors and colors.left or info.color or "04f192"
+    local rightColor = colors and colors.right or info.color or "04f192"
     if leftName then text = "|cffffffff左：|r|cff" .. leftColor .. leftName .. "|r" end
     if rightName and (rightName ~= leftName or (left and right and left.id ~= right.id)) then
         text = text .. (text ~= "" and "\n" or "") .. "|cffffffff右：|r|cff" .. rightColor .. rightName .. "|r"

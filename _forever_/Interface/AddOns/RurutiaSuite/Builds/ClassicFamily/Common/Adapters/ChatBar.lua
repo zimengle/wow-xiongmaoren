@@ -108,13 +108,26 @@ function Adapter:GetChannel(name)
     return _G.GetChannelName(name)
 end
 
-function Adapter:JoinChannel(name, frame)
+function Adapter:JoinChannel(name)
+    local frame = _G.ChatFrame1 or self:GetChatFrame()
     local frameID = frame and type(frame.GetID) == "function" and frame:GetID() or 1
+    local targetName = name
     if type(_G.JoinPermanentChannel) == "function" then
-        _G.JoinPermanentChannel(name, nil, frameID, 1)
+        local channelType, channelName = _G.JoinPermanentChannel(name, nil, frameID, 1)
+        if channelType == false or (type(channelType) == "number" and channelType == 0
+            and (type(channelName) ~= "string" or channelName == "")) then
+            return false
+        end
+        if type(channelName) == "string" and channelName ~= "" then
+            targetName = channelName
+        end
     end
-    if type(_G.ChatFrame_AddChannel) == "function" and frame then
-        _G.ChatFrame_AddChannel(frame, name)
+    if frame and targetName and targetName ~= "" then
+        if type(frame.AddChannel) == "function" then
+            frame:AddChannel(targetName)
+        elseif type(_G.ChatFrame_AddChannel) == "function" then
+            _G.ChatFrame_AddChannel(frame, targetName)
+        end
     end
     return true
 end

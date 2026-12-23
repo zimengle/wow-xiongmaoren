@@ -190,7 +190,15 @@ function Definition:Initialize()
     end
 end
 
+local function DismissFriendlyNamePrompt(module)
+    if not module._friendlyNamePrompt then return end
+    module._friendlyNamePrompt = nil
+    ns.CVarSettingsSettings:DismissFriendlyPlayerNames()
+end
+
 function Definition:ProfileChanged()
+    DismissFriendlyNamePrompt(self)
+    self._manualFriendlyName = nil
     self._pendingDeathRecap = nil
     self._pendingFriendlyPlayerNames = nil
     -- 不把上一配置的战斗队列写入新配置。
@@ -223,6 +231,8 @@ function Definition:Enable()
 end
 
 function Definition:Disable()
+    DismissFriendlyNamePrompt(self)
+    self._friendlyNameSetting, self._friendlyNameHook, self._manualFriendlyName = nil, nil, nil
     self._enforcingFriendlyPlayerNames = nil
     self._friendlyNamesHidden = nil
     self._watchFriendlyNameLocation = nil
@@ -357,10 +367,32 @@ function Definition:HasAnyFriendlyPlayerNameCVar()
 end
 
 function Definition:SyncCVarUpdateEvent()
-    if Adapter.supportsNameplateControls or self._settingsVisible or self._friendlyNamesHidden then
+    if Adapter.supportsNameplateControls or self._settingsVisible or self._friendlyNamesHidden or self._watchFriendlyNameLocation then
         self:RegisterEvent("CVAR_UPDATE", self.CVAR_UPDATE)
     else
         self:UnregisterEvent("CVAR_UPDATE")
+    end
+end
+
+-- The Blizzard checkbox calls SetValue. A raw CVar write by another addon
+-- must not offer to turn automation off just because Settings is open.
+local function OnFriendlyNameSettingChanged(module)
+    module:HandleFriendlyNameChange(FRIENDLY_PLAYER_NAME_CVAR, true)
+end
+
+local function SyncFriendlyNameSetting(module, mode)
+    if mode == "off" then
+        if module._friendlyNameHook then module:RemoveHook(module._friendlyNameHook) end
+        module._friendlyNameHook, module._friendlyNameSetting = nil, nil
+        return
+    end
+    if module._friendlyNameHook or module._loginPending then return end
+    local settings = _G.Settings
+    local setting = settings and settings.GetSetting and settings.GetSetting(FRIENDLY_PLAYER_NAME_CVAR)
+    if setting and type(setting.SetValue) == "function" and type(setting.IsLocked) == "function" then
+        module._friendlyNameHook = module:HookSecureFunction(setting, "SetValue",
+            OnFriendlyNameSettingChanged, "friendly player name option")
+        module._friendlyNameSetting = setting
     end
 end
 
@@ -370,6 +402,7 @@ function Definition:SyncApplyEvents()
     local mode = profile.friendlyPlayerNameMode
     local snapshots = self.db.global.friendlyPlayerNameSnapshots[Adapter.flavor]
     local watchLocation = mode == "city" and (self:HasAnyFriendlyPlayerNameCVar() or snapshots ~= nil)
+    SyncFriendlyNameSetting(self, mode)
     self._watchFriendlyNameLocation = watchLocation
     for _, event in ipairs(FRIENDLY_PLAYER_NAME_LOCATION_EVENTS) do
         if watchLocation then
@@ -388,7 +421,8 @@ function Definition:SyncApplyEvents()
     self:SyncCVarUpdateEvent()
 end
 
-function Definition:QueueFriendlyPlayerNameLocation()
+function Definition:QueueFriendlyPlayerNameLocation(event)
+    if event == "ZONE_CHANGED_NEW_AREA" then DismissFriendlyNamePrompt(self) end
     self._friendlyNameLocationPending = true
     self:RequestRefresh(FRIENDLY_PLAYER_NAME_REFRESH, self.ApplyFriendlyPlayerNamePolicy)
 end
@@ -400,12 +434,14 @@ function Definition:WriteFriendlyPlayerNameCVar(cvar, value)
     return Adapter:GetCVar(cvar)
 end
 
-function Definition:HideFriendlyPlayerName(cvar, snapshots, keepLegacyValue)
+function Definition:HideFriendlyPlayerName(cvar, snapshots)
     local current = Adapter:GetCVar(cvar)
-    if current == nil or (current == "0" and keepLegacyValue) then return false end
-    local firstClaim = snapshots[cvar] == nil
+    if current == nil or current == "0" then
+        if snapshots[cvar] == "0" then snapshots[cvar] = nil end
+        return false
+    end
+    local firstClaim = snapshots[cvar] == nil or snapshots[cvar] == "0"
     if firstClaim then snapshots[cvar] = current end
-    if current == "0" then return false end
 
     local readback = self:WriteFriendlyPlayerNameCVar(cvar, "0")
     if firstClaim and readback == current then snapshots[cvar] = nil end
@@ -415,6 +451,10 @@ end
 function Definition:RestoreFriendlyPlayerName(cvar, snapshots)
     local saved = snapshots[cvar]
     if saved == nil then return false end
+    if saved == "0" then
+        snapshots[cvar] = nil
+        return false
+    end
     local current = Adapter:GetCVar(cvar)
     if current == nil then return false end
     if current == saved then
@@ -424,6 +464,22 @@ function Definition:RestoreFriendlyPlayerName(cvar, snapshots)
     if self:WriteFriendlyPlayerNameCVar(cvar, saved) ~= saved then return false end
     snapshots[cvar] = nil
     return true
+end
+
+-- City mode never derives the outdoor player value from saved state.
+-- A snapshot may still be needed to release control directly inside a city.
+local function SetPlayerName(module, target, snapshots)
+    local current = Adapter:GetCVar(FRIENDLY_PLAYER_NAME_CVAR)
+    if current == nil then return false end
+    local changed = current ~= target
+    if changed and module:WriteFriendlyPlayerNameCVar(FRIENDLY_PLAYER_NAME_CVAR, target) ~= target then
+        if module.db.profile.friendlyPlayerNameMode == "off" then
+            module:Print("RS 已停用自动控制，未能应用你的选择，请在游戏选项中重新设置友方玩家名字。")
+        end
+        return false
+    end
+    if snapshots then snapshots[FRIENDLY_PLAYER_NAME_CVAR] = nil end
+    return changed
 end
 
 function Definition:ApplyFriendlyPlayerNamePolicy()
@@ -441,6 +497,7 @@ function Definition:ApplyFriendlyPlayerNamePolicy()
     end
     if hide == nil then return 0 end
     if self._friendlyNamesHidden ~= hide then
+        DismissFriendlyNamePrompt(self)
         self._friendlyNamesHidden = hide
         self:SyncCVarUpdateEvent()
     end
@@ -448,20 +505,25 @@ function Definition:ApplyFriendlyPlayerNamePolicy()
     local byFlavor = self.db.global.friendlyPlayerNameSnapshots
     local flavor = Adapter.flavor
     local snapshots = byFlavor[flavor]
-    if not hide and not snapshots and not profile.legacyAlwaysMigrated then return 0 end
+    local target = mode == "city" and not hide and "1" or self._manualFriendlyName
+    if not hide and not target and not snapshots and not profile.legacyAlwaysMigrated then return 0 end
     if Adapter:IsInCombat() then
         self._pendingFriendlyPlayerNames = true
         self:EnsurePendingEvent()
         return 0
     end
 
+    self._manualFriendlyName = nil
+    if target and not snapshots and not profile.legacyAlwaysMigrated then
+        return SetPlayerName(self, target) and 1 or 0
+    end
     if not snapshots then
         snapshots = {}
         byFlavor[flavor] = snapshots
     end
     if mode ~= "always" and profile.legacyAlwaysMigrated then
         -- Only explicitly disabling legacy always mode has a one-time fallback.
-        if mode == "off" and not next(snapshots) then
+        if mode == "off" and not target and not next(snapshots) then
             for _, cvar in ipairs(FRIENDLY_PLAYER_NAME_CVARS) do
                 if Adapter:CVarExists(cvar) then snapshots[cvar] = "1" end
             end
@@ -472,14 +534,20 @@ function Definition:ApplyFriendlyPlayerNamePolicy()
     local apply = hide and self.HideFriendlyPlayerName or self.RestoreFriendlyPlayerName
     local changed = false
     for _, cvar in ipairs(FRIENDLY_PLAYER_NAME_CVARS) do
-        if apply(self, cvar, snapshots, profile.legacyAlwaysMigrated) then changed = true end
+        if cvar == FRIENDLY_PLAYER_NAME_CVAR and target then
+            if SetPlayerName(self, target, snapshots) then changed = true end
+        elseif apply(self, cvar, snapshots) then
+            changed = true
+        end
     end
     if not next(snapshots) then byFlavor[flavor] = nil end
     return changed and 1 or 0
 end
 
-function Definition:SetFriendlyPlayerNameMode(mode)
+function Definition:SetFriendlyPlayerNameMode(mode, manualValue)
     if not FRIENDLY_PLAYER_NAME_MODES[mode] then return false end
+    DismissFriendlyNamePrompt(self)
+    self._manualFriendlyName = mode == "off" and manualValue or nil
     self.db.profile.friendlyPlayerNameMode = mode
     self:SyncApplyEvents()
     self:ApplyFriendlyPlayerNamePolicy()
@@ -602,6 +670,7 @@ function Definition:ApplyQueuedSettings()
         end
     end
     if not self._pendingCVars and not self._pendingBits and not self._pendingSpecialSettings
+        and not self._pendingFriendlyPlayerNames and not self._pendingDeathRecap
         and self._pendingRegistered then
         self._pendingRegistered = false
         if not self._settingsVisible then self:UnregisterEvent("PLAYER_REGEN_ENABLED") end
@@ -708,7 +777,7 @@ function Definition:ApplyCurrentSettings(fromLogin)
     applied = applied + self:ApplyDeathRecapPolicy(fromLogin)
     self:DisableAddonProfiler()
     if applied > 0 and self.db.profile.notifyOnApply then
-        self:Print("已应用 %d 项CVAR设置", applied)
+        self:Print("已应用 %d 项游戏设置", applied)
     end
     return applied
 end
@@ -747,7 +816,7 @@ function Definition:RepairDeathRecap()
     if ok then
         self:Print("保留时间已设为300秒，请查看之后产生的死亡记录；旧记录无法补回。")
     else
-        self:Print("死亡摘要设置未应用：写入失败或回读不符。")
+        self:Print("死亡摘要设置未应用：未能写入生效。")
     end
     RefreshSettingsPage("death-recap-repair")
     return ok
@@ -786,7 +855,7 @@ function Definition:ApplyDeathRecapPolicy(fromLogin)
         return 0
     end
     if Adapter:SetDeathRecapRetention() then return 1 end
-    self:Print("死亡摘要自动修复未应用：写入失败或回读不符。")
+    self:Print("死亡摘要自动修复未应用：未能写入生效。")
     return 0
 end
 
@@ -860,6 +929,7 @@ function Definition:LoadAndApplyPreset()
 end
 
 function Definition:PLAYER_ENTERING_WORLD()
+    DismissFriendlyNamePrompt(self)
     local applied = 0
     if self._loginPending then
         self._loginPending = nil
@@ -873,57 +943,64 @@ function Definition:PLAYER_ENTERING_WORLD()
     return applied
 end
 
-local function OfferFriendlyPlayerNames(module, cvar, snapshots)
-    if cvar ~= FRIENDLY_PLAYER_NAME_CVAR then return end
+local function OfferFriendlyPlayerNames(module, hide)
     local settings = ns.CVarSettingsSettings
-    if not settings or not settings.OfferFriendlyPlayerNames then return end
+    if not settings or not settings.OfferFriendlyPlayerNames or module._friendlyNamePrompt then return end
     local profile = module.db.profile
     local mode = profile.friendlyPlayerNameMode
-    settings:OfferFriendlyPlayerNames(module, mode, snapshots and function()
-        -- An open dialog must not change another profile or a later visit to the city.
-        if not module._friendlyNamesHidden or module.db.profile ~= profile
-            or profile.friendlyPlayerNameMode ~= mode or not profile.enabled
-            or module.db.global.friendlyPlayerNameSnapshots[Adapter.flavor] ~= snapshots
-            or (mode == "city" and Adapter:IsPlayerInCity() ~= true) then return end
-        if Adapter:IsInCombat() then
-            module:Print("战斗中无法关闭隐藏友方蓝名，请脱战后再勾选。")
-            return
-        end
-        -- Explicit consent replaces only the player's saved value. Restore pets etc. normally.
-        snapshots[FRIENDLY_PLAYER_NAME_CVAR] = "1"
-        module:SetFriendlyPlayerNameMode("off")
+    local function answer(accept)
+        if module._friendlyNamePrompt ~= answer then return end
+        module._friendlyNamePrompt = nil
+        if not accept or module.db.profile ~= profile or not profile.enabled
+            or profile.friendlyPlayerNameMode ~= mode or module._friendlyNamesHidden ~= hide
+            or (mode == "city" and Adapter:IsPlayerInCity() ~= hide) then return end
+        module:SetFriendlyPlayerNameMode("off", hide and "1" or "0")
         RefreshSettingsPage("friendly-name-confirmed")
-        if Adapter:GetCVar(FRIENDLY_PLAYER_NAME_CVAR) ~= "1" then
-            module:Print("RS 已关闭隐藏友方蓝名，请在游戏选项中重新勾选友方玩家名字。")
-        end
-    end)
+    end
+    if settings:OfferFriendlyPlayerNames(module, mode, hide, answer) then
+        module._friendlyNamePrompt = answer
+    end
+end
+
+function Definition:HandleFriendlyNameChange(cvar, fromOptions)
+    if not self.db.profile.enabled or self._enforcingFriendlyPlayerNames
+        or self._friendlyNameLocationPending then return false end
+    local mode = self.db.profile.friendlyPlayerNameMode
+    local hide = self._friendlyNamesHidden
+    local player = cvar == FRIENDLY_PLAYER_NAME_CVAR
+    if mode == "off" or hide == nil or (not hide and not player) then return false end
+    local setting = player and self._friendlyNameSetting
+    -- Synchronous CVAR_UPDATE can precede the end of the checkbox handler.
+    if setting and not fromOptions and setting:IsLocked() then return false end
+    local current = Adapter:GetCVar(cvar)
+    if current == nil or current == (hide and "0" or "1") then return false end
+    if mode == "city" and Adapter:IsPlayerInCity() ~= hide then
+        self:QueueFriendlyPlayerNameLocation()
+        return false
+    end
+    local changed
+    if Adapter:IsInCombat() then
+        self._pendingFriendlyPlayerNames = true
+        self:EnsurePendingEvent()
+        changed = true
+    elseif hide then
+        local byFlavor = self.db.global.friendlyPlayerNameSnapshots
+        local snapshots = byFlavor[Adapter.flavor] or {}
+        byFlavor[Adapter.flavor] = snapshots
+        changed = self:HideFriendlyPlayerName(cvar, snapshots)
+        if not next(snapshots) then byFlavor[Adapter.flavor] = nil end
+    else
+        changed = SetPlayerName(self, "1")
+    end
+    if player and (fromOptions or not setting) then OfferFriendlyPlayerNames(self, hide) end
+    return changed
 end
 
 function Definition:CVAR_UPDATE(_, cvarName)
     if not self.db.profile.enabled then return false end
-    local friendlyCVar = self._friendlyNamesHidden and ResolveFriendlyPlayerNameCVar(cvarName)
-    if friendlyCVar then
-        if self._enforcingFriendlyPlayerNames or self._friendlyNameLocationPending then return false end
-        local current = Adapter:GetCVar(friendlyCVar)
-        if current == nil or current == "0" then return false end
-        if self.db.profile.friendlyPlayerNameMode == "city" and Adapter:IsPlayerInCity() ~= true then
-            self:QueueFriendlyPlayerNameLocation()
-            return false
-        end
-        if Adapter:IsInCombat() then
-            self._pendingFriendlyPlayerNames = true
-            self:EnsurePendingEvent()
-            OfferFriendlyPlayerNames(self, friendlyCVar)
-            return true
-        end
-        local byFlavor = self.db.global.friendlyPlayerNameSnapshots
-        local snapshots = byFlavor[Adapter.flavor] or {}
-        byFlavor[Adapter.flavor] = snapshots
-        local changed = self:HideFriendlyPlayerName(friendlyCVar, snapshots)
-        if not next(snapshots) then byFlavor[Adapter.flavor] = nil end
-        if changed then OfferFriendlyPlayerNames(self, friendlyCVar, snapshots) end
-        return changed
-    end
+    local friendlyCVar = (self._friendlyNamesHidden or self._watchFriendlyNameLocation)
+        and ResolveFriendlyPlayerNameCVar(cvarName)
+    if friendlyCVar then return self:HandleFriendlyNameChange(friendlyCVar, false) end
     if IsAutoLootCVar(cvarName) then
         RefreshSettingsPage("cvar-update:autoLootDefault")
         local ui = ns.UI
@@ -1015,6 +1092,8 @@ function Definition:SetSpecialSettingIntent(key, value)
 end
 
 function Definition:ResetToRecommended()
+    DismissFriendlyNamePrompt(self)
+    self._manualFriendlyName = nil
     rawset(self.db.profile, "friendlyPlayerNameMode", nil)
     self.db.profile.repairDeathRecap = true
     rawset(self.db.profile, "customSettings", nil)

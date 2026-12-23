@@ -37,6 +37,32 @@ function View:_OwnBar()
     if self.overlay then self.module:OwnFrame(self.overlay, nil, "ChatBar move overlay") end
 end
 
+function View:OwnsCombatTooltip()
+    local tip = _G.GameTooltip
+    return self.combatHovered and tip and (not tip.IsOwned or tip:IsOwned(self.buttons.combat))
+end
+
+function View:RefreshCombatButton(entering, status)
+    local button = self.buttons.combat
+    if not button or not button:IsShown() then return end
+    local recording = status and status.recording
+    if recording == nil then recording = self.module:IsCombatLogging() end
+    if self.recording ~= recording then
+        local color = recording and self.data.colors.combatActive or self.data.colors.combat
+        button.Text:SetTextColor(color[1], color[2], color[3], 1)
+        self.recording = recording
+    end
+    if entering or self:OwnsCombatTooltip() then
+        self.module:ShowButtonTooltip(button, "combat", status or recording)
+    end
+end
+
+function View:StopCombatButton()
+    self.module:WatchCombatLogging(false)
+    if self:OwnsCombatTooltip() then self.module:HideButtonTooltip() end
+    self.combatHovered = nil
+end
+
 function View:_ConfigureButton(button, info)
     button:RegisterForClicks("AnyUp")
     button:SetScript("OnClick", function(_, mouseButton)
@@ -47,12 +73,21 @@ function View:_ConfigureButton(button, info)
         -- bounds and makes the anchored popup/neighbor buttons jitter.
         Call(owner, "SetAlpha", 0.82)
         if info.key == "preset" then self.module:ShowPopupMenu(owner) end
+        if info.key == "combat" then
+            self.combatHovered = true
+            return self:RefreshCombatButton(true)
+        end
         if self.module:HasButtonTooltip(info.key) then
             self.module:ShowButtonTooltip(owner, info.key)
         end
     end)
     button:SetScript("OnLeave", function(owner)
         Call(owner, "SetAlpha", 1)
+        if info.key == "combat" then
+            if self:OwnsCombatTooltip() then self.module:HideButtonTooltip() end
+            self.combatHovered = nil
+            return
+        end
         if info.key == "preset" then self.module:ScheduleHidePopup() end
         if self.module:HasButtonTooltip(info.key) then self.module:HideButtonTooltip() end
     end)
@@ -139,12 +174,17 @@ function View:UpdateLayout(profile)
             local color = self.data.colors[info.key]
             if info.key == "preset" or info.key == "macro" then
                 button.Text:SetTextColor(classR, classG, classB, 1)
-            elseif color then
+            elseif color and info.key ~= "combat" then
                 button.Text:SetTextColor(color[1], color[2], color[3], 1)
             end
             self.adapter:ApplyFont(button.Text, fontPath, fontSize, "OUTLINE")
             button:Show()
+            if info.key == "combat" then
+                self.module:WatchCombatLogging(true)
+                self:RefreshCombatButton()
+            end
         else
+            if info.key == "combat" then self:StopCombatButton() end
             button:Hide()
         end
     end
@@ -265,6 +305,7 @@ function View:IsShown()
 end
 
 function View:HideAll()
+    self:StopCombatButton()
     if self.overlay then self.overlay:Hide() end
     if self.frame then self.frame:Hide() end
     if self.module.HidePopupMenu then self.module:HidePopupMenu() end

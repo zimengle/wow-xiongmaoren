@@ -8,6 +8,33 @@ if ns.Build.GetID() == "classic-infinite" then
         return not ok or value ~= false
     end
     ns.ChatBarInput.Install(adapter)
+
+    -- 按屏幕从上到下配置。菜单从底部向上布局，在露露系列上方同一位置依次插入。
+    local suiteItems = { toolbox = true, combat = true, class = true, timeline = true, trinkets = true }
+    local shortcuts = {
+        { id = "lycheepedia", label = "荔枝百科", slash = "LYCHEEPEDIA" },
+        { id = "lycheetools", label = "荔枝工具箱", slash = "LYCHEETOOLS" },
+    }
+    for _, entry in ipairs(shortcuts) do
+        local key = entry.slash
+        entry.open = function() return adapter:RunSlash(key, nil, false) end
+    end
+    local GetBasePopupItems = adapter.GetPopupItems
+    function adapter:GetPopupItems()
+        local items = GetBasePopupItems(self)
+        local commands = _G.SlashCmdList
+        local insertAt = 1
+        while items[insertAt] and suiteItems[items[insertAt].id] do
+            insertAt = insertAt + 1
+        end
+        for _, entry in ipairs(shortcuts) do
+            if commands and type(commands[entry.slash]) == "function" then
+                table.insert(items, insertAt, entry)
+            end
+        end
+        return items
+    end
+
     local OpenAtlasLoot = adapter.OpenAtlasLoot
 
     -- Hover may precede the first click. Check availability without loading optional addons.

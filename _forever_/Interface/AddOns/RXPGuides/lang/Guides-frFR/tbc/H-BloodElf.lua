@@ -647,7 +647,7 @@ RXPGuides.RegisterGuide([[
 
 step
     .goto Eversong Woods,47.26,46.31
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Jaronis|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jaronis|r (NOT TRANSLATED IN :frFR YET)
     .accept 8472 >> Acceptez la quête Un mauvais fonctionnement
     .target Magister Jaronis
 step
@@ -823,7 +823,7 @@ step
     .complete 8472,1 --Collect Arcane Core (x6)
     .mob +Arcane Patroller
 step
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Jaronis|r, |cRXP_FRIENDLY_Kan'ren|r, et à |cRXP_FRIENDLY_Aeldon|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jaronis|r, |cRXP_FRIENDLY_Kan'ren|r, and |cRXP_FRIENDLY_Aeldon|r (NOT TRANSLATED IN :frFR YET)
     .turnin 8472 >> Rendez la quête Un mauvais fonctionnement
     .accept 8895 >> Acceptez la quête Une livraison au sanctum septentrional
     .target +Magister Jaronis
@@ -4165,7 +4165,7 @@ step << Priest/Mage/Warlock/Rogue/Druid/Warrior
     #xprate <1.5 << !Warrior
     #softcore
     #completewith SuncrownTurnin
-    .deathskip >> Mourez et ressuscitez au |cRXP_FRIENDLY_Gardien des âmes|r
+    .deathskip >> Mourez et ressuscitez au |cRXP_FRIENDLY_Gardien des âmes|r.
     .target Gardien des âmes
 step << Priest/Mage/Warlock/Rogue/Druid/Warrior
     #hardcore
@@ -8229,7 +8229,7 @@ step
 step << Mage/Warlock/Priest
     .goto Ghostlands,47.71,32.32
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Vredigar|r
-    >>|cRXP_BUY_Achetez la|r [Robe de apothicaire] |cRXP_BUY_à Vredigar|r
+    >>|cRXP_BUY_Achetez la|r [Robe de apothicaire] |cRXP_BUY_à Sylastor|r
     .collect 22986,1,9220,1 --Collect Apothecary's Robe (1)
     .target Provisioner Vredigar
     .itemStat 5,QUALITY,<7
@@ -8245,7 +8245,7 @@ step << Rogue/Hunter/Druid/Shaman
 step << Mage/Warlock/Priest
     #optional
     #completewith StoneOL
-    +Équipez la [Robe d'apothicaire]
+    +Équipez la [Robe de l'apothicaire]
     .use 22986
     .itemcount 22986,1
     .itemStat 5,QUALITY,<7
@@ -8659,7 +8659,7 @@ step
 step
     #softcore
     #completewith HeroSindorei
-    .deathskip >> Mourez et ressuscitez au |cRXP_FRIENDLY_Gardien des âmes|r
+    .deathskip >> Mourez et ressuscitez au |cRXP_FRIENDLY_Gardien des âmes|r.
     .target Gardien des âmes
 step
     #hardcore
@@ -9093,7 +9093,7 @@ step << Rogue
     #optional
     .goto Silvermoon City,79.70,52.16
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Zelanis|r
-    >>Vérifiez que vous ayez bien appris [Embuscade] et [Rupture] pour une quête plus tard << tbc
+    >>Vérifiez que vous ayez appris [Embuscade] et [Rupture] pour une quête à venir << tbc
     .accept 10794 >>Accept Rogues of the Shattered Hand
     .target Zelanis
 step << Rogue wotlk

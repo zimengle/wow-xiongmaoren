@@ -32,8 +32,8 @@ RB.REFRESH = 0.5         -- 秒：事件合并刷新
 
 local KINDS = { "tank", "heal", "melee", "ranged" }
 RB.KINDS = KINDS
-local ROLE_CODE = { T = "tank", H = "heal", M = "melee", R = "ranged", D = "dps", ["*"] = "any" }
-local CODE_OF = { tank = "T", heal = "H", melee = "M", ranged = "R", dps = "D", any = "*" }
+local ROLE_CODE = { T = "tank", H = "heal", M = "melee", R = "ranged", D = "dps", ["*"] = "any", ["-"] = "none" }
+local CODE_OF = { tank = "T", heal = "H", melee = "M", ranged = "R", dps = "D", any = "*", none = "-" }
 RB.ROLE_CODE = ROLE_CODE
 RB.ARMOR = { MAGE = "cloth", WARLOCK = "cloth", PRIEST = "cloth", ROGUE = "leather", DRUID = "leather", HUNTER = "mail", SHAMAN = "mail", WARRIOR = "plate", PALADIN = "plate" }
 RB.ARMORS = { "cloth", "leather", "mail", "plate" }
@@ -103,6 +103,54 @@ RB.BUILTIN = "GIRT1|奥妮克希亚 40 人|"
     .. "R:HUNTER,R:HUNTER,R:PRIEST:暗影,R:WARLOCK,H:PRIEST/"
     .. "R:WARLOCK,R:WARLOCK,R:MAGE,R:MAGE,H:PRIEST/"
     .. "R:MAGE,R:MAGE,R:MAGE,R:MAGE,H:DRUID"
+-- 12-20 内置：20 人团通用模板（海加尔山 / 深穴：2 坦 5 治疗 5 近战 8 远程；5 队为最多 5 人替补）
+RB.BUILTIN20 = "GIRT1|海加尔山 20人团|"
+    .. "T:WARRIOR:防护,H:PALADIN:神圣,M:WARRIOR:狂怒,M:SHAMAN:增强,H:DRUID:恢复/"
+    .. "M:ROGUE,M:ROGUE,R:HUNTER,M:PALADIN:惩戒,H:SHAMAN:恢复/"
+    .. "H:PRIEST:神圣,H:DRUID:恢复,R:PRIEST:暗影,R:WARLOCK,R:MAGE/"
+    .. "T:PALADIN:防护,R:MAGE,R:HUNTER,R:WARLOCK,R:MAGE/"
+    .. "*,*,*,*,*/*,*,*,*,*/*,*,*,*,*/*,*,*,*,*"
+
+-- 12-20 判定是否为 20 人团视图（1~4 队正式 20 人 + 5 队最多 5 人替补；6~8 队隐藏）
+--   优先级：手动选过 sizeMode（20 / 40）> 自动判定（标题含 20人/海加尔/深穴 且 6~8 队无指定坑，或 1~4 队有指定坑且 5~8 队全为 */-）
+function RB.SizeMode()
+    local m = RB.DB().sizeMode
+    return (m == 20 or m == 40) and m or "auto"
+end
+function RB.SetSizeMode(m)
+    RB.DB().sizeMode = (m == 20 or m == 40) and m or nil
+    RB.layout = nil
+end
+function RB.Is20Man(tpl)
+    local mode = RB.SizeMode()
+    if mode == 20 then return true end
+    if mode == 40 then return false end
+    tpl = tpl or RB.Template()
+    if not (tpl and type(tpl.slots) == "table") then return false end
+    local g14, g5, g68 = 0, 0, 0
+    for i = 1, 40 do
+        local sl = tpl.slots[i]
+        local r = sl and sl.r or "*"
+        if r ~= "*" and r ~= "-" then
+            if i <= 20 then g14 = g14 + 1
+            elseif i <= 25 then g5 = g5 + 1
+            else g68 = g68 + 1 end
+        end
+    end
+    if g68 > 0 then return false end
+    if g14 > 0 and g5 == 0 then return true end
+    local title = tostring(tpl.title or "")
+    if title:find("20人", 1, true) or title:find("20 人", 1, true) or title:find("海加尔", 1, true) or title:find("海加爾", 1, true) or title:find("深穴", 1, true) then
+        return true
+    end
+    return false
+end
+function RB.UseBuiltin20()
+    local d = RB.DB()
+    d.tpl, d.src, d.sizeMode = RB.BUILTIN20, "import", nil
+    RB.pureTpl = nil
+    RB.layout = nil
+end
 
 -- 模板串 → { title, slots = { {g, n, r, c, s} × 40 } }；不认识 = nil
 function RB.Parse(text)
@@ -217,11 +265,47 @@ function RB.Import(text)
     RB.layout = nil
     return t
 end
-function RB.UseBuiltin() local d = RB.DB(); d.tpl, d.src = nil, nil; RB.layout = nil end
+function RB.UseBuiltin() local d = RB.DB(); d.tpl, d.src, d.sizeMode = nil, nil, nil; RB.pureTpl = nil; RB.layout = nil end
+-- 保存修改后的模板对象到存档（用于清空模板 / 格子点击自选职业与职责）
+function RB.SaveTpl(t)
+    if not (t and type(t.slots) == "table") then return nil end
+    local d = RB.DB()
+    d.tpl, d.src = RB.Export(t), "import"
+    RB.layout = nil
+    return t
+end
+-- 清空全部 40 个坑位（设为空坑「-」），不在团里时同时隐藏旧名单预览人名，只做纯职业专精模板
+function RB.ClearTemplate(title)
+    RB.pureTpl = true
+    local t = { title = (type(title) == "string" and title ~= "") and title or L("自定义模板", "Custom"), slots = {} }
+    for i = 1, 40 do
+        t.slots[i] = { r = "-", g = math.floor((i - 1) / 5) + 1, n = (i - 1) % 5 + 1 }
+    end
+    return RB.SaveTpl(t)
+end
+-- 编辑单个坑位（i = 1..40；r = T/H/M/R/D/*/-，c = 职业 token 或 nil，s = 专精名或 nil）
+function RB.SetSlot(i, r, c, s)
+    i = tonumber(i)
+    if not i or i < 1 or i > 40 then return nil end
+    local t = RB.Template()
+    local sl = t.slots[i]
+    if not sl then return nil end
+    r = tostring(r or "-"):upper()
+    if not ROLE_CODE[r] then r = "-" end
+    if r == "-" then sl.r, sl.c, sl.s = "-", nil, nil
+    else
+        sl.r = r
+        sl.c = (type(c) == "string" and c ~= "") and c:upper() or nil
+        sl.s = (type(s) == "string" and s ~= "") and s or nil
+    end
+    if t.from == "builtin" then t.title = L("自定义模板", "Custom") end
+    return RB.SaveTpl(t)
+end
 function RB.UseList()
     local t, why = RB.FromList()
     if not t then return nil, why end
     RB.DB().src = "list"
+    RB.pureTpl = nil
     RB.layout = nil
     return t
 end
@@ -294,6 +378,7 @@ end
 -- 合不合：0 = 职责不合；1 = 职责合；2 = 职责 + 职业合；3 = 再加专精合（坑位没要求专精也算）
 function RB.Fit(sl, p)
     local want = ROLE_CODE[sl.r or "*"] or "any"
+    if want == "none" then return 0 end
     local k = p.kind
     local roleOk = want == "any" or want == k or (want == "dps" and (k == "melee" or k == "ranged"))
     if not roleOk then return 0 end
@@ -357,14 +442,16 @@ function RB.Stats(slots, people)
     for _, k in ipairs({ "tank", "heal", "melee", "ranged", "dps" }) do st.kind[k] = { cur = 0, need = 0 } end
     for _, a in ipairs(RB.ARMORS) do st.armor[a] = { cur = 0, need = 0 } end
     for _, c in ipairs(RB.CLASSES) do st.cls[c] = { cur = 0, need = 0 } end
+    local anyNonNone = false
     for _, sl in ipairs(slots) do
         local want = ROLE_CODE[sl.r or "*"]
-        if want ~= "any" then st.need = st.need + 1 end
+        if want ~= "none" then anyNonNone = true end
+        if want ~= "any" and want ~= "none" then st.need = st.need + 1 end
         if want == "tank" or want == "heal" or want == "melee" or want == "ranged" then inc(st.kind, want, "need") end
         if want == "melee" or want == "ranged" or want == "dps" then inc(st.kind, "dps", "need") end
         if sl.c then inc(st.cls, sl.c, "need"); inc(st.armor, RB.ARMOR[sl.c], "need") end
     end
-    if st.need == 0 then st.need = #slots end
+    if st.need == 0 and anyNonNone then st.need = #slots end
     for _, p in ipairs(people) do
         inc(st.kind, p.kind, "cur")
         if p.kind == "melee" or p.kind == "ranged" then inc(st.kind, "dps", "cur") end
@@ -379,7 +466,7 @@ function RB.Stats(slots, people)
         local p = at[i] and by[at[i]]
         local want = ROLE_CODE[sl.r or "*"]
         local fit = p and RB.Fit(sl, p) or 0
-        if want ~= "any" and fit == 0 then   -- 空着 / 职责不合 = 缺这个职责
+        if want ~= "any" and want ~= "none" and fit == 0 then   -- 空着 / 职责不合 = 缺这个职责
             if not miss[want] then miss[want] = { kind = want, n = 0, cls = {}, any = 0 }; order[#order + 1] = want end
             local m = miss[want]
             m.n = m.n + 1
@@ -398,10 +485,38 @@ function RB.Stats(slots, people)
     return st
 end
 
+-- 检查一个候选人（cls, kind, spec）是否正好填上当前模板的一个空缺（extraPeople = 已发邀请在途的候选人，避免同一缺口被重复拉爆）
+-- 返回 匹配分（3 专精全合 / 2 职业职责合 / 1 仅职责合 / 0 不缺）, 命中的坑位序号
+function RB.NeedFit(cls, kind, spec, extraPeople)
+    local tpl = RB.Template()
+    local ppl = RB.People()
+    if type(extraPeople) == "table" then
+        for _, x in ipairs(extraPeople) do ppl[#ppl + 1] = x end
+    end
+    local at = RB.Match(tpl.slots, ppl, {})
+    local cand = { cls = cls, kind = kind, spec = spec }
+    local maxIdx = RB.Is20Man(tpl) and 25 or 40
+    local best, bestI = 0, nil
+    for i = 1, maxIdx do
+        local sl = tpl.slots[i]
+        local want = ROLE_CODE[sl and sl.r or "*"]
+        -- 20 人团模式：5 队（21~25）为替补位，只有显式设了职业/职责才自动招；1~4 队（1~20）为正式坑位
+        local allowAny = (i <= 20) or (maxIdx == 40)
+        if sl and not at[i] and want ~= "none" and (want ~= "any" or allowAny) then
+            local f = RB.Fit(sl, cand)
+            -- 坑位指定了职业时，只招模板要求的职业（f >= 2）；未指定职业时 f >= 1 即可
+            local ok = sl.c and (f >= 2) or (not sl.c and f >= 1)
+            if ok and f > best then best, bestI = f, i end
+        end
+    end
+    return best, bestI
+end
+
 -- ---------- 当前状态：人 + 模板 + 坑位 ----------
--- 人：复用 RaidGroups.lua 的 GR.People()（在团里 = 团里的人带名单信息；不在 = 名单正式的人）
+-- 人：仅在真正进团（API.inRaid()）时读取团里的人；不在团里时一律返回空表，只展示纯职责/职业坑位（12-18 用户「这里模版，不要人名，就要职责坑位」）
 function RB.People()
     local list = {}
+    if not API.inRaid() then return list end
     if R.GR and R.GR.People then
         local ok, ppl = pcall(R.GR.People)
         if ok and type(ppl) == "table" then list = ppl end
@@ -592,6 +707,210 @@ function RB.AppendSettings()
     add({ type = "button", id = "raid.rbopen", indent = 18, w = 240, keys = "开团 打开 视图",
         text = function() return L("打开开团视图", "Open raid builder") end,
         click = function() if R.Page and R.Page.Open then R.Page.Open("build") end end })
+end
+
+-- ---------- 12-21 BOSS 一键切队（点击 BOSS 名直接改 1~4 队分组；支持右键存当前分组 + GIRB1 批量导入/导出 + 双修提醒）----------
+RB.HYJAL_BOSSES = {
+    "#1 班达拉尔", "#2 腐朽古树", "#3 时光迷失营", "#4 眷歌",
+    "#5 老暮暗潜伏者", "#6 深渊加拉利斯", "#7 鬼魅凯瑟里斯",
+    "#8 阿娜拉·寒风", "#9 长老明德雷尔", "#10 追踪者静风",
+    "#11 荆棘议会", "#12 梦缚尼苏斯", "#13 荒野之王",
+}
+local function bgStore()
+    local d = RB.DB()
+    if type(d.bossGrps) ~= "table" then d.bossGrps = { title = L("海加尔山", "Hyjal"), order = nil, map = {} } end
+    if type(d.bossGrps.map) ~= "table" then d.bossGrps.map = {} end
+    return d.bossGrps
+end
+function RB.BossList()
+    local bg = bgStore()
+    if type(bg.order) == "table" and #bg.order > 0 then return bg.order end
+    return RB.HYJAL_BOSSES
+end
+function RB.BossGroup(name)
+    local bg = bgStore()
+    return name and bg.map[name] or nil
+end
+local function normName(s)
+    s = trim(s)
+    return s:gsub("%-.*$", "")
+end
+-- 把当前团队（或开团页预览）的 1~5 队人名存到指定 BOSS
+function RB.SaveBossGroup(name)
+    name = trim(name)
+    if name == "" then return false, "noname" end
+    local gs = { {}, {}, {}, {}, {} }
+    local total = 0
+    if API.inRaid() then
+        for _, m in ipairs(S.Units()) do
+            local g = m.group or 1
+            if gs[g] and #gs[g] < 5 then gs[g][#gs[g] + 1] = m.name; total = total + 1 end
+        end
+    elseif RB.layout and RB.layout.tpl then
+        for i, key in pairs(RB.layout.at or {}) do
+            local p = RB.layout.by and RB.layout.by[key]
+            local sl = RB.layout.tpl.slots[i]
+            if p and sl and gs[sl.g] and #gs[sl.g] < 5 then gs[sl.g][#gs[sl.g] + 1] = p.name; total = total + 1 end
+        end
+    end
+    if total == 0 then
+        R.Print(L("存 BOSS 分组：当前不在团里且没有已排团员", "Save boss groups: not in a raid and no roster arranged"))
+        return false, "empty"
+    end
+    local bg = bgStore()
+    local prev = bg.map[name]
+    bg.map[name] = { g = gs, spec = prev and prev.spec or nil, note = prev and prev.note or nil }
+    RB.activeBoss = name
+    R.Print(L("已保存【", "Saved [") .. name .. L("】分组（共 ", "] groups (") .. total .. L(" 人：1队", " players: G1:") .. #gs[1] .. " · " .. L("2队", "G2:") .. #gs[2] .. " · " .. L("3队", "G3:") .. #gs[3] .. " · " .. L("4队", "G4:") .. #gs[4] .. L("）", ")"))
+    if RB.UI and RB.UI.RefreshBossBar then pcall(RB.UI.RefreshBossBar) end
+    return true, total
+end
+function RB.ClearBossGroup(name)
+    local bg = bgStore()
+    if name and bg.map[name] then bg.map[name] = nil; if RB.activeBoss == name then RB.activeBoss = nil end end
+    if RB.UI and RB.UI.RefreshBossBar then pcall(RB.UI.RefreshBossBar) end
+end
+-- GIRB1|标题|BOSS1=1队人名,人名/2队/3队/4队;BOSS2=... （人名后可选 @双修专精 :个人任务）
+function RB.ImportBossGroups(text)
+    local s = trim(text)
+    if s:sub(1, 6) ~= "GIRB1|" then return false end
+    local title, body = s:match("^GIRB1|([^|]*)|(.*)$")
+    if not body or body == "" then return false end
+    local order, map, n = {}, {}, 0
+    for seg in (body .. ";"):gmatch("([^;\r\n]+);") do
+        local bn, rhs = seg:match("^[ \t]*([^=]+)[ \t]*=[ \t]*(.-)[ \t]*$")
+        if bn and bn ~= "" and rhs ~= "" then
+            local gs, sp, nt = { {}, {}, {}, {}, {} }, {}, {}
+            local gi = 0
+            for gstr in (rhs .. "/"):gmatch("([^/]*)/") do
+                gi = gi + 1
+                if gi <= 5 then
+                    for tok in (gstr .. ","):gmatch("([^,]*),") do
+                        local t = trim(tok)
+                        if t ~= "" then
+                            local base, note = t:match("^(.-):(.+)$")
+                            if not base then base = t end
+                            local nm, spec = base:match("^(.-)@(.+)$")
+                            if not nm then nm = base end
+                            nm = trim(nm)
+                            if nm ~= "" and #gs[gi] < 5 then
+                                gs[gi][#gs[gi] + 1] = nm
+                                if spec and trim(spec) ~= "" then sp[nm] = trim(spec) end
+                                if note and trim(note) ~= "" then nt[nm] = trim(note) end
+                            end
+                        end
+                    end
+                end
+            end
+            if #gs[1] + #gs[2] + #gs[3] + #gs[4] + #gs[5] > 0 then
+                if not map[bn] then order[#order + 1] = bn end
+                map[bn] = { g = gs, spec = next(sp) and sp or nil, note = next(nt) and nt or nil }
+                n = n + 1
+            end
+        end
+    end
+    if n == 0 then return false end
+    local bg = bgStore()
+    bg.title = trim(title) ~= "" and trim(title) or L("海加尔山", "Hyjal")
+    bg.order = order
+    bg.map = map
+    RB.activeBoss = order[1]
+    R.Print(L("已导入 ", "Imported ") .. n .. L(" 个 BOSS 分组方案（", " boss group presets (") .. bg.title .. L("）：点 BOSS 名直接改分组", "): click any boss to switch"))
+    if RB.UI and RB.UI.RefreshBossBar then pcall(RB.UI.RefreshBossBar) end
+    return true, n
+end
+function RB.ExportBossGroups()
+    local bg = bgStore()
+    local parts = {}
+    for _, bn in ipairs(RB.BossList()) do
+        local e = bg.map[bn]
+        if e and type(e.g) == "table" then
+            local gs = {}
+            local lastG = 4
+            if e.g[5] and #e.g[5] > 0 then lastG = 5 end
+            for g = 1, lastG do
+                local ns2 = {}
+                for _, nm in ipairs(e.g[g] or {}) do
+                    local s = nm
+                    if e.spec and e.spec[nm] then s = s .. "@" .. e.spec[nm] end
+                    if e.note and e.note[nm] then s = s .. ":" .. e.note[nm] end
+                    ns2[#ns2 + 1] = s
+                end
+                gs[g] = table.concat(ns2, ",")
+            end
+            parts[#parts + 1] = bn .. "=" .. table.concat(gs, "/")
+        end
+    end
+    if #parts == 0 then return nil end
+    return "GIRB1|" .. tostring(bg.title or L("海加尔山", "Hyjal")) .. "|" .. table.concat(parts, ";")
+end
+-- 把保存的人名对到团里真成员（支持全名或无限双字名前缀匹配）
+local function matchUnit(savedName, units, used)
+    local sk = S.Key(savedName)
+    for _, m in ipairs(units) do
+        if not used[m.key] and m.key == sk then return m end
+    end
+    local base = normName(savedName)
+    local first = base:match("^([^ \t]+)") or base
+    for _, m in ipairs(units) do
+        if not used[m.key] then
+            local mn = normName(m.name)
+            local mf = mn:match("^([^ \t]+)") or mn
+            if mn == base or mf == first or mn:sub(1, #base) == base or base:sub(1, #mn) == mn then return m end
+        end
+    end
+end
+RB._MatchUnit = matchUnit
+-- 点击 BOSS 名：立刻按该 BOSS 分组调用 R.GR.Apply(plan) 改小队！
+function RB.ApplyBossGroup(name)
+    local e = RB.BossGroup(name)
+    if not e or type(e.g) ~= "table" then
+        R.Print(L("【", "[") .. tostring(name) .. L("】还没存分组：右键点该 BOSS 名可保存当前 1~4 队，或粘贴 GIRB1 串导入",
+            "] has no saved groups yet: right-click it to save current G1-4, or import GIRB1"))
+        return false, "empty"
+    end
+    RB.activeBoss = name
+    if RB.UI and RB.UI.RefreshBossBar then pcall(RB.UI.RefreshBossBar) end
+    if not API.inRaid() then
+        R.Print(L("【", "[") .. name .. L("】已选中（不在团里，进团后点即可直接换队）", "] selected (not in a raid)"))
+        return false, "noraid"
+    end
+    local units = S.Units()
+    local plan, used, matched, needMove, specs = {}, {}, 0, 0, {}
+    for g = 1, 5 do
+        for _, nm in ipairs(e.g[g] or {}) do
+            local m = matchUnit(nm, units, used)
+            if m then
+                used[m.key] = true
+                plan[m.key] = g
+                matched = matched + 1
+                if (m.group or 1) ~= g then needMove = needMove + 1 end
+                if e.spec and e.spec[nm] then specs[#specs + 1] = m.name .. "(" .. e.spec[nm] .. ")" end
+            end
+        end
+    end
+    if matched == 0 then
+        R.Print(L("【", "[") .. name .. L("】分组里没有人匹配到当前团员", "] matched 0 current raid members"))
+        return false, "nomatch"
+    end
+    if #specs > 0 then
+        R.Print("|cffffd200" .. L("【", "[") .. name .. L("】需切双修：|r", "] Dual-spec: |r") .. table.concat(specs, L("、", ", ")))
+    end
+    if needMove == 0 then
+        R.Print(L("【", "[") .. name .. L("】小队已全部到位（匹配 ", "] groups already in place (") .. matched .. L(" 人，无需换队）", " matched)"))
+        return true, "same"
+    end
+    if not R.GR then return false, "nogr" end
+    local ok, why = R.GR.Apply(plan)
+    if ok then
+        R.Print(L("【", "[") .. name .. L("】开始自动调整分组（需挪 ", "] applying groups (") .. needMove .. L(" 人）", " to move)"))
+    end
+    return ok, why
+end
+-- 显式点击「通知双修」：转给 RaidBuildRecruit（RaidBuild 自身不发任何聊天）
+function RB.WhisperBossSpecs(name)
+    if RB.Rec and RB.Rec.WhisperBossSpecs then return RB.Rec.WhisperBossSpecs(name) end
+    return 0
 end
 
 pcall(RB.Init)

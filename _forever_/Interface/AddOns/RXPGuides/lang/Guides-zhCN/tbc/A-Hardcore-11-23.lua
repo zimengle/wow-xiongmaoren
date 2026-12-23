@@ -24,8 +24,8 @@ step << !NightElf !Draenei
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_托德雷·铁矿|r 对话 << Priest
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_丁克|r 对话 << Mage
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_布兰度尔·铁锤|r 对话 << Paladin
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_雷格努斯·雷石|r 对话 << Hunter
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_比尔班·飞钳|r 对话 << Warrior
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_雷格努斯·雷石|r 对话 << Hunter
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_比尔班·飞钳|r 对话 << Warrior
     .goto Ironforge,51.1,8.7,15,0 << Warlock
     .goto Ironforge,50.343,5.657 << Warlock
     .goto Ironforge,51.495,15.330 << Rogue
@@ -218,7 +218,7 @@ step << !NightElf !Draenei
     .skill cooking,<1,1 -- shows if cooking is >1
 step << !NightElf !Draenei
     #optional
-    +|cRXP_WARN_你需要 50 点|r |T133971:0|t[烹饪] |cRXP_WARN_，以便之后在暮色森林完成一个任务|r
+    +|cRXP_WARN_你需要50点|r |T133971:0|t[烹饪] |cRXP_WARN_来完成后续暮色森林的一个任务|r
     >>|T133971:0|t[烹饪] 以下物品：
     >>|T133971:0|t[烹饪]|cRXP_WARN_|r |T133970:0|t|cRXP_LOOT_[大块野猪肉]|r|cRXP_WARN_制作为|r |T133974:0|t[烤野猪肉]
     >>|T133971:0|t[烹饪]|cRXP_WARN_|r |T133970:0|t|cRXP_LOOT_[多汁狼肉]|r|cRXP_WARN_制造为|r |T133974:0|t[烧烤狼肉]
@@ -231,7 +231,7 @@ step << !NightElf !Draenei
     .skill cooking,<1,1 -- shows if cooking is >1
 step << !NightElf !Draenei
     #optional
-    +|cRXP_WARN_你需要 50 点|r |T133971:0|t[烹饪] |cRXP_WARN_，以便之后在暮色森林完成一个任务|r
+    +|cRXP_WARN_你需要50点|r |T133971:0|t[烹饪] |cRXP_WARN_来完成后续暮色森林的一个任务|r
     >>|T133971:0|t[烹饪]|cRXP_WARN_|r |T133970:0|t|cRXP_LOOT_[多汁狼肉]|r|cRXP_WARN_制造为|r |T133974:0|t[烧烤狼肉]
     .usespell 2550
     .zoneskip Darkshore
@@ -242,7 +242,7 @@ step << !NightElf !Draenei
     .skill cooking,<1,1 -- shows if cooking is >1
 step << !NightElf !Draenei
     #optional
-    +|cRXP_WARN_你需要 50 点|r |T133971:0|t[烹饪] |cRXP_WARN_，以便之后在暮色森林完成一个任务|r
+    +|cRXP_WARN_你需要50点|r |T133971:0|t[烹饪] |cRXP_WARN_来完成后续暮色森林的一个任务|r
     >>|T133971:0|t[烹饪]|cRXP_WARN_|r |T133970:0|t|cRXP_LOOT_[大块野猪肉]|r|cRXP_WARN_制作为|r |T133974:0|t[烤野猪肉]
     .usespell 2550
     .zoneskip Darkshore
@@ -1099,7 +1099,7 @@ step << Rogue
     #optional
     .goto Teldrassil,58.39,94.01
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_维斯派塔斯|r 对话
-    .fly Auberdine >>飞往奥伯丁
+    .fly Auberdine >>飞往奥伯丁，黑海岸
     .target 维斯派塔斯
     .zoneskip Teldrassil,1
 step << Draenei/Warlock
@@ -1136,7 +1136,7 @@ step << Warlock
     .zoneskip Bloodmyst Isle
 step << Warlock
     .goto Ironforge,55.51,47.75
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
     .fly Wetlands>> 飞往湿地
     .target 格莱斯·瑟登
     .zoneskip Wetlands
@@ -1178,7 +1178,7 @@ RXPGuides.RegisterGuide([[
 #group RXP 燃烧的远征 生存指南 (联盟)
 #subgroup RXP 生存指南 1-20级
 #name 14-20 Bloodmyst Isle
-#next 20-21级 黑海岸
+#next 20-21 黑海岸
 
 step << Druid
     .goto Azuremyst Isle,24.450,54.556
@@ -2560,7 +2560,7 @@ step << Druid
     #label Lessons
     .goto Darnassus,35.375,8.405
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_玛斯雷·驭熊者|r 对话
-    .accept 26 >> 接受任务 必修的课程
+    .accept 26 >> 接受任务必修的课程
     .accept 6121 >> 接受任务 新的课程
     .trainer >> 训练你的职业技能
     .target 玛斯雷·驭熊者
@@ -3284,7 +3284,7 @@ step << !NightElf Hunter/Rogue
     #optional
     .goto Teldrassil,58.39,94.01
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_维斯派塔斯|r 对话
-    .fly Auberdine >>飞往奥伯丁
+    .fly Auberdine >>飞往奥伯丁，黑海岸
     .target 维斯派塔斯
     .zoneskip Teldrassil,1
 ]])
@@ -3296,7 +3296,7 @@ RXPGuides.RegisterGuide([[
 << Alliance
 #group RXP 燃烧的远征 生存指南 (联盟)
 #subgroup RXP Survival Guide 20-32
-#name 20-21级 黑海岸
+#name 20-21 黑海岸
 #next 21-23级 灰谷
 
 step
@@ -3319,7 +3319,7 @@ step << Warlock
     #label Downstairs
     #completewith DevourerofSouls2
     .goto Wetlands,9.490,59.693
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fly Stormwind>> 飞往暴风城
     .target 谢尔雷·布隆迪尔
 step << Warlock
@@ -3411,7 +3411,7 @@ step << !NightElf !Draenei
     #optional
     #completewith next
     .goto Wetlands,9.490,59.694
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fly Ironforge >> 飞往铁炉堡
     .target 谢尔雷·布隆迪尔
     .zoneskip Elwynn Forest
@@ -3456,7 +3456,7 @@ step << Warlock
 step << NightElf/Draenei
 .dungeon DM
     .goto Wetlands,9.490,59.694
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fp Menethil Harbor >> 获取米奈希尔港的飞行路径
     .target 谢尔雷·布隆迪尔
 step << NightElf/Draenei
@@ -3541,7 +3541,7 @@ step << NightElf/Draenei
 .dungeon DM
     #optional
     .goto Ironforge,55.491,47.751
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
     .fp Ironforge >> 获取铁炉堡的飞行路径
     .target 格莱斯·瑟登
     .zoneskip Wetlands
@@ -3625,7 +3625,7 @@ step
     .goto StormwindClassic,63.301,62.103,30,0
     .goto StormwindClassic,63.047,65.744,15,0
     .goto StormwindClassic,66.276,62.135
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
     .fp Stormwind >> 获取暴风城的飞行路径 << NightElf/Draenei
     .fly Westfall >> 飞往西部荒野 << !NightElf !Draenei
     .target 杜加尔·朗德瑞克
@@ -3868,7 +3868,7 @@ step << Human Rogue
     .goto StormwindClassic,63.301,62.103,30,0
     .goto StormwindClassic,63.047,65.744,15,0
     .goto StormwindClassic,66.276,62.135
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
     .fly Redridge Mountains >> 飞往赤脊山
     .target 杜加尔·朗德瑞克
 step << !Human Rogue
@@ -4116,7 +4116,7 @@ step
     .goto StormwindClassic,42.435,59.236,10,0
     .goto StormwindClassic,41.102,58.091
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_典狱官塞尔沃特|r 对话
-    .turnin 389 >> 交任务巴基尔·斯瑞德
+    .turnin 389 >> 交任务 巴基尔·斯瑞德
     .target 典狱官塞尔沃特
 step
 .dungeon DM
@@ -5024,7 +5024,7 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_纳尔帕克|r 和 |cRXP_FRIENDLY_厄布鲁|r 对话
     .accept 1486 >> 接受任务 变异皮革
     .goto 1414/1,-2036.9180,-796.8898 -- Nalpak
-    .accept 1487 >> 接受任务清除变异者
+    .accept 1487 >> 接受任务 清除变异者
     .goto 1414/1,-2039.1260,-802.2871 -- Ebru
     .target 纳尔帕克
     .target 厄布鲁
@@ -5134,7 +5134,7 @@ step
 .dungeon WC
     .goto The Barrens,48.184,32.781
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_菲拉·古风|r 对话
-    .turnin 6981 >> 交任务发光的碎片
+    .turnin 6981 >> 交任务 发光的碎片
     .target 菲拉·古风
     .isQuestComplete 6981
 step
@@ -5147,7 +5147,7 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_纳尔帕克|r 和 |cRXP_FRIENDLY_厄布鲁|r 对话
     .turnin 1486 >> 交任务 变异皮革
     .goto 1414/1,-2036.9180,-796.8898 -- Nalpak
-    .turnin 1487 >> 交任务清除变异者
+    .turnin 1487 >> 交任务 清除变异者
     .goto 1414/1,-2039.1260,-802.2871 -- Ebru
     .target 纳尔帕克
     .target 厄布鲁
@@ -5156,7 +5156,7 @@ step
 step
 .dungeon WC
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_纳尔帕克|r 和 |cRXP_FRIENDLY_厄布鲁|r 对话
-    .turnin 1487 >> 交任务清除变异者
+    .turnin 1487 >> 交任务 清除变异者
     .goto 1414/1,-2039.1260,-802.2871 -- Ebru
     .target 厄布鲁
     .isQuestComplete 1487
@@ -5382,7 +5382,7 @@ step
     #label Thaelrid
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_斥候塞尔瑞德|r 对话
     .turnin -1198 >> 交任务 寻找塞尔瑞德
-    .accept 1200 >> 接受任务黑暗深渊中的恶魔
+    .accept 1200 >> 接受任务 黑暗深渊中的恶魔
 step
 #requires manuscript
 .dungeon BFD
@@ -5627,7 +5627,7 @@ step
 	>>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_菲兹克斯|r 对话
 	.target 菲兹克斯
     .goto Stonetalon Mountains,58.989,62.601
-    .accept 1093 >> 接受任务 超级收割机6000
+    .accept 1093 >> 接受任务超级收割机6000
     .zoneskip Stonetalon Mountains,1
 step
     #sticky
@@ -5721,7 +5721,7 @@ step << Warlock
 step << Warlock
     .goto The Barrens,49.307,57.095
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_先知塔卡尔|r 对话
-    .turnin 1716 >> 交任务噬魂者
+    .turnin 1716 >> 交任务 噬魂者
     .target 先知塔卡尔
     .accept 1738 >> 接受任务 同心树
     .accept 65602 >> 接受任务 爱是什么？
@@ -5921,7 +5921,7 @@ step
     #label end
     .goto Ashenvale,34.41,47.98
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_黛琳希亚|r 对话
-    .fly Darkshore>> 飞往奥伯丁
+    .fly Darkshore>> 飞往奥伯丁，黑海岸
     .target 黛琳希亚
     .zoneskip Ashenvale,1
 step

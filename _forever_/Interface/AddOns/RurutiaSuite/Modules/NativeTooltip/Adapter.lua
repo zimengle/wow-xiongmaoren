@@ -10,6 +10,11 @@ local tooltipNames = { "GameTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "I
 -- these methods.
 local auraInstanceSetters = { "SetUnitBuffByAuraInstanceID", "SetUnitDebuffByAuraInstanceID" }
 local neutralSourceColor = { r = 0.9, g = 0.9, b = 0.9 }
+local stackCountLabels = {
+    zhCN = "堆叠上限:",
+    zhTW = "堆疊上限:",
+    enUS = "Max Stack:",
+}
 
 function Adapter:IsSecret(value)
     local checker = _G.issecretvalue
@@ -256,6 +261,35 @@ function Adapter:GetIDs(tooltip, data, wantIcon)
     return kind, id, icon
 end
 
+function Adapter:GetStackCountLabel()
+    local locale = type(_G.GetLocale) == "function" and _G.GetLocale() or "zhCN"
+    return stackCountLabels[locale] or stackCountLabels.enUS
+end
+
+function Adapter:GetItemMaxStackSize(itemID, itemLink)
+    itemID = PositiveID(itemID)
+    itemLink = self:Safe(itemLink)
+    if type(itemLink) ~= "string" then itemLink = nil end
+    local cItem = _G.C_Item
+    if itemID and cItem and type(cItem.GetItemMaxStackSizeByID) == "function" then
+        local ok, stack = pcall(cItem.GetItemMaxStackSizeByID, itemID)
+        stack = ok and self:Safe(stack) or nil
+        if type(stack) == "number" and stack > 0 then return stack end
+    end
+    local target = itemID or itemLink
+    if not target then return end
+    if cItem and type(cItem.GetItemInfo) == "function" then
+        local ok, _, _, _, _, _, _, _, maxStack = pcall(cItem.GetItemInfo, target)
+        maxStack = ok and self:Safe(maxStack) or nil
+        if type(maxStack) == "number" and maxStack > 0 then return maxStack end
+    end
+    if type(_G.GetItemInfo) == "function" then
+        local ok, _, _, _, _, _, _, _, maxStack = pcall(_G.GetItemInfo, target)
+        maxStack = ok and self:Safe(maxStack) or nil
+        if type(maxStack) == "number" and maxStack > 0 then return maxStack end
+    end
+end
+
 local function FilterHas(filter, token)
     return type(filter) == "string" and filter:find(token, 1, true) ~= nil
 end
@@ -494,6 +528,20 @@ function Adapter:Subscribe(owner)
     subscriber = owner
 end
 
+-- Elles appends the stack row after its IDs. Leave the value and visibility to Elles.
+local function LocalizeStackLabel(tooltip)
+    local owner = colorSubscriber
+    if not owner or not owner.runtimeActive or not owner:IsEnabled() then return end
+    if not (_G.EllesmereUIDB and _G.EllesmereUIDB.showItemMaxStacks) then return end
+    if not Adapter:IsTarget(tooltip) or not Adapter:IsUsable(tooltip) then return end
+    local name, count = Adapter:Safe(tooltip:GetName()), Adapter:Safe(tooltip:NumLines())
+    if not name or not count then return end
+    local label = _G[name .. "TextLeft" .. count]
+    if label and Adapter:Safe(label:GetText()) == "Max Stack" then
+        label:SetText("堆叠上限")
+    end
+end
+
 function Adapter:AttachColorOnly(owner)
     local processor = _G.TooltipDataProcessor
     local unitType = _G.Enum and _G.Enum.TooltipDataType and _G.Enum.TooltipDataType.Unit
@@ -508,6 +556,19 @@ function Adapter:AttachColorOnly(owner)
         colorSubscriber = owner
     else
         owner.hooks[#owner.hooks + 1] = owner:HookFrameScript(_G.GameTooltip, "OnTooltipSetUnit", owner.OnColorUnit)
+    end
+end
+
+-- Elles registers its Item writer at PLAYER_LOGIN, after RS activates on ADDON_LOADED.
+-- Register once on world entry, or immediately when enabled in an existing session.
+local stackInstalled
+function Adapter:InstallStackLabel(event)
+    if stackInstalled or not colorSubscriber then return end
+    if event ~= "PLAYER_ENTERING_WORLD" and not (_G.IsLoggedIn and _G.IsLoggedIn()) then return end
+    local itemType = _G.Enum.TooltipDataType.Item
+    if itemType and _G.GetLocale and _G.GetLocale() == "zhCN" then
+        _G.TooltipDataProcessor.AddTooltipPostCall(itemType, LocalizeStackLabel)
+        stackInstalled = true
     end
 end
 

@@ -125,8 +125,8 @@ local SWITCHES = {
         module = MODULE_CHARACTER,
         label = "修复测试服人物面板报错",
         labelTW = "修復測試服角色面板報錯",
-        detail = "接管人物窗口的模型与属性显示；停止后要 /reload 才会彻底移除已接管回调。",
-        detailTW = "接管角色視窗的模型與屬性顯示；停用後要 /reload 才會完全移除已接管回呼。",
+        detail = "修复人物面板模型和属性显示异常，关闭后需 /reload 完全生效。",
+        detailTW = "修復角色面板模型與屬性顯示異常，關閉後需 /reload 完全生效。",
     },
 }
 
@@ -242,8 +242,8 @@ local function BuildPage(context)
             return IsTW() and "未偵測到獨立修復插件；本頁開關不會生效。"
                 or "未检测到独立修复插件；本页开关不会生效。"
         end
-        return IsTW() and "開關由獨立插件「[露露] 無限測試服修復」儲存；本頁不保存第二份設定。"
-            or "开关由独立插件「[露露] 无限测试服修复」保存；本页不保存第二份配置。"
+        return IsTW() and "開關設定會直接同步到獨立修復插件「[露露] 無限測試服修復」。"
+            or "开关设置会直接同步到独立修复插件「[露露] 无限测试服修复」。"
     end)
 
     page:Finish()

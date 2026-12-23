@@ -64,8 +64,7 @@ function Adapter:GetGroupLauncherLabel()
     if LycheeLauncher(self) then
         return "荔枝组队", "荔枝组队", "Interface\\AddOns\\LycheeGroupForever\\Media\\addon-logo.tga"
     end
-    if self:IsAddonLoaded("MeetingHorn") then return "集结号", "集结号" end
-    return "组队", "预创建队伍"
+    return "集结号", "集结号"
 end
 function Adapter:OpenMeetingStone()
     if self.buildId == "classic-infinite" then
@@ -83,7 +82,9 @@ function Adapter:OpenMeetingStone()
     end
     local name = self:GetMeetingStoneAddon()
     if not name then
-        return false, "未检测到集结号插件。"
+        if _G.LFGListPVEStub and CallGlobal("PVEFrame_ShowFrame", "GroupFinderFrame", _G.LFGListPVEStub) then return true end
+        if CallGlobal("ToggleGroupFinderFrame", "GroupFinderFrame", _G.LFGListPVEStub) then return true end
+        return self:OpenGroupFinder()
     end
     local compat = ns.Compat
     if compat and type(compat.OpenMeetingStoneAddon) == "function" then

@@ -64,7 +64,7 @@ local function BuildPage(context, module)
             if not reason then module:SetAutoAvoid(false); page:Refresh("avoid"); return end
             page:ShowTextDialog({title = "确认强制开启", confirmLabel = "仍然开启",
                 description = "你已使用其他小地图收纳。如果强行开启 RS 工具箱的小地图收纳可能会有冲突，是否开启？",
-                value = reason .. "\n\n仅本次登录、当前冲突有效。RS 不修改第三方设置，也不抢占已被其他收纳器接管的按钮。",
+                value = reason .. "\n\n仅本次登录生效，已被其他插件收走的图标不会强抢。",
                 onConfirm = function()
                     if not module:SetAutoAvoid(false, reason) then
                         if ns.Print then ns.Print("互斥状态已变化，请重新点击强制开启并确认。") end
@@ -86,10 +86,10 @@ local function BuildPage(context, module)
             end})
         compatibility:ActionRow():Button("forceEnable", {text = "强制开启",
             getEnabled = function() return module:GetConflict() ~= nil end, onAction = ForceEnable})
-        page:Description("第三方收纳关闭后若仍占用按钮，请 /reload。RS 不修改第三方设置；归属不明的按钮不接管。")
+        page:Description("关闭其他小地图收纳后如按钮还没释放，请 /reload。")
         compatibility:Row():Checkbox("collectExpansion", {
             text = "收纳资料片概要",
-            tooltip = "默认不收纳。仅接管仍属于小地图的原生概要按钮；受保护或已被第三方接管时保持原样。",
+            tooltip = "把小地图旁的资料片概要按钮一起收进菜单，默认关闭。",
             getValue = function() return module:GetOption("collectExpansion") end,
             onChange = function(_, value)
                 module:SetOption("collectExpansion", value)
@@ -108,8 +108,8 @@ local function BuildPage(context, module)
         actions:Button("restoreDefaults", {action = "restoreDefaults", text = "恢复默认",
             onAction = function()
                 page:ShowTextDialog({title = "恢复小地图收纳默认设置", confirmLabel = "恢复默认",
-                    description = "恢复本页布局、背景、自动避让和图标名单，并开启 RS 小地图收纳。",
-                    value = "默认在 RS 按钮左侧展开。其他插件设置保持原样。",
+                    description = "恢复本模块默认设置？",
+                    value = "将重置展开方向、背景、自动避让和排除名单，并开启小地图收纳。",
                     onConfirm = function()
                         module:ResetOptions()
                         ns.Assembly:SetModuleEnabled("MinimapCollector", true)

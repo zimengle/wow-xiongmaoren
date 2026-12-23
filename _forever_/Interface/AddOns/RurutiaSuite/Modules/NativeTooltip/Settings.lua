@@ -51,7 +51,8 @@ local function BuildPage(context, module)
     appearance:Row():Popover("appearanceDetails", { title = "提示外观", button = { text = "样式调整", getEnabled = Available }, rows = { font, opacity } })
     local idRows = {}
     for _, spec in ipairs({ { "showSpellID", "法术编号" }, { "showItemID", "物品编号" },
-        { "showIconID", "图标编号" }, { "showNPCID", "NPC编号" } }) do
+        { "showIconID", "图标编号" }, { "showNPCID", "NPC编号" },
+        { "showItemStackCount", "堆叠上限" } }) do
         local item = Option(spec[1], spec[2])
         item.kind, item.key = "checkbox", spec[1]
         idRows[#idRows + 1] = item
@@ -85,8 +86,8 @@ local function BuildPage(context, module)
         :Button("restoreDefaults", { action = "restoreDefaults", text = "恢复默认",
             onAction = function()
                 page:ShowTextDialog({ title = "恢复鼠标提示增强默认设置", confirmLabel = "恢复默认",
-                    description = "仅恢复鼠标提示增强的跟随、外观、着色、光环与 ID 设置，不影响其他模块。",
-                    value = "战斗中按Ctrl查看人物与NPC、显示光环来源；鼠标上方跟随，偏移为零，字号17，开启信息着色、顶部血条与四类 ID。",
+                    description = "恢复本模块默认设置？",
+                    value = "战斗中按Ctrl查看人物与NPC、显示光环来源；鼠标上方跟随，偏移为零，字号17，开启信息着色、顶部血条、四类 ID 与堆叠上限。",
                     onConfirm = function() module:RestoreDefaults(); page:Refresh("defaults"); return true end,
                 })
                 if page.textDialog then page.textDialog.close:SetText("取消") end

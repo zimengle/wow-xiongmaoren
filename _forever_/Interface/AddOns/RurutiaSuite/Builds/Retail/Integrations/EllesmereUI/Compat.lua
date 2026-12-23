@@ -43,16 +43,22 @@ local function SetupChatInputBackground(module)
     local registry = _G.EventRegistry
     if not registry or type(registry.RegisterCallback) ~= "function"
         or type(registry.UnregisterCallback) ~= "function" then return end
-    local function Sync(_, editBox)
+    local function Sync(_, editBox, gained)
         if not editBox or type(editBox.CreateTexture) ~= "function" then return end
         local background = chatInputBackgrounds[editBox]
         if not background then
             background = editBox:CreateTexture(nil, "BACKGROUND", nil, -8)
             background:SetAllPoints(editBox)
             background:SetColorTexture(0, 0, 0, 0.65)
+            background:Hide()
             chatInputBackgrounds[editBox] = background
         end
-        if editBox:IsShown() and editBox:HasFocus() then background:Show()
+        -- The texture inherits parent visibility. Keep the last focus event
+        -- authoritative when Retail hides the focus state from addons.
+        if gained then background:Show(); return end
+        local focused = editBox:HasFocus()
+        if _G.issecretvalue and _G.issecretvalue(focused) then return end
+        if focused then background:Show()
         else background:Hide() end
     end
     local function Hide(_, editBox)
@@ -60,8 +66,8 @@ local function SetupChatInputBackground(module)
         if background then background:Hide() end
     end
     local callbacks = {
-        ["ChatFrame.OnEditBoxFocusGained"] = Sync,
-        ["ChatFrame.OnEditBoxShow"] = Sync,
+        ["ChatFrame.OnEditBoxFocusGained"] = function(owner, box) Sync(owner, box, true) end,
+        ["ChatFrame.OnEditBoxShow"] = function(owner, box) Sync(owner, box) end,
         ["ChatFrame.OnEditBoxFocusLost"] = Hide,
         ["ChatFrame.OnEditBoxHide"] = Hide,
     }

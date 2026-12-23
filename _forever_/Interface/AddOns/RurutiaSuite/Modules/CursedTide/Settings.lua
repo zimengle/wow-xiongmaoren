@@ -31,8 +31,8 @@ local function BuildPage(context, module)
         })
 
 
-    page:Section("数据边界"):Description(
-        "活动时间以服务器日程为准。左键活动可设置航点，再点同一活动可清除；航点沿用旧版位置，实际落点待游戏内确认。")
+    page:Section("活动提示"):Description(
+        "活动时间以服务器日程为准。左键活动设航点，再点清除。")
     local actions = page:FooterActions({ columns = 3 })
     actions:Button("cursedTidePreview", { action = "preview", onDeactivate = function() if module.previewMode then module:SetPreview(false) end end,
         text = module.previewMode and "取消预览" or "预览模式",
@@ -51,8 +51,8 @@ local function BuildPage(context, module)
             page:ClosePopovers()
             page:ShowTextDialog({
                 title = "恢复诅咒狂潮默认设置", confirmLabel = "恢复默认",
-                description = "此操作作用于整个诅咒狂潮模块。",
-                value = "恢复本模块的位置、外观及显示设置；不影响其他模块。",
+                description = "恢复本模块默认设置？",
+                value = "将重置本模块的位置、外观和显示设置。",
                 onConfirm = function()
                     if module:ResetDefaults() == false then return false end
                     page:Refresh("reset-defaults")

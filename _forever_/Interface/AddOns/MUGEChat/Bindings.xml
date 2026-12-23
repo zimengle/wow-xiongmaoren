@@ -1,0 +1,7 @@
+<Bindings>
+    <Binding name="MUGECHAT_TOGGLE" header="MUGECHAT">MUGEChat_Key("toggle")</Binding>
+    <Binding name="MUGECHAT_FOCUS">MUGEChat_Key("focus")</Binding>
+    <Binding name="MUGECHAT_VOICE" runOnUp="true">MUGEChat_Key("voice", keystate)</Binding>
+    <Binding name="MUGECHAT_DICTATE" runOnUp="true">MUGEChat_Key("dictate", keystate)</Binding>
+    <Binding name="CLICK MUGEChatGroundToggle:LeftButton"> </Binding>
+</Bindings>

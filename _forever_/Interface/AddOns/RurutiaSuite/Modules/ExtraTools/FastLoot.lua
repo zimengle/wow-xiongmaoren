@@ -97,7 +97,7 @@ function FastLoot:GetStatus()
     end
     if not IsLootApiSupported() then
         status.reason = "unsupported"
-        status.message = "当前客户端缺少拾取接口，快速拾取不可用。"
+        status.message = "当前客户端暂不支持快速拾取。"
         return status
     end
     if not status.enabled then

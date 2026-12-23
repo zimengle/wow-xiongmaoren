@@ -11,6 +11,8 @@ local CommsVisibility = QuestieLoader:ImportModule("CommsVisibility")
 local QuestiePartyObjectives = QuestieLoader:ImportModule("QuestiePartyObjectives")
 ---@type DailyQuestComms
 local DailyQuestComms = QuestieLoader:ImportModule("DailyQuestComms")
+---@type SecretUnitTooltipCache
+local SecretUnitTooltipCache = QuestieLoader:ImportModule("SecretUnitTooltipCache")
 
 -- Snapshot of online/offline state for party members who have shared quests, used to decide
 -- whether a GROUP_ROSTER_UPDATE actually requires a party-objective redraw.
@@ -48,6 +50,9 @@ function GroupEventHandler.GroupRosterUpdate()
     local sizeChanged = currentMembers ~= QuestiePlayer.numberOfGroupMembers
     QuestiePlayer.numberOfGroupMembers = currentMembers
 
+    -- Prune quest and tooltip data even when one member replaces another and the group size stays the same.
+    local groupMembersChanged = QuestieComms:PruneRemotePlayers()
+
     -- Evaluate unconditionally so the online snapshot stays current even when the size also changed.
     local onlineChanged = _OnlineStatusChanged()
 
@@ -57,9 +62,11 @@ function GroupEventHandler.GroupRosterUpdate()
 
     -- Only resync visibility when group size or a quest-sharing member's online state changed.
     -- Pure zone changes also fire GROUP_ROSTER_UPDATE and must NOT trigger a redraw.
-    if sizeChanged or onlineChanged then
+    if sizeChanged or onlineChanged or groupMembersChanged then
         CommsVisibility:ScheduleSnapshot("GROUP_ROSTER_UPDATE")
         QuestiePartyObjectives:ScheduleUpdate()
+        -- Party member suffixes and the raid cutoff in NPC tooltip lines depend on the group.
+        SecretUnitTooltipCache.Invalidate()
     end
 end
 
@@ -89,8 +96,8 @@ function GroupEventHandler.GroupJoined()
 end
 
 function GroupEventHandler.GroupLeft()
-    --Resets both QuestieComms.remoteQuestLog and QuestieComms.data
-    QuestieComms:ResetAll()
+    -- Remove the group-specific snapshots.
+    QuestieComms:RemoveAllRemoteGroupPlayers()
     CommsVisibility:ResetAll()
     QuestiePartyObjectives:Clear()
     previousOnlineStatus = {}

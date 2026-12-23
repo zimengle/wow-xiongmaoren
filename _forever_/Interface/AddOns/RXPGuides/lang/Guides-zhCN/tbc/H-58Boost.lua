@@ -119,7 +119,7 @@ step
 	>>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_德灵顿|r 对话
     .turnin 5096 >>交任务 误导血色十字军
     .accept 5098 >>接受任务 标记哨塔
-    .accept 5228 >>接受任务 瘟疫之锅
+    .accept 5228 >>接任务 瘟疫之锅
 	.target 高级执行官德灵顿
 step
     .goto Tirisfal Glades,83.03,71.91
@@ -542,7 +542,7 @@ step
 	.goto Eastern Plaguelands,61.40,66.40,25,0
 	.goto Eastern Plaguelands,59.40,66.40,25,0
 	.goto Eastern Plaguelands,58.00,67.60,25,0
-	.use 15454 >>|cRXP_WARN_使用|r |T133748:0|t[研钵和捣杵] |cRXP_WARN_在 |cRXP_LOOT_生命腐质|r 过期之前|r
+	.use 15454 >>|cRXP_WARN_在 |r生命腐质|cRXP_WARN_ 过期之前|cRXP_LOOT_ |r使用|r |T133748:0|t[研钵和捣杵]
     .complete 6022,1 --Coagulated Rot (1)
 step
 	#completewith LHFP
@@ -662,7 +662,7 @@ step
 step
     .goto Eastern Plaguelands,81.05,57.55
     >>与 |cRXP_FRIENDLY_梅兹|r 对话
-    .accept 9141 >> 接任务 "梅兹的文书"
+    .accept 9141 >> 接受任务 "梅兹的文书"
     .turnin 9141 >> 交任务 "梅兹的文书"
     .target Dispatch Commander Metz
     .itemcount 12844,1 --Argent Dawn Valor Token (1)

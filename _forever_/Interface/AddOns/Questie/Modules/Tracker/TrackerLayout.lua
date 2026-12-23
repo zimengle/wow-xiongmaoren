@@ -29,6 +29,8 @@ local isPlaySlotShown = function() return false end
 local itemColumnShown = true
 -- Width of the widest line drawn since the last reset
 local lineWidth = 0
+-- Widest tracker width requested since the last reset, nil before the first request
+local requestedWidth
 
 ---@param trackerBaseFrame Frame
 ---@param updateWidthCallback fun(width: number) Resizes the tracker to the given content width
@@ -89,8 +91,15 @@ function TrackerLayout.GetBaseFrameWidth()
     return baseFrame:GetWidth()
 end
 
+-- Lets the next UpdateWidth resize the tracker to any width again, e.g. when it formats the lines of a drawn
+-- tracker after its maximum width changed
+function TrackerLayout.ResetRequestedWidth()
+    requestedWidth = nil
+end
+
 function TrackerLayout.ResetLineWidth()
     lineWidth = 0
+    TrackerLayout.ResetRequestedWidth()
 end
 
 ---@return number
@@ -105,6 +114,12 @@ end
 
 ---@param width number
 function TrackerLayout.UpdateWidth(width)
+    -- Lines only need the tracker to grow while a layout is drawn; UpdateFormatting sets its final width afterwards.
+    -- Resizing it for every narrower line made the game lay out the whole tracker again for each line.
+    if requestedWidth and width <= requestedWidth then
+        return
+    end
+    requestedWidth = width
     updateWidth(width)
 end
 

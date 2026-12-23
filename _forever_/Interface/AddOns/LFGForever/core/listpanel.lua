@@ -60,6 +60,13 @@ local DIVIDER_SOLO, DIVIDER_GROUP = "solo", "group"
 -- follows its height.
 local NOTE_LINE_EXTENT = 20
 
+-- The categories of instances: Dungeons (2) and Raids (114). Blizzard's camelot
+-- IDs, locals of its own (Mainline/LFGVanilla_Constants.lua:10-11). Only their
+-- activities are sized by the group role filters (RoleSlotsFor), and only
+-- their listings get the bosses-defeated skull (BossesDefeated), and only
+-- they can be dropped by the two No bosses defeated boxes (MatchesBossesFilter).
+local INSTANCE_CATEGORIES = { [2] = true, [114] = true }
+
 -------------------------------------------------------
 ---------- Reading a result safely
 -------------------------------------------------------
@@ -276,14 +283,13 @@ end
 ---     is nil, which main.lua fills in as "";
 ---   * it returns nil (checkbox off, or an empty message), or LFGF.Whisper
 ---     refuses the text (over 255 bytes, which the client would answer with a
----     Lua error) -> open a whisper to
----     the leader for the player to type in, ChatFrameUtil.SendTell
----     (ChatFrameUtil.lua:383-386), the call Blizzard's own "Send Message"
----     makes (Blizzard_LFGVanilla_Browse.lua:1014). It string.formats the name
----     (:374), which the readable-name guard already covers.
---- Only the auto-whisper starts the shared cooldown: opening a whisper box
---- sends nothing, so that path returns false and RunAction leaves the buttons
---- live.
+---     Lua error) -> LFGF.OpenWhisper(leaderName): LFG Forever's whisper popup
+---     for the player to type in, or, while "Whisper in a popup" is off,
+---     Blizzard's chat box (ChatFrameUtil.SendTell), which taints the chat
+---     from this click (core/whisperpopup.lua; .claude/rules/whisper-popup.md).
+--- Only the auto-whisper starts the shared cooldown: opening a popup or a
+--- whisper box sends nothing, so that path returns false and RunAction leaves
+--- the buttons live.
 ---
 --- RE-CHECKED INSIDE THE CLICK, and that guard is the one thing here the test
 --- harness cannot falsify -- removing it fails no example. It is kept because
@@ -327,7 +333,7 @@ local function UpdateAskToJoinButton(row, info, isDelisted, isSolo)
 		end
 		local message = LFGF.AskToJoinMessage(activityIDs)
 		if message == nil or not LFGF.Whisper(leaderName, message) then
-			ChatFrameUtil.SendTell(leaderName)
+			LFGF.OpenWhisper(leaderName)
 			-- Nothing was sent, so no cooldown (see RunAction, core/main.lua).
 			return false
 		end
@@ -344,6 +350,113 @@ end
 -- are restated here with their source. NOMATCH is GRAY_FONT_COLOR, which IS a
 -- real global, so that one is read rather than copied.
 local DELISTED_FONT_COLOR = { r = 0.3, g = 0.3, b = 0.3 }
+
+-- THE BOSSES-DEFEATED SKULL is LFGF.BOSSES_DEFEATED_ATLAS (core/main.lua),
+-- the skull the Find groups box "No bosses defeated" shows too. 16 square,
+-- the frame Blizzard's camelot Create Listing gives its own bosses-killed
+-- icon (Mainline/Blizzard_LFGVanilla_Listing.xml:199-224). The gap to what
+-- follows is the guild/friend icon's. .claude/rules/bosses-defeated-mark.md
+local BOSSES_ICON_SIZE = 16
+local BOSSES_ICON_TO_NAME_GAP = 2
+-- On a group's row the skull sits 1 higher than the name's top, by the
+-- author's eye in the client: beside the crown it read 1px low. A player's
+-- row, with no crown, keeps it level with the name.
+local BOSSES_ICON_GROUP_RAISE = 1
+
+--- The names of the bosses a listing's group has defeated, or nil for none.
+---
+--- C_LFGList.GetSearchResultEncounterInfo is in the client dump
+--- (GlobalAPI.lua) with no documentation entry. Blizzard's tooltips read it as
+--- nil or a list of names (Browse.lua, "Completed Encounters";
+--- Blizzard_GroupFinder/Mainline/LFGList.lua), and the author's client probe
+--- printed exactly that.
+---
+--- Only a Dungeons or Raids listing, by any activity the client describes,
+--- is asked; `activityIDs` is the row's, already read. A listing of several
+--- activities counts like one, by the author's decision, though Blizzard's
+--- camelot tooltip lists the names only for one.
+---
+--- FAILS CLOSED: the skull is a claim, so an answer or a name that cannot be
+--- read counts as no kill (lfgforever-code-style.md, *Secret values*). Its
+--- secrecy is in no source; the rest of the search-result family is secret in
+--- chat-messaging lockdown.
+local function BossesDefeated(resultID, activityIDs)
+	local instance = false
+	for _, activityID in ipairs(activityIDs) do
+		local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
+		if activityInfo and INSTANCE_CATEGORIES[activityInfo.categoryID] then
+			instance = true
+			break
+		end
+	end
+	if not instance then
+		return nil
+	end
+
+	local encounters = Readable(C_LFGList.GetSearchResultEncounterInfo(resultID), nil)
+	if encounters == nil then
+		return nil
+	end
+	local names = {}
+	for index = 1, #encounters do
+		local name = Readable(encounters[index], nil)
+		if name ~= nil then
+			names[#names + 1] = name
+		end
+	end
+	if #names == 0 then
+		return nil
+	end
+	return names
+end
+
+--- The skull's hover: Blizzard's header, then each boss in red, as both of
+--- Blizzard's tooltips list them (Browse.lua, "Completed Encounters";
+--- LFGList.lua, LFG_LIST_BOSSES_DEFEATED). The names are the ones the row was
+--- last drawn with, kept on the icon: rows are pooled.
+local function ShowBossesTooltip(self)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:SetText(L.BOSSES_DEFEATED, NORMAL_FONT_COLOR:GetRGB())
+	for _, name in ipairs(self.bosses or {}) do
+		GameTooltip:AddLine(name, RED_FONT_COLOR:GetRGB())
+	end
+	GameTooltip:Show()
+end
+
+--- Put the skull where the name would begin, `raise` higher, or hide it when
+--- `bosses` is nil, and answer the anchor whatever follows (the guild/friend
+--- icon, then the name) hangs off: the skull's right edge, `raise` lower so
+--- the name keeps its own height, or the name's own place. Its width and gap
+--- are kept on the row for ColourRow's clamp. Both ways on every update,
+--- because rows are pooled.
+local function LayOutBossesIcon(row, bosses, raise, point, relativeTo, relativePoint, x, y)
+	local icon = row.LFGFBosses
+	icon.bosses = bosses
+	if bosses == nil then
+		icon:Hide()
+		row.lfgfBossesWidth = 0
+		return point, relativeTo, relativePoint, x, y
+	end
+
+	icon:ClearAllPoints()
+	icon:SetPoint(point, relativeTo, relativePoint, x, y + raise)
+	icon:Show()
+	row.lfgfBossesWidth = BOSSES_ICON_SIZE + BOSSES_ICON_TO_NAME_GAP
+	return "TOPLEFT", icon, "TOPRIGHT", BOSSES_ICON_TO_NAME_GAP, -raise
+end
+
+--- THE LINES UNDER THE NAME start where the crown leaves them, by the
+--- author's rule: the skull and the guild/friend icon move the name alone.
+--- The template hangs the activity line off the name (Browse.xml,
+--- ActivityName: TOPLEFT to the name's BOTTOMLEFT, 0, -2), and the note line,
+--- the zone and the playstyle hang off the activity line, so whatever moves
+--- the name would move them all. Blizzard's anchor is kept, its x taken back
+--- by exactly the widths those two icons put before the name. A SetPoint at
+--- the same point replaces the XML's. .claude/rules/bosses-defeated-mark.md
+local function HangLinesUnderName(row)
+	row.ActivityName:SetPoint("TOPLEFT", row.Name, "BOTTOMLEFT",
+		-(row.lfgfBossesWidth + row.lfgfRelationWidth), -2)
+end
 
 --- Lay out the left of the row: party icon, name, level, class icon.
 ---
@@ -363,16 +476,28 @@ local DELISTED_FONT_COLOR = { r = 0.3, g = 0.3, b = 0.3 }
 --- LayOutRelationIcon on BOTH branches and with or without a relation, so a
 --- recycled row never keeps an indent for an icon it no longer shows. The width
 --- the icon takes is kept on the row for ColourRow's clamp.
-local function LayOutRow(row, isSolo, memberInfo, relation)
+---
+--- THE BOSSES-DEFEATED SKULL comes before both, where the name would begin
+--- (the author's decision): `bosses` is BossesDefeated's answer, nil for none,
+--- and LayOutBossesIcon hands on the anchor the guild/friend icon and the name
+--- then follow. Neither icon moves the lines under the name
+--- (HangLinesUnderName).
+local function LayOutRow(row, isSolo, memberInfo, relation, bosses)
 	row.PartyIcon:SetShown(not isSolo)
 
 	if not row.LFGFRelation then
 		row.LFGFRelation = LFGF.CreateRelationIcon(row)
 	end
+	if not row.LFGFBosses then
+		row.LFGFBosses = LFGF.CreateTooltipIcon(row, BOSSES_ICON_SIZE, ShowBossesTooltip)
+		row.LFGFBosses.Icon:SetAtlas(LFGF.BOSSES_DEFEATED_ATLAS, false)
+	end
 
 	if not isSolo then
 		row.lfgfRelationWidth = LFGF.LayOutRelationIcon(row.LFGFRelation, row.Name, relation,
-			"TOPLEFT", row.PartyIcon, "TOPRIGHT", row.NameGroupOffsetX, row.NameGroupOffsetY)
+			LayOutBossesIcon(row, bosses, BOSSES_ICON_GROUP_RAISE,
+				"TOPLEFT", row.PartyIcon, "TOPRIGHT", row.NameGroupOffsetX, row.NameGroupOffsetY))
+		HangLinesUnderName(row)
 		row.ClassIcon:Hide()
 		row.Level:Hide()
 		-- With no class icon to sit after, it hangs off the name instead.
@@ -381,7 +506,9 @@ local function LayOutRow(row, isSolo, memberInfo, relation)
 	end
 
 	row.lfgfRelationWidth = LFGF.LayOutRelationIcon(row.LFGFRelation, row.Name, relation,
-		"TOPLEFT", row.PartyIcon, "TOPLEFT", row.NameSoloOffsetX, row.NameSoloOffsetY)
+		LayOutBossesIcon(row, bosses, 0,
+			"TOPLEFT", row.PartyIcon, "TOPLEFT", row.NameSoloOffsetX, row.NameSoloOffsetY))
+	HangLinesUnderName(row)
 	row.NewPlayerFriendlyIcon:SetPoint("LEFT", row.ClassIcon, "RIGHT", 2, 0)
 	-- The XML hangs the level off the Discord icon (Browse.xml:168-173),
 	-- which this addon never shows and which still holds its width. Blizzard
@@ -601,8 +728,9 @@ local function ColourRow(row, info, leaderInfo, isDelisted)
 	end
 
 	-- Clamped, or a long leader name runs across the role icons on the right.
-	-- Shorter by the relation icon's width when there is one, because the icon
-	-- moved the name right by that much and the role icons did not move.
+	-- Shorter by the bosses-defeated skull's and the relation icon's widths
+	-- when they show, because they moved the name right by that much and the
+	-- role icons did not move.
 	--
 	-- The setter accepts a secret, so the name renders even in lockdown. Its
 	-- width is then secret too and is left alone (LFGF.SetClampedText): a long
@@ -613,7 +741,7 @@ local function ColourRow(row, info, leaderInfo, isDelisted)
 	-- Shorter by the newcomer icon and 1 too while it shows, as Blizzard's own
 	-- clamp is (Browse.lua:481-491). Its width is read, as theirs is, and
 	-- guarded: it hangs off the name, so in lockdown it can be secret.
-	local maxWidth = row.NameMaxWidth - (row.lfgfRelationWidth or 0)
+	local maxWidth = row.NameMaxWidth - (row.lfgfBossesWidth or 0) - (row.lfgfRelationWidth or 0)
 	if row.NewPlayerFriendlyIcon:IsShown() then
 		local iconWidth = LFGF.ReadableNumbers(row.NewPlayerFriendlyIcon:GetWidth())
 		if iconWidth then
@@ -635,56 +763,7 @@ local function ColourRow(row, info, leaderInfo, isDelisted)
 	-- had passed through it.
 	row.ClassIcon:SetDesaturated(isDelisted)
 	row.NewPlayerFriendlyIcon:SetDesaturated(isDelisted)
-end
-
---- The rating a listing is marked and ordered by: the WORST (fewest stars) of
---- its leader and every member, the author's decision (2026-11-14,
---- .claude/rules/player-ratings.md): any 1-star member makes it 1, else any
---- 2-star 2, else any 3-star 3; members nobody rated do not count. Nil while
---- Player ratings is off or nobody in it is rated. A solo listing's one member
---- is its player.
----
---- The members come from GetSearchResultPlayerInfo(resultID, 1..numMembers),
---- as Blizzard's group tooltip reads them (Browse.lua:640-645), the leader
---- among them. The leader's name is read as well, for a listing whose member
---- data has not arrived (the fields are Nilable). Their names are
---- "Firstname Surname", the rating key's form
---- (probed in the client, 2026-11-14). Every member counts, a big raid
---- listing's too. All of it is secret in chat-messaging lockdown
---- (LFGListInfoDocumentation.lua:431): numMembers through Readable (unreadable,
---- the leader alone counts), and each name through LFGF.PlayerRatingFor, whose
---- key reads it through LFGF.Readable, so a hidden or missing name counts as
---- not rated.
-local function ListingRating(resultID, info)
-	if not LFGF.ShowPlayerRatings() then
-		return nil
-	end
-	local worst = LFGF.PlayerRatingFor(info.leaderName)
-	local count = Readable(info.numMembers, nil) or 0
-	for index = 1, count do
-		local member = C_LFGList.GetSearchResultPlayerInfo(resultID, index)
-		local rating = member and LFGF.PlayerRatingFor(member.name)
-		if rating ~= nil and (worst == nil or rating < worst) then
-			worst = rating
-		end
-	end
-	return worst
-end
-
---- PLAYER RATINGS, PHASE 3: a 2 px strip in the rating's colour over the left
---- edge of the row's band, by ListingRating: a solo player by that player, a
---- group by its worst-rated member. Your own listing is never marked, by the
---- author's decision. Kept on a delisted row too: the rating is still true.
---- Built once per pooled frame, written on every update.
-local function UpdateRatingStrip(row, resultID, info)
-	if not row.LFGFRatingStrip then
-		row.LFGFRatingStrip = LFGF.CreateRatingStrip(row)
-	end
-	local rating = nil
-	if not row.hasSelf then
-		rating = ListingRating(resultID, info)
-	end
-	LFGF.PaintRatingStrip(row.LFGFRatingStrip, rating)
+	row.LFGFBosses.Icon:SetDesaturated(isDelisted)
 end
 
 --- The Delist x's click: remove the player's listing, and nothing else. No
@@ -744,7 +823,19 @@ local function UpdateRow(row, resultID, relation, note)
 
 	local memberInfo = isSolo and C_LFGList.GetSearchResultPlayerInfo(resultID, 1) or nil
 
-	LayOutRow(row, isSolo, memberInfo, relation)
+	-- activityIDs carries no NeverSecret either, but it is a TABLE of numbers
+	-- rather than a secret scalar; guard it the same way and fall back to an
+	-- empty list, which renders as a count of zero rather than erroring.
+	local activityIDs = Readable(info.activityIDs, nil) or {}
+
+	-- Read on every update, as the zone and the playstyle are: it moves the name
+	-- but not the row's height or place.
+	local bosses = nil
+	if row.hasSelf ~= true then
+		bosses = BossesDefeated(resultID, activityIDs)
+	end
+
+	LayOutRow(row, isSolo, memberInfo, relation, bosses)
 	-- Before ColourRow, which colours the zone and playstyle text these create.
 	-- The zone first: the playstyle hangs off it when it is shown.
 	UpdateZone(row, isSolo, memberInfo)
@@ -753,12 +844,7 @@ local function UpdateRow(row, resultID, relation, note)
 	-- Before ColourRow too, whose name clamp makes room for it.
 	row.NewPlayerFriendlyIcon:SetShown(Readable(info.newPlayerFriendly, false) == true)
 	ColourRow(row, info, C_LFGList.GetSearchResultLeaderInfo(resultID), isDelisted)
-	UpdateRatingStrip(row, resultID, info)
 
-	-- activityIDs carries no NeverSecret either, but it is a TABLE of numbers
-	-- rather than a secret scalar; guard it the same way and fall back to an
-	-- empty list, which renders as a count of zero rather than erroring.
-	local activityIDs = Readable(info.activityIDs, nil) or {}
 	if #activityIDs == 1 then
 		local activityInfo = C_LFGList.GetActivityInfoTable(activityIDs[1])
 		row.ActivityName:SetText(activityInfo and LFGUtil_GetActivityInfoName(activityInfo) or "")
@@ -830,9 +916,10 @@ local TOOLTIP_CONTENT_INSET = 11
 --- A GUARD ON BLIZZARD'S BUILDER, which we inherit by displaying their
 --- tooltip. LFGBrowseSearchEntryTooltip_UpdateAndShow sizes it as
 ---     self:SetWidth(math.max(maxContentWidth+22, LFGBROWSE_TOOLTIP_MIN_WIDTH))
---- (Browse.lua:834), and maxContentWidth counts the member rows -- the widest
---- name, then level, role icons and the crown (:562-570, :662-675) -- as well
---- as the activity and encounter strings (:742, :763, :788). So in the client
+--- (Browse.lua:840), and maxContentWidth counts the member rows -- the widest
+--- name, then level, role icons and the crown (:568-576, :636-680) -- as well
+--- as the activity strings (:748, :769, :794). The defeated bosses' lines are
+--- NOT counted (:809-833). So in the client
 --- this normally finds nothing to widen. The member row still has no right
 --- anchor to save it if that sum ever comes up short: Name is maxLines="1" on
 --- a single TOPLEFT (Browse.xml:277), then Level at +4 and a 16px role icon at
@@ -905,76 +992,6 @@ local function WidenTooltipToFitRows(tooltip)
 	end
 end
 
---- THE LEADER'S NOTE AT THE BOTTOM OF BLIZZARD'S TOOLTIP: the author's
---- decisions 5 and 6 (.claude/rules/player-notes.md). A solo player's note,
---- or a group's leader's; never another member's, never your own listing's.
----
---- A FRAME OF OURS, a child of Blizzard's tooltip, kept in this weak table
---- rather than on their frame: nothing of ours is written onto it
---- (.claude/context/patterns-taint.md). The box is grown by SetHeight, which
---- Blizzard's builder sets afresh on every show (`local contentHeight = 40`
---- ... `self:SetHeight(contentHeight)`, Browse.lua:842-874), so nothing
---- grows twice and nothing reaches Blizzard's own hover.
----
---- 12 under the note: Blizzard's 40 is the top 10 (:607), the leader's 2
---- (:614), the 8 above the comment (:684) and the 8 above the activities
---- (:746), which leaves 12 under its last line. An inference from those
---- numbers; the sources do not name it. 8 above the note is the gap between
---- the tooltip's own parts (:845, :857, :869).
-local NOTE_BOTTOM_INSET = 12
-local NOTE_GAP = 8
-local tooltipNotes = setmetatable({}, { __mode = "k" })
-
-local function TooltipNote(tooltip)
-	local block = tooltipNotes[tooltip]
-	if block then
-		return block
-	end
-	block = CreateFrame("Frame", nil, tooltip)
-	block:SetPoint("BOTTOMLEFT", tooltip, "BOTTOMLEFT", TOOLTIP_CONTENT_INSET, NOTE_BOTTOM_INSET)
-	block.Text = block:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-	block.Text:SetPoint("TOPLEFT", block, "TOPLEFT", 0, 0)
-	block.Text:SetJustifyH("LEFT")
-	block.Text:SetWordWrap(true)
-	-- Hidden with the tooltip, so it is not there when Blizzard's own Browse
-	-- tab next shows the same frame (Browse.lua:528-535).
-	block:SetScript("OnHide", function(self)
-		self:Hide()
-	end)
-	block:Hide()
-	tooltipNotes[tooltip] = block
-	return block
-end
-
---- Show `line` (LFGF.PlayerNoteLine's, or nil for none) at the bottom of the
---- tooltip, wrapped at its width less both insets, and grow the box to hold
---- it. Called after the box's width is final. A width, height or text
---- height that cannot be read leaves the note out.
----
---- No note needs no Hide: the block hides itself whenever the tooltip hides,
---- and the tooltip hides on every row's leave, so a hover with no note
---- finds it hidden.
-local function ShowTooltipNote(tooltip, line)
-	local width, height = LFGF.ReadableNumbers(tooltip:GetWidth(), tooltip:GetHeight())
-	if line == nil or width == nil then
-		return
-	end
-	local block = TooltipNote(tooltip)
-	local textWidth = width - 2 * TOOLTIP_CONTENT_INSET
-	block.Text:SetWidth(textWidth)
-	block.Text:SetText(line)
-	-- GetStringHeight is the wrapped height, as Blizzard sizes its wrapped
-	-- texts by it (BNet.lua:363, Blizzard_EncounterJournal.lua:3205).
-	local textHeight = LFGF.ReadableNumbers(block.Text:GetStringHeight())
-	if textHeight == nil then
-		block:Hide()
-		return
-	end
-	block:SetSize(textWidth, textHeight)
-	block:Show()
-	tooltip:SetHeight(height + NOTE_GAP + textHeight)
-end
-
 local function HideRowTooltip()
 	if LFGBrowseSearchEntryTooltip then
 		LFGBrowseSearchEntryTooltip:Hide()
@@ -994,11 +1011,6 @@ local function ShowRowTooltip(row)
 		LFGBrowseSearchEntryTooltip:SetPoint("TOPLEFT", row, "TOPRIGHT", 8, 38)
 		-- After BOTH, because it measures a laid-out frame.
 		WidenTooltipToFitRows(LFGBrowseSearchEntryTooltip)
-		-- After the widening: the note wraps at the final width. The leader's
-		-- name is readable on this path (the one check above settles the
-		-- whole result), and your own listing shows no note.
-		local noteName = not row.hasSelf and info.leaderName or nil
-		ShowTooltipNote(LFGBrowseSearchEntryTooltip, LFGF.PlayerNoteLine(noteName))
 		return
 	end
 
@@ -1154,6 +1166,24 @@ local function AddInviteRow(rootDescription, resultID, info)
 	rootDescription:CreateButton(L.GROUP_INVITE, inviteFunc):SetEnabled(inviteFunc ~= nil)
 end
 
+--- Report Advertisement's click: Blizzard's report window, for this listing.
+---
+--- THROUGH LFGBrowseUtil_ReportListing, NOT LFGBrowseUtil_ReportAdvertisement.
+--- Both file the same report, a GroupFinderPosting by the result ID
+--- (Blizzard_LFGVanilla_Browse.lua:1501-1515). But ReportAdvertisement first
+--- writes onto Blizzard's shared report window (Hide, SetMinorCategoryFlag,
+--- SetMajorType, :1508-1512), and from our click those writes are ours: a
+--- client probe found the window's flags marked LFG Forever's while it was
+--- open. ReportListing only hands the report over, through an attribute that
+--- Blizzard's own handler copies (ReportFrameShared.lua:101-108, :571-585).
+--- The window opens the same either way: InitiateReport takes four arguments,
+--- so the no-dialog flag is dropped (:101), and the preset reason is cleared
+--- when it opens (:140-141). Pinned by spec/harness/report_handoff_spec.lua;
+--- .claude/rules/suggest-invite.md
+local function ReportAdvertisement(resultID, leaderName)
+	LFGBrowseUtil_ReportListing(resultID, leaderName)
+end
+
 --- Open the players list's right-click menu: OUR COPY of Blizzard's.
 ---
 --- WHY A COPY. Blizzard's search-entry menu (LFGBrowseMixin:CreateSearchEntryMenu,
@@ -1169,15 +1199,16 @@ end
 ---   * no Report Group: Report Advertisement is the one report row, by the
 ---     author's decision (.claude/rules/suggest-invite.md, *Report Group
 ---     removed*);
+---   * Report Advertisement's click is ReportAdvertisement above, which
+---     leaves Blizzard's report window untouched;
 ---   * the words are L's, Blizzard's by default, so a language pack reaches
 ---     the menu;
 ---   * the result ID is taken when the menu opens. Blizzard's reads
 ---     searchEntry.resultID when a report is clicked (:1036), and our rows
 ---     are pooled;
 ---   * the invite row, as AddInviteRow says;
----   * View character armory, Rate a player, then Hide this player or Hide
----     this group, all ours (.claude/rules/armory-link.md,
----     .claude/rules/rate-a-player.md, .claude/rules/hide-listing.md).
+---   * View character armory, then Hide this player or Hide this group, all ours
+---     (.claude/rules/armory-link.md, .claude/rules/hide-listing.md).
 ---
 --- WHAT DOES NOT, checked:
 ---   * Blizzard's menu was already built in OUR call, so its rows were ours
@@ -1187,9 +1218,10 @@ end
 ---     (MenuUtil.lua:151-154), and the menu closes itself when its owner stops
 ---     being visible (Menu.lua:2547-2554). It opens at the cursor whatever the
 ---     owner (Menu.lua:2645);
----   * Send Message keeps Blizzard's rule: enabled for any name not nil, and
----     ChatFrameUtil.SendTell, which opens the chat box in our call
----     (.claude/rules/chat-box-taint.md, still open).
+---   * Send Message keeps Blizzard's rule: enabled for any name not nil. Its
+---     click is LFGF.OpenWhisper: LFG Forever's whisper popup, or Blizzard's
+---     chat box (ChatFrameUtil.SendTell, which taints the chat from our call)
+---     while "Whisper in a popup" is off (.claude/rules/whisper-popup.md).
 ---
 --- A HIDDEN NAME GETS NO TITLE AND ONLY REPORT ADVERTISEMENT. A menu titled
 --- with a secret cannot be measured from addon code: in a boss fight it
@@ -1220,7 +1252,7 @@ local function ShowRowMenu(row, panel)
 	if not canaccessvalue(leaderName) then
 		MenuUtil.CreateContextMenu(nil, function(_, rootDescription)
 			rootDescription:CreateButton(L.REPORT_ADVERTISEMENT, function()
-				LFGBrowseUtil_ReportAdvertisement(resultID, nil)
+				ReportAdvertisement(resultID, nil)
 			end)
 		end)
 		return
@@ -1230,23 +1262,18 @@ local function ShowRowMenu(row, panel)
 		rootDescription:CreateTitle(leaderName)
 
 		rootDescription:CreateButton(L.SEND_MESSAGE, function()
-			ChatFrameUtil.SendTell(leaderName)
+			LFGF.OpenWhisper(leaderName)
 		end):SetEnabled(leaderName ~= nil)
 
 		AddInviteRow(rootDescription, resultID, info)
 
 		rootDescription:CreateButton(L.REPORT_ADVERTISEMENT, function()
-			LFGBrowseUtil_ReportAdvertisement(resultID, leaderName)
+			ReportAdvertisement(resultID, leaderName)
 		end)
 
 		-- Ours: the leader's armory link to copy (LFGF.AddArmoryEntry), left
 		-- out for a hidden or missing name. .claude/rules/armory-link.md
 		LFGF.AddArmoryEntry(rootDescription, leaderName)
-
-		-- Ours: a rating and a note on the leader, in the Rate a player
-		-- popup. Left out for a hidden or missing name, and while Player
-		-- ratings is off (LFGF.AddRatePlayerEntry). A listing carries no GUID.
-		LFGF.AddRatePlayerEntry(rootDescription, leaderName, nil)
 
 		-- Ours, last of all: hide the player or the group until /reload.
 		AddHideEntry(rootDescription, panel, info, leaderName)
@@ -1418,17 +1445,14 @@ local GROUP_CRITERIA = {
 --- are the activity's size less that role's count, so an Upper Blackrock Spire
 --- group with its 2 tanks still answers TANK_REMAINING=8.
 
---- The categories whose size decides: Dungeons (2) and Raids (114). Blizzard's
---- camelot IDs, locals of its own (Mainline/LFGVanilla_Constants.lua:10-11).
-local SIZED_CATEGORIES = { [2] = true, [114] = true }
-
 --- The role slots for a listing's activities, or nil when its size cannot be
 --- read.
 ---
 --- A listing for several activities takes the LARGEST size, as Blizzard's own
 --- display does (LFGBrowseUtil_GetBestDisplayTypeForActivityIDs, Browse.lua).
 --- 0 is Blizzard's "no limit" (Listing.lua, `maxPlayers ~= 0`), not a size, so
---- it falls to the default.
+--- it falls to the default. Only Dungeons and Raids activities are sized
+--- (INSTANCE_CATEGORIES).
 ---
 --- nil -- FAIL OPEN -- when the list cannot be read (activityIDs carries no
 --- NeverSecret on a search result) or the client describes none of its
@@ -1443,7 +1467,7 @@ local function RoleSlotsFor(activityIDs)
 		local activityInfo = C_LFGList.GetActivityInfoTable(activityID)
 		if activityInfo then
 			described = true
-			if SIZED_CATEGORIES[activityInfo.categoryID] and activityInfo.maxNumPlayers > size then
+			if INSTANCE_CATEGORIES[activityInfo.categoryID] and activityInfo.maxNumPlayers > size then
 				size = activityInfo.maxNumPlayers
 			end
 		end
@@ -1519,6 +1543,25 @@ local function GroupMatchesFilters(resultID, criteria, activityIDs)
 	end
 
 	return true
+end
+
+--- Does this listing pass a "No bosses defeated" box? There are two, one in
+--- Find groups (`criteria` is the record's groupFilters, for a group) and one
+--- in Find players (its playerFilters, for a solo player); the caller hands
+--- over the one for the listing's kind. Ticked, it drops a listing whose row
+--- would start with the bosses-defeated skull: the same BossesDefeated
+--- answer, so the boxes and the skull cannot disagree.
+---
+--- Unticked, missing (a filter saved before the box existed) or anything but
+--- true keeps every listing, and nothing is read. FAILS OPEN through
+--- BossesDefeated's own rule: an answer, a name or an activity list that
+--- cannot be read is no kill, so the listing stays, as for every filter.
+--- .claude/rules/bosses-defeated-filter.md
+local function MatchesBossesFilter(resultID, criteria, activityIDs)
+	if not (criteria and criteria.noBossesDefeated == true) then
+		return true
+	end
+	return BossesDefeated(resultID, Readable(activityIDs, nil) or {}) == nil
 end
 
 --- Does this GROUP pass the Groups section's two class dropdowns: no player of
@@ -1978,11 +2021,9 @@ end
 ---------- The parts of a box
 -------------------------------------------------------
 -- Each box is filled part by part, top to bottom: your own listing, friends,
--- 3-star players, guild members, everyone else (2-star players stay here),
--- then 1-star players. The same in both boxes, a group by its leader. With
--- Player ratings off nobody is rated, so it is your listing, friends, guild,
--- the rest. .claude/rules/player-ratings.md
-local PARTS = { "mine", "friends", "threeStars", "guild", "rest", "oneStar" }
+-- guild members, then everyone else. The same in both boxes, a group by its
+-- leader.
+local PARTS = { "mine", "friends", "guild", "rest" }
 
 local function NewBucket()
 	local bucket = {}
@@ -1993,17 +2034,10 @@ local function NewBucket()
 end
 
 --- The part a listing that is not your own goes in, from the relation the
---- search decided and the leader's rating (nil while Player ratings is off,
---- or when the name cannot be read). A 1-star player goes last whoever they
---- are; a friend comes first otherwise; a 3-star player comes before guild
---- members, a 3-star guild member with them.
-local function PartFor(relation, rating)
-	if rating == 1 then
-		return "oneStar"
-	elseif relation == LFGF.RELATION_FRIEND then
+--- search decided: friends first, then guild members, then everyone else.
+local function PartFor(relation)
+	if relation == LFGF.RELATION_FRIEND then
 		return "friends"
-	elseif rating == 3 then
-		return "threeStars"
 	elseif relation == LFGF.RELATION_GUILD then
 		return "guild"
 	end
@@ -2041,11 +2075,10 @@ end
 --- Hidden listings never reach here as a list (Refresh shows a line instead,
 --- ListingsHidden), so this is only one stray result.
 ---
---- THEN FRIENDS, 3-STAR PLAYERS, GUILD MEMBERS, EVERYONE ELSE AND 1-STAR
---- PLAYERS (PARTS, above), by a solo player or a group's leader: who the player
---- knows (core/relations.lua) and how they rated them (core/main.lua). It
---- orders and never exempts -- unlike your own listing, a guildmate the
---- filters exclude stays excluded.
+--- THEN FRIENDS, GUILD MEMBERS, EVERYONE ELSE (PARTS, above), by a solo player
+--- or a group's leader: who the player knows (core/relations.lua). It orders
+--- and never exempts -- unlike your own listing, a guildmate the filters
+--- exclude stays excluded.
 ---
 --- EACH PART IS NEWEST FIRST (NewestFirst, below), so the order holds from one
 --- search to the next instead of following the server's -- except the Players
@@ -2057,8 +2090,6 @@ end
 --- disagree. One lookup per search: it scans the Battle.net friends once, and
 --- it is thrown away with the tree. Nothing listens for the roster or the
 --- friend list changing, by decision -- the next search sees the change. The
---- rating is read here too, once per tree: a rating saved or cleared later
---- rebuilds the tree at once (SortAgain), so the strip and the place follow.
 ---
 --- YOUR OWN LISTING, ONCE WITHDRAWN, IS LEFT OUT, by the author's decision: a
 --- delist (our x, Blizzard's own, your leader's) takes your row out of the list
@@ -2104,10 +2135,7 @@ local function BuildDataProvider(results, filters, collapsedByDivider, ownResult
 		-- lockdown, and ByName answers nil for that without handing it on.
 		local relation = lookup:ByName(info.leaderName)
 		local node = ListingNode(resultID, info, index, relation)
-		-- The strip's own rating (ListingRating), so the place and the mark
-		-- agree: a group by its worst-rated member. The relation stays the
-		-- leader's, the one name the lookup has.
-		table.insert(bucket[PartFor(relation, ListingRating(resultID, info))], node)
+		table.insert(bucket[PartFor(relation)], node)
 		return node
 	end
 
@@ -2129,11 +2157,13 @@ local function BuildDataProvider(results, filters, collapsedByDivider, ownResult
 					and SoloMatchesClassFilter(resultID, playerClasses)
 					and SoloMatchesLevelFilter(resultID, playerLevels)
 					and SoloMatchesDistanceFilter(resultID, info, distanceFilter)
-					and MatchesPlaystyleFilter(info, playstyles)) then
+					and MatchesPlaystyleFilter(info, playstyles)
+					and MatchesBossesFilter(resultID, filters and filters.playerFilters, info.activityIDs)) then
 					AddPlayerKey(File(solos, resultID, info, hasSelf, index), playerOrder, classRanks)
 				end
 			elseif numMembers ~= nil then
 				if hasSelf or (GroupMatchesFilters(resultID, filters and filters.groupFilters, info.activityIDs)
+					and MatchesBossesFilter(resultID, filters and filters.groupFilters, info.activityIDs)
 					and GroupMatchesClassFilter(resultID, numMembers, hiddenClasses, requiredClasses)
 					and MatchesPlaystyleFilter(info, playstyles)) then
 					File(groups, resultID, info, hasSelf, index)
@@ -2641,13 +2671,10 @@ function LFGF.CreateListPanel(parent)
 		end
 	end, panel)
 
-	-- "SORT PLAYERS BY" CHANGED (core/settings.lua), A RATING SAVED OR CLEARED,
-	-- or the Player ratings setting switched: the order and the strips are read
-	-- when the tree is built, so the list is rebuilt from what the client
-	-- holds, as the re-read after a report does. The menu's Hide entry and a
-	-- hidden player's late name rebuild it the same way (hide-listing.md).
-	-- The players list stays on screen beside the Player ratings tab, so a
-	-- star clicked there moves the row here at once (rate-a-player.md).
+	-- "SORT PLAYERS BY" CHANGED (core/settings.lua): the order is read when the
+	-- tree is built, so the list is rebuilt from what the client holds, as the
+	-- re-read after a report does. The menu's Hide entry and a hidden player's
+	-- late name rebuild it the same way (hide-listing.md).
 	-- Nothing before the first search (no provider yet, and an empty one
 	-- would show "No groups found"), and nothing while a search runs: its
 	-- results arrive in the new order. Opening
@@ -2667,8 +2694,6 @@ function LFGF.CreateListPanel(parent)
 		end
 	end
 	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_SORT_ORDER_CHANGED, panel.SortAgain, panel)
-	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATING_CHANGED, panel.SortAgain, panel)
-	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, panel.SortAgain, panel)
 
 	--- Leave `height` free above the list: Compact mode's search row sits
 	--- there (core/window.lua); 0 puts the list back at the panel's top. Only

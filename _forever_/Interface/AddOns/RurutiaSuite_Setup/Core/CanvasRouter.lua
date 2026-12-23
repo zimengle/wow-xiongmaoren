@@ -260,7 +260,7 @@ function Router:Describe(canvas, reason, snapshot)
         local label = tostring(canvas.label or canvas.id)
         if reason == "display_fallback" then return size .. "（显示器兼容：使用" .. label .. "母版）" end
         if reason == "window_fallback" then return size .. "（窗口兼容：使用" .. label .. "母版）" end
-        if reason == "default_fallback" then return size .. "（通用兜底：使用" .. label .. "母版）" end
+        if reason == "default_fallback" then return size .. "（默认兼容：使用" .. label .. "母版）" end
         return size .. "（" .. label .. "）"
     end
     if reason == "canvas-unavailable" then return "无法读取当前分辨率" end

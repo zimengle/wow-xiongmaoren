@@ -5,16 +5,16 @@ local _HBDHooks = {}
 ---@type QuestieMap
 local QuestieMap = QuestieLoader:ImportModule("QuestieMap");
 
-local HBDPins = LibStub("HereBeDragonsQuestie-Pins-2.0")
+---@type HBDPins
+local HBDPins = QuestieLoader:ImportModule("HBDPins")
 
 
+---Wrap HBD's MapCanvasDataProviderMixin.OnMapChanged instead of registering a second provider.
+---The original handler must finish placing icons before Questie can size them for the destination map.
 function HBDHooks:Init()
-    --Override OnMapChanged from MapCanvasDataProviderMixin
-    -- (https://www.townlong-yak.com/framexml/27101/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua#74)
-    --This could in theory be skipped by instead using our own MapCanvasDataProviderMixin
-    --The reason i don't is because i want the scaling to happen AFTER HBD has processed all the icons.
     _HBDHooks.ORG_OnMapChanged = HBDPins.worldmapProvider.OnMapChanged;
     HBDPins.worldmapProvider.OnMapChanged = _HBDHooks.OnMapChanged
+    HBDPins.InitializeWorldMapIconSizing(QuestieMap.GetScaleValue, QuestieMap.utils.RescaleIcon)
 
     if Questie.IsForever then
         HBDHooks.HideWorldMapPinsFromGamepadCursor()
@@ -31,17 +31,17 @@ function HBDHooks.HideWorldMapPinsFromGamepadCursor()
     -- New pins copy their fields from this mixin
     HBDPins.worldmapProviderPin.GetCenter = _ReturnNoCenter
 
-    for pin in HBDPins.worldmapProvider:GetMap():EnumeratePinsByTemplate("HereBeDragonsPinsTemplateQuestie") do
+    for pin in HBDPins.worldmapProvider:GetMap():EnumeratePinsByTemplate(HBDPins.worldmapPinTemplate) do
         pin.GetCenter = _ReturnNoCenter
     end
 end
 
 function _HBDHooks:OnMapChanged()
-    --Call original one : https://www.townlong-yak.com/framexml/27101/Blizzard_MapCanvas/MapCanvas_DataProviderBase.lua#74
+    -- Call the original with HBD's provider as self so GetMap() resolves the owning canvas.
     _HBDHooks.ORG_OnMapChanged(HBDPins.worldmapProvider)
 
     local mapScale = QuestieMap.GetScaleValue()
-    for pin in HBDPins.worldmapProvider:GetMap():EnumeratePinsByTemplate("HereBeDragonsPinsTemplateQuestie") do
-        QuestieMap.utils.RescaleIcon(pin.icon, mapScale)
+    for icon in HBDPins.EnumerateWorldMapIcons() do
+        QuestieMap.utils.RescaleIcon(icon, mapScale)
     end
 end

@@ -2685,7 +2685,7 @@ step << Orc Warlock
 step << Orc Warlock
     .goto Orgrimmar,48.246,45.281
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|r |cRXP_FRIENDLY_甘鲁尔·血眼|r 对话
-    .turnin 1504 >>交任务誓缚
+    .turnin 1504 >>交任务 誓缚
     .target 甘鲁尔·血眼
 step << Orc Warlock
     .goto Orgrimmar,31.74,37.82

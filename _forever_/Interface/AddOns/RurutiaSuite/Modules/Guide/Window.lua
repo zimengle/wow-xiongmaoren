@@ -29,13 +29,16 @@ end
 function Guide:GetIndex()
     if self.index then return self.index end
     self.index, self.byId = {}, {}
+    local buildId = RS.Build and RS.Build.GetID and RS.Build.GetID()
     for _, category in ipairs(self.Data.categories) do
         for _, entry in ipairs(category.entries) do
-            PrioritizeDocument(entry)
-            entry.group, entry.groupTitle = category.key, category.title
-            entry.searchText = Normalize(entry.title .. " " .. entry.body .. " " .. entry.code .. " " .. category.title .. " 小手册")
-            self.index[#self.index + 1] = entry
-            self.byId[entry.id] = entry
+            if not entry.builds or entry.builds[buildId] then
+                PrioritizeDocument(entry)
+                entry.group, entry.groupTitle = category.key, category.title
+                entry.searchText = Normalize(entry.title .. " " .. entry.body .. " " .. entry.code .. " " .. category.title .. " 小手册")
+                self.index[#self.index + 1] = entry
+                self.byId[entry.id] = entry
+            end
         end
     end
     return self.index

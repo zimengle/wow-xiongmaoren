@@ -4,6 +4,8 @@ local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
 local Questie = _G.Questie
 ---@class QuestieAnnounce
 local QuestieAnnounce = QuestieLoader:CreateModule("QuestieAnnounce")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 local _QuestieAnnounce = {}
 ---@type QuestieDB
 local QuestieDB = QuestieLoader:ImportModule("QuestieDB")
@@ -11,6 +13,8 @@ local QuestieDB = QuestieLoader:ImportModule("QuestieDB")
 local QuestieLink = QuestieLoader:ImportModule("QuestieLink")
 ---@type l10n
 local l10n = QuestieLoader:ImportModule("l10n")
+---@type Sounds
+local Sounds = QuestieLoader:ImportModule("Sounds")
 
 local GetItemInfo = QuestieCompat.GetItemInfo
 
@@ -102,6 +106,42 @@ function QuestieAnnounce:AnnounceObjectiveToChannel(questId, objectiveText)
     end
 end
 
+---SendChatMessage rejects the |4singular:plural; grammar escape that Forever leaves in some localized objective text,
+---for example frFR "Massacreur : 4/4 |4personnage tué:personnages tués;". Resolves it for the announced count.
+---shortcut: only the 2-form (singular for 1) and 3-form (Slavic) rules, other languages fall back to the first form.
+---@param text any
+---@param count any
+---@return any
+local function _ResolveGrammarEscapes(text, count)
+    if type(text) ~= "string" then
+        return text
+    end
+
+    return (text:gsub("|4([^;]*);", function(forms)
+        local candidates = {}
+        for form in (forms .. ":"):gmatch("([^:]*):") do
+            candidates[#candidates + 1] = form
+        end
+
+        local index = 1
+        if type(count) == "number" then
+            if #candidates == 2 then
+                index = count == 1 and 1 or 2
+            elseif #candidates == 3 then
+                local lastDigit, lastTwoDigits = count % 10, count % 100
+                if lastDigit == 1 and lastTwoDigits ~= 11 then
+                    index = 1
+                elseif lastDigit >= 2 and lastDigit <= 4 and (lastTwoDigits < 12 or lastTwoDigits > 14) then
+                    index = 2
+                else
+                    index = 3
+                end
+            end
+        end
+        return candidates[index]
+    end))
+end
+
 local _has_seen_incomplete = {}
 local _has_sent_announce = {}
 
@@ -119,7 +159,7 @@ function QuestieAnnounce:ObjectiveChanged(questId, objectiveIndex, text, numFulf
     elseif _has_seen_incomplete[objectiveKey] and not _has_sent_announce[objectiveKey] then
         _has_seen_incomplete[objectiveKey] = nil
         _has_sent_announce[objectiveKey] = true
-        QuestieAnnounce:AnnounceObjectiveToChannel(questId, text)
+        QuestieAnnounce:AnnounceObjectiveToChannel(questId, _ResolveGrammarEscapes(text, numRequired))
     end
 end
 
@@ -146,6 +186,10 @@ end
 ---@param questId QuestId
 ---@param itemId ItemId
 function _QuestieAnnounce:AnnounceSelf(questId, itemId)
+    if Questie.db.profile.questieShutUp or Questie.db.profile.questAnnounceItems ~= true then
+        return
+    end
+
     local questHyperLink = QuestieLink:GetQuestHyperLink(questId);
     local itemLink = select(2, GetItemInfo(itemId));
 
@@ -199,6 +243,7 @@ function _QuestieAnnounce:AnnounceToChannel(message, localMessage)
     end
 
     if _ShouldAnnounceToGroup() then
+        TaintWatch.Note("SendChatMessage")
         SendChatMessage(_GetAnnounceMarker() .. message, _QuestieAnnounce.GetChatMessageChannel())
     end
 end
@@ -229,6 +274,7 @@ function QuestieAnnounce:ItemLooted(text, notPlayerName, _, _, playerName)
         end
 
         if startQuestId then
+            Sounds.PlayQuestItemLooted()
             if not QuestieAnnounce:AnnounceQuestItemLootedToChannel(startQuestId, itemId) then
                 _QuestieAnnounce:AnnounceSelf(startQuestId, itemId)
             end

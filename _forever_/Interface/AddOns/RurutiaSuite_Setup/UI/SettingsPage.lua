@@ -46,7 +46,7 @@ local PRESET_ADDONS = {
 }
 
 local REASON_TEXT = {
-    ["questie-readback-failed"] = "Questie 设置回读失败，已恢复原设置",
+    ["questie-readback-failed"] = "Questie 设置未生效，已恢复原设置",
     ["not_ready"] = "当前客户端的预设数据与布局适配尚未验证，暂不可安装或切换",
     ["unsupported-on-current-build"] = "当前客户端不支持此功能",
     ["ADDON_NOT_LOADED"] = "目标插件未安装或未启用",
@@ -54,9 +54,9 @@ local REASON_TEXT = {
     ["IN_COMBAT"] = "战斗中不能执行",
     ["combat-lockdown"] = "战斗中不能执行",
     ["IMPORTER_UNAVAILABLE"] = "导入器不可用",
-    ["rxp-style-readback-failed"] = "RXP 外观回读失败，已尝试恢复原设置，请重载后检查",
+    ["rxp-style-readback-failed"] = "RXP 外观未生效，已尝试恢复原设置，请重载后检查",
     ["API_UNAVAILABLE"] = "目标插件版本不支持导入",
-    ["codec-unavailable"] = "目标插件编解码能力不可用",
+    ["codec-unavailable"] = "目标插件暂不支持导入",
     ["unsupported-import-api"] = "目标插件版本不支持导入",
     ["IMPORT_PENDING"] = "此项正在等待确认，请先完成目标插件的提示",
 }
@@ -669,14 +669,14 @@ local function FormatCooldownDetail(view)
     local truncated = difference.truncatedFields or difference.fieldsTruncated
     if truncated and truncated ~= 0 then
         lines[#lines + 1] = type(truncated) == "number"
-            and ("另有 " .. truncated .. " 个字段未展开，已达到详情上限。")
-            or "部分字段未展开，已达到详情上限。"
+            and ("另有 " .. truncated .. " 项设置未展开。")
+            or "部分设置未展开。"
     end
-    if difference.missingLayout then lines[#lines + 1] = "• 当前缺少对应的布局数据块。" end
-    if difference.extraLayout then lines[#lines + 1] = "• 当前存在内置预设没有的布局数据块。" end
+    if difference.missingLayout then lines[#lines + 1] = "• 当前缺少对应的布局内容。" end
+    if difference.extraLayout then lines[#lines + 1] = "• 当前多出了内置预设没有的布局内容。" end
     if tonumber(difference.total) == 0 then
         lines[#lines + 1] = detail.status == "current" and "当前内容与内置预设一致。"
-            or "检测到内部数据不同，但没有可安全解释为技能变化的字段。"
+            or "检测到其他设置与预设不同，技能列表本身没有变化。"
     end
     return table.concat(lines, "\n")
 end
@@ -825,8 +825,8 @@ function SettingsPage:ShowEditModeSelection(context)
     end
     if detected then
         local label = labels[detected.id] or detected.label or detected.id
-        local prefix = why == "default_fallback" and "兜底："
-            or ((why == "display_fallback" or why == "window_fallback") and "兼容：" or "")
+        local prefix = why == "default_fallback" and "默认："
+            or ((why == "display_fallback" or why == "window_fallback") and "推荐：" or "")
         current = current .. "（" .. prefix .. label .. "）"
     end
     local dialog = view.editModeDialog
@@ -914,7 +914,7 @@ local function AddPresetButton(row, key, command, context)
     end
     row:Button(key, {
         text = PRESET_TEXT[command],
-        tooltip = command ~= "all" and (tooltip .. " 接口不兼容时不可用。") or nil,
+        tooltip = command ~= "all" and tooltip or nil,
         widthRatio = command == "all" and (1 / 3) or (1 / 6),
         getVisible = function() return PresetVisible(command) end,
         getEnabled = function() return PresetEnabled(command) end,
@@ -1102,7 +1102,7 @@ function SettingsPage:Build(context)
         })
         layout:ToggleRow({ columns = 1 }):Checkbox("edgeOnSwitch", {
             text = "切换布局自动贴边",
-            tooltip = "切换 EUI 左、中、右布局后修正边缘位置；接口不可用时暂不能开启。",
+            tooltip = "切换 EUI 左、中、右布局后自动贴边。",
             getVisible = function() return OptionVisible("edge") end,
             getEnabled = function() return OptionEnabled("edge") end,
             getValue = function()
@@ -1146,7 +1146,7 @@ function SettingsPage:Build(context)
     local healthActions = health:ActionRow({ autoWrap = true, widthRatio = 1 / 6, rowHeight = ACTION_HEIGHT })
     healthActions:Button("runHealthCheck", {
         text = "重新检查",
-        tooltip = "重新检查安装情况。待检查表示数据暂不可用，可稍后重试。",
+        tooltip = "重新检查安装情况；部分项还没加载完时可稍后再试。",
         getEnabled = function() return not IsInCombat() end,
         onAction = function() SettingsPage:RunHealthCheck(context) end,
     })
@@ -1154,7 +1154,7 @@ function SettingsPage:Build(context)
     if ns.ProductManifest:Has("editModeActivation") then
         healthActions:Button("showEditModeDetails", {
             text = "编辑模式差异",
-            tooltip = "手动比较位置和设置，仅查看，不会修改布局。登录只检查是否存在露露布局。",
+            tooltip = "查看当前布局和露露预设的位置与设置差异。",
             getEnabled = function() return not IsInCombat() end,
             onAction = function()
                 local importer = ns.EditModeImporter
@@ -1218,7 +1218,7 @@ function SettingsPage:Build(context)
         resultActions:Button("recheckCooldownDifference", {
             text = "重新检查",
             getEnabled = function() return not IsInCombat() end,
-            tooltip = "重新读取当前冷却管理器布局，不会修改配置。",
+            tooltip = "重新检查当前冷却管理器设置。",
             onAction = function()
                 view.cooldownDetail = nil
                 SettingsPage:RunHealthCheck(context)
@@ -1250,7 +1250,7 @@ function SettingsPage:Build(context)
     local healthCategories = healthOptions:ToggleRow({ columns = 3 })
     healthCategories:Checkbox("healthReminder", {
         text = "登录配置提醒",
-        tooltip = "登录时提醒预设缺失、配置差异等问题。只提示，不会自动导入或修改配置。",
+        tooltip = "登录时检查配置是否完整或有变动，有问题会提示你。",
         getValue = function()
             local healthDB = ns.DB and ns.DB.global and ns.DB.global.health
             return healthDB and healthDB.reminderEnabled ~= false
@@ -1276,7 +1276,7 @@ function SettingsPage:Build(context)
     CategoryToggle("editMode", "缺少编辑模式", "缺少名为露露的编辑模式布局时提醒。")
     CategoryToggle("uiLayout", "布局异常提醒", "缺少露露左右布局，或主界面与团队框架方向不一致时提醒。")
     CategoryToggle("cooldown", "冷却预设差异", "冷却管理器的露露预设缺失或内容与内置预设不同时提醒。")
-    CategoryToggle("sensei", "资源条预设缺失", "Sensei 资源条缺少露露配置，或自动切换所需接口不可用时提醒。")
+    CategoryToggle("sensei", "资源条预设缺失", "Sensei 资源条缺少露露配置或无法自动切换时提醒。")
     CategoryToggle("automation", "自动设置异常", "已开启的自动设置缺少所需插件或配置时提醒，包括 EXBoss 露露语音包及 DandersFrames 团队框架。")
     CategoryToggle("activation", "未用露露预设", "已安装但当前没有使用露露界面布局或冷却预设时提醒。")
     CategoryToggle("ellesQuickSignup", "快速申请提醒", "EllesmereUI 开启快速申请时提醒，该功能会跳过手动填写申请说明。")
@@ -1301,7 +1301,7 @@ function SettingsPage:Build(context)
         if ns.ProductManifest:Has("automation") then
         generalAutomation:Checkbox("autoEXBoss", {
             text = "露露语音包",
-            tooltip = "登录或重载后选择 EXBOSS 露露语音包；接口不兼容时不可用。",
+            tooltip = "登录或重载后自动选中 EXBOSS 露露语音包。",
             getValue = function() local s = GetAutomation(); return s and s.exbossVoice == true end,
             getVisible = function() return OptionVisible("exboss") end,
             getEnabled = function() local s = GetAutomation(); return s and s.enabled ~= false and OptionEnabled("exboss") end,
@@ -1310,7 +1310,7 @@ function SettingsPage:Build(context)
         local senseiAutomation = generalAutomation
         senseiAutomation:Checkbox("autoSensei", {
             text = "酒仙自动切换酒池条",
-            tooltip = "根据当前专精在常规与酒仙资源条配置之间切换；接口不兼容时不可用。",
+            tooltip = "按当前专精自动切换常规资源条和酒仙酒池条。",
             getValue = function() local s = GetAutomation(); return s and s.senseiBrewmaster == true end,
             getVisible = function() return OptionVisible("sensei") end,
             getEnabled = function() local s = GetAutomation(); return s and s.enabled ~= false and OptionEnabled("sensei") end,
@@ -1329,7 +1329,7 @@ function SettingsPage:Build(context)
         local dandersAutomation = generalAutomation
         dandersAutomation:Checkbox("autoDanders", {
             text = "治疗进团本切换大团框",
-            tooltip = "ElvUI、NDui 或独立 DF 的右布局生效；EUI 不联动，接口不兼容时不可用。",
+            tooltip = "ElvUI、NDui 或独立 DF 右布局下，治疗进团本自动切大团框。",
             getValue = function() local s = GetAutomation(); return s and s.dandersProfile == true end,
             getVisible = function() return OptionVisible("danders") end,
             getEnabled = function() local s = GetAutomation(); return s and s.enabled ~= false and OptionEnabled("danders") end,
@@ -1350,11 +1350,11 @@ function SettingsPage:Build(context)
             action = "restoreDefaults",
             getEnabled = function() return tabs:GetSelected() == "automation" end,
             text = "恢复默认",
-            tooltip = "只恢复自动化开关，不重装预设、不立即切换布局；登录或切专精时按新设置执行。",
+            tooltip = "恢复本页自动化开关默认设置。",
             onAction = function()
                 page:ShowTextDialog({ title = "恢复自动设置", confirmLabel = "恢复默认",
-                    description = "仅恢复本页自动化开关，不修改 ESC 菜单入口。",
-                    value = "不会重装预设或立即切换布局。登录或切换专精时按默认设置执行。",
+                    description = "恢复本页默认自动设置？",
+                    value = "仅重置自动设置开关，不重装预设，下次登录或切专精时生效。",
                     onConfirm = function() return SettingsPage:ResetAutomation(context) end,
                 })
                 if page.textDialog then page.textDialog.close:SetText("取消") end

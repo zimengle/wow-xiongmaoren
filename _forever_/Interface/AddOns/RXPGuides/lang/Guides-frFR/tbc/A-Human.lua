@@ -3182,7 +3182,7 @@ step
     .goto Wetlands,10.1,56.9,15,0
     .goto Wetlands,10.6,57.2,15,0
     .goto 1437,10.760,56.721
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Neal Allen|r à l'étage inférieur de la caserne
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Neal Allen|r dans l'étage inférieure de la caserne
     .vendor 1448 >> Achetez un [Tube en bronze] |cRXP_BUY_à Neal (si il en a en stock)|r
 	.target Neal Allen
     .bronzetube
@@ -3245,9 +3245,9 @@ step
     .skill cooking,<1,1 -- shows if cooking is >1
 step
     #optional
-    +Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    +Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
     >>|T133971:0|t[Cuisiner] les objets suivants:
-    >>|T133971:0|t[Cuisiner] les |cRXP_LOOT_[Morceau de viande de sanglier]|r en [Viande de sanglier rôtie]
+    >>|T133971:0|t[Cuisinez] les |cRXP_LOOT_[Chunks of Boar Meat]|r en [Viande de sanglier rôtie]
     >>|T133971:0|t[Cuisiner] les |cRXP_LOOT_[Viande de loup maigre]|r en [Viande de loup grillée]
     .usespell 2550
     .zoneskip Darkshore
@@ -3258,7 +3258,7 @@ step
     .skill cooking,<1,1 -- shows if cooking is >1
 step
     #optional
-    +Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    +Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
     >>|T133971:0|t[Cuisiner] les |cRXP_LOOT_[Viande de loup maigre]|r en [Viande de loup grillée]
     .usespell 2550
     .zoneskip Darkshore
@@ -3269,8 +3269,8 @@ step
     .skill cooking,<1,1 -- shows if cooking is >1
 step
     #optional
-    +Vous avez besoin de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
-    >>|T133971:0|t[Cuisiner] les |cRXP_LOOT_[Morceau de viande de sanglier]|r en [Viande de sanglier rôtie]
+    +Vous aurez besoin d'un niveau de compétence de 50 en [Cuisine] pour une quête au Bois de la Pénombre plus tard
+    >>|T133971:0|t[Cuisinez] les |cRXP_LOOT_[Chunks of Boar Meat]|r en [Viande de sanglier rôtie]
     .usespell 2550
     .zoneskip Darkshore
     .itemcount 769,1 --Chunk of Boar Meat (1)
@@ -3281,7 +3281,7 @@ step
 step
     #optional
     .goto 1437,4.370,56.762
-    >>Montez en niveau vos [Premiers soins] en attendant le bateau pour Sombrivage
+    >>Montez votre niveau de compétence en [Premiers soins] pendant que vous attendez le bateau pour Sombrivage
     .zone Darkshore >> Prenez le bateau pour Sombrivage
     .skill firstaid,75,1 -- shows if firstaid is <75
     .skill firstaid,<1,1 -- shows if firstaid is >1
@@ -3335,7 +3335,7 @@ step
 step
     .goto 1439,39.373,43.483
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Terenthis|r
-    .accept 984 >> Acceptez How Big a Threat?
+    .accept 984 >> Acceptez Quelle est l'ampleur de la menace ?
     .target Terenthis
 step
     #optional

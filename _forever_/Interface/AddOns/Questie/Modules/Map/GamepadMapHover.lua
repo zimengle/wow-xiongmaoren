@@ -7,9 +7,11 @@ local MapIconTooltip = QuestieLoader:ImportModule("MapIconTooltip")
 ---@type QuestieFrame
 local QuestieFrame = QuestieLoader:ImportModule("QuestieFrame")
 
+---@type HBDPins
+local HBDPins = QuestieLoader:ImportModule("HBDPins")
+
 -- Blizzard's gamepad cursor can't see Questie pins (see HBDHooks), so we find the hovered icon ourselves.
 
-local PIN_TEMPLATE = "HereBeDragonsPinsTemplateQuestie"
 local UPDATE_INTERVAL = 0.05
 local MAX_DISTANCE_SQUARED = 12 * 12 -- same range as Blizzard's gamepad cursor
 
@@ -20,8 +22,6 @@ local hoveredIcon
 local hoveredData
 
 function GamepadMapHover.Initialize()
-    -- Showing the tooltip on GameTooltip from here taints the gamepad UI
-    _GamepadMapHover.tooltip = CreateFrame("GameTooltip", "QuestieGamepadMapTooltip", UIParent, "GameTooltipTemplate")
     _GamepadMapHover.updateFrame = CreateFrame("Frame")
     _GamepadMapHover.updateFrame:SetScript("OnUpdate", _GamepadMapHover.OnUpdate)
 end
@@ -29,6 +29,22 @@ end
 ---@return IconFrame?
 function GamepadMapHover.GetHoveredIcon()
     return hoveredIcon
+end
+
+---Rebuilds the tooltip of the hovered icon if the quest is the icon's or listed on the tooltip. A tooltip is only
+---built when an icon is entered, so it would not show changed progress of the quest while the icon stays.
+---@param questId QuestId
+function GamepadMapHover.RefreshQuest(questId)
+    local questOrder = _GamepadMapHover.tooltip and _GamepadMapHover.tooltip.questOrder
+    if hoveredIcon and hoveredData and (hoveredData.Id == questId or (questOrder and questOrder[questId])) then
+        local icon, data = hoveredIcon, hoveredData
+        _GamepadMapHover.Leave()
+        -- Only enter the icon if the next Update would find it again: icons are pooled, and the cursor, the map and
+        -- the tooltip setting can change between two updates
+        if icon.data == data and _GamepadMapHover.IsActive() and _GamepadMapHover.FindIconUnderCursor() == icon then
+            _GamepadMapHover.Enter(icon)
+        end
+    end
 end
 
 function _GamepadMapHover.OnUpdate(_, elapsed)
@@ -74,15 +90,16 @@ function _GamepadMapHover.FindIconUnderCursor()
         return nil
     end
     local cursorX, cursorY = WorldMapFrame.ScrollContainer:GetGamepadCursorPosition()
+    -- Forever's scroll controller reads SoftCursor:GetRect(). GetCenter uses the icon's own scaled units.
+    local cursorScale = SoftCursor:GetEffectiveScale()
 
     local closestIcon, closestDistance
-    for pin in WorldMapFrame:EnumeratePinsByTemplate(PIN_TEMPLATE) do
-        local icon = pin.icon
+    for icon in HBDPins.EnumerateWorldMapIcons() do
         if _IsIconVisible(icon) then
-            -- pin.GetCenter is overridden by HBDHooks
-            local pinX, pinY = getmetatable(pin).__index.GetCenter(pin)
-            if pinX then
-                local dx, dy = pinX - cursorX, pinY - cursorY
+            local x, y = icon:GetCenter()
+            if x then
+                local scale = icon:GetEffectiveScale() / cursorScale
+                local dx, dy = x * scale - cursorX, y * scale - cursorY
                 local distance = dx * dx + dy * dy
                 if distance <= MAX_DISTANCE_SQUARED and ((not closestDistance) or distance < closestDistance) then
                     closestIcon, closestDistance = icon, distance
@@ -98,6 +115,11 @@ function _GamepadMapHover.Enter(icon)
     hoveredIcon = icon
     hoveredData = icon.data
     local tooltip = _GamepadMapHover.tooltip
+    if not tooltip then
+        -- Showing the tooltip on GameTooltip from here taints the gamepad UI
+        tooltip = CreateFrame("GameTooltip", "QuestieGamepadMapTooltip", UIParent, "GameTooltipTemplate")
+        _GamepadMapHover.tooltip = tooltip
+    end
     MapIconTooltip.ShowOnTooltip(icon, tooltip)
     if tooltip:IsShown() then
         -- There is no mouse cursor to anchor to in gamepad mode

@@ -1,0 +1,13 @@
+
+LFGEnhancedAccountDB = {
+["windowBindingDefaults"] = {
+["Player-6750-0800D8CA"] = 2,
+["account"] = 2,
+},
+["ellesmereSkinDefaultSet"] = true,
+["whatsNew"] = {
+["raidComp"] = true,
+},
+["tutorialCompleted"] = true,
+["ellesmereFinderDefaultSet"] = true,
+}

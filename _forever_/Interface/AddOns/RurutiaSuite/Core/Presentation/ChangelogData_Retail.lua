@@ -7,14 +7,64 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:b47cd64f8af6c72f0993",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[插件增强]|r
+• EllesmereUI 聊天框，修复副本内打开输入框可能报错的问题。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 修复「仅主城」在野外自动开启友方玩家名字的问题。

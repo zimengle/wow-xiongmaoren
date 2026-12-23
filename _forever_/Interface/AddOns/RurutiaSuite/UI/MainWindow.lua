@@ -1160,8 +1160,8 @@ function MainWindow:_GetNavigationSwitchTooltip(id)
     local state = self:_ReadNavigationSwitchState(id)
     self:_ApplyNavigationSwitchVisual(id)
     if state.reason and state.reason ~= "" then return state.reason end
-    if state.pending then return "状态正在等待应用。" end
-    if state.enabled and not state.active then return "已启用，但当前条件下未运行。" end
+    if state.pending then return "设置稍后生效。" end
+    if state.enabled and not state.active then return "已开启，当前场景暂不显示。" end
     return state.enabled and "点击关闭模块。" or "点击启用模块。"
 end
 

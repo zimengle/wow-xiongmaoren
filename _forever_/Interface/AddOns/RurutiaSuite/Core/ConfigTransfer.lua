@@ -210,7 +210,7 @@ local function ValidateAgainstDefaults(value, defaults, state, depth)
     for key, child in pairs(value) do
         local childDefault = defaults[key]
         if childDefault == nil then childDefault = defaults["*"] end
-        if childDefault == nil then return false, "配置包含当前版本未知字段：" .. tostring(key) end
+        if childDefault == nil then return false, "配置包含当前版本不支持的设置项：" .. tostring(key) end
         local childOk, childReason = ValidateAgainstDefaults(child, childDefault, { items = 0 }, (depth or 1) + 1)
         if not childOk then return false, childReason end
     end
@@ -263,7 +263,7 @@ local function ValidatePayload(payload)
     if not ok then return false, reason end
     for key in pairs(payload.root) do
         if key ~= "modules" and key ~= "appearance" then
-            return false, "配置包含不允许的根字段"
+            return false, "配置包含不支持的内容"
         end
     end
     local entryMap = GetEntryMap()
@@ -277,8 +277,8 @@ local function ValidatePayload(payload)
     end
     for key, value in pairs(payload.root.appearance or {}) do
         local expected = APPEARANCE_SCHEMA[key]
-        if not expected then return false, "配置包含未知外观字段：" .. tostring(key) end
-        if type(value) ~= expected then return false, "外观字段类型不匹配：" .. tostring(key) end
+        if not expected then return false, "配置包含未知的外观设置：" .. tostring(key) end
+        if type(value) ~= expected then return false, "外观设置格式不匹配：" .. tostring(key) end
         if expected == "number" then
             local minimum = key == "mainWindowOpacity" and 20 or 0
             if value < minimum or value > 100 then return false, "外观数值超出范围：" .. tostring(key) end
@@ -293,7 +293,7 @@ local function ValidatePayload(payload)
             return false, "配置包含当前版本不可用模块：" .. tostring(name)
         end
         for key, value in pairs(profile) do
-            if not schema.fields[key] then return false, tostring(name) .. " 包含未知字段：" .. tostring(key) end
+            if not schema.fields[key] then return false, tostring(name) .. " 包含未知设置项：" .. tostring(key) end
             local rule = schema.fields[key]
             if type(rule) == "string" and type(value) ~= rule then
                 return false, tostring(name) .. " 配置值类型不匹配：" .. tostring(key)
@@ -301,7 +301,7 @@ local function ValidatePayload(payload)
             if type(rule) == "table" then
                 if type(value) ~= "table" then return false, tostring(name) .. " 配置值类型不匹配：" .. tostring(key) end
                 for childKey in pairs(value) do
-                    if not rule[childKey] then return false, tostring(name) .. " 包含未知字段：" .. tostring(childKey) end
+                    if not rule[childKey] then return false, tostring(name) .. " 包含未知设置项：" .. tostring(childKey) end
                 end
             end
             local default = entry.defaults.profile[key]
@@ -320,7 +320,7 @@ end
 -- tables. This is a bounded reader, not an Ace runtime or an executable Lua codec.
 local function CheckLegacyWire(data)
     local version = string.byte(data, 1)
-    if version ~= 1 and version ~= 2 then error("旧配置序列化版本不受支持") end
+    if version ~= 1 and version ~= 2 then error("旧配置版本不受支持") end
     local position, items, strings, tables = 2, 0, 0, 0
     local function Skip(count)
         if position + count - 1 > #data then error("旧配置数据不完整") end
@@ -404,7 +404,7 @@ local function DecodeLegacy(text, prefix)
     end
     CheckLegacyWire(data)
     local ok, payload = serializer:Deserialize(data)
-    if not ok then return nil, "旧配置反序列化失败" end
+    if not ok then return nil, "旧配置解析失败" end
     return payload
 end
 
@@ -441,16 +441,16 @@ local function ValidateLegacy(payload)
     local ok, reason = ValidatePrimitiveTree(payload, {items=0}, 1)
     if not ok then return false, reason end
     for key in pairs(payload) do
-        if key ~= "profile" and key ~= "global" then return false, "旧配置包含其他数据库或未知字段" end
+        if key ~= "profile" and key ~= "global" then return false, "旧配置包含不支持的内容" end
     end
     local profile = payload.profile
     for key, value in pairs(profile) do
         if key == "debugMode" then
-            if type(value) ~= "boolean" then return false, "旧调试字段类型错误" end
+            if type(value) ~= "boolean" then return false, "旧调试设置格式错误" end
         elseif key == "modules" or key == "appearance" or key == "setup"
             or key == "minimap" or key == "uiSizes" then
-            if type(value) ~= "table" then return false, "旧配置字段类型错误：" .. key end
-        else return false, "旧配置包含未知根字段：" .. tostring(key) end
+            if type(value) ~= "table" then return false, "旧配置内容格式错误：" .. key end
+        else return false, "旧配置包含未知设置项：" .. tostring(key) end
     end
     local root, setup = {appearance={}}, {}
     -- In 11a66cd profile.modules was an unused default shell: no RS/RSS code
@@ -461,7 +461,7 @@ local function ValidateLegacy(payload)
     end
     for key, value in pairs(profile.appearance or {}) do
         local target = key == "font" and "interfaceFont" or key
-        if not LEGACY_APPEARANCE_FIELDS[target] then return false, "旧配置包含未知外观字段" end
+        if not LEGACY_APPEARANCE_FIELDS[target] then return false, "旧配置包含未知的外观设置" end
         if value == "系统默认字体" then value = "默认"
         elseif value == "RS 默认字体" then value = "RS Rurutia" end
         if key ~= "font" or profile.appearance.interfaceFont == nil then root.appearance[target] = value end
@@ -636,12 +636,12 @@ function ConfigTransfer:Import(text, prepareLegacySetup)
     if not readOK or not compareOK or not matches then
         local restored, restoreResult = pcall(ApplyState, backup, false)
         if not restored or not restoreResult then
-            return false, "导入回读不一致且自动恢复未完成，请立即 /reload"
+            return false, "导入校验不一致且自动恢复未完成，请立即 /reload"
         end
         if not readOK then
-            return false, "导入回读失败，已恢复原配置"
+            return false, "导入校验失败，已恢复原配置"
         end
-        return false, "导入回读不一致，已恢复原配置"
+        return false, "导入校验不一致，已恢复原配置"
     end
     if commitLegacySetup then
         local committed, result = pcall(commitLegacySetup)

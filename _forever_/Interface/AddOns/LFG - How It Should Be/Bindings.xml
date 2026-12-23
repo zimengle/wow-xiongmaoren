@@ -1,0 +1,7 @@
+<Bindings>
+    <Binding name="LFGHOWITSHOULDBE_TOGGLE" category="BINDING_HEADER_LFGHOWITSHOULDBE">
+        if LFGEnhanced and LFGEnhanced.ToggleGroupFinder then
+            LFGEnhanced.ToggleGroupFinder();
+        end
+    </Binding>
+</Bindings>

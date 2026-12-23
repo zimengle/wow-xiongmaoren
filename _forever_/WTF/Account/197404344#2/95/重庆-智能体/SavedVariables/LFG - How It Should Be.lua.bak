@@ -1,0 +1,51 @@
+
+LFGEnhancedCharacterDB = {
+["playerRoles"] = {
+},
+["classFilters"] = {
+},
+["tutorial"] = {
+["status"] = "skipped",
+["version"] = 2,
+["step"] = 2,
+["stepID"] = "listingCategory",
+},
+["searchLanguages"] = {
+["zhCN"] = true,
+},
+["playstyles"] = {
+true,
+true,
+true,
+true,
+},
+["autoMatch"] = false,
+["roles"] = {
+},
+["openings"] = {
+},
+["listingSort"] = {
+["group"] = {
+},
+["player"] = {
+},
+["whispers"] = {
+},
+},
+}
+LFGEnhancedWhisperDB = {
+["pendingContacts"] = {
+{
+["id"] = "whisper:燎原 术",
+["name"] = "燎原 术",
+["messages"] = {
+{
+["text"] = "1-3求拉一下",
+["outgoing"] = true,
+},
+},
+},
+},
+["contacts"] = {
+},
+}

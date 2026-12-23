@@ -40,7 +40,7 @@ function Settings:BuildSection(page, module)
             end
         end,
     })
-    section:Description("只处理单人进入普通队伍后的 10 秒窗口，不修改 DBM 文件，也不会持续对抗之后的手动职责选择。")
+    section:Description("进组 10 秒内防止插件误改职责，不影响之后手动切换。")
     return true
 end
 

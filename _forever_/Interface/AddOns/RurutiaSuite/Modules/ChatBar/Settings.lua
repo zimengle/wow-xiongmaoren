@@ -23,7 +23,7 @@ local BUTTON_TOOLTIPS = {
     goldLedger = "打开金团表格：依次尝试 BGLite、BGNext、旧版 BiaoGe、诗逸版、BiaoGeX。",
     mdt = "打开 Mythic Dungeon Tools。",
     keystone = "打开 BigWigs 钥石面板。",
-    combat = "开启或关闭战斗日志记录。",
+    combat = "左键手动开关战斗日志，中键在聊天框核对日志与 TR 状态，右键切换 MRT 自动战斗日志。",
     preset = "打开 RS 快捷菜单。",
 }
 
@@ -145,12 +145,12 @@ local function BuildPage(context, module, data)
     })
     actions:Button("resetDefaults", { action = "restoreDefaults",
         text = "恢复默认",
-        tooltip = "恢复聊天条的全部默认设置，不影响其他模块。",
+        tooltip = "恢复本模块默认设置。",
         onAction = function()
             page:ShowTextDialog({
                 title = "恢复聊天条默认设置",
                 confirmLabel = "恢复默认",
-                description = "将恢复整个聊天条模块的默认设置，不影响其他模块。",
+                description = "恢复本模块默认设置？",
                 value = "显示开关、外观和位置等设置均会重置。",
                 onConfirm = function()
                     if module:ResetDefaults() == false then

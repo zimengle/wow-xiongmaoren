@@ -520,11 +520,11 @@ step
     .isQuestTurnedIn 5149
 step
 	#completewith RottingUndead
-	.subzone 2264 >> Travel to Corin's Crossing (NOT TRANSLATED IN :frFR YET)
+	.subzone 2264 >> Voyagez à la Croisée de Corin
 step
 	#completewith next
 	>>Tuez les |cRXP_ENEMY_Mort-vivant|r. Dépouillez-les pour leur |cRXP_LOOT_Living Rot|r.
-	>>|cRXP_WARN_Groups of elites patrol the north and east road. Invisible mobs patrol inside of Corin's Crossing, so try to pull mobs out|r (NOT TRANSLATED IN :frFR YET)
+	>>|cRXP_WARN_Des groupes d'Elite patrouillent la route au nord et la route à l'est. Des mobs invisibles patrouillent à l'intérieur de la Croisée de Corin, donc essayez de sortir les mobs que vous engagez|r
 	.collect 15447,7 --Living Rot (7)
 	.mob Hate Shrieker
 	.mob Scourge Warder
@@ -561,7 +561,7 @@ step
 	.target Carlin Redpath
 step
     .goto Eastern Plaguelands,81.627,58.077
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Jessica Chambers|r.
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Jessica Chambers|r
     .home >> Liez votre Pierre de foyer à la Chapelle de l'Espoir de Lumière
     .target Jessica Chambers
     .bindlocation 2268

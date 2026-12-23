@@ -138,6 +138,7 @@ end
 -- from My filters, per character (core/db.lua),
 -- in the shape core/filterpanel.lua's FilterSnapshot hands the list --
 --   { groupFilters = { field = bool }, playerRoles = { ... },
+--     playerFilters = { noBossesDefeated = bool },
 --     playerClasses = { CLASSFILE = bool }, playerLevels = { min = n, max = n },
 --     playstyles = { Learning = bool, FunRelaxed = bool, ... },
 --     languages = { enUS = bool, ... },
@@ -162,11 +163,11 @@ LFGF.EVENT_FILTERS_FORGOTTEN = "LFGForever.FiltersForgotten"
 -- Compact mode's warning (core/window.lua), which asks the boxes afterwards.
 LFGF.EVENT_FILTERS_APPLIED = "LFGForever.FiltersApplied"
 
--- The sections of on/off values: the three sections of boxes, and the
--- Playstyle, Languages and two group class dropdowns' ticks. Levels are
--- handled on their own.
-local FILTER_BOX_SECTIONS = { "groupFilters", "playerRoles", "playerClasses", "playstyles", "languages",
-	"groupExcludedClasses", "groupRequiredClasses" }
+-- The sections of on/off values: the boxes (the groups', the players' roles,
+-- the players' No bosses defeated, the classes), and the Playstyle, Languages
+-- and two group class dropdowns' ticks. Levels are handled on their own.
+local FILTER_BOX_SECTIONS = { "groupFilters", "playerRoles", "playerFilters", "playerClasses",
+	"playstyles", "languages", "groupExcludedClasses", "groupRequiredClasses" }
 
 --- The four playstyles a listing can carry, read by the Playstyle dropdown
 --- (core/filterpanel_miscellaneous.lua) and the list's filter
@@ -613,21 +614,6 @@ end
 -- whisper log size, so the button never has to know the Settings API exists.
 LFGF.EVENT_MINIMAP_BUTTON_CHANGED = "LFGForever.MinimapButtonChanged"
 
---- Is "Player ratings" on? (core/filterpanel.lua shows the third tab by it)
---- BLOCKED (2026-12-10, local decision): the whole feature -- its tab, the
---- rating marks in listings and whispers, the "rate them?" line, notes and
---- recent-ally recording -- stays off whatever the saved setting says, so a
---- stale true in LFGForeverDB cannot bring the 玩家评价 button back.
-function LFGF.ShowPlayerRatings()
-	return false
-end
-
--- Raised by core/settings.lua when "Player ratings" changes, with the new
--- value; the filter panel shows or hides the Player ratings tab, the players
--- list rebuilds in the new order, and the list of the last party members
--- (core/recentparty.lua) starts or stops recording.
-LFGF.EVENT_PLAYER_RATINGS_CHANGED = "LFGForever.PlayerRatingsChanged"
-
 --- Is "Enable Raid manager" on? (core/filterpanel.lua shows the fourth tab by
 --- it.)
 function LFGF.ShowRaidManager()
@@ -650,6 +636,21 @@ end
 -- the new value; the Miscellaneous section shows or hides the two boxes (and
 -- empties them when it goes off), and the window takes its new minimum height.
 LFGF.EVENT_ADVANCED_MESSAGING_CHANGED = "LFGForever.AdvancedMessagingChanged"
+
+--- Is "Whisper in a popup" on? While it is, Ask to Join (when it does not
+--- whisper by itself), Send Message and the menus' Whisper open LFG Forever's
+--- own popup (LFGF.OpenWhisper, core/whisperpopup.lua); off, Blizzard's chat
+--- box. On for anything on disk that is not a boolean, and before the saved
+--- table exists. Read on every click, so it needs no change event.
+--- .claude/rules/whisper-popup.md
+function LFGF.WhisperInPopup()
+	return LFGF.SavedSetting("whisperInPopup")
+end
+
+-- Raised by core/settings.lua when "Window scale" changes (its slider, or
+-- Blizzard's Defaults), with the new value; the window takes the new scale
+-- at once, open or closed (core/window.lua). .claude/rules/window-scale.md
+LFGF.EVENT_WINDOW_SCALE_CHANGED = "LFGForever.WindowScaleChanged"
 
 -- Raised by core/raidroster.lua when who is in your group changes (a join, a
 -- leave, a role, a connection, a name that arrived), with { joined, left,
@@ -680,11 +681,11 @@ LFGF.EVENT_RAID_PLAN_CHANGED = "LFGForever.RaidPlanChanged"
 -- controls section (core/raidmanager.lua) redraws on it.
 LFGF.EVENT_AUTO_RESPOND_CHANGED = "LFGForever.AutoRespondChanged"
 
---- Is "Ask for a note when rating" on? (core/playerratings.lua: a star click
---- then opens the note popup.) Read on every click, so it needs no event.
-function LFGF.AskForPlayerNote()
-	return LFGF.SavedSetting("askForPlayerNote")
-end
+-- Raised by core/raidapplygroups.lua when whether Apply groups can run may
+-- have changed: the raid or the plan changed, combat or a restriction
+-- started or ended, a run started or stopped. The Apply groups button in the
+-- Raid controls section (core/raidmanager.lua) redraws on it.
+LFGF.EVENT_RAID_APPLY_GROUPS_CHANGED = "LFGForever.RaidApplyGroupsChanged"
 
 --- Is "Show all level activities" on? Our own setting, never Blizzard's CVar
 --- (why: core/db.lua).
@@ -789,14 +790,15 @@ end
 -- Report a bug (the Discord link) and Copy Character Name (a whisper's sender).
 -- .claude/rules/report-bug-header.md, .claude/rules/copy-character-name.md
 
--- Wide enough to show the whole link; GameDialogMixin:SetupEditBox reads it
--- (GameDialog.lua:253). The default is 130 (GameDialog.xml:212).
-local COPY_BOX_EDITBOX_WIDTH = 260
+--- Wide enough to show the whole link; GameDialogMixin:SetupEditBox reads it
+--- (GameDialog.lua:253). The default is 130 (GameDialog.xml:212).
+LFGF.COPY_BOX_EDITBOX_WIDTH = 260
 
 --- A copy box's dialog: `text` above the box, a Close button, and the box
---- holding the popup's data (the fourth argument to StaticPopup_Show, there
---- before OnShow runs, StaticPopup.lua:309), selected and read-only. Shared
---- with the Raid manager's Auto-response (core/raidmanager_config.lua).
+--- holding the popup's data (the fourth argument to LFGF.ShowPopup, there
+--- before OnShow runs, as StaticPopup_Show's is, StaticPopup.lua:309),
+--- selected and read-only. Shared with the Raid manager's Auto-response
+--- (core/raidmanager_config.lua).
 ---
 --- maxLetters is ALWAYS SET, because the text box is shared. Blizzard reuses
 --- four popup frames, one edit box each (GameDialog.xml:348-367,
@@ -813,9 +815,9 @@ function LFGF.CopyBoxDialog(text, maxLetters)
 		button1 = L.CLOSE,
 		hasEditBox = 1,
 		maxLetters = maxLetters,
-		editBoxWidth = COPY_BOX_EDITBOX_WIDTH,
+		editBoxWidth = LFGF.COPY_BOX_EDITBOX_WIDTH,
 
-		-- Runs synchronously inside StaticPopup_Show, with the text as `data`
+		-- Runs synchronously inside LFGF.ShowPopup, with the text as `data`
 		-- (StaticPopup.lua:591-596). The text box is reached through the
 		-- dialog's accessor (GameDialog.lua:242), not a field.
 		OnShow = function(dialog, copied)
@@ -864,11 +866,12 @@ StaticPopupDialogs[REPORT_BUG_POPUP] = LFGF.CopyBoxDialog(L.REPORT_BUG_POPUP_TEX
 
 --- Open the Report a bug popup, the link passed as `data`. Opened again while
 --- it shows, Blizzard reuses that dialog instead of opening a second one
---- (StaticPopup_Show -> StaticPopup_FindVisible). Works in combat:
---- StaticPopup_Show has no combat check, and its only issecure test is for
---- editBoxSecureText (StaticPopup.lua:323), which this popup does not set.
+--- (StaticPopup_Show -> StaticPopup_FindVisible); LFG Forever's own popup in
+--- Gamepad UI shows one at a time too. Works in combat: neither has a combat
+--- check, and StaticPopup_Show's only issecure test is for editBoxSecureText
+--- (StaticPopup.lua:323), which this popup does not set.
 function LFGF.ShowReportBug()
-	StaticPopup_Show(REPORT_BUG_POPUP, nil, nil, DISCORD_URL)
+	LFGF.ShowPopup(REPORT_BUG_POPUP, nil, nil, DISCORD_URL)
 end
 
 -- Blizzard's own limit for typing a player's name, its Ignore popup's:
@@ -899,7 +902,7 @@ function LFGF.ShowCopyCharacterName(name)
 	if key == nil then
 		return false
 	end
-	StaticPopup_Show(CHARACTER_NAME_POPUP, nil, nil, key)
+	LFGF.ShowPopup(CHARACTER_NAME_POPUP, nil, nil, key)
 	return true
 end
 
@@ -907,7 +910,7 @@ end
 ---------- View character armory
 -------------------------------------------------------
 -- The three lists' right-click menus (core/whisperlog.lua,
--- core/playerratings.lua, core/listpanel.lua) offer the player's page on
+-- core/listpanel.lua) offer the player's page on
 -- Blizzard's armory site, in a popup to copy: addon code cannot open a browser
 -- (LaunchURL is HasRestrictions). Always the site's English pages, by the
 -- author's decision. .claude/rules/armory-link.md
@@ -990,7 +993,7 @@ function LFGF.ShowArmoryLink(name)
 	if url == nil then
 		return false
 	end
-	StaticPopup_Show(ARMORY_POPUP, nil, nil, url)
+	LFGF.ShowPopup(ARMORY_POPUP, nil, nil, url)
 	return true
 end
 
@@ -1009,8 +1012,8 @@ end
 ---------- A popup's Okay, and why it is off
 -------------------------------------------------------
 -- A popup with a box keeps its Okay off until what is typed will do, and says
--- why on hover: Save new filter (core/filterpanel.lua) and Clear player rating
--- (core/playerratings.lua). Blizzard's popup has no tooltip for its buttons, so
+-- why on hover: Save new filter (core/filterpanel.lua). Blizzard's popup has no
+-- tooltip for its buttons, so
 -- it goes on the button itself. But that button is Blizzard's: the popups are
 -- four reused frames (GameDialog.xml:348-367), each owning its buttons
 -- (:181-184), and per dialog Blizzard resets only their text, enabled state
@@ -1755,15 +1758,13 @@ function LFGF.ReadableNumbers(...)
 end
 
 -------------------------------------------------------
----------- Player ratings
+---------- Player keys
 -------------------------------------------------------
--- ONE KEY PER PLAYER, whatever list the name came from: the Player ratings tab
--- saves by it (core/playerratings.lua), and the player listings are to look it
--- up. The rules are the forever_notes skill's (assets/notes/NoteKey.lua,
--- FromName): a Forever character is "Firstname Surname", the parts joined by a
--- space, with no realms (LuaEnum.lua:9530-9534), and the same player also
--- arrives in the link form "Firstname-Surname" (ChatFrameEditBox.lua:84-85).
--- .claude/rules/player-ratings.md
+-- ONE KEY PER PLAYER, whatever list the name came from. The rules are the
+-- forever_notes skill's (assets/notes/NoteKey.lua, FromName): a Forever
+-- character is "Firstname Surname", the parts joined by a space, with no
+-- realms (LuaEnum.lua:9530-9534), and the same player also arrives in the
+-- link form "Firstname-Surname" (ChatFrameEditBox.lua:84-85).
 
 --- The key for a player's name: its ends trimmed, every run of spaces made
 --- one, and the link form "Firstname-Surname" folded into "Firstname Surname".
@@ -1791,201 +1792,6 @@ function LFGF.PlayerKey(name)
 		end
 	end
 	return name
-end
-
-local function IsRating(rating)
-	return rating == 1 or rating == 2 or rating == 3
-end
-
---- A player's rating, 1, 2 or 3 stars, or nil when nobody rated them. `key` is
---- LFGF.PlayerKey's. Anything else on disk (a hand edit, another addon) reads
---- as not rated.
-function LFGF.PlayerRating(key)
-	if key == nil then
-		return nil
-	end
-	local ratings = LFGF.SavedValue("playerRatings")
-	if type(ratings) ~= "table" then
-		return nil
-	end
-	local record = ratings[key]
-	if type(record) ~= "table" or not IsRating(record.rating) then
-		return nil
-	end
-	return record.rating
-end
-
---- Save `rating`, 1, 2 or 3 stars, for the player `key` (LFGF.PlayerKey's),
---- with their GUID beside it when it can be read, and the server time.
---- Answers whether it saved: false, saving nothing, for no key or any other
---- rating. The stars only change a rating; Clear player rating clears one, by
---- name (LFGF.ClearPlayerRating).
----
---- THE GUID IS KEPT, NEVER THE KEY: the player listings carry no GUID
---- (LfgSearchResultPlayerInfo, LFGListInfoDocumentation.lua:1013-1027), so a
---- name is what every list can look up.
-function LFGF.SetPlayerRating(key, rating, guid)
-	if key == nil or not IsRating(rating) then
-		return false
-	end
-	local ratings = LFGF.SavedValue("playerRatings")
-	if type(ratings) ~= "table" then
-		ratings = {}
-	end
-	ratings[key] = { rating = rating, guid = LFGF.Readable(guid, nil), time = GetServerTime() }
-	LFGF.SaveValue("playerRatings", ratings)
-	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED, key, rating)
-	return true
-end
-
---- Clear the saved rating of the player `key` (LFGF.PlayerKey's), exactly that
---- key: case is kept, so "water boi" is not "Water Boi". Answers whether a
---- rating was cleared: false, changing nothing, for no key, a player nobody
---- rated, or a record on disk that is not a rating (LFGF.PlayerRating's rule).
---- The record goes entirely; rating the player again starts afresh.
-function LFGF.ClearPlayerRating(key)
-	if LFGF.PlayerRating(key) == nil then
-		return false
-	end
-	local ratings = LFGF.SavedValue("playerRatings")
-	ratings[key] = nil
-	LFGF.SaveValue("playerRatings", ratings)
-	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED, key, nil)
-	return true
-end
-
---- How many players have a saved rating, counted by LFGF.PlayerRating's rule:
---- a record on disk that is not a rating is not counted. 0 with nothing saved.
-function LFGF.PlayerRatingCount()
-	local ratings = LFGF.SavedValue("playerRatings")
-	if type(ratings) ~= "table" then
-		return 0
-	end
-	local count = 0
-	for key in pairs(ratings) do
-		if LFGF.PlayerRating(key) ~= nil then
-			count = count + 1
-		end
-	end
-	return count
-end
-
---- Delete every saved rating of the account, broken records included, and
---- raise LFGF.EVENT_PLAYER_RATING_CHANGED with no key and no rating, so every
---- mark and star goes at once. Creates no saved table when there is none.
---- The settings page's Reset player ratings and notes (reset-player-ratings.md).
-function LFGF.DeleteAllPlayerRatings()
-	LFGF.SaveValue("playerRatings", nil)
-	EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_RATING_CHANGED)
-end
-
---- Raised after a rating is saved (LFGF.SetPlayerRating) or cleared
---- (LFGF.ClearPlayerRating), with (key, rating), the rating nil for a clear;
---- and with no key at all after every rating is deleted
---- (LFGF.DeleteAllPlayerRatings).
---- The players list, the whisper log and the Player ratings tab listen, each
---- with itself as the owner: the players list rebuilds in the new order
---- (rate-a-player.md), the other two redraw their marks and stars in place.
-LFGF.EVENT_PLAYER_RATING_CHANGED = "LFGForever.PlayerRatingChanged"
-
---- Raised by core/recentparty.lua each time its list of the last five party
---- members changes. The Player ratings tab listens, with itself as the owner,
---- and draws its list again while it is shown.
-LFGF.EVENT_RECENT_PARTY_MEMBERS_CHANGED = "LFGForever.RecentPartyMembersChanged"
-
--------------------------------------------------------
----------- The rating marks in the lists (Phase 3)
--------------------------------------------------------
--- THE AUTHOR'S DECISIONS (2026-11-13): a rated player's row in the players
--- list (a solo player, a group by its leader) and in the whisper log gets a
--- 2 px strip in the rating's colour over the left edge of its band; the whisper
--- log's tooltip gets the rating's line too. .claude/rules/player-ratings.md
---
--- 2 PX IS BLIZZARD'S OWN WIDTH: its Event Scheduler draws a 2 px solid line down
--- the left edge of its rows (Mainline/EventScheduler.xml:96-106), the nearest
--- thing to a strip on a row in Blizzard's UI. Nothing of Blizzard's marks a
--- row's status with one.
-local RATING_STRIP_WIDTH = 2
--- Where both lists' rows start their band: the players list's template
--- (Blizzard_LFGVanilla_Browse.xml:214-219, TOPLEFT 3, -2 / BOTTOMRIGHT -3, 0) and
--- the shared player row, which copies it (core/playerrow.lua).
-local BAND_INSET_X, BAND_INSET_TOP = 3, -2
--- Blizzard's own silver, the |cffc0c0c0 its Group Finder writes its "Silver
--- Tank" rank in (LFG_LIST_PROVING_TANK_SILVER, GlobalStrings/enUS.lua).
-local SILVER = 192 / 255
--- Blizzard's own dim green, the |cff40c040 its Wardrobe writes a set in progress
--- in (Blizzard_Collections/Shared/Blizzard_Wardrobe_Sets.lua) and its Group
--- Finder the dash of "Pending" (LFG_LIST_PENDING, GlobalStrings/enUS.lua):
--- DIM_GREEN_FONT_COLOR's value (vscode-wow-api GlobalColors.lua). As a number,
--- because no Lua file of this client reads that global. Its green is the
--- silver's brightness, so the three marks look alike in strength.
-local DIM_GREEN_RED_BLUE, DIM_GREEN_GREEN = 64 / 255, 192 / 255
-
---- The colour a rating is marked in, as r, g, b: 1 star RED_FONT_COLOR, 2
---- Blizzard's silver, 3 Blizzard's dim green (player-ratings.md). Nothing for
---- anything else. RED_FONT_COLOR is generated at load from the client's colour
---- database, so it is read here, at call time.
-function LFGF.PlayerRatingRGB(rating)
-	if rating == 1 then
-		return RED_FONT_COLOR:GetRGB()
-	elseif rating == 2 then
-		return SILVER, SILVER, SILVER
-	elseif rating == 3 then
-		return DIM_GREEN_RED_BLUE, DIM_GREEN_GREEN, DIM_GREEN_RED_BLUE
-	end
-end
-
---- The rating to MARK a player with: their saved rating while the Player
---- ratings setting is on, by LFGF.PlayerKey (so the link form and a hidden name
---- are handled there), and nothing otherwise. The setting off hides every mark
---- and keeps the ratings (decision 7).
-function LFGF.PlayerRatingFor(name)
-	if not LFGF.ShowPlayerRatings() then
-		return nil
-	end
-	return LFGF.PlayerRating(LFGF.PlayerKey(name))
-end
-
---- A row's rating strip: a white colour texture tinted per rating, in the
---- BORDER layer, so over the band (BACKGROUND) and under the text and the hover
---- bar. The band's own height, its first 2 px. Starts hidden.
-function LFGF.CreateRatingStrip(row)
-	local strip = row:CreateTexture(nil, "BORDER")
-	strip:SetColorTexture(1, 1, 1)
-	strip:SetWidth(RATING_STRIP_WIDTH)
-	strip:SetPoint("TOPLEFT", row, "TOPLEFT", BAND_INSET_X, BAND_INSET_TOP)
-	strip:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", BAND_INSET_X, 0)
-	strip:Hide()
-	return strip
-end
-
---- Show the strip in `rating`'s colour (1, 2 or 3 stars), or hide it for nil.
---- Written both ways on every call: rows are pooled.
-function LFGF.PaintRatingStrip(strip, rating)
-	if rating == nil then
-		strip:Hide()
-		return
-	end
-	strip:SetVertexColor(LFGF.PlayerRatingRGB(rating))
-	strip:Show()
-end
-
---- Show the strip for `name`'s rating (LFGF.PlayerRatingFor), or hide it.
-function LFGF.ShowRatingStrip(strip, name)
-	LFGF.PaintRatingStrip(strip, LFGF.PlayerRatingFor(name))
-end
-
---- The tooltip line for `name`'s rating, and its colour: the stars tooltip's own
---- line for that rating ("2 stars - I'm fine grouping with this player"), as
---- text, r, g, b. Nothing for someone not marked.
-function LFGF.PlayerRatingLine(name)
-	local rating = LFGF.PlayerRatingFor(name)
-	if rating == nil then
-		return nil
-	end
-	local lines = { L.PLAYER_RATING_ONE_STAR_LINE, L.PLAYER_RATING_TWO_STARS_LINE,
-		L.PLAYER_RATING_THREE_STARS_LINE }
-	return lines[rating], LFGF.PlayerRatingRGB(rating)
 end
 
 -- Blizzard's own table is a FILE-LOCAL in Browse.lua:12-25 -- not a global, so
@@ -2094,6 +1900,16 @@ end
 --- stays as typed.
 function LFGF.ShownName(name)
 	return (string.gsub(name, "|", "||"))
+end
+
+--- Note text a font string or tooltip should be given it. IDEMPOTENT: every
+--- || is folded to | first, then every | doubled, so a | typed into an edit
+--- box shows as typed and a | from anywhere else is never read as an escape.
+--- Shared by the Raid manager's loot-rules note (core/raidmanager.lua) and
+--- Raid settings' Auto-response note (core/raidmanager_config.lua).
+function LFGF.ShownNote(text)
+	local folded = string.gsub(text, "||", "|")
+	return (string.gsub(folded, "|", "||"))
 end
 
 -- The list's place in its parent: 4 in on every side, with a 22 gutter on the
@@ -2232,6 +2048,20 @@ function LFGF.ChatMessages(text)
 	return pieces
 end
 
+--- The chat to send a message to your own group: "RAID" in a raid, "PARTY" in
+--- a party, nil solo. An answer that cannot be read counts as no. RAID and
+--- PARTY are open to every member, leader or not. Shared by Send loot rules
+--- (core/raidlootrules.lua).
+function LFGF.GroupChatType()
+	if LFGF.Readable(IsInRaid(), false) == true then
+		return "RAID"
+	end
+	if LFGF.Readable(IsInGroup(), false) == true then
+		return "PARTY"
+	end
+	return nil
+end
+
 -- The restrictions during which the Raid manager sends nothing to chat
 -- (Auto-respond and Send loot rules, core/raidautorespond.lua and
 -- core/raidlootrules.lua). Combat and Map alone are not among them: a whisper's
@@ -2248,6 +2078,29 @@ function LFGF.ChatLockedDown()
 		return true
 	end
 	for _, name in ipairs(CHAT_LOCKING_RESTRICTIONS) do
+		if C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType[name]) then
+			return true
+		end
+	end
+	return false
+end
+
+-- The restrictions during which the Raid manager's own game actions wait:
+-- setting a member's real role (core/raidmanager_placement.lua) and moving
+-- players between groups (core/raidapplygroups.lua). A boss fight can leave
+-- combat with the Encounter restriction still on, and whether those calls are
+-- refused then is not in the sources (raid-manager-grid.md, *A role waits
+-- out an encounter too*). Map and Chat do not hold them.
+local RAID_ACTION_LOCKING_RESTRICTIONS = { "Encounter", "ChallengeMode", "PvPMatch" }
+
+--- Whether the Raid manager's own game actions must wait: in combat, or under
+--- the Encounter, ChallengeMode or PvPMatch restriction. Both questions answer
+--- plain booleans.
+function LFGF.RaidActionsLockedDown()
+	if InCombatLockdown() then
+		return true
+	end
+	for _, name in ipairs(RAID_ACTION_LOCKING_RESTRICTIONS) do
 		if C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType[name]) then
 			return true
 		end
@@ -2283,6 +2136,15 @@ local ROW_BUTTON_ICON_SIZE = 13
 -- Natively 13x13 in the running client's atlas dump (AtlasInfo.lua:3276), so it
 -- is drawn 1:1 rather than scaled.
 LFGF.INVITE_ICON_ATLAS = "common-button-list-plus"
+
+-- THE BOSSES-DEFEATED SKULL: the Encounter Journal's Heroic mark, 32x32 in
+-- the running client's atlas dump (AtlasInfo.lua:13872), drawn smaller.
+-- Blizzard's Encounter Journal shows it for its Heroic flag
+-- (Blizzard_EncounterJournal.lua:2403). A players-list row whose group has
+-- killed a boss starts with it (core/listpanel.lua), and the Find groups box
+-- that hides those groups shows it (core/filterpanel.lua), so the two read as
+-- one. .claude/rules/bosses-defeated-mark.md
+LFGF.BOSSES_DEFEATED_ATLAS = "icons_16x16_heroic"
 
 -- Acting on a listing or a whisper locks every one of these for two seconds.
 -- Each sends something to another human being, so what is worth pacing is the

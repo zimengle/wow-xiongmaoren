@@ -842,7 +842,6 @@ function DG.BuildList()
 
     local cols, gx = DG.CARD_COLS, DG.CARD_GAP
     local cardW = DG.CARD_W
-    local nCard, nHdr = 0, 0
 
     local collapsed = U.dungeonListCollapsed
     if type(collapsed) ~= "table" then collapsed = {} end
@@ -868,99 +867,140 @@ function DG.BuildList()
         end
         groups = vg
     end
-
-    local y = -4
     for _, g in ipairs(groups) do
         local list = buckets[g.key]
         table.sort(list, function(a, b)
             if a.levelMin ~= b.levelMin then return a.levelMin < b.levelMin end
             return a.levelMax < b.levelMax
         end)
+    end
 
-        nHdr = nHdr + 1
-        local ui = pool.hdr[nHdr]
-        if not ui then
-            ui = {
-                txt = MakeFS(child, 16, C_GOLD, "LEFT"),
-                hint = MakeFS(child, 14, C_DIM, "LEFT"),
-                div = child:CreateTexture(nil, "ARTWORK"),
-            }
-            ui.div:SetHeight(1)
-            ui.arrD = child:CreateTexture(nil, "ARTWORK")
-            ui.arrD:SetSize(14, 14)
-            ui.arrD:SetTexture("Interface/AddOns/DungeonsForever/Media/textures/arrow.tga")
-            ui.arrD:SetRotation(math.pi)
-            ui.arrU = child:CreateTexture(nil, "ARTWORK")
-            ui.arrU:SetSize(14, 14)
-            ui.arrU:SetTexture("Interface/AddOns/DungeonsForever/Media/textures/arrow.tga")
-            ui.hit = CreateFrame("Button", nil, child)
-            ui.hit:SetHeight(26)
-            ui.hit:RegisterForClicks("LeftButtonUp")
-            ui.hit:SetScript("OnClick", function(self)
-                local key = self.__key
-                if not key then return end
-                collapsed[key] = not collapsed[key] or nil
-                ns.PlaySound(1)
-                DG.BuildList()
-            end)
-            ui.hit:SetScript("OnEnter", function(self)
-                if not self.__key then return end
-                GameTooltip:SetOwner(self, "ANCHOR_TOP")
-                GameTooltip:ClearLines()
-                GameTooltip:AddLine(L["点击折叠 / 展开该组"], 1, 1, 1, true)
-                GameTooltip:Show()
-            end)
-            ui.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            ui.hit:EnableMouseWheel(true)
-            ui.hit:SetScript("OnMouseWheel", function(self, delta)
-                DG.WheelScroll(U.dungeonListScroll, U.dungeonListChild, delta)
-                DG.CullListRows()
-            end)
-            pool.hdr[nHdr] = ui
-        end
-        local isClosed = collapsed[g.key] == true
-        ui.__closed = isClosed
-        ui.__active = true
-        ui.txt:SetTextColor(Unpack(g.color))
-        ui.txt:SetText(g.label .. " · " .. #list .. L[" 个"])
-        ui.txt:ClearAllPoints()
-        ui.txt:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER + 18, y)
-        for _, at in ipairs({ ui.arrD, ui.arrU }) do
-            at:SetVertexColor(g.color[1], g.color[2], g.color[3])
-            at:ClearAllPoints()
-            at:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER, y - 2)
-        end
-        ui.arrD:SetShown(not isClosed)
-        ui.arrU:SetShown(isClosed)
-        ui.hint:SetText(g.hint)
-        ui.hint:ClearAllPoints()
-        ui.hint:SetPoint("LEFT", ui.txt, "RIGHT", 10, 0)
-        ui.div:SetColorTexture(g.color[1], g.color[2], g.color[3], 0.30)
-        ui.div:ClearAllPoints()
-        ui.div:SetPoint("TOPLEFT", ui.txt, "BOTTOMLEFT", -(DG.GUTTER + 14), -6)
-        ui.div:SetPoint("RIGHT", child, "RIGHT", -DG.GUTTER, 0)
-        ui.div:Show()
-        ui.hit:ClearAllPoints()
-        ui.hit:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER, y)
-        ui.hit:SetPoint("RIGHT", child, "RIGHT", -DG.GUTTER, 0)
-        ui.hit.__key = g.key
-        ui.hit:Show()
-        ui.__vtop = -y
-        ui.__vh = 28
-        y = y - 28
+    DG.__bl = {
+        child = child, pool = pool, groups = groups, buckets = buckets,
+        collapsed = collapsed, q = q, hereSlug = hereSlug,
+        cols = cols, gx = gx, cardW = cardW,
+        gi = 1, ii = 0, y = -4, nCard = 0, nHdr = 0,
+    }
+    DG.BuildListNext()
+end
 
-        if isClosed then
-            y = y - 2
+function DG.BuildListNext()
+    local st = DG.__bl
+    if not st then return end
+    local child, pool, groups, buckets = st.child, st.pool, st.groups, st.buckets
+    local cols, gx, cardW = st.cols, st.gx, st.cardW
+    local collapsed, q, hereSlug = st.collapsed, st.q, st.hereSlug
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    local cap = 1.0
+    local more = true
+    while more do
+        if st.gi > #groups then
+            more = false
+            break
+        end
+        local g = groups[st.gi]
+        local list = buckets[g.key]
+        if st.ii == 0 then
+            st.nHdr = st.nHdr + 1
+            local ui = pool.hdr[st.nHdr]
+            if not ui then
+                ui = {
+                    txt = MakeFS(child, 16, C_GOLD, "LEFT"),
+                    hint = MakeFS(child, 14, C_DIM, "LEFT"),
+                    div = child:CreateTexture(nil, "ARTWORK"),
+                }
+                ui.div:SetHeight(1)
+                ui.arrD = child:CreateTexture(nil, "ARTWORK")
+                ui.arrD:SetSize(14, 14)
+                ui.arrD:SetTexture("Interface/AddOns/DungeonsForever/Media/textures/arrow.tga")
+                ui.arrD:SetRotation(math.pi)
+                ui.arrU = child:CreateTexture(nil, "ARTWORK")
+                ui.arrU:SetSize(14, 14)
+                ui.arrU:SetTexture("Interface/AddOns/DungeonsForever/Media/textures/arrow.tga")
+                ui.hit = CreateFrame("Button", nil, child)
+                ui.hit:SetHeight(26)
+                ui.hit:RegisterForClicks("LeftButtonUp")
+                ui.hit:SetScript("OnClick", function(self)
+                    local key = self.__key
+                    if not key then return end
+                    collapsed[key] = not collapsed[key] or nil
+                    ns.PlaySound(1)
+                    DG.BuildList()
+                end)
+                ui.hit:SetScript("OnEnter", function(self)
+                    if not self.__key then return end
+                    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                    GameTooltip:ClearLines()
+                    GameTooltip:AddLine(L["点击折叠 / 展开该组"], 1, 1, 1, true)
+                    GameTooltip:Show()
+                end)
+                ui.hit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                ui.hit:EnableMouseWheel(true)
+                ui.hit:SetScript("OnMouseWheel", function(self, delta)
+                    DG.WheelScroll(U.dungeonListScroll, U.dungeonListChild, delta)
+                    DG.CullListRows()
+                end)
+                pool.hdr[st.nHdr] = ui
+            end
+            local y = st.y
+            local isClosed = collapsed[g.key] == true
+            ui.__closed = isClosed
+            ui.__active = true
+            ui.txt:SetTextColor(Unpack(g.color))
+            ui.txt:SetText(g.label .. " · " .. #list .. L[" 个"])
+            ui.txt:ClearAllPoints()
+            ui.txt:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER + 18, y)
+            for _, at in ipairs({ ui.arrD, ui.arrU }) do
+                at:SetVertexColor(g.color[1], g.color[2], g.color[3])
+                at:ClearAllPoints()
+                at:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER, y - 2)
+            end
+            ui.arrD:SetShown(not isClosed)
+            ui.arrU:SetShown(isClosed)
+            ui.hint:SetText(g.hint)
+            ui.hint:ClearAllPoints()
+            ui.hint:SetPoint("LEFT", ui.txt, "RIGHT", 10, 0)
+            ui.div:SetColorTexture(g.color[1], g.color[2], g.color[3], 0.30)
+            ui.div:ClearAllPoints()
+            ui.div:SetPoint("TOPLEFT", ui.txt, "BOTTOMLEFT", -(DG.GUTTER + 14), -6)
+            ui.div:SetPoint("RIGHT", child, "RIGHT", -DG.GUTTER, 0)
+            ui.div:Show()
+            ui.hit:ClearAllPoints()
+            ui.hit:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER, y)
+            ui.hit:SetPoint("RIGHT", child, "RIGHT", -DG.GUTTER, 0)
+            ui.hit.__key = g.key
+            ui.hit:Show()
+            ui.__vtop = -y
+            ui.__vh = 28
+            st.y = y - 28
+            if isClosed then
+                st.y = st.y - 2
+                st.ii = #list + 1
+            end
+            st.ii = st.ii + 1
+            if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
+                break
+            end
+        elseif st.ii > #list then
+            local rows = math.ceil(#list / cols)
+            st.y = st.y - rows * (DG.CARD_H + gx) - 12
+            st.gi = st.gi + 1
+            st.ii = 0
+            if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
+                break
+            end
         else
-            for i, d in ipairs(list) do
+            local i = st.ii
+            local d = list[i]
             local col = (i - 1) % cols
             local row = math.floor((i - 1) / cols)
-            nCard = nCard + 1
-            local card = pool.card[nCard]
+            st.nCard = st.nCard + 1
+            local card = pool.card[st.nCard]
             if not card then
                 card = DG.NewCard(child)
-                pool.card[nCard] = card
+                pool.card[st.nCard] = card
             end
+            local y = st.y
             card:ClearAllPoints()
             card:SetPoint("TOPLEFT", child, "TOPLEFT", DG.GUTTER + col * (cardW + gx), y - row * (DG.CARD_H + gx))
             local ea = (g.key == "up") and 0.30 or 0.70
@@ -1020,13 +1060,20 @@ function DG.BuildList()
             end
             card:Show()
             DG.PaintHere(card, hereSlug and d.id == hereSlug)
-        end
-
-            local rows = math.ceil(#list / cols)
-            y = y - rows * (DG.CARD_H + gx) - 12
+            st.ii = st.ii + 1
+            if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
+                break
+            end
         end
     end
 
+    if st.gi <= #groups then
+        DG.PushStep(DG.BuildListNext)
+        DG.RunSteps()
+        return
+    end
+
+    local nCard, nHdr, y = st.nCard, st.nHdr, st.y
     for i = nCard + 1, #pool.card do
         pool.card[i].__active = false
         DG.PaintHere(pool.card[i], false)
@@ -1044,6 +1091,7 @@ function DG.BuildList()
     child:SetHeight(math.max(10, -y + 10))
     DG.CullListRows(true)
     DG.HereRescan()
+    DG.__bl = nil
 end
 
 function DG.CullListRows(force)
@@ -1356,16 +1404,12 @@ DG.LOADER_FACTOR = { eco = 0.6, normal = 0.8, turbo = 1.0 }
 
 function DG.Loader.CurCap(remaining)
     local L0 = DG.Loader
+    if L0.__cap then return L0.__cap end
     local dt = L0.__dt
     if type(dt) ~= "number" or dt <= 0 then dt = 16 end
     local cap = dt * (L0.budgetFactor or 0.05)
     local lo = L0.capMin or 1
     local hi = L0.capMax or 2
-    if dt > 400 then
-        local slow = dt * 0.5
-        if slow > 800 then slow = 800 end
-        if slow > hi then hi = slow end
-    end
     if cap < lo then cap = lo end
     if cap > hi then cap = hi end
     return cap
@@ -1406,82 +1450,13 @@ end
 DG.Gate = { on = false, total = 0, done = 0, minSteps = 2, skipped = false, w = CONTENT_W }
 
 function DG.Gate.Ensure()
-    if DG.Gate.bar then return true end
-    local panel = U.panel or (U.dungeonPage and U.dungeonPage:GetParent())
-    if not panel then return false end
-    local host = panel:GetParent() or panel
-    local bar = CreateFrame("Frame", nil, host)
-    bar:SetFrameLevel(host:GetFrameLevel() + 20)
-    bar:SetPoint("TOPLEFT", host, "TOPLEFT", 8, 0)
-    bar:SetPoint("TOPRIGHT", host, "TOPRIGHT", -8, 0)
-    bar:SetHeight(3)
-    do
-        local gw = 1000
-        local mw = host.GetWidth and host:GetWidth()
-        if type(mw) == "number" and mw > 0 then gw = mw end
-        DG.Gate.w = gw - 16
-    end
-    bar.bg = bar:CreateTexture(nil, "BACKGROUND")
-    bar.bg:SetAllPoints()
-    if IsHui() and ns.hui and ns.hui.layer then
-        local L1c = ns.hui.layer.L1
-        bar.bg:SetColorTexture(L1c[1], L1c[2], L1c[3], 0.9)
-    else
-        bar.bg:SetColorTexture(0, 0, 0, 0.45)
-    end
-    bar.fill = bar:CreateTexture(nil, "ARTWORK")
-    bar.fill:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
-    bar.fill:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", 0, 0)
-    bar.fill:SetWidth(1)
-    bar.fill:SetColorTexture(Unpack(C_GOLD))
-    bar:Hide()
-    DG.Gate.bar = bar
-
-    local pill = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-    pill:SetFrameLevel(panel:GetFrameLevel() + 21)
-    pill:SetSize(240, 28)
-    pill:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -10, 10)
-    pill:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8x8",
-        edgeFile = "Interface\\Buttons\\WHITE8x8",
-        edgeSize = 1,
-    })
-    pill:SetBackdropColor(0, 0, 0, 0.72)
-    pill:SetBackdropBorderColor(1, 0.82, 0, 0.45)
-    if IsHui() and ns.hui and ns.hui.SkinPopup then
-        ns.hui.SkinPopup(pill, 8, nil, ns.hui.layer.L2)
-    end
-    pill.text = MakeFS(pill, 14, C_TEXT, "LEFT")
-    pill.text:SetPoint("LEFT", pill, "LEFT", 10, 0)
-    do
-        local sk = CreateFrame("Button", nil, pill)
-        sk:SetSize(52, 20)
-        sk:SetPoint("RIGHT", pill, "RIGHT", -5, 0)
-        local sl = MakeFS(sk, 14, C_GOLD, "CENTER")
-        sl:SetPoint("CENTER", sk, "CENTER", 0, 0)
-        sl:SetText(L["跳过"])
-        sk:SetScript("OnClick", function() DG.Gate.Skip() end)
-        pill.skip = sk
-    end
-    pill:Hide()
-    pill.__idle = 0
-    pill:SetScript("OnUpdate", function(self, el)
-        if DG.Gate.on then
-            self.__idle = 0
-            return
-        end
-        self.__idle = (self.__idle or 0) + (el or 0)
-        if self.__idle > 1.5 then
-            self.__idle = 0
-            DG.Gate.HideUI()
-        end
-    end)
-    DG.Gate.pill = pill
+    if not (ns.ShowTopToast and ns.SetTopToastHold and ns.HideTopToast) then return false end
+    DG.Gate.bar = nil
+    DG.Gate.pill = nil
     return true
 end
 
 function DG.Gate.Paint()
-    local bar, pill = DG.Gate.bar, DG.Gate.pill
     local total = DG.Gate.total
     local done = DG.Gate.done
     if total <= 0 then total = 1 end
@@ -1491,27 +1466,23 @@ function DG.Gate.Paint()
     if pct > lim then pct = lim end
     if DG.Gate.pctShow and pct < DG.Gate.pctShow then pct = DG.Gate.pctShow end
     DG.Gate.pctShow = pct
-    if bar then
-        bar.fill:SetWidth(math.max(1, math.floor(DG.Gate.w * pct / 100)))
-    end
-    if pill and pill.text then
-        local eta = ""
-        local t0 = DG.Gate.t0
-        if t0 and done > 0 and type(debugprofilestop) == "function" then
-            local el = debugprofilestop() - t0
-            local left = total - done
-            if left > 0 and el > 400 then
-                local s = math.floor(el / done * left / 1000 + 0.5)
-                if s >= 0 and s < 600 then eta = " · " .. s .. "s" end
-            end
+    if not ns.ShowTopToast then return end
+    local eta = ""
+    local t0 = DG.Gate.t0
+    if t0 and done > 0 and type(debugprofilestop) == "function" then
+        local el = debugprofilestop() - t0
+        local left = total - done
+        if left > 0 and el > 400 then
+            local s = math.floor(el / done * left / 1000 + 0.5)
+            if s >= 0 and s < 600 then eta = " · " .. s .. "s" end
         end
-        pill.text:SetText(L["正在载入…"] .. " " .. pct .. "%" .. eta)
     end
+    pcall(ns.ShowTopToast, L["正在载入…"] .. " " .. pct .. "%" .. eta)
 end
 
 function DG.Gate.HideUI()
-    if DG.Gate.bar then DG.Gate.bar:Hide() end
-    if DG.Gate.pill then DG.Gate.pill:Hide() end
+    if ns.SetTopToastHold then pcall(ns.SetTopToastHold, false) end
+    if ns.HideTopToast then pcall(ns.HideTopToast) end
 end
 
 function DG.Gate.Begin(n)
@@ -1528,9 +1499,8 @@ function DG.Gate.Begin(n)
         return
     end
     DG.Gate.on = true
-    if DG.Gate.Ensure() then
-        DG.Gate.bar:Show()
-        DG.Gate.pill:Show()
+    if DG.Gate.Ensure() and ns.SetTopToastHold then
+        pcall(ns.SetTopToastHold, true)
     end
     local wd = DG.Gate.__wd
     if not wd then
@@ -1721,12 +1691,18 @@ DG.ROW_SYNC_MAX = 20
 
 function DG.RealizePendingRow(e)
     local rows = U.dungeonDetailPool and U.dungeonDetailPool.item
-    if not (rows and e) or rows[e.idx] then return end
-    local ok, r = pcall(e.make)
-    if ok and r then
-        rows[e.idx] = r
-        if e.paint then pcall(e.paint, r) end
+    if not (rows and e) then return end
+    local r = rows[e.idx]
+    if not r then
+        if not e.make then return end
+        local ok, made = pcall(e.make)
+        if ok and made then
+            rows[e.idx] = made
+            r = made
+        end
     end
+    if r and e.paint then pcall(e.paint, r) end
+    return r
 end
 
 function DG.BuildPendRows()
@@ -1739,8 +1715,10 @@ function DG.BuildPendRows()
     end
     local t0 = DG.__nowMs()
     local left = DG.LOOT_ROW_FRAME_CAP
+    local LF = ns.LootFilter
     while #list > 0 and left > 0 do
-        DG.RealizePendingRow(table.remove(list, 1))
+        local r = DG.RealizePendingRow(table.remove(list, 1))
+        if r and LF and LF.Apply then pcall(LF.Apply, r) end
         DG.Gate.Advance(1)
         left = left - 1
         local t1 = t0 and DG.__nowMs()
@@ -1761,9 +1739,28 @@ function DG.FlushPendingRows()
         return
     end
     if n < DG.ROW_SYNC_MAX then
-        for k = 1, n do DG.RealizePendingRow(DG.__pendRows[k]) end
-        DG.__pendRows = {}
-        DG.Gate.Finish()
+        local t0 = DG.__nowMs and DG.__nowMs() or nil
+        local k = 0
+        local syncBudget = math.min(DG.Loader.CurCap() or 1, 1)
+        local LF = ns.LootFilter
+        while k < n do
+            k = k + 1
+            local r = DG.RealizePendingRow(DG.__pendRows[k])
+            if r and LF and LF.Apply then pcall(LF.Apply, r) end
+            local t1 = t0 and DG.__nowMs and DG.__nowMs() or nil
+            if t1 and t0 and (t1 - t0) >= syncBudget then break end
+        end
+        if k >= n then
+            DG.__pendRows = {}
+            DG.Gate.Finish()
+            return
+        end
+        local rest = {}
+        for j = k + 1, n do rest[#rest + 1] = DG.__pendRows[j] end
+        DG.__pendRows = rest
+        DG.Gate.Begin(#rest)
+        DG.PushStep(DG.BuildPendRows)
+        DG.RunSteps()
         return
     end
     DG.Gate.Begin(n)
@@ -5473,6 +5470,8 @@ function DG.BroadcastItemData(itemID)
     if CQM and CQM.OnItemData then CQM.OnItemData(itemID) end
     local CBT = ns.ClassBisUI
     if CBT and CBT.OnItemData then CBT.OnItemData(itemID) end
+    local BUI = ns.BiomeUI
+    if BUI and BUI.OnItemData then BUI.OnItemData(itemID) end
     local MM = ns.MapModule
     if MM and MM.OnItemData then MM.OnItemData(itemID) end
     local profApi = ns.ProfAPI
@@ -6192,7 +6191,7 @@ function DG.LootBossNames(loot)
     return out
 end
 
-function U:SetLootBoss(name)
+function U:SetLootBoss(name, silent)
     if name == "" then name = nil end
     local listView = (U.lootView or "list") ~= "card"
     if listView then
@@ -6223,7 +6222,7 @@ function U:SetLootBoss(name)
             end
         end
         DG.ApplyLootDropdownChrome()
-        ns.PlaySound(1)
+        if not silent then ns.PlaySound(1) end
         return
     end
     U.dungeonLootBoss = name
@@ -6235,7 +6234,7 @@ function U:SetLootBoss(name)
         DG.CullLootCards()
     end
     DG.ApplyLootDropdownChrome()
-    ns.PlaySound(1)
+    if not silent then ns.PlaySound(1) end
 end
 
 function DG.OpenLootTypeMenu(owner)
@@ -6350,6 +6349,7 @@ end
 function U:ShowDungeonDetail(d)
     if not U.dungeonBuilt then return end
     DG.EnsureDetailBuilt()
+
     local detail = U.dungeonDetail
     local child, pool = U.dungeonDetailChild, U.dungeonDetailPool
     if not (detail and U.dungeonDetailScroll and child and pool) then return end
@@ -6362,6 +6362,7 @@ function U:ShowDungeonDetail(d)
         DG.PaintArt(hero.art, d, "hero")
         if hero.LayoutFade then hero.LayoutFade() end
     end
+
     U.dungeonDetailCur = d
     U.dungeonQFlow = nil
     U.dungeonQDetKey = nil
@@ -6384,20 +6385,25 @@ function U:ShowDungeonDetail(d)
         if nm == "" then nm = "…" else nm = nm .. "…" end
     end
     titleFs:SetText(nm .. tail)
+
     DG.PaintEntChips(d)
+
     SetTip(U.dungeonDetailTipZone, d.isNew and L["新副本的 boss 名单来自 beta 客户端，标「新」的是无限版新增的物品；没有掉落数据的 boss 只列名字。"]
         or L["谁掉什么、掉率多少是经典旧世的数据。标「新」的是无限版新增的掉落；其余物品无限版的属性可能有改动，以正式版为准。"])
 
     DG.PaintRealOverview(d)
+
     if (U.dungeonTab or "loot") == "loot" then
         U.lootView = "list"
         DB().lootView = "list"
     end
     U:RenderDungeonTab()
+
     if U.dungeonDetailScroll then
         U.dungeonDetailScroll:SetVerticalScroll(0)
         DG.CullLootCards()
     end
+
 end
 
 DG.REAL_AV = 38
@@ -6958,21 +6964,48 @@ end
 function DG.PaintLootSide(sideList, selZh)
     local sf = U.dungeonLootSide
     if not sf then return end
-    local sc = sf.scroll
-    local rows = DG.lootSideRows
     local n = #(sideList or {})
     if n > DG.LOOT_SIDE_MAX then n = DG.LOOT_SIDE_MAX end
-    for i = #rows + 1, n do rows[i] = DG.NewLootSideRow(sc) end
+    DG.__pls = { sf = sf, sc = sf.scroll, rows = DG.lootSideRows, list = sideList, sel = selZh, n = n, i = 0, y = -DG.LOOT_HDR_H, phase = 1 }
+    DG.PaintLootSideStep()
+end
+
+function DG.PaintLootSideStep()
+    local st = DG.__pls
+    if not st then return end
+    local sf, sc, rows, sideList = st.sf, st.sc, st.rows, st.list
+    local t0 = debugprofilestop and debugprofilestop() or 0
+    if st.phase == 1 then
+        while st.i < st.n do
+            st.i = st.i + 1
+            local i = st.i
+            if not rows[i] then
+                rows[i] = DG.NewLootSideRow(sc)
+            end
+            if (debugprofilestop and debugprofilestop() or 0) - t0 >= 1.2 then
+                if st.i < st.n then
+                    DG.PushStep(DG.PaintLootSideStep)
+                    DG.RunSteps()
+                    return
+                end
+                break
+            end
+        end
+        st.i = 0
+        st.phase = 2
+    end
     local id = U.dungeonDetailCur and U.dungeonDetailCur.id
-    local y = -DG.LOOT_HDR_H
-    for i = 1, n do
+    while st.i < st.n do
+        st.i = st.i + 1
+        local i = st.i
         local it = sideList[i]
         local r = rows[i]
+        local y = st.y
         r:SetWidth(DG.LOOT_SIDE_W - 2)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", sc, "TOPLEFT", 1, y)
         r.__zh = it.zh
-        r.__sel = (it.zh == selZh) and true or false
+        r.__sel = (it.zh == st.sel) and true or false
         r.name:SetText(it.zh)
         r.cnt:SetText(it.n > 0 and tostring(it.n) or "")
         local cr, cg, cb = 0.6, 0.62, 0.66
@@ -7015,12 +7048,22 @@ function DG.PaintLootSide(sideList, selZh)
             r.__bg:SetShown(r.__sel and true or false)
         end
         r:Show()
-        y = y - (DG.LOOT_SIDE_ROW_H + DG.LOOT_SIDE_ROW_GAP)
+        st.y = y - (DG.LOOT_SIDE_ROW_H + DG.LOOT_SIDE_ROW_GAP)
+        if (debugprofilestop and debugprofilestop() or 0) - t0 >= 1.2 then
+            break
+        end
     end
-    for i = n + 1, #rows do rows[i]:Hide() end
+    if st.i < st.n then
+        DG.PushStep(DG.PaintLootSideStep)
+        DG.RunSteps()
+        return
+    end
+    local n = st.n
+    for k = n + 1, #rows do rows[k]:Hide() end
     sf.hdr:SetText("BOSS " .. n)
-    sc:SetHeight(math.max(10, -y + 6))
+    sc:SetHeight(math.max(10, -st.y + 6))
     sf:SetVerticalScroll(0)
+    DG.__pls = nil
 end
 
 function DG.LootSideJump(zh)
@@ -7327,7 +7370,7 @@ function U:RenderDungeonLoot()
         local idx = nI
         local r = rows[idx]
         if r then
-            paint(r)
+            DG.__pendRows[#DG.__pendRows + 1] = { idx = idx, paint = paint }
             return
         end
         DG.__pendRows[#DG.__pendRows + 1] = { idx = idx, make = make, paint = paint }
@@ -7337,7 +7380,6 @@ function U:RenderDungeonLoot()
         U:RenderDungeonLootCards(groups, filter, takeRow, makeRow, bossMode, bossEn, bossNpc)
         return
     end
-
     for _, g in ipairs(groups) do
         local items = g.items
         if filter == "all" or #items > 0 then
@@ -7490,7 +7532,6 @@ function U:RenderDungeonLoot()
             y = y - DG.LOOT_GRP_GAP
         end
     end
-
     if sideOn then
         local sideList = {}
         local dispTbl = ns.BossModelDisplay and ns.BossModelDisplay[d.id]
@@ -7551,7 +7592,6 @@ function U:RenderDungeonLoot()
     else
         if U.dungeonLootJumpHl then U.dungeonLootJumpHl:Hide() end
     end
-
     for i = nH + 1, #hdr do hdr[i].name:Hide(); hdr[i].cnt:Hide() end
     for i = nI + 1, #rows do rows[i]:Hide() end
     DG.FlushPendingRows()
@@ -8914,6 +8954,8 @@ DG.Q_PAD = 8
 DG.Q_DET_W = DG.CHILD_W - DG.Q_LIST_W - DG.Q_DET_GAP - DG.Q_PAD * 2
 DG.Q_ROW_H = 34
 DG.Q_GAP_Y = 4
+DG.Q_CHAIN_GAP = 6
+DG.Q_CHAIN_INSET = 8
 DG.Q_X_NAME = 30
 DG.Q_X_LOC = 248
 DG.Q_X_LV = 340
@@ -11423,13 +11465,34 @@ function U:RenderQuestDetail()
         end
         return f
     end
+    local CHAIN_GLOW_INK = { 1, 0.72, 0.25 }
+    local function nodeGlow(r, on)
+        local h = ns.hui
+        if not (h and type(h.SkinShadow) == "function") then return end
+        local pcs = r.__huiShadow
+        if on and not pcs then
+            local ok, v = pcall(h.SkinShadow, r, 8, 0.85)
+            if ok and type(v) == "table" then pcs = v end
+        end
+        if type(pcs) ~= "table" then return end
+        for i = 1, #pcs do
+            local t = pcs[i]
+            if on then
+                pcall(t.SetVertexColor, t, CHAIN_GLOW_INK[1], CHAIN_GLOW_INK[2], CHAIN_GLOW_INK[3])
+                if t.SetAlpha then t:SetAlpha(0.85) end
+                t:Show()
+            else
+                t:Hide()
+            end
+        end
+    end
     local function takeNode()
         pool.nNode = pool.nNode + 1
         local i = pool.nNode
         local r = pool.node[i]
         if not r then
             r = CreateFrame("Button", nil, child, "BackdropTemplate")
-            r:SetSize(detW, 38)
+            r:SetSize(detW - DG.Q_CHAIN_INSET * 2, 38)
             r:SetBackdrop({
                 bgFile = "Interface\\Buttons\\WHITE8x8",
                 edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -11482,10 +11545,13 @@ function U:RenderQuestDetail()
             r.sub:SetWordWrap(false)
             pool.node[i] = r
         end
+        r:SetSize(detW - DG.Q_CHAIN_INSET * 2, 38)
         if not r.__huiCard then
             r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG)
             r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE)
         end
+        nodeGlow(r, false)
+        if type(r.curTag) == "table" then r.curTag:Hide() end
         return r
     end
     local function takeChip()
@@ -11957,9 +12023,10 @@ function U:RenderQuestDetail()
             collect(q, 1)
         end
         local pnote = ns.DungeonQuestPreNote and ns.DungeonQuestPreNote[q[1]]
-        if #nodes > 0 or pnote then
+        local fol = DG.QuestFollowersDeep(q[1])
+        if #nodes > 0 or pnote or #fol > 0 then
             local f = takeLab()
-            f:SetText(L["前置任务"])
+            f:SetText(L["任务链"])
             put(f, 20)
             local frontier = true
             for _, seg in ipairs(nodes) do
@@ -12037,9 +12104,9 @@ function U:RenderQuestDetail()
                     r.__loc = nil
                 end
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
+                r:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
                 r:Show()
-                y = y - 38
+                y = y - 38 - DG.Q_CHAIN_GAP
                 end
             end
         end
@@ -12050,15 +12117,42 @@ function U:RenderQuestDetail()
             local h = FSH(t)
             put(t, (type(h) == "number" and h or 18) + 2)
         end
-        y = y - 4
-    end
-
-    do
-        local fol = DG.QuestFollowersDeep(q[1])
-        if #fol > 0 then
-            local f = takeLab()
-            f:SetText(L["后续任务"])
-            put(f, 20)
+        if #nodes > 0 or pnote or #fol > 0 then
+            local cur = takeNode()
+            local cnm, cok = DG.QuestName(q[1])
+            local cst = DG.QuestBadgeState(q[1])
+            local ccol = DG.QStateColor(cst)
+            cur.name:SetText(cok and (cnm .. format(" |cff9a9a9a#%d|r", q[1])
+                .. (q[3] and (" |cff9a9a9a· " .. format(L["%d 级可接"], q[3]) .. "|r") or "")) or cnm)
+            cur.name:SetTextColor(Unpack(cok and ccol or C_GREY))
+            cur.st:SetText(cok and (DG.Q_STATUS_TAG[cst] or "") or "")
+            cur.st:SetTextColor(Unpack(cok and ccol or C_GREY))
+            cur.st:Show()
+            rowMark(cur, cok and cst or nil, ccol)
+            local csub = q[5] or ""
+            local cnl = DG.NodeLoc(q[1], q[16], q[6])
+            if cnl and cnl ~= "" then csub = (csub ~= "" and (csub .. " · " .. cnl) or cnl) end
+            if csub == "" then csub = L["本表未收录起始信息"] end
+            nodeClsChip(cur, q)
+            cur.sub:SetText(csub)
+            cur.__q = q
+            local csn = (not q[16]) and DG.QuestStartNpc(q[1]) or nil
+            local csl = (not q[16]) and (not csn) and ns.DungeonQuestStartLoc and ns.DungeonQuestStartLoc[q[1]] or nil
+            cur.__npc = q[16] or (csn and csn[1]) or (csl and tonumber(csl[1])) or nil
+            local cm, cx, cy = DG.StartLoc(q[1], cur.__npc)
+            cur.__loc = (cm and { cm, cx, cy }) or (csn and csn[3] and { csn[3], csn[4], csn[5] }) or nil
+            if type(cur.curTag) ~= "table" then
+                cur.curTag = MakeFS(cur, 14, C_GOLD, "RIGHT")
+                cur.curTag:SetWordWrap(false)
+                cur.curTag:SetPoint("RIGHT", cur.st, "LEFT", -8, 0)
+                cur.curTag:SetText(L["当前任务"])
+            end
+            cur.curTag:Show()
+            nodeGlow(cur, true)
+            cur:ClearAllPoints()
+            cur:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
+            cur:Show()
+            y = y - 38 - DG.Q_CHAIN_GAP
             for _, fq in ipairs(fol) do
                 local r = takeNode()
                 local fnm, fok = DG.QuestName(fq[1])
@@ -12084,9 +12178,9 @@ function U:RenderQuestDetail()
                 local fm, fx, fy = DG.StartLoc(fq[1], r.__npc)
                 r.__loc = (fm and { fm, fx, fy }) or (fsn and fsn[3] and { fsn[3], fsn[4], fsn[5] }) or nil
                 r:ClearAllPoints()
-                r:SetPoint("TOPLEFT", child, "TOPLEFT", 0, y)
+                r:SetPoint("TOPLEFT", child, "TOPLEFT", DG.Q_CHAIN_INSET, y)
                 r:Show()
-                y = y - 38
+                y = y - 38 - DG.Q_CHAIN_GAP
             end
         end
         y = y - 4
@@ -12298,6 +12392,9 @@ local RG_TAB_GAP = 6
 local RG_ICON = 36
 local RG_SKILL_C1 = 176
 local RG_PADX = 26
+local RG_MODEL_W = 260
+local RG_MODEL_H = DG.HERO_H - 8
+local RG_MODEL_TOP = -4
 
 local RG_C_TXT = { 0.84, 0.86, 0.90 }
 local RG_C_DIM = { 0.55, 0.58, 0.62 }
@@ -12917,6 +13014,70 @@ function RG.Hide()
     if RG.body then RG.body:Hide() end
     if RG.pagerBtn then RG.pagerBtn:Hide() end
     if RG.nextBtn then RG.nextBtn:Hide() end
+    RG.HideModel()
+end
+
+function RG.EnsureModel()
+    if RG.model then return RG.model end
+    local detail, hero = U.dungeonDetail, U.dungeonDetailHero
+    if not (detail and hero) then return nil end
+    local m = CreateFrame("PlayerModel", nil, hero)
+    m:SetSize(RG_MODEL_W, RG_MODEL_H)
+    m:SetPoint("TOP", hero, "TOP", 0, RG_MODEL_TOP)
+    m:EnableMouse(false)
+    m:EnableMouseWheel(false)
+    if m.SetKeepModelOnHide then m:SetKeepModelOnHide(true) end
+    m:Hide()
+    RG.model = m
+    return m
+end
+
+local function RG_ApplyModel(m, npc, disp)
+    if disp and type(m.SetDisplayInfo) == "function" then
+        pcall(m.SetDisplayInfo, m, disp)
+    elseif npc then
+        if m.ClearModel then pcall(m.ClearModel, m) end
+        m:SetCreature(npc)
+    end
+end
+
+function RG.SyncModel(en)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    local d = U.dungeonDetailCur
+    if not (d and en) then RG.HideModel() return end
+    local npc, disp
+    local bosses = ns.MapModule and ns.MapModule.BossesFor and ns.MapModule.BossesFor(d.id)
+    for i = 1, #(bosses or {}) do
+        if bosses[i].en == en then
+            npc = tonumber(bosses[i].npc)
+            break
+        end
+    end
+    local row = ns.BossModelDisplay and ns.BossModelDisplay[d.id]
+    disp = row and row[en] or nil
+    local m = RG.model
+    if not m then
+        if not npc and not disp then return end
+        m = RG.EnsureModel()
+        if not m then return end
+    end
+    if not npc and not disp then RG.HideModel() return end
+    m:Show()
+    m:SetSize(RG_MODEL_W, RG_MODEL_H)
+    m:ClearAllPoints()
+    m:SetPoint("TOP", U.dungeonDetailHero, "TOP", 0, RG_MODEL_TOP)
+    m:SetRotation(math.rad(-15))
+    if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0.52) end
+    if m.SetFacing then pcall(m.SetFacing, m, 0) end
+    if m.Type ~= en or m.__npc ~= npc or m.__disp ~= disp then
+        m.Type, m.__npc, m.__disp = en, npc, disp
+        RG_ApplyModel(m, npc, disp)
+    end
+end
+
+function RG.HideModel()
+    local m = RG.model
+    if m and m:IsShown() then m:Hide() end
 end
 
 function RG.Render()
@@ -12934,6 +13095,7 @@ function RG.Render()
     local idx = RG.CurBoss(d, g)
     local b = g.bosses and g.bosses[idx]
     if not b then return end
+    RG.SyncModel(b.en)
 
     child:SetHeight(10)
     local bar = RG.PaintBar(d, g, idx, b)
@@ -12991,7 +13153,6 @@ function RG.Render()
     body:SetHeight(math.max(totalH, viewH - (RG_BAR_H + 14)))
     child:SetHeight(fullH)
 end
-
 
 function U:RenderDungeonGuide()
     local d = U.dungeonDetailCur
@@ -13067,7 +13228,6 @@ function U:RenderDungeonGuide()
         f:Show()
         return f
     end
-
 
     local function fillCard(c, def, y0, bias)
         c.n = 0
@@ -13954,6 +14114,7 @@ function U:RenderDungeonTab()
     if U.dungeonGuideScroll then U.dungeonGuideScroll:SetShown(isGuide) end
     if U.dungeonMapFrame then U.dungeonMapFrame:SetShown(isMap) end
     if not isMap and ns.MapModule and ns.MapModule.HideBossModel then ns.MapModule.HideBossModel() end
+    if not isGuide and DG.RG and DG.RG.HideModel then DG.RG.HideModel() end
     if U.dungeonQuestScroll then U.dungeonQuestScroll:SetShown(isQuest and (U.dungeonQView ~= "overview")) end
     if U.dungeonQDet then U.dungeonQDet:SetShown(isQuest) end
     if U.dungeonQDetBar then
@@ -14403,6 +14564,7 @@ function U:Build()
     U.dungeonGuideScroll = nil
     U.dungeonGuideChild = nil
     U.dungeonGuidePool = nil
+    if DG.RG then DG.RG.model = nil end
     U.dungeonMapFrame = nil
     U.dungeonTabBtns = nil
     U.dungeonQDet = nil

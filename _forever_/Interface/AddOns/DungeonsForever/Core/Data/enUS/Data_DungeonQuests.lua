@@ -515,14 +515,12 @@ ns.DungeonQuests = {
         { 5127, nil, 55, 60, "Lorax", "Winterspring 64,74", "Lorax's Tale", false, {5126}, {12696, 9224, 12849}, "Find Gularuk in Blackrock Spire; after killing him, thrust the Bloodstained Spear into the corpse to drain its soul and forge the Soulpiercer; then find an unforged Runed Breastplate and bring both to Lorax in Winterspring.", "Blacksmithing quest. Goraluk is inside the dungeon. Can be picked up at ~270 Blacksmithing; no specialization required.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {12847, 12806, 12848}, nil, 10918, "Lorax", { xp = 8300 } },
         { 6569, "H", 55, nil, "Myranda the Hag", "Western Plaguelands 50,77", "Oculus Illusions", false, {6568}, nil, "Collect 20 Black Dragon Whelp eyes in Blackrock Spire, then report back to Myranda the Hag.", "All black dragonkin drop the eyes.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {16786}, nil, 11872, "Myranda the Hag", { xp = 6600 } },
         { 6602, "H", 55, 60, "Rokaro", "Desolace - Shadowprey Village 25,71", "Blood of the Black Dragon Champion", false, {6601}, {16309}, "Kill General Drakkisath in Blackrock Spire and bring his blood to Rokaro.", "The final step of the Onyxia prerequisite chain. General Drakkisath is inside the instance.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {16663}, nil, 10182, "Rokaro", { xp = 9950 } },
-        { 7761, nil, 55, nil, nil, "Blackhand's Command drops from the Scarshield Quartermaster (on the dungeon entrance map).", nil, true, nil, nil, "What a dim-witted orc — find the brand and obtain Drakkisath's Badge before you can use the Orb of Command.", "The Blackwing Lair attunement quest. The Scarshield Quartermaster is near the right side of the Blackrock Spire entrance; the orb is behind General Drakkisath.", {{55,1}, {56,2}, {58,3}, {63,4}, {72,5}}, {18987}, nil, nil, nil, { xp = 6600 } },
         { 84377, "A", 60, 60, nil, "Rend Blackhand's Badge drops from Warchief Rend Blackhand inside the spire.", nil, true, nil, nil, "Take Rend Blackhand's badge and deliver it to Master Mathias Shaw in Stormwind.", "Picked up automatically from Rend Blackhand's corpse. The follow-up hands the badge to Major Mattingly at the city gate — the whole city proclaims you victors with ringing bells, and the Alliance side claims the world buff.", {{60,3}, {63,4}, {72,5}}, {227911}, nil, 332, "Mathias Shaw", { xp = 9950, money = 43350, rep = { { 72, 200, "Stormwind City" } } } },
         { 4734, nil, 57, 60, "Tinkee Steamboil", "Burning Steppes - Flame Crest 65,24", "Tinkee Steamboil", false, {4810}, {12144}, "Use the Egg Freezer Mark I on a dragon egg in the hatchery.", "The eggs are in the Father Flame's room. After freezing an egg do NOT click it — use the device from your backpack; after killing General Drakkisath you can jump straight down to the rookery and finish it separately.", {{57,2}, {58,3}, {63,4}, {72,5}}, {12286}, nil, 10267, "Tinkee Steamboil", { xp = 8300, money = 18000, rep = { {169, 150, "Steamwheedle Port"} } } },
         { 4735, nil, 57, 60, "Tinkee Steamboil", "Burning Steppes - Flame Crest 65,24", "Egg Collection", false, {4734}, nil, "Bring the Electric Collection Module and 8 dragon eggs to Tinkee Steamboil at Flame Crest in the Burning Steppes.", "The eggs are all in the Father Flame's room. After freezing an egg, get close and use the device from your backpack (don't click the egg); if the raid won't wait, jump down to the rookery after the General to finish it solo.", {{57,2}, {58,3}, {63,4}, {72,5}}, {12241, 12287}, nil, 10267, "Tinkee Steamboil", { xp = 9950, money = 27000, rep = { {169, 200, "Steamwheedle Port"} } } },
         { 4764, "A", 57, 60, "Mayara Brightwing", "Burning Steppes - Morgan's Vigil 84,69", "Mayara Brightwing", false, {4766}, nil, "Bring Doomrigger's Clasp to Mayara Brightwing in the Burning Steppes.", "前置可从雷明顿·瑞治维尔伯爵接(暴风城-暴风要塞 77,47)。扣环在烈焰之父房间的箱子里。箱子约 20 秒刷新一次，多人可轮流开。", {{57,2}, {58,3}, {63,4}, {72,5}}, {12352}, nil, 9565, "Mayara Brightwing", { xp = 1650, rep = { {72, 25, "Stormwind City"} } } },
         { 4765, "A", 57, 60, "Mayara Brightwing", "Burning Steppes 84.8,69.0", nil, false, {4764}, {15861, 15860}, nil, nil, {{57,2}, {58,3}, {63,4}, {72,5}}, {12437}, nil, 9565, "Mayara Brightwing", { xp = 6600, money = 27000, rep = { {72, 100, "Stormwind City"} } }},
         { 4768, "H", 57, 60, "Vivian Lagrave", "Badlands - Kargath 2,47", "The Darkstone Tablet", false, {4769}, {15861, 15860}, "Bring the Darkstone Tablet to Shadowmage Vivian Lagrave in Kargath.", "前置可从药剂师金格接(幽暗城-炼金房 50,68)。石板在上层黑石塔的龙蛋房（孵化场）。", {{57,2}, {58,3}, {63,4}, {72,5}}, {12358}, nil, 9078, "Shadowmage Vivian Lagrave", { xp = 8300, money = 27000, rep = { {68, 150, "Undercity"} } } },
-        { 5160, nil, 57, 60, "Awbee", "Upper Blackrock Spire", nil, true, nil, nil, "Find Haleh in Winterspring and bring her Awbee's scale.", "奥比在竞技场旁的房间，蹲在一处凸台上。哈尔琳(冬泉谷 54,51)；从洞穴最里面的传送符文站上去就能到她身边。", {{57,2}, {58,3}, {63,4}, {72,5}}, {12923}, nil, 10929, "Haleh", { xp = 6600 } },
         { 8989, nil, 58, 60, "Bodley", "Blackrock Mountain dungeon-entrance map [D]", "More Vital Materials", false, {8986}, nil, "Use the summoning brazier in the Beast's room to call out Duke Vatalak; after killing him, use the Vatalak Trinket on the corpse, then return the trinket to the Spirit of Duke Vatalak.", "You need the Extraplanar Ghost Revealer to see Bodley (from 'Finding Anthion'). Mor Grayhoof is summoned inside the dungeon.", {{58,3}, {63,4}, {72,5}}, {22048, 22049}, nil, 16033, "Bodley", { xp = 8300 } },
         { 8994, nil, 58, nil, "Bodley", "Blackrock Mountain dungeon-entrance map [D]", "The Right Half of the Vatalak Trinket", false, {8989}, nil, "Collect 40 Blackrock bracers from the orcs of Blackrock Spire and hand them, together with 1 Super Energy Potion, to Bodley at Blackrock Mountain.", "You need the Extraplanar Ghost Revealer to see Bodley (from 'Finding Anthion'). The bracers drop from Blackrock Spire orcs; the Super Energy Potion is an alchemy product.", {{58,3}, {63,4}, {72,5}}, {22138, 13512, 22048}, nil, 16033, "Bodley", { xp = 6600 } },
         { 8995, nil, 58, 60, "Bodley", "Blackrock Mountain dungeon-entrance map [D]", "The Final Preparation", false, {8994}, nil, "Use the summoning brazier in the Beast's room to call out Duke Vatalak; after killing him, use the Vatalak Trinket on the corpse, then return the trinket to the Spirit of Duke Vatalak.", "You need the Extraplanar Ghost Revealer to see Bodley (from 'Finding Anthion'). Duke Vatalak is summoned inside the dungeon; claim the reward from Bodley.", {{58,3}, {63,4}, {72,5}}, {22048, 22056}, nil, 16033, "Bodley", { xp = 9950 } },
@@ -579,13 +577,20 @@ ns.DungeonQuests = {
         { 95790, "A", 55, 60, nil, nil, nil, true, nil, {279931, 279901}, "前往塑造者之台，收集 15 张消化了一半的日记书页。", "本内水潭边帐篷前地上的书点击即接，没有接取 NPC；日记书页由沿路的暴掠龙尸体掉落、队伍共享拾取，凑满 15 张后回铁炉堡交给索里奥斯馆长。书页是普通品质的任务物品，可叠 20 张。日记原主是探险者协会的一位冒险者，封皮边缘的咬痕说明是暴掠龙干的。", {{55,1}, {56,2}, {58,3}}, {271972}, nil, 8256, "索里奥斯馆长", { xp = 17655, rep = { { 47, 100, "Ironforge" }, { 72, 100, "Stormwind City" } } } },
     },
     ["hyjal_summit"] = {
-        { 93314, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, nil, nil, "Speak with Jereman and learn what is wrong in Hyjal Summit.", "Wild King chain, step 1/3. Jereman stands inside Hyjal Summit near Nythus the Dreambound. Completing it leads into The Darkness Below, then The Wild King Must Die.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { {1090, 200, "Guardians of Hyjal"} } } },
-        { 99600, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, {93314}, nil, "Go deeper into the dark and find the ancient force beneath Hyjal Summit.", "Wild King chain, step 2/3. Requires The Gods of the Summit (93314). Completing it leads into The Wild King Must Die.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { {1090, 200, "Guardians of Hyjal"} } } },
-        { 99602, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, {99600}, nil, "Kill the Wild King.", "Wild King chain, step 3/3 (final). Chain: The Gods of the Summit (93314) -> The Darkness Below (99600) -> this quest. Jereman stands inside Hyjal Summit beside Nythus the Dreambound.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { {1090, 200, "Guardians of Hyjal"} } } }
+        { 93314, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, nil, nil, "Speak with Jereman and learn what is wrong in Hyjal Summit.", "Wild King chain, step 1/3. Jereman stands inside Hyjal Summit near Nythus the Dreambound. Completing it leads into The Darkness Below, then The Wild King Must Die.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { { 2765, 200, "Guardians of Hyjal" }, { 609, 200, "Cenarion Circle" } } } },
+        { 99600, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, {93314}, nil, "Go deeper into the dark and find the ancient force beneath Hyjal Summit.", "Wild King chain, step 2/3. Requires The Gods of the Summit (93314). Completing it leads into The Wild King Must Die.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { { 2765, 200, "Guardians of Hyjal" } } } },
+        { 99602, nil, 60, 60, "Jereman", "Hyjal Summit", nil, true, {99600}, {294110}, "Kill the Wild King.", "Wild King chain, step 3/3 (final). Chain: The Gods of the Summit (93314) -> The Darkness Below (99600) -> this quest. Jereman stands inside Hyjal Summit beside Nythus the Dreambound. Reward: Big Bauble Bag.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Jereman", { xp = 0, rep = { { 2765, 200, "Guardians of Hyjal" } } } }
     },
     ["barrow_deeps"] = {
-        { 97267, nil, 60, 60, "Item start", "Barrow Deeps", "Unsullied Owl Statuette", true, nil, nil, "Bring the Unsullied Owl Statuette to someone interested.", "Drops from trash in Barrow Deeps (item 275985); the quest is accepted on pickup. It is NOT a pre-entry quest - the item drops inside. Turn in at Thera Duskwhisper in Winterspring.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Thera Duskwhisper", { xp = 0, rep = { {1091, 1500, "The Watchers"} } } },
-        { 97235, nil, 60, 60, "Nelanna Keeneye", "Winterspring", nil, false, nil, {275968, 275969, 275970, 275971}, "Collect 8 Enchanted Thorium Bars for Nelanna Keeneye in Winterspring.", "Standalone quest, not part of the Hyjal Summit / Barrow Deeps chains. Requires The Watchers - Friendly. Choose one: Initiate Signet of Ferocity / Brilliance / Resolve / Vigilance.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Nelanna Keeneye", { xp = 0, rep = { {1091, 1500, "The Watchers"} } } }
+        { 97267, nil, 60, 60, "Item start", "Barrow Deeps", "Unsullied Owl Statuette", true, nil, nil, "Bring the Unsullied Owl Statuette to someone interested.", "Drops from trash in Barrow Deeps (item 275985); the quest is accepted on pickup. It is NOT a pre-entry quest - the item drops inside. Turn in at Thera Duskwhisper in Winterspring.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, 268606, "Thera Duskwhisper", { money = 4500, rep = { { 2819, 1500, "The Watchers" } } } },
+        { 97235, nil, 60, 60, "Nelanna Keeneye", "Winterspring", nil, false, nil, {275968, 275969, 275970, 275971}, "Collect 8 Enchanted Thorium Bars for Nelanna Keeneye in Winterspring.", "Standalone quest, not part of the Hyjal Summit / Barrow Deeps chains. Requires Friendly with The Watchers. Choice of one: Initiate's Signet of Ferocity / Brilliance / Resolve / Vigilance.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, 266861, "Nelanna Keeneye", { rep = { { 2819, 1500, "The Watchers" } } } },
+        { 97252, nil, 60, 60, "Thera Duskwhisper", "Winterspring 52.9 / 40.4", nil, false, {96266}, {277136}, "Return to Thera Duskwhisper in Winterspring for the Brooch of the Wardens.", "Turn in at Thera Duskwhisper, Winterspring 52.9 / 40.4.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, 268606, "Thera Duskwhisper", { money = 9000 } },
+        { 97273, nil, 60, 60, "Maerion Thaelemaches", "Mount Hyjal (Dae'gun) 63.3 / 25.9", nil, false, {96769}, {276786}, "Return to the Barrow Deeps and kill Umbrinoth while wielding the glaive, letting it drink in his power.", "Start: Maerion Thaelemaches, Dae'gun, Mount Hyjal 63.3 / 25.9. Kill Sonya Darkhallow, then resurrect her with a normal Resurrection spell: she opens the way to Umbrinoth. Keep the glaive equipped for the whole fight.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, {269027}, nil, 267097, nil, { xp = 0 } },
+        { 96265, nil, 60, 60, "Thera Duskwhisper", "Winterspring", "Corrupted Gemstone", false, nil, nil, "Take the Corrupted Gemstone to Thera Duskwhisper in Winterspring.", "Secret of the Barrow Deeps chain step 1: craft the Corrupted Gemstone from the 5 corrupted shards dropped by the first five Barrow Deeps bosses.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, 268606, "Thera Duskwhisper", { money = 0 } },
+        { 96266, nil, 60, 60, "Thera Duskwhisper", "Winterspring", nil, false, {96265}, nil, "Bring 2 Arcanite Bars, a Greater Eternal Essence, and an Intricate Filigree for Thera Duskwhisper in Winterspring.", "Secret of the Barrow Deeps chain step 2 (pre 96265). The Intricate Filigree is sold by Nelanna Keeneye in Winterspring (The Watchers - Honored).", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, {12360,16203,277153}, nil, 268606, "Thera Duskwhisper", { money = 0 } },
+        { 97272, nil, 60, 60, "Maerion Thaelemaches", "Mount Hyjal", nil, false, nil, nil, "Speak to Maerion Thaelemaches and learn what needs to be done.", "The Darkened Glaive chain step 1: equip Sonya's Darkened Glaive, then speak to Maerion Thaelemaches (63.3, 25.9) in Mount Hyjal.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, 267097, "Maerion Thaelemaches", { money = 1650, rep = { { 68, 100, "Undercity" } } } },
+        { 97269, nil, 60, 60, "Lorekeeper Lydros", "Dire Maul", nil, false, {97272}, nil, "Hold Sonya's Darkened Glaive up so that Lorekeeper Lydros may study it.", "The Darkened Glaive chain step 2 (pre 97272): show Sonya's Darkened Glaive to Lorekeeper Lydros in the Dire Maul library.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, nil, "Lorekeeper Lydros", { money = 0 } },
+        { 96769, nil, 60, 60, "Maerion Thaelemaches", "Mount Hyjal", nil, false, {97269}, nil, "Return to Maerion Thaelemaches and tell him what you've learned.", "The Darkened Glaive chain step 3 (pre 97269): return to Maerion Thaelemaches in Mount Hyjal.", {{60,1}, {60,2}, {60,3}, {60,4}, {60,5}}, nil, nil, 267097, "Maerion Thaelemaches", { money = 1650, rep = { { 68, 100, "Undercity" } } } }
     },
 }
 
@@ -1038,21 +1043,10 @@ ns.DungeonQuestRepeat = {
 }
 
 ns.DungeonQuestOptPre = {
-    [2040] = { 2041 },
-    [2770] = { 2769 },
-    [2846] = { 2861 },
-    [2924] = { 2925 },
-    [2930] = { 2931 },
-    [3447] = { 3444 },
-    [4241] = { 4183 },
-    [4734] = { 4810 },
-    [6563] = { 6562 },
-    [6564] = { 6562 },
-    [7201] = { 3906 },
-    [7483] = { 7481, 7482 },
-    [7484] = { 7481, 7482 },
-    [7485] = { 7481, 7482 },
-    [7622] = { 7621 },
+    [2040] = { 2041 }, [2770] = { 2769 }, [2846] = { 2861 }, [2924] = { 2925 }, [2930] = { 2931 },
+    [3447] = { 3444 }, [4241] = { 4183 }, [4734] = { 4810 }, [4768] = { 4769 }, [6563] = { 6562 },
+    [6564] = { 6562 }, [7201] = { 3906 }, [7483] = { 7481, 7482 }, [7484] = { 7481, 7482 },
+    [7485] = { 7481, 7482 }, [7622] = { 7621 },
 }
 
 ns.DungeonQuestShare = {
@@ -1321,8 +1315,7 @@ function ns.EnsureDungeonQuestExtInfo()
     [5125] = { lv = 55, lvStd = 60, nm = "奥里克斯的清算", npc = "Aurius", npcid = 10917, zone = "Stratholme", rew = { 17044, 17045 }, gains = { xp = 9950 } },
     [5126] = { gains = { xp = 660 } },
     [5127] = { rew = { 12696, 9224, 12849 }, gains = { xp = 8300 } },
-    [5160] = { gains = { xp = 17650 } },
-    [5161] = { pre = { 5160 }, gains = { xp = 660 } },
+    [5161] = { gains = { xp = 660 } },
     [5162] = { pre = { 5161 }, gains = { xp = 6600, money = 19800 } },
     [5164] = { pre = { 5162 }, gains = { xp = 660 } },
     [5166] = { pre = { 5164 }, rew = { 12895 }, gains = { xp = 9950 } },
@@ -1432,7 +1425,6 @@ function ns.EnsureDungeonQuestExtInfo()
     [7647] = { pre = { 7646 }, gains = { xp = 9950, rep = { { 72, 200, "Stormwind City" } } } },
     [7667] = { gains = { xp = 4950, rep = { { 67, 150, "[UNUSED] Brother Milius" } } } },
     [7703] = { rew = { 18366, 18367, 18368, 18369 }, gains = { xp = 22200 } },
-    [7761] = { si = true, gains = { xp = 6600 } },
     [7877] = { pre = { 7461 }, rew = { 18420, 18421, 18424 }, gains = { xp = 660 } },
     [8151] = { npcid = 3039, gains = { xp = 510 } },
     [8153] = { npcid = 8405, pre = { 8151 }, gains = { xp = 5100 } },

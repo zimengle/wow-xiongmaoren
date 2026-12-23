@@ -28,11 +28,12 @@ local LOGO = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForeve
 local LOGO_GAP = "|TInterface\\AddOns\\DungeonsForever\\Media\\Brand\\DF_Blank.tga:16:16:0:0:32:32:0:32:0:32|t "
 
 local TIP_VER = 6
-local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
+local TIP_KEYS = { "src", "bis", "bisAllClass", "bisScore", "wish", "quest", "ilvl", "need", "price", "matPrice", "prodPrice", "prodOwnOnly", "vendorRec", "disenchant", "disenchantEnchOnly", "questStatus", "ahPrice", "vendorPrice", "ahFiltered", "craftTier", "ahQty", "ahScanTime", "questClassFilter", "questMat", "questPotion", "questFactionFilter" }
 local TIP_DEF = {
     src = true, bis = false, bisAllClass = false, bisScore = true, wish = false,
     quest = true, ilvl = true, need = true, price = true, matPrice = true,
     prodPrice = false, prodOwnOnly = true, vendorRec = true, disenchant = false,
+    disenchantEnchOnly = false,
     questStatus = true, ahPrice = false, vendorPrice = false, ahFiltered = false, craftTier = true,
     ahQty = false, ahScanTime = false, questClassFilter = true, questMat = false, questPotion = false,
     questFactionFilter = true,
@@ -405,7 +406,6 @@ local function QuestQids(id)
     return ids
 end
 
-
 local QDONE_CACHE = {}
 local QACT_CACHE = {}
 
@@ -684,7 +684,7 @@ local function BisPlanIndex()
     return idx
 end
 
-local BIS_SHOW_OTHER_MAX = 2
+local BIS_SHOW_OTHER_MAX = 999
 
 function TL.BisHits(id)
     if type(id) ~= "number" then return nil end
@@ -786,7 +786,7 @@ local function TierText(tier, planTab)
     if tier < 1 then tier = 1 elseif tier > #BIS_TIER_ZH then tier = #BIS_TIER_ZH end
     local name = planTab
     if type(name) ~= "string" or name == "" then
-        name = L["团本前推荐"]
+        name = L["团本推荐"]
     end
     return BIS_TIER_HEX[tier] .. format(L["%s-%s"], name, BIS_TIER_ZH[tier]) .. "|r"
 end
@@ -1413,10 +1413,19 @@ local function ExtraRows(id, title, opts)
         end
     end
     if cfg.disenchant then
-        local drows = DisenchantRows(id)
-        if drows then
-            out = out or {}
-            for i = 1, #drows do out[#out + 1] = drows[i] end
+        local enchOk = true
+        if cfg.disenchantEnchOnly then
+            if type(ns.HasProf) == "function" then
+                local ok, v = pcall(ns.HasProf, "enchanting")
+                enchOk = (not ok) or (v and true or false)
+            end
+        end
+        if enchOk then
+            local drows = DisenchantRows(id)
+            if drows then
+                out = out or {}
+                for i = 1, #drows do out[#out + 1] = drows[i] end
+            end
         end
     end
     return out
@@ -1494,6 +1503,14 @@ function TL.LinesCompute(id, link, title, opts)
     end
     if cfg.src then
         local e = BuildSrc()[id]
+        local pvp = ns.PvPModule and type(ns.PvPModule.SourceOf) == "function" and ns.PvPModule.SourceOf(id) or nil
+        if type(pvp) == "table" and #pvp > 0 then
+            if not e then e = {} end
+            local list = {}
+            for i = 1, #pvp do list[#list + 1] = pvp[i] end
+            if type(e) == "table" then for i = 1, #e do list[#list + 1] = e[i] end end
+            e = list
+        end
         if e then
             for i, s in ipairs(e) do
                 add(s[1] .. " · " .. s[2], C_SRC, i > 1)
@@ -2016,6 +2033,7 @@ function TL.SampleItem()
         if cfg.quest and QuestHit(id) then sc = sc + 2 end
         if cfg.src then
             if srcIdx[id] then sc = sc + 1 end
+            if ns.PvPModule and type(ns.PvPModule.SourceOf) == "function" and ns.PvPModule.SourceOf(id) then sc = sc + 1 end
         end
         if cfg.price and api and ((api.CrateOf and api.CrateOf(id)) or (api.WritOf and api.WritOf(id))) then
             sc = sc + 1

@@ -28,6 +28,12 @@ local defaults = Data.CreateDefaults(Adapter.family, lfgDefaultX, lfgDefaultY)
 if Adapter.buildId == "classic-infinite" then
     defaults.profile.autoConfirmOwnEnchant = false
     defaults.profile.ellesmereStatFont = "14"
+    defaults.profile.ellesmereTypeMode = "all"
+    defaults.profile.ellesmereTypeElite = true
+    defaults.profile.ellesmereTypeCorner = "TOPRIGHT"
+    defaults.profile.ellesmereTypeSize = 17
+    defaults.profile.ellesmereTypeX = -34
+    defaults.profile.ellesmereTypeY = -1
     defaults.profile.ellesmerePartyPetText = true
     defaults.profile.ellesmerePartyPetNameX = 0
     defaults.profile.ellesmerePartyPetNameY = 0
@@ -802,6 +808,7 @@ function Definition:GetLayoutString()
 end
 
 function Definition:OnImportDialogShown()
+    if not Adapter.features.editMode then return false end
     local profile = self:GetProfile()
     if not (profile and profile.enableImportCopyButton) then return false end
     local dialog = Adapter:GetImportDialog()
@@ -989,6 +996,7 @@ function Definition:ShouldOwnNativeAltPowerBar()
 end
 
 function Definition:RefreshCelestialBar()
+    if not Adapter.features.celestialBar then return false, false end
     local reason
     if self:ShouldOwnNativeAltPowerBar() then
         local state
@@ -1163,18 +1171,18 @@ function Definition:GetAutoLootTooltip()
             local source = sources[index]
             local stateText
             if source.state == "on" then
-                stateText = source.bypassesSystem and "|cffffaa00已开启（绕过系统）|r" or "|cff55ff55已开启（跟随系统）|r"
+                stateText = source.bypassesSystem and "|cffffaa00已开启（独立接管）|r" or "|cff55ff55已开启（跟随系统）|r"
             elseif source.state == "off" then
                 stateText = "|cffaaaaaa已关闭|r"
             else
-                stateText = "|cffaaaaaa状态不可读|r"
+                stateText = "|cffaaaaaa无法获取状态|r"
             end
             local path = source.path and ("（" .. source.path .. "）") or ""
             text = text .. ("|n• %s：%s%s"):format(tostring(source.label or source.id), stateText, path)
         end
     end
     if not self:GetSystemAutoLoot() and #self:GetBypassingAutoLootSources() > 0 then
-        text = text .. "|n|cffffaa00提示：上述绕过系统的插件仍处于开启状态，普通点击仍会自动拾取。|r"
+        text = text .. "|n|cffffaa00提示：上述插件的快速拾取仍开着，普通点击还是会自动拾取。|r"
     end
     return text
 end

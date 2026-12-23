@@ -33,7 +33,7 @@ step
     .target 杜加尔·朗德瑞克
 step
     .goto Burning Steppes,85.820,68.948
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_赫林迪斯·河角|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|cRXP_FRIENDLY_赫林迪斯·河角|r 对话
     .accept 4182 >> 接任务 黑龙的威胁
     .target 赫林迪斯·河角
 step
@@ -58,7 +58,7 @@ step
     .isOnQuest 4182
 step
     .goto Burning Steppes,85.820,68.948
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_赫林迪斯·河角|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|cRXP_FRIENDLY_赫林迪斯·河角|r 对话
     .turnin 4182 >> 交任务 黑龙的威胁
     .accept 4183 >> 接任务 真正的主人
     .target 赫林迪斯·河角
@@ -271,7 +271,7 @@ step
     .goto Western Plaguelands,42.702,84.031
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_指挥官阿什拉姆·瓦罗菲斯特|r 对话
     .turnin 5092 >> 交任务 扫清道路
-    .accept 5215 >> 接受任务 瘟疫之锅
+    .accept 5215 >> 接任务 瘟疫之锅
     .accept 5097 >> 接受任务 标记哨塔
     .target 指挥官阿什拉姆·瓦罗菲斯特
 step
@@ -395,7 +395,7 @@ step
     .mob Farmer Dalson
 step
     .goto Western Plaguelands,47.353,49.626
-    >>在房子的楼上点击 |cRXP_PICK_锁住的柜橱|r
+    >>点击 |cRXP_PICK_锁住的柜橱|r 在房子的楼上
     .turnin 5060 >> 交任务 被锁起来的农夫
 step
     .goto Western Plaguelands,46.156,52.427
@@ -585,7 +585,7 @@ step
     .goto Western Plaguelands,66.0,55.6,70,0
     .goto Western Plaguelands,60.8,50.8,70,0
     >>击杀 |cRXP_ENEMY_生病的灰熊|r
-    >>|cRXP_ENEMY_生病的灰熊|r |cRXP_WARN_和|cRXP_ENEMY_天灾潜伏者|r 共享刷新。你可能需要击杀它们来强制 |cRXP_ENEMY_生病的灰熊|r 刷新|r
+    >>|cRXP_ENEMY_生病的灰熊|r |cRXP_WARN_和共享刷新 |cRXP_ENEMY_天灾潜伏者|r. 你需要击杀它们来强制 |cRXP_ENEMY_生病的灰熊|r 刷新|r
     .complete 4985,1 -- Diseased Grizzly slain (8)
     .unitscan 生病的灰熊
 step

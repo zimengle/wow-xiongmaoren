@@ -3,6 +3,11 @@ local Data = ns.ChatBarData
 local Adapter = {}
 
 local canaccessvalue = _G.canaccessvalue
+local chatCommandTypes = {
+    say = "SAY", yell = "YELL", g = "GUILD", o = "OFFICER",
+    p = "PARTY", i = "INSTANCE_CHAT", bg = "INSTANCE_CHAT",
+    ra = "RAID", rw = "RAID_WARNING",
+}
 
 local function CanAccessValue(value)
     if type(value) == "nil" then return true end
@@ -27,6 +32,32 @@ local function AddTabCandidate(candidates, seen, chatType, channelTarget, recipi
 end
 
 function Adapter:SupportsTabChannelSwitch() return true end
+
+function Adapter:OpenChat(command, frame)
+    if type(_G.ChatFrame_OpenChat) ~= "function" then return false end
+    -- OpenChat activates (and renders) the OLD whisper header before parsing
+    -- the slash command. Select our explicit destination first, so a secret
+    -- whisper target never reaches that header's geometry arithmetic.
+    local token = type(command) == "string" and command:match("^/([^%s]+)%s")
+    local chatType = token and chatCommandTypes[token]
+    local channelID = token and not chatType and tonumber(token)
+    if channelID and channelID > 0 then chatType = "CHANNEL" end
+    local override = _G.CHAT_FOCUS_OVERRIDE
+    if chatType and not (frame == nil and override and override.supportsSlashCommands) then
+        local util = _G.ChatFrameUtil
+        local chooseBox = type(util) == "table" and util.ChooseBoxForSend or _G.ChatEdit_ChooseBoxForSend
+        if type(chooseBox) ~= "function" then return false end
+        local editBox = chooseBox(frame)
+        if not editBox or type(editBox.SetChatType) ~= "function" then return false end
+        if chatType == "CHANNEL" then
+            if type(editBox.SetChannelTarget) ~= "function" then return false end
+            editBox:SetChannelTarget(channelID)
+        end
+        editBox:SetChatType(chatType)
+    end
+    _G.ChatFrame_OpenChat(command or "", frame)
+    return true
+end
 
 function Adapter:IsNativeTabContext(chatType, text)
     if chatType == "COMMUNITIES_CHANNEL" then return true end

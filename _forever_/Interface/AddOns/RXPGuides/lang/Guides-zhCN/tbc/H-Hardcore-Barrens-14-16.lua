@@ -781,7 +781,7 @@ step
     .goto The Barrens,51.50,30.87
     .turnin 845 >>交任务  斑马的威胁
     .turnin 842 >>交任务 十字路口征兵 << Tauren
-    .accept 903 >>接受任务 猎杀雌狮
+    .accept 903 >>接受任务 草原上的徘徊者
     .target 瑟格拉·黑棘
     .goto The Barrens,52.23,31.00
 step << Hunter
@@ -854,7 +854,7 @@ step
 step
     .goto The Barrens,45.35,28.41
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_雷戈萨|r 对话
-    .turnin 850 >>交任务科卡尔首领
+    .turnin 850 >>交任务  科卡尔首领
     .accept 851 >>接受任务 狂热的维罗戈
     .target 雷戈萨·死门
 step
@@ -863,19 +863,19 @@ step
 step
     .goto The Barrens,51.44,30.15
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_赫布瑞姆|r 对话
-    .turnin 848 >> 交任务 菌类孢子
+    .turnin 848 >> 交任务  菌类孢子
     .target 药剂师赫布瑞姆
 step
     .goto The Barrens,52.24,31.01
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_瑟格拉|r 对话
-    .turnin 903 >>交任务  猎杀雌狮
+    .turnin 903 >>交任务 草原上的徘徊者
     .accept 881 >>接受任务 埃其亚基
     .target 瑟格拉·黑棘
 step
     #label CrossRoads3
     .goto The Barrens,52.26,31.93
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_图加|r 对话
-    .turnin 870 >> 交任务 遗忘之池
+    .turnin 870 >> 交任务  遗忘之池
     .accept 877 >> 接受任务 死水绿洲
     .target 图加·符文图腾
 step
@@ -1035,7 +1035,7 @@ step << !Undead !BloodElf
     .goto The Barrens,62.37,37.62
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_麦伯克|r 对话
     .accept 865 >>接受任务 一定是因为角
-    .accept 1069 >>接受任务 深苔蜘蛛的卵
+    .accept 1069 >>接受任务深苔蜘蛛的卵
     .target 麦伯克·米希瑞克斯
 step << !Undead !BloodElf
     #completewith EcheyakeeTurnin
@@ -1091,7 +1091,7 @@ step << Undead/BloodElf
     .goto The Barrens,62.37,37.62
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_麦伯克|r 对话
     .accept 865 >>接受任务 一定是因为角
-    .accept 1069 >>接受任务 深苔蜘蛛的卵
+    .accept 1069 >>接受任务深苔蜘蛛的卵
     .target 麦伯克·米希瑞克斯
 step << !BloodElf/Undead
     #completewith BarrensEnd
@@ -1272,7 +1272,7 @@ step << Hunter
 step
     .goto Orgrimmar,31.74,37.82
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_萨尔|r 对话
-    >>|cRXP_WARN_This is a prerequisite quest for Ragefire Chasm. Skip this step if you do not wish to do it|r (NOT TRANSLATED IN :zhCN YET)
+    >>|cRXP_WARN_这是怒焰裂谷的前置任务。如果你不想做，可以跳过此步|r
     .accept 5726 >>接受任务 隐藏的敌人
     .target 萨尔
     .dungeon RFC
@@ -1283,7 +1283,7 @@ step
 step
     .goto Durotar,53.08,9.19
     >>在骷髅石击杀|cRXP_ENEMY_火刃氏族|r 小怪，直到掉落|cRXP_LOOT_军官的徽章|r
-    >>|cRXP_WARN_This is a prerequisite quest for Ragefire Chasm. Skip this step if you do not wish to do it|r (NOT TRANSLATED IN :zhCN YET)
+    >>|cRXP_WARN_这是怒焰裂谷的前置任务。如果你不想做，可以跳过此步|r
     .complete 5726,1 --Lieutenant's Insignia (1)
     .isOnQuest 5726
     .dungeon RFC

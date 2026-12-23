@@ -70,8 +70,8 @@ local function BuildPage(context, module)
             page:ClosePopovers()
             page:ShowTextDialog({
                 title = "恢复货币条默认设置", confirmLabel = "恢复默认",
-                description = "此操作作用于整个货币条模块。",
-                value = "恢复本模块的位置、外观及显示设置；不影响其他模块。",
+                description = "恢复本模块默认设置？",
+                value = "将重置本模块的位置、外观和显示设置。",
                 onConfirm = function()
                     if module:ResetDefaults() == false then return false end
                     page:Refresh("reset-defaults")

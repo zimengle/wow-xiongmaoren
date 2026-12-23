@@ -3,6 +3,8 @@ local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
 
 ---@class QuestieTracker
 local QuestieTracker = QuestieLoader:CreateModule("QuestieTracker")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 -------------------------
 --Import QuestieTracker modules.
 -------------------------
@@ -41,12 +43,14 @@ local ChallengeModeTimer = QuestieLoader:ImportModule("ChallengeModeTimer")
 -------------------------
 ---@type QuestieQuest
 local QuestieQuest = QuestieLoader:ImportModule("QuestieQuest")
+---@type MapIconVisibility
+local MapIconVisibility = QuestieLoader:ImportModule("MapIconVisibility")
 ---@type QuestieTooltips
 local QuestieTooltips = QuestieLoader:ImportModule("QuestieTooltips")
 ---@type QuestieLib
 local QuestieLib = QuestieLoader:ImportModule("QuestieLib")
----@type QuestiePlayer
-local QuestiePlayer = QuestieLoader:ImportModule("QuestiePlayer")
+---@type ActiveQuests
+local ActiveQuests = QuestieLoader:ImportModule("ActiveQuests")
 ---@type QuestieCombatQueue
 local QuestieCombatQueue = QuestieLoader:ImportModule("QuestieCombatQueue")
 ---@type QuestEventHandler
@@ -103,9 +107,9 @@ local GetItemCount = QuestieCompat.GetItemCount
 -- redraw. IsQuestTracked already defers to the Blizzard watch list in this mode; this keeps the
 -- map in sync live by re-applying the filter whenever the watch list changes. Mirrors the
 -- enabled path's refresh (UntrackQuestId): repopulate so a newly watched quest's icons get
--- created (Show/HideQuestIcons only toggle existing frames), apply visibility, prune tooltips.
+-- created (MapIconVisibility.Show/HideQuestIcons only toggle existing frames), apply visibility, prune tooltips.
 -- Coalescing: a refresh may be queued (combat queue) or running. The refresh is threaded and
--- Show/HideQuestIcons + PopulateObjectiveNotes yield across frames, so we keep the guard set for
+-- MapIconVisibility.Show/HideQuestIcons + PopulateObjectiveNotes yield across frames, so we keep the guard set for
 -- that whole window -- otherwise a burst of watch events (bulk accept/abandon, login population)
 -- would enqueue overlapping full refreshes. If the watch list changes while a refresh runs, we
 -- record it and run exactly one more pass on completion.
@@ -150,17 +154,17 @@ DisabledWatchRefresh = function()
         -- callbackFunction on success, errorCallback on failure -- keeping the coalescing intact
         -- across the threaded, multi-frame refresh.
         ThreadLib.Thread(function()
-            for _, quest in pairs(QuestiePlayer.currentQuestlog) do
-                -- currentQuestlog holds a quest object, or a bare ID when the DB has no object.
-                if type(quest) == "table" then
-                    QuestieQuest:PopulateObjectiveNotes(quest)
+            for _, acceptance in ActiveQuests.Iterate() do
+                -- Quests the database lacks have no quest object to draw
+                if acceptance.quest then
+                    QuestieQuest:PopulateObjectiveNotes(acceptance.quest)
                 end
             end
-            QuestieQuest:ShowQuestIcons()
-            QuestieQuest:HideQuestIcons()
-            for _, quest in pairs(QuestiePlayer.currentQuestlog) do
-                if type(quest) == "table" and (not QuestieQuest:ShouldShowQuestNotes(quest.Id)) then
-                    QuestieTooltips:RemoveQuest(quest.Id)
+            MapIconVisibility.ShowQuestIcons()
+            MapIconVisibility.HideQuestIcons()
+            for questId, acceptance in ActiveQuests.Iterate() do
+                if acceptance.quest and (not QuestieQuest:ShouldShowQuestNotes(questId)) and not QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                    QuestieTooltips:RemoveQuest(questId)
                 end
             end
         end, 0, "QuestieTracker: disabled-watch map refresh failed", DisabledWatchRefreshDone, function()
@@ -211,7 +215,7 @@ local function _RestoreSavedFocus(canWait)
 
     -- Use the same eligibility checks as menu focus. They fail while spawns or objectives are still loading.
     if TrackerUtils:FocusQuest(questId) then
-        QuestieQuest.ToggleQuestNotes(false)
+        MapIconVisibility.ToggleQuestNotes(false)
         return true
     end
     -- Unavailable data is not an invalid target until the wait ends. A quest that left the log never returns.
@@ -275,18 +279,6 @@ function QuestieTracker.Initialize()
         if TrackerUtils:IsVoiceOverLoaded() then VoiceOverFrame:Hide() end
     end
 
-    -- Flip some Dugi Guides options to prevent weird behavior
-    if IsAddOnLoaded("DugisGuideViewerZ") then
-        -- Turns off "Show Quest Objectives - Display quest objectives in small/anchored frame instead of the watch frame"
-        DugisGuideViewer:SetDB(false, 39) -- DGV_OBJECTIVECOUNTER
-
-        -- Turns off "Auto Quest Tracking - Automatically add quest to the Objective Tracker on accept or objective update"
-        DugisGuideViewer:SetDB(false, 78) -- DGV_AUTO_QUEST_TRACK
-
-        -- Turns on "Clear Final Waypoint - Always clear the last waypoint on reach"
-        DugisGuideViewer:SetDB(true, 1006) -- DGV_CLEAR_FINAL_WAYPOINT
-    end
-
     -- Restore saved focus. Update keeps retrying until the timeout while the focused quest is still loading.
     focusRestoreDeadline = GetTime() + FOCUS_RESTORE_TIMEOUT
     if _RestoreSavedFocus(true) then
@@ -296,33 +288,7 @@ function QuestieTracker.Initialize()
     QuestieCombatQueue:Queue(function()
         QuestieTracker.HandleZoneChanged() -- covers login/reload while already inside an instance
 
-        -- Sync and populate the QuestieTracker - this should only run when a player has loaded
-        -- Questie for the first time or when Re-enabling the QuestieTracker after it's disabled.
-
-        -- The questsWatched variable holds the native (Blizzard) watch count captured before Questie
-        -- takes over quest watching, so any pre-existing native watches can be migrated into the tracker.
-        if questsWatched > 0 then
-            -- When a quest is removed from the Watch Frame, the questIndex can change so we need to snag
-            -- the entire list and build a temp table with QuestIDs instead to ensure we remove them all.
-            local tempQuestIDs = {}
-            for i = 1, questsWatched do
-                local questIndex = QuestieCompat.GetQuestIndexForWatch(i)
-                if questIndex then
-                    local questId = select(8, QuestieCompat.GetQuestLogTitle(questIndex))
-                    if questId then
-                        tempQuestIDs[i] = questId
-                    end
-                end
-            end
-
-            -- Remove quest from the Blizzard Quest Watch and populate the tracker.
-            for _, questId in pairs(tempQuestIDs) do
-                local questIndex = QuestieCompat.GetQuestLogIndexByID(questId)
-                if questIndex then
-                    QuestieTracker:AQW_Insert(questIndex, QUEST_WATCH_NO_EXPIRE)
-                end
-            end
-        end
+        QuestieTracker.MigrateNativeQuestWatches()
 
         -- Look for any QuestID's that don't belong in the Questie.db.char.TrackedQuests or
         -- the Questie.db.char.AutoUntrackedQuests tables. They can get out of sync.
@@ -357,6 +323,35 @@ function QuestieTracker.Initialize()
                 Questie.Debug(Questie.DEBUG_INFO, "[QuestieTracker:Initialize] Hidden tracker - already in pet battle")
             end
         end)
+    end
+end
+
+-- Sync and populate the QuestieTracker - this should only run when a player has loaded
+-- Questie for the first time or when Re-enabling the QuestieTracker after it's disabled.
+function QuestieTracker.MigrateNativeQuestWatches()
+    -- The questsWatched variable holds the native (Blizzard) watch count captured before Questie
+    -- takes over quest watching, so any pre-existing native watches can be migrated into the tracker.
+    if questsWatched > 0 then
+        -- When a quest is removed from the Watch Frame, the questIndex can change so we need to snag
+        -- the entire list and build a temp table with QuestIDs instead to ensure we remove them all.
+        local tempQuestIDs = {}
+        for i = 1, questsWatched do
+            local questIndex = QuestieCompat.GetQuestIndexForWatch(i)
+            if questIndex then
+                local questId = select(8, QuestieCompat.GetQuestLogTitle(questIndex))
+                if questId then
+                    tempQuestIDs[i] = questId
+                end
+            end
+        end
+
+        -- Remove quest from the Blizzard Quest Watch and populate the tracker.
+        for _, questId in pairs(tempQuestIDs) do
+            local questIndex = QuestieCompat.GetQuestLogIndexByID(questId)
+            if questIndex then
+                QuestieTracker:AQW_Insert(questIndex, QUEST_WATCH_NO_EXPIRE, true)
+            end
+        end
     end
 end
 
@@ -427,6 +422,7 @@ function QuestieTracker:UpdateDurabilityFrame()
                 -- middle of the frame, first return is x value, second return is the y value
                 local trackerFrameX = trackerBaseFrame:GetCenter()
 
+                TaintWatch.Note("DurabilityFrame layout")
                 DurabilityFrame:ClearAllPoints()
                 DurabilityFrame:SetClampedToScreen(true)
                 DurabilityFrame:SetFrameStrata("MEDIUM")
@@ -527,11 +523,23 @@ function QuestieTracker:UpdateVoiceOverFrame()
     end
 end
 
+---@param text string
+---@return boolean
+local function _IsOwnLootMessage(text)
+    for _, lootFormat in pairs({LOOT_ITEM_SELF, LOOT_ITEM_PUSHED_SELF, LOOT_ITEM_CREATED_SELF, LOOT_ITEM_BONUS_ROLL_SELF}) do
+        local placeholderStart = string.find(lootFormat, "%", 1, true)
+        if placeholderStart and placeholderStart > 1 and string.sub(text, 1, placeholderStart - 1) == string.sub(lootFormat, 1, placeholderStart - 1) then
+            return true
+        end
+    end
+    return false
+end
+
 -- If the player loots a "Quest Item" then this triggers a Tracker Update so the
 -- Quest Item Button can be switched on and appear in the tracker.
 ---@param text string
 function QuestieTracker:QuestItemLooted(text)
-    local playerLoot = strmatch(text, "You receive ") or strmatch(text, "You create")
+    local playerLoot = _IsOwnLootMessage(text)
     local itemId = tonumber(string.match(text, "item:(%d+)"))
 
     if playerLoot and itemId then
@@ -579,6 +587,7 @@ function QuestieTracker:Disable()
     QuestieTracker:ResetVoiceOverFrame()
     Questie.db.char.TrackedQuests = {}
     Questie.db.char.AutoUntrackedQuests = {}
+    TrackerUtils:UnFocus()
 
     ReloadUI()
 end
@@ -588,6 +597,8 @@ function QuestieTracker:Toggle()
     if Questie.db.profile.trackerEnabled then
         Questie.Debug(Questie.DEBUG_DEVELOP, "[QuestieTracker:Toggle] - Tracker Disabled.")
         Questie.db.profile.trackerEnabled = false
+        TrackerUtils:UnFocus()
+        MapIconVisibility.ToggleQuestNotes(true)
     else
         Questie.Debug(Questie.DEBUG_DEVELOP, "[QuestieTracker:Toggle] - Tracker Enabled.")
         Questie.db.profile.trackerEnabled = true
@@ -679,6 +690,13 @@ function QuestieTracker.HandleZoneChanged()
                 QuestieTracker:Show()
             end
         end
+    end
+
+    if Questie.db.profile.trackerShowOnlyCurrentZoneQuests then
+        -- The shown quests depend on the zone. Update() skips while in combat, the queue runs it after combat.
+        QuestieCombatQueue:Queue(function()
+            QuestieTracker:Update()
+        end)
     end
 end
 
@@ -827,6 +845,28 @@ end
 -- TrackerData revision shown by the last completed layout. Nil makes the next quest-log check lay out.
 local layoutRevision
 
+-- Combat does not drain the combat queue and nothing in it is deduplicated, so every request made during a pull
+-- would otherwise become its own layout afterwards. Keep at most one queued update; it reads current data when it runs.
+local trackerUpdateQueued = false
+local trackerUpdateForced = false
+
+---Queues one tracker update unless one is already waiting in the combat queue.
+---@param onlyIfChanged boolean? See QuestieTracker:Update. A forced request sharing the queued update keeps it forced.
+function QuestieTracker.QueueUpdate(onlyIfChanged)
+    trackerUpdateForced = trackerUpdateForced or (not onlyIfChanged)
+    if trackerUpdateQueued then
+        return
+    end
+    -- The combat queue drops entries before it is initialized. Nothing waits then, so the next request must queue again.
+    trackerUpdateQueued = QuestieCombatQueue:Queue(function()
+        local forced = trackerUpdateForced
+        -- Clear first so events during the update can queue the next one.
+        trackerUpdateQueued = false
+        trackerUpdateForced = false
+        QuestieTracker:Update(not forced)
+    end)
+end
+
 ---@param onlyIfChanged boolean? Skip the layout when quest data is unchanged since the last one. Only for quest-log events.
 function QuestieTracker:Update(onlyIfChanged)
     if not onlyIfChanged then
@@ -883,6 +923,17 @@ function QuestieTracker:Update(onlyIfChanged)
         return
     end
 
+    -- Focus kept at startup while its quest was loading. It refreshes its own quest, so it also retries while hidden.
+    if focusRestoreDeadline and _RestoreSavedFocus(GetTime() < focusRestoreDeadline) then
+        focusRestoreDeadline = nil
+    end
+
+    -- Nothing of a hidden tracker is visible. Show() runs a forced update once it may be shown again.
+    if (hiddenByInstance or hiddenByCombat) and (not isFirstRun) then
+        layoutRevision = nil
+        return
+    end
+
     if TrackerBaseFrame.isSizing == true or TrackerBaseFrame.isMoving == true or TrackerUtils.FilterProximityTimer == true then
         Questie.Debug(Questie.DEBUG_SPAM, "[QuestieTracker:Update]")
     else
@@ -891,10 +942,6 @@ function QuestieTracker:Update(onlyIfChanged)
 
     -- Refresh once before any layout/visibility reads. Sorting and formatting consume this same snapshot.
     TrackerData.Refresh()
-    -- Focus kept at startup while its quest was loading: retry against this fresh snapshot.
-    if focusRestoreDeadline and _RestoreSavedFocus(GetTime() < focusRestoreDeadline) then
-        focusRestoreDeadline = nil
-    end
 
     -- Challenge Mode and scenario layouts depend on the instance, not quest data. Quest-log checks never skip them,
     -- and they never count as current, so entering or leaving one always lays out.
@@ -923,7 +970,25 @@ function QuestieTracker:Update(onlyIfChanged)
     -- This is needed so the Tracker can also decrease its width
     TrackerLayout.ResetLineWidth()
 
-    local sortedQuestIds, questDetails = TrackerUtils:GetSortedQuestIds()
+    -- A collapsed tracker hides every line and only shows its header, so sorting and drawing the quests is wasted.
+    -- Without the header, its size still depends on the drawn lines.
+    if showsQuests and allowFormattingUpdate and (not Questie.db.char.isTrackerExpanded) and Questie.db.profile.trackerHeaderEnabled then
+        if Expansions.Current >= Expansions.MoP then
+            ChallengeModeTimer.SetTimerLabel(nil)
+        end
+        -- A running timer keeps a completed quest shown, which TrackerUtils.HasQuest reads. Sorting updates it otherwise.
+        for _, quest in pairs(TrackerData.GetQuests()) do
+            if quest:IsComplete() ~= 0 or quest.isComplete then
+                TrackerQuestTimers:UpdateAndGetRemainingTime(quest)
+            end
+        end
+        QuestieTracker:UpdateFormatting()
+        QuestieTracker:UpdateWidth(0)
+        QuestieTracker:UpdateHeight()
+        TrackerLinePool.RefreshHighlight()
+        layoutRevision = revision
+        return
+    end
 
     if isChallengeMode then
         -- Challenge Mode is active, so we only show the Challenge Mode objectives
@@ -936,6 +1001,9 @@ function QuestieTracker:Update(onlyIfChanged)
         if Expansions.Current >= Expansions.MoP then
             ChallengeModeTimer.SetTimerLabel(nil)
         end
+
+        -- Challenge Mode and scenarios show no quests, so only sort them here
+        local sortedQuestIds, questDetails = TrackerUtils:GetSortedQuestIds()
 
         -- Populate Achievements first then Quests
         local showAchievements = Expansions.Current >= Expansions.Wotlk
@@ -1021,6 +1089,9 @@ function QuestieTracker:UpdateFormatting()
         local objectiveMarginLeft = margins.objective
         local questItemButtonSize = margins.itemButtonSize
 
+        -- Called without a new draw too, e.g. by the width ratio slider. The widths requested while drawing must not
+        -- hold back resizing to the new width, or wrapped lines are sized for the old one.
+        TrackerLayout.ResetRequestedWidth()
         TrackerLinePool.UpdateObjectiveLines(function(line)
             if line.questHasSecondaryQIB then
                 -- The objective line belongs to a quest with two quest items, so we need to add extra padding to account for the second QIB
@@ -1114,20 +1185,24 @@ function QuestieTracker:UpdateHeight()
     if Questie.db.char.isTrackerExpanded then
         -- Removes any padding from the last line in the tracker
         local currentLine = TrackerLinePool.GetCurrentLine()
-        local firstLine = TrackerLinePool.GetFirstLine()
+        if (not currentLine) then
+            return
+        end
 
         currentLine:SetHeight(currentLine.label:GetStringHeight())
 
-        local firstLineTop = firstLine:GetTop()
-        local currentLineBottom = currentLine:GetBottom()
-
-        if currentLine.mode == "zone" then
-            -- If a single zone is the only line in the tracker then don't add pixel padding
-            trackerQuestFrame.ScrollChildFrame:SetHeight((firstLineTop - currentLineBottom))
-        else
-            -- Add 3 pixels to bottom of tracker to account for text that traverses beyond the GetStringHeight() function such as lower case "g".
-            trackerQuestFrame.ScrollChildFrame:SetHeight((firstLineTop - currentLineBottom + 3))
+        -- Lines are stacked without gaps, so their summed heights are the content height.
+        -- Screen coordinates (GetTop/GetBottom) are not used, because they are nil while the tracker has no resolved position.
+        local contentHeight = 0
+        for i = 1, TrackerLinePool.GetHighestIndex() do
+            contentHeight = contentHeight + TrackerLinePool.GetLine(i):GetHeight()
         end
+
+        if currentLine.mode ~= "zone" then
+            -- Add 3 pixels to bottom of tracker to account for text that traverses beyond the GetStringHeight() function such as lower case "g".
+            contentHeight = contentHeight + 3
+        end
+        trackerQuestFrame.ScrollChildFrame:SetHeight(contentHeight)
 
         -- Set the baseFrame to full height so we can measure it
         trackerQuestFrame:SetHeight(trackerQuestFrame.ScrollChildFrame:GetHeight())
@@ -1318,7 +1393,7 @@ function QuestieTracker:RemoveQuest(questId)
 
     if Questie.db.char.TrackerFocus == questId then
         TrackerUtils:UnFocus()
-        QuestieQuest.ToggleQuestNotes(true)
+        MapIconVisibility.ToggleQuestNotes(true)
     end
 end
 
@@ -1354,18 +1429,26 @@ function QuestieTracker:UntrackQuestId(questId)
         Questie.db.char.AutoUntrackedQuests[questId] = true
     end
 
+    if Questie.db.char.TrackerFocus == questId then
+        TrackerUtils:UnFocus()
+        MapIconVisibility.ToggleQuestNotes(true)
+    end
+
     if Questie.IsForever and C_QuestLog.GetQuestWatchType(questId) ~= nil then
         -- Keep the modern quest log's track checkbox consistent when untracking from Questie's menu.
+        TaintWatch.Note("RemoveQuestWatch", questId)
         C_QuestLog.RemoveQuestWatch(questId)
     end
 
     if Questie.db.profile.hideUntrackedQuestsMapIcons then
         ThreadLib.ThreadInstant(function()
             -- Hides objective icons for untracked quests. We don't want to hide townsfolk icons.
-            QuestieQuest:HideQuestIcons()
+            -- Completed turn-in pins stay unless the player turns that off.
+            MapIconVisibility.HideQuestIcons()
 
-            -- Removes objective tooltips for untracked quests.
-            QuestieTooltips:RemoveQuest(questId)
+            if not QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                QuestieTooltips:RemoveQuest(questId)
+            end
         end)
     end
 
@@ -1376,7 +1459,8 @@ function QuestieTracker:UntrackQuestId(questId)
     end)
 end
 
-function QuestieTracker:AQW_Insert(index, _expire)
+---@param keepCollapsed boolean? Keeps the collapse state, e.g. when native watches are synced on startup
+function QuestieTracker:AQW_Insert(index, _expire, keepCollapsed)
     Questie.Debug(Questie.DEBUG_DEVELOP, "[QuestieTracker:AQW_Insert]")
     if (not Questie.db.profile.trackerEnabled) or (index == 0) or (index == nil) then
         return
@@ -1443,19 +1527,16 @@ function QuestieTracker:AQW_Insert(index, _expire)
         if quest then
             -- Tracking is independent of map enrichment, including native-only quests.
             -- Expand the group the tracker lists this quest under, which depends on the sort mode.
-            local zoneId = TrackerUtils.GetQuestGroupName(quest)
-            if Questie.db.char.collapsedQuests[questId] == true then
+            if (not keepCollapsed) then
+                local zoneId = TrackerUtils.GetQuestGroupName(quest)
                 Questie.db.char.collapsedQuests[questId] = nil
-            end
-
-            if Questie.db.char.collapsedZones[zoneId] == true then
                 Questie.db.char.collapsedZones[zoneId] = nil
             end
 
             -- Unhide quest icons when retracking quests.
             if Questie.db.profile.hideUntrackedQuestsMapIcons and quest.enrichment then
                 ThreadLib.ThreadInstant(function()
-                    QuestieQuest:ShowQuestIcons()
+                    MapIconVisibility.ShowQuestIcons()
                     QuestieQuest:PopulateObjectiveNotes(quest.enrichment)
                 end)
             end

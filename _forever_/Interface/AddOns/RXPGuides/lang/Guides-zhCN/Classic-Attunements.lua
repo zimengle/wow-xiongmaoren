@@ -154,7 +154,7 @@ step
     >>|cRXP_WARN_确保你已组好队伍|r
 step
     .isQuestTurnedIn 4182
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|cRXP_FRIENDLY_温德索尔元帅|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_温德索尔元帅|r 对话
     >>|cRXP_WARN_如果你的队伍中没有盗贼，你可能需要击杀|r |cRXP_ENEMY_审讯官格斯塔恩|r |cRXP_WARN_来获取|r |cRXP_LOOT_监狱牢房钥匙|r |cRXP_WARN_以打开牢门|r
     .turnin 4241 >> 交任务 温德索尔元帅
     .accept 4242 >> 接受任务 被遗弃的希望
@@ -166,7 +166,7 @@ step
     .isQuestTurnedIn 4182
     .goto Burning Steppes,84.744,69.015
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_麦克斯韦尔元帅|r 对话
-    >>|cRXP_WARN_直到你在黑石深渊里找到|r |T134331:0|t[弄皱的便笺] |cRXP_WARN_该任务链将在此中断|r
+    >>|cRXP_WARN_直到你在黑石深渊里找到|r |T134331:0|t|T134331:0|t[弄皱的便笺] |cRXP_WARN_该任务链将在此中断|r
     .turnin 4242 >> 交任务 被遗弃的希望
     .target 麦克斯韦尔元帅
 step
@@ -187,22 +187,22 @@ step
     .accept 4264 >> 接受任务 弄皱的便笺
 step
     .isOnQuest 4264
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|cRXP_FRIENDLY_温德索尔元帅|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_温德索尔元帅|r 对话
     .turnin 4264 >> 交任务 弄皱的便笺
     .accept 4282 >> 接受任务 一丝希望
 step
     .isQuestTurnedIn 4264
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|cRXP_FRIENDLY_温德索尔元帅|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_温德索尔元帅|r 对话
     .accept 4282 >> 接受任务 一丝希望
 step
     .isOnQuest 4282
-    >>击杀 |cRXP_ENEMY_安格弗将军|r 和 |cRXP_ENEMY_傀儡统帅阿格曼奇|r。拾取他们的 |cRXP_LOOT_温德索尔元帅遗失的情报|r
+    >>击杀 |cRXP_ENEMY_安格弗将军|r 和 |cRXP_ENEMY_傀儡统帅阿格曼奇|r。从他们身上拾取 |cRXP_LOOT_温德索尔元帅遗失的情报|r
     .complete 4282,1 -- Marshal Windsor's Lost Information (1)
     .complete 4282,2 -- Marshal Windsor's Lost Information (1)
 step
     .isQuestTurnedIn 4264
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_温德索尔元帅|r 对话
-    >>|cRXP_WARN_确保所有队友在这一步都关闭了自动接取任务！RestedXP已在这一步默认关闭自动接取|r
+    >>|cRXP_WARN_确保所有队友在这一步都关闭了自动接取任务！RestedXP 已在此步骤默认关闭自动接取|r
     >>|cRXP_WARN_接受任务之后会开启冲破牢笼的护送任务。请确保你已清理干净监狱区域的所有怪物，以便更轻松地完成护送|r |cRXP_FRIENDLY_温德索尔元帅|r
     .turnin 4282 >> 交任务 一线希望
     .accept 4322,1 >> 接受任务 冲破牢笼！
@@ -279,7 +279,7 @@ step
     >>开始位置已在你的地图上标记。请仔细跟随路点箭头
     >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_效果，使跳跃变得更容易|r << !Priest !Mage
     >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_或者|r |T132917:0|t[轻羽毛]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_效果，使跳跃变得更容易|r << Mage
-    >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_或者|r |T132917:0|t[轻羽毛]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_或者|r |T135928:0|t[漂浮]|cRXP_WARN_效果，使跳跃变得更容易|r << Priest
+    >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_或者|r |T132917:0|t[轻羽毛]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_或者|r |T135928:0|t[漂浮术]|cRXP_WARN_效果，使跳跃变得更容易|r << Priest
     .link https://www.youtube.com/watch?v=qjmkIzbfBbQ&ab_channel=RestedXP >> |cRXP_WARN_点击此处查看视频参考|r
 step
     .isQuestTurnedIn 6403
@@ -318,7 +318,7 @@ step
     >>开始位置已在你的地图上标记。请仔细跟随路点箭头
     >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_效果，使跳跃变得更容易|r << !Priest !Mage
     >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_或者|r |T132917:0|t[轻羽毛]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_效果，使跳跃变得更容易|r << Mage
-    >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_或者|r |T132917:0|t[轻羽毛]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_或者|r |T135928:0|t[漂浮]|cRXP_WARN_效果，使跳跃变得更容易|r << Priest
+    >>|cRXP_WARN_如果你有|r |T134863:0|t[诺格弗格药剂]|cRXP_WARN_或者|r |T132917:0|t[轻羽毛]|cRXP_WARN_，你可以使用它们来获得|r |T135992:0|t[缓落术] |cRXP_WARN_或者|r |T135928:0|t[漂浮术]|cRXP_WARN_效果，使跳跃变得更容易|r << Priest
     .link https://www.youtube.com/watch?v=qjmkIzbfBbQ&ab_channel=RestedXP >> |cRXP_WARN_点击此处查看视频参考|r
 step
     #softcore
@@ -532,7 +532,7 @@ step
 step
     #completewith Emberstrife1
     .goto Dustwallow Marsh,54.37,84.22
-    .subzone 2158 >>进入埃博斯塔夫
+    .subzone 2158 >>进入埃博斯塔夫的洞穴
 step
     #hardcore
     #completewith next
@@ -806,7 +806,7 @@ step
     .subzone 254 >>前往 |cFFfa9602黑石山|r
 step
     .goto Eastern Kingdoms,48.41,63.82
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与|cRXP_FRIENDLY_洛索斯·天痕|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_洛索斯·天痕|r 对话
     .accept 7848 >>接受任务 熔火之心的传送门
     .target Lothos Riftwaker
 step
@@ -1323,7 +1323,7 @@ step
     .isOnQuest 5095
 step
 	.goto Western Plaguelands,26.55,56.18
-	>>点击火堆边的 |cRXP_PICK_火岩箱|r
+	>>点击 |cRXP_PICK_火岩箱|r 在火堆边
 	.collect 12814,1,5095,1 --Flame in a Bottle (1)
     .isOnQuest 5095
 step

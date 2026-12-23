@@ -281,6 +281,12 @@ function _QuestieNameplate.GetTargetFrameIconFrame()
         frame:SetFrameLevel(SUFUnittarget:GetFrameLevel() + 1)
     elseif XPerl_Target then
         targetFrame = XPerl_Target
+    elseif EllesmereUIUnitFrames_Target then
+        targetFrame = EllesmereUIUnitFrames_Target
+        strata = "MEDIUM"
+    elseif LUFUnittarget and LUFUnittarget:IsEnabled() then
+        targetFrame = LUFUnittarget
+        strata = LUFUnittarget:GetFrameStrata()
     end
 
     frame:SetParent(targetFrame)

@@ -4,8 +4,6 @@ local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
 -------------------------
 --Import modules.
 -------------------------
----@type QuestieOptions
-local QuestieOptions = QuestieLoader:ImportModule("QuestieOptions")
 ---@type QuestieOptionsEngine
 local QuestieOptionsEngine = QuestieLoader:ImportModule("QuestieOptionsEngine")
 ---@type QuestieTracker
@@ -16,23 +14,27 @@ local TrackerBaseFrame = QuestieLoader:ImportModule("TrackerBaseFrame")
 local TrackerLinePool = QuestieLoader:ImportModule("TrackerLinePool")
 ---@type TrackerUtils
 local TrackerUtils = QuestieLoader:ImportModule("TrackerUtils")
----@type TrackerQuestTimers
-local TrackerQuestTimers = QuestieLoader:ImportModule("TrackerQuestTimers")
+---@type TrackerShortcuts
+local TrackerShortcuts = QuestieLoader:ImportModule("TrackerShortcuts")
 ---@type Expansions
 local Expansions = QuestieLoader:ImportModule("Expansions")
 ---@type CommsVisibility
 local CommsVisibility = QuestieLoader:ImportModule("CommsVisibility")
 ---@type l10n
 local l10n = QuestieLoader:ImportModule("l10n")
+---@type ZoneSort
+local ZoneSort = QuestieLoader:ImportModule("ZoneSort")
+---@type QuestSort
+local QuestSort = QuestieLoader:ImportModule("QuestSort")
 
 QuestieOptionsEngine.tabs.tracker = { ... }
 
 local SharedMedia = LibStub("LibSharedMedia-3.0")
-local IsAddOnLoaded = QuestieCompat.IsAddOnLoaded
 
 local _GetShortcuts
 local _GetObjectiveColors
-local _GetObjectiveSortOptions
+local _GetZoneSortOptions
+local _GetQuestSortOptions
 local _GetGrowthDirections
 
 ---Toggle tracker visibility based on a condition
@@ -123,6 +125,18 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                     QuestieTracker:Update()
                 end,
             },
+            followSuperTracking = {
+                type = "checkbox",
+                order = 2.1,
+                width = "half",
+                title = "Follow Blizzard Super Tracking",
+                tooltip = "If checked, the Quest Focus follows the quest that is super tracked by Blizzard, e.g. when accepting a quest or clicking it on the map.",
+                visible = QuestieCompat.IsSuperTrackingSupported(),
+                get = function() return Questie.db.profile.trackerFollowSuperTracking end,
+                set = function(_, value)
+                    Questie.db.profile.trackerFollowSuperTracking = value
+                end
+            },
             group_quests = {
                 type = "container",
                 order = 3,
@@ -167,23 +181,16 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                             QuestieTracker:Update()
                         end,
                     },
-                    showQuestTimer = {
+                    showOnlyCurrentZoneQuests = {
                         type = "checkbox",
-                        order = 3,
-                        title = "Show Blizzard Timer",
-                        tooltip = "If checked, the default Blizzard Timer Frame for Quests will be shown instead of being embedded inside the Questie Tracker.",
+                        order = 3.5,
+                        title = "Only Show Quests In Current Zone",
+                        tooltip = "If checked, the Questie Tracker only shows Quests of the zone you are in. Quests of other zones are hidden from the Tracker but still show on the map.",
                         width = "half",
                         enabled = function() return Questie.db.profile.trackerEnabled end,
-                        get = function() return Questie.db.profile.showBlizzardQuestTimer end,
+                        get = function() return Questie.db.profile.trackerShowOnlyCurrentZoneQuests end,
                         set = function(_, value)
-                            Questie.db.profile.showBlizzardQuestTimer = value
-
-                            if value == true then
-                                TrackerQuestTimers:ShowBlizzardTimer()
-                            else
-                                TrackerQuestTimers:HideBlizzardTimer()
-                            end
-
+                            Questie.db.profile.trackerShowOnlyCurrentZoneQuests = value
                             QuestieTracker:Update()
                         end,
                     },
@@ -201,55 +208,70 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                             QuestieTracker:Update()
                         end,
                     },
-                    openQuestLog = {
-                        type = "dropdown",
+                    group_shortcuts = {
+                        type = "container",
                         order = 5,
-                        title = Expansions.Current >= Expansions.Wotlk and "Show Quest / Achievement" or "Show in Quest Log",
-                        tooltip = Expansions.Current >= Expansions.Wotlk and "This shortcut will open the Quest Log with the clicked Quest selected or open Achievements with the clicked Achievement selected." or "This shortcut will open the Quest Log with the clicked Quest selected.",
-                        width = "third",
-                        newline = true,
-                        options = _GetShortcuts,
+                        title = "Shortcuts",
                         enabled = function() return Questie.db.profile.trackerEnabled end,
-                        get = function() return Questie.db.profile.trackerbindOpenQuestLog end,
-                        set = function(key)
-                            Questie.db.profile.trackerbindOpenQuestLog = key
-                        end,
-                    },
-                    untrackQuest = {
-                        type = "dropdown",
-                        order = 6,
-                        title = Expansions.Current >= Expansions.Wotlk and "Untrack / Link" or "Untrack / Link Quest",
-                        tooltip = Expansions.Current >= Expansions.Wotlk and "This shortcut removes a Quest or an Achievement from the Questie Tracker when the chat input box is NOT visible, otherwise this will link a Quest or an Achievement to chat." or "This shortcut removes a Quest from the Questie Tracker when the chat input box is NOT visible, otherwise this will link a Quest to chat.",
-                        width = "third",
-                        options = _GetShortcuts,
-                        enabled = function() return Questie.db.profile.trackerEnabled end,
-                        get = function() return Questie.db.profile.trackerbindUntrack end,
-                        set = function(key)
-                            Questie.db.profile.trackerbindUntrack = key
-                        end,
-                    },
-                    questPadding = {
-                        type = "slider",
-                        order = 7,
-                        title = "Padding Between Quests",
-                        tooltip = "The amount of padding between Quests in the Questie Tracker.\n\nNOTE: Changing this setting while in Sizer Manual Mode will reset the Sizer back to Auto Mode",
-                        width = "full",
-                        min = 2,
-                        max = 15,
-                        step = 1,
-                        enabled = function() return Questie.db.profile.trackerEnabled end,
-                        get = function() return Questie.db.profile.trackerQuestPadding end,
-                        set = function(_, value)
-                            Questie.db.profile.trackerQuestPadding = value
-                            local trackerHeightByManual = Questie.db.profile.TrackerHeight
-                            if IsMouseButtonDown("LeftButton") and trackerHeightByManual == 0 then
-                                QuestieTracker:Update()
-                            elseif IsMouseButtonDown("LeftButton") and trackerHeightByManual > 0 then
-                                Questie.db.profile.TrackerWidth = 0
-                                Questie.db.profile.TrackerHeight = 0
-                                QuestieTracker:Update()
-                            end
-                        end,
+                        items = {
+                            openQuestLog = {
+                                type = "dropdown",
+                                order = 5,
+                                title = Expansions.Current >= Expansions.Wotlk and "Show Quest / Achievement" or "Show in Quest Log",
+                                tooltip = Expansions.Current >= Expansions.Wotlk and "This shortcut will open the Quest Log with the clicked Quest selected or open Achievements with the clicked Achievement selected." or "This shortcut will open the Quest Log with the clicked Quest selected.",
+                                width = "third",
+                                newline = true,
+                                options = _GetShortcuts,
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerbindOpenQuestLog end,
+                                set = function(key)
+                                    TrackerShortcuts.Set("trackerbindOpenQuestLog", key)
+                                end,
+                            },
+                            untrackQuest = {
+                                type = "dropdown",
+                                order = 6,
+                                title = Expansions.Current >= Expansions.Wotlk and "Untrack" or "Untrack Quest",
+                                tooltip = Expansions.Current >= Expansions.Wotlk and "This shortcut removes a Quest or an Achievement from the Questie Tracker." or "This shortcut removes a Quest from the Questie Tracker.",
+                                width = "third",
+                                options = _GetShortcuts,
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerbindUntrack end,
+                                set = function(key)
+                                    TrackerShortcuts.Set("trackerbindUntrack", key)
+                                end,
+                            },
+                            shareQuest = {
+                                type = "dropdown",
+                                order = 6.5,
+                                title = "Share Quest",
+                                tooltip = "This shortcut shares a Quest with your group.",
+                                width = "third",
+                                options = _GetShortcuts,
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerbindShareQuest end,
+                                set = function(key)
+                                    TrackerShortcuts.Set("trackerbindShareQuest", key)
+                                end,
+                            },
+                            setTomTom = {
+                                type = "dropdown",
+                                order = 6.6,
+                                title = "Set |cFF54e33bTomTom|r Target",
+                                tooltip = Expansions.Current >= Expansions.Wotlk
+                                    and "This shortcut will set the TomTom arrow to point to either an NPC or the first incomplete Quest Objective (if location data is available).\n\nNOTE: This will not work with Achievements."
+                                    or "This shortcut will set the TomTom arrow to point to either an NPC or the first incomplete Quest Objective (if location data is available).",
+                                width = "third",
+                                newline = true,
+                                options = _GetShortcuts,
+                                visible = TrackerUtils.IsTomTomAvailable(),
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerbindSetTomTom end,
+                                set = function(key)
+                                    TrackerShortcuts.Set("trackerbindSetTomTom", key)
+                                end,
+                            },
+                        },
                     },
                     group_objectives = {
                         type = "container",
@@ -346,17 +368,87 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                                     QuestieTracker:Update()
                                 end,
                             },
-                            sortObjectives = {
+                        },
+                    },
+                },
+            },
+            group_sorting = {
+                type = "container",
+                order = 3.5,
+                title = "Sorting",
+                enabled = function() return Questie.db.profile.trackerEnabled end,
+                items = {
+                    -- The zone sort and the quest sort side by side, each with the settings of the sort chosen in it
+                    zoneSortPane = {
+                        type = "container",
+                        order = 1,
+                        width = "half",
+                        enabled = function() return Questie.db.profile.trackerEnabled end,
+                        items = {
+                            zoneSort = {
                                 type = "dropdown",
-                                order = 7,
-                                title = "Objective Sorting",
-                                tooltip = "How Objectives are sorted in the Questie Tracker.",
-                                width = "half",
-                                options = _GetObjectiveSortOptions,
+                                order = 1,
+                                title = "Zone Sorting",
+                                tooltip = "How the zones are ordered in the Questie Tracker.\n\n\"None\" lists all Quests under one header.",
+                                width = "full",
+                                options = _GetZoneSortOptions,
+                                sortOrder = {"none", "alphabetical", "level", "proximity"},
                                 enabled = function() return Questie.db.profile.trackerEnabled end,
-                                get = function() return Questie.db.profile.trackerSortObjectives end,
+                                get = function() return Questie.db.profile.trackerZoneSort end,
                                 set = function(key)
-                                    Questie.db.profile.trackerSortObjectives = key
+                                    Questie.db.profile.trackerZoneSort = key
+                                    QuestieTracker:Update()
+                                end,
+                            },
+                            zoneSortReversed = {
+                                type = "checkbox",
+                                order = 2,
+                                title = "Reverse Zone Sorting",
+                                tooltip = "If checked, the zones are listed in the opposite order.",
+                                width = "full",
+                                -- "None" has one header and nothing to reverse
+                                shown = function() return ZoneSort.IsReversible(Questie.db.profile.trackerZoneSort) end,
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerZoneSortReversed end,
+                                set = function(_, value)
+                                    Questie.db.profile.trackerZoneSortReversed = value
+                                    QuestieTracker:Update()
+                                end,
+                            },
+                        },
+                    },
+                    questSortPane = {
+                        type = "container",
+                        order = 2,
+                        width = "half",
+                        enabled = function() return Questie.db.profile.trackerEnabled end,
+                        items = {
+                            questSort = {
+                                type = "dropdown",
+                                order = 1,
+                                title = "Quest Sorting",
+                                tooltip = "How the Quests under a header are ordered in the Questie Tracker.",
+                                width = "full",
+                                options = _GetQuestSortOptions,
+                                sortOrder = {"level", "complete", "latest", "proximity"},
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerQuestSort end,
+                                set = function(key)
+                                    Questie.db.profile.trackerQuestSort = key
+                                    QuestieTracker:Update()
+                                end,
+                            },
+                            questSortReversed = {
+                                type = "checkbox",
+                                order = 2,
+                                title = "Reverse Quest Sorting",
+                                tooltip = "If checked, the Quests under a header are listed in the opposite order.",
+                                width = "full",
+                                shown = function() return QuestSort.IsReversible(Questie.db.profile.trackerQuestSort) end,
+                                enabled = function() return Questie.db.profile.trackerEnabled end,
+                                get = function() return Questie.db.profile.trackerQuestSortReversed end,
+                                set = function(_, value)
+                                    Questie.db.profile.trackerQuestSortReversed = value
                                     QuestieTracker:Update()
                                 end,
                             },
@@ -567,6 +659,19 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                             QuestieTracker:Update()
                         end
                     },
+                    fadeTracker = {
+                        type = "checkbox",
+                        order = 7.4,
+                        width = "half",
+                        title = "Fade Tracker",
+                        tooltip = "If checked, the whole Questie Tracker will fade and become fully transparent when not in use.",
+                        enabled = function() return Questie.db.profile.trackerEnabled end,
+                        get = function() return Questie.db.profile.trackerFadeTracker end,
+                        set = function(_, value)
+                            Questie.db.profile.trackerFadeTracker = value
+                            TrackerBaseFrame.baseFrame:SetAlpha(value and 0 or 1)
+                        end
+                    },
                     disableHoverFade = {
                         type = "checkbox",
                         order = 8,
@@ -585,7 +690,6 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                         title = "Hide Tracker Sizer",
                         tooltip = "If checked, the Questie Tracker Sizer that appears in the bottom or top right hand corner will be hidden.",
                         width = "half",
-                        newline = true,
                         enabled = function() return Questie.db.profile.trackerEnabled end,
                         get = function() return Questie.db.profile.sizerHidden end,
                         set = function(_, value)
@@ -639,22 +743,6 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                             QuestieTracker:Update()
                         end,
                     },
-                    setTomTom = {
-                        type = "dropdown",
-                        order = 13,
-                        title = "Set |cFF54e33bTomTom|r Target",
-                        tooltip = Expansions.Current >= Expansions.Wotlk
-                            and "This shortcut will set the TomTom arrow to point to either an NPC or the first incomplete Quest Objective (if location data is available).\n\nNOTE: This will not work with Achievements."
-                            or "This shortcut will set the TomTom arrow to point to either an NPC or the first incomplete Quest Objective (if location data is available).",
-                        width = "half",
-                        options = _GetShortcuts,
-                        visible = IsAddOnLoaded("TomTom"),
-                        enabled = function() return Questie.db.profile.trackerEnabled end,
-                        get = function() return Questie.db.profile.trackerbindSetTomTom end,
-                        set = function(key)
-                            Questie.db.profile.trackerbindSetTomTom = key
-                        end,
-                    },
                     trackerSetpoint = {
                         type = "dropdown",
                         order = 14,
@@ -671,12 +759,36 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                             QuestieTracker:Update()
                         end,
                     },
+                    questPadding = {
+                        type = "slider",
+                        order = 14.1,
+                        title = "Padding Between Quests",
+                        tooltip = "The amount of padding between Quests in the Questie Tracker.\n\nNOTE: Changing this setting while in Sizer Manual Mode will reset the Sizer back to Auto Mode",
+                        width = "half",
+                        min = 2,
+                        max = 15,
+                        step = 1,
+                        enabled = function() return Questie.db.profile.trackerEnabled end,
+                        get = function() return Questie.db.profile.trackerQuestPadding end,
+                        set = function(_, value)
+                            Questie.db.profile.trackerQuestPadding = value
+                            local trackerHeightByManual = Questie.db.profile.TrackerHeight
+                            if IsMouseButtonDown("LeftButton") and trackerHeightByManual == 0 then
+                                QuestieTracker:Update()
+                            elseif IsMouseButtonDown("LeftButton") and trackerHeightByManual > 0 then
+                                Questie.db.profile.TrackerWidth = 0
+                                Questie.db.profile.TrackerHeight = 0
+                                QuestieTracker:Update()
+                            end
+                        end,
+                    },
                     trackerHeightRatio = {
                         type = "slider",
                         order = 15,
                         title = "Tracker Height Ratio",
                         tooltip = "The height of the Questie Tracker based on percentage of usable screen height. A setting of 100 percent would make the Tracker fill the players entire screen height.\n\nNOTE: This setting only applies while in Sizer Mode: Auto",
                         width = "half",
+                        newline = true,
                         min = 20,
                         max = 100,
                         step = 1,
@@ -1017,10 +1129,15 @@ function QuestieOptionsEngine.tabs.tracker:Initialize()
                         title = "Outline for Zones, Titles, and Objectives",
                         tooltip = "The outline used for Quest Zones, Titles, and Objectives in the Questie Tracker.",
                         width = "half",
-                        options = {
-                            [""] = NONE,
-                            ["OUTLINE"] = SELF_HIGHLIGHT_MODE_OUTLINE,
-                        },
+                        options = function()
+                            return {
+                                [""] = NONE,
+                                ["OUTLINE"] = SELF_HIGHLIGHT_MODE_OUTLINE,
+                                ["OUTLINE, SLUG"] = l10n("Slug Outline"),
+                                ["THICKOUTLINE, SLUG"] = l10n("Slug Thick Outline"),
+                            }
+                        end,
+                        sortOrder = {"", "OUTLINE", "OUTLINE, SLUG", "THICKOUTLINE, SLUG"},
                         enabled = function() return Questie.db.profile.trackerEnabled end,
                         get = function() return Questie.db.profile.trackerFontOutline end,
                         set = function(val)
@@ -1058,17 +1175,23 @@ _GetObjectiveColors = function()
     }
 end
 
-_GetObjectiveSortOptions = function()
+-- The keys are the sort names of ZoneSort. "none" is not one of them: without a zone sort all quests share one header.
+_GetZoneSortOptions = function()
     return {
-        ["byComplete"] = l10n("By %% Complete"),
-        ["byCompleteReversed"] = l10n("By %% Complete (Reversed)"),
-        ["byLevel"] = l10n("By Level"),
-        ["byLevelReversed"] = l10n("By Level (Reversed)"),
-        ["byProximity"] = l10n("By Proximity"),
-        ["byProximityReversed"] = l10n("By Proximity (Reversed)"),
-        ["byZone"] = l10n("By Zone"),
-        ["byZonePlayerProximity"] = l10n("By Zone Prox"),
-        ["byZonePlayerProximityReversed"] = l10n("By Zone Prox (Reversed)"),
+        ["none"] = l10n("None"),
+        ["alphabetical"] = l10n("By Name"),
+        ["level"] = l10n("By Level"),
+        ["proximity"] = l10n("By Proximity"),
+    }
+end
+
+-- The keys are the sort names of QuestSort.
+_GetQuestSortOptions = function()
+    return {
+        ["level"] = l10n("By Level"),
+        ["complete"] = l10n("By %% Complete"),
+        ["latest"] = l10n("By Latest"),
+        ["proximity"] = l10n("By Proximity"),
     }
 end
 

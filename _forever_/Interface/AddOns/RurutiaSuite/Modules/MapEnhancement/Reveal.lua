@@ -430,14 +430,14 @@ function Reveal:Sync()
 end
 
 local STATUS = {
-    ok = "未探索区域已按遮罩显示。",
-    partial = "当前地图部分区域缺少数据或原生贴图，已跳过，不影响其他区域。",
-    missing = "当前地图的未探索素材不可用，已跳过；已探索区域不受影响。",
-    loading = "未探索区域素材加载中…",
-    ["waiting-map"] = "打开世界地图后显示未探索区域。",
-    ["no-data"] = "当前地图没有可揭示的未探索区域数据。",
-    unsupported = "当前环境不支持未探索区域显示。",
-    unavailable = "原生探索数据暂不可用，未探索显示已暂停。",
+    ok = "未探索区域已显示。",
+    partial = "当前地图部分未探索区域暂缺贴图，其余正常显示。",
+    missing = "当前地图暂无可用的未探索贴图。",
+    loading = "未探索区域加载中…",
+    ["waiting-map"] = "打开大地图后显示未探索区域。",
+    ["no-data"] = "当前地图暂无探索数据。",
+    unsupported = "当前客户端暂不支持显示未探索区域。",
+    unavailable = "地图探索信息暂不可用，稍后重试。",
 }
 
 function Reveal:GetStatusText()

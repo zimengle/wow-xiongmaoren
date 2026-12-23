@@ -36,7 +36,7 @@ local function Decorate(member)
         seenLabels[id], labels[#labels + 1] = true, label
         badges[#badges + 1] = { id = id, label = label }
     end
-    for _, descriptor in ipairs(A.Registry:GetPlayerDecorators()) do
+    for _, descriptor in ipairs(UI.sandboxGroup and {} or A.Registry:GetPlayerDecorators()) do
         local ok, decoration = pcall(descriptor.decorate, member)
         if ok and type(clean(decoration)) == "table" then
             local badge, action = decoration.badge, decoration.action
@@ -61,12 +61,12 @@ local function Leader(data)
     if type(data.leader) == "table" then return data.leader end
     if not data.leaderName then return end
     local counts = type(data.rosterCounts) == "table" and data.rosterCounts or nil
-    local solo = data.numMembers == 1
+    local solo = data.isSolo == true or data.numMembers == 1 and not data.isLychee
     return {
         name = data.leaderName, nameKey = data.leaderKey, class = data.leaderClass,
         specName = data.leaderSpecName, level = data.leaderLevel, factionGroup = data.leaderFactionGroup,
         assignedRole = data.leaderRole,
-        isLeader = not solo, isSolo = solo,
+        isLeader = true, isSolo = solo,
         LEADER_ROLE_TANK = data.LEADER_ROLE_TANK ~= nil and data.LEADER_ROLE_TANK or (counts and counts.LEADER_ROLE_TANK == true or nil),
         LEADER_ROLE_HEALER = data.LEADER_ROLE_HEALER ~= nil and data.LEADER_ROLE_HEALER or (counts and counts.LEADER_ROLE_HEALER == true or nil),
         LEADER_ROLE_DAMAGER = data.LEADER_ROLE_DAMAGER ~= nil and data.LEADER_ROLE_DAMAGER or (counts and counts.LEADER_ROLE_DAMAGER == true or nil),
@@ -182,6 +182,50 @@ function Tooltip:Pin()
     self.frame:RegisterEvent("GLOBAL_MOUSE_DOWN")
 end
 
+local MIN_OUTER_WIDTH = 280
+local SIDE_GAP = 8
+local SCREEN_PAD = 8
+local CURSOR_GAP_X, CURSOR_GAP_Y = 18, 14
+
+function Tooltip:SideBounds()
+    local frame = self.frame
+    local screenLeft, screenBottom, screenRight, screenTop = ScreenRect(UIParent)
+    if not screenLeft then return end
+    local hostFrame = self.host and self.host.frame
+    local boxLeft, boxBottom, boxRight, boxTop
+    if hostFrame then boxLeft, boxBottom, boxRight, boxTop = ScreenRect(hostFrame) end
+    if not boxLeft and self.anchor then
+        boxLeft, boxBottom, boxRight, boxTop = ScreenRect(self.anchor)
+    end
+    if not boxLeft then return end
+    local dock = self.host and self.host.dock
+    local scale = frame:GetEffectiveScale()
+    if dock and dock:IsVisible() then
+        if self.listingID and self.originX then
+            local left = (boxLeft - screenLeft) / scale - SIDE_GAP - SCREEN_PAD
+            if left >= MIN_OUTER_WIDTH then return "left", left, boxLeft, boxRight end
+            local room = (math.min(boxRight, screenRight - SCREEN_PAD * scale) - self.originX) / scale - CURSOR_GAP_X
+            return "cursor", room, boxLeft, boxRight
+        end
+        local dockLeft, _, dockRight = ScreenRect(dock)
+        if dockLeft and dockRight then
+            boxLeft = math.min(boxLeft, dockLeft)
+            boxRight = math.max(boxRight, dockRight)
+        end
+    end
+    local rightAvail = (screenRight - boxRight) / scale - SIDE_GAP - SCREEN_PAD
+    local leftAvail = (boxLeft - screenLeft) / scale - SIDE_GAP - SCREEN_PAD
+    local side, avail
+    if rightAvail >= leftAvail - 24 and rightAvail >= MIN_OUTER_WIDTH then
+        side, avail = "right", rightAvail
+    elseif leftAvail >= MIN_OUTER_WIDTH then
+        side, avail = "left", leftAvail
+    else
+        side, avail = "overlay", (screenRight - screenLeft) / scale - SCREEN_PAD * 2
+    end
+    return side, avail, boxLeft, boxRight, screenLeft, screenBottom, screenRight, screenTop, scale
+end
+
 function Tooltip:Place()
     local anchor, frame = self.anchor, self.frame
     local ownerLeft, ownerBottom, ownerRight, ownerTop = ScreenRect(anchor)
@@ -190,24 +234,32 @@ function Tooltip:Place()
     if not screenLeft then return end
     local scale = frame:GetEffectiveScale()
     local width, height = frame:GetWidth() * scale, frame:GetHeight() * scale
+    local pad, gap = SCREEN_PAD * scale, SIDE_GAP * scale
     local left, top
     if self.options and self.options.preferBelow then
         local centerX = (ownerLeft + ownerRight) * 0.5
-        left = math.max(screenLeft + 8 * scale, math.min(screenRight - width - 8 * scale, centerX - width * 0.5))
+        left = math.max(screenLeft + pad, math.min(screenRight - width - pad, centerX - width * 0.5))
         if ownerBottom - screenBottom >= height + 12 * scale then
-            top = ownerBottom - 8 * scale
+            top = ownerBottom - gap
         else
-            top = math.min(screenTop - 8 * scale, ownerTop + height + 8 * scale)
+            top = math.min(screenTop - pad, ownerTop + height + gap)
         end
     else
-        left = ownerRight + 8 * scale
-        if left + width > screenRight then left = ownerLeft - width - 8 * scale end
-        if left < screenLeft then
-            if ownerBottom - screenBottom >= height then ownerTop = ownerBottom - 8 * scale
-            else ownerTop = ownerTop + height + 8 * scale end
-            left = math.max(screenLeft, math.min(screenRight - width, ownerLeft))
+        local side, _, boxLeft, boxRight = self:SideBounds()
+        if side == "cursor" then
+            left = self.originX + CURSOR_GAP_X * scale
+            local below = self.originY - CURSOR_GAP_Y * scale
+            local above = self.originY + CURSOR_GAP_Y * scale + height
+            top = below - height < screenBottom + pad and above <= screenTop - pad and above or below
+        elseif side == "right" then
+            left = boxRight + gap
+        elseif side == "left" then
+            left = boxLeft - width - gap
+        else
+            left = math.max(screenLeft + pad, screenRight - width - pad)
         end
-        top = math.max(screenBottom + height, math.min(screenTop, ownerTop))
+        left = math.max(screenLeft + pad, math.min(screenRight - width - pad, left))
+        top = math.min(screenTop - pad, math.max(screenBottom + height + pad, top or ownerTop))
     end
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (left - screenLeft) / scale, (top - screenBottom) / scale)
@@ -267,6 +319,7 @@ function Tooltip:Build(host)
             self.anchor, self.hoverAnchor, self.data, self.details, self.options, self.member, self.leader = nil, nil, nil, nil, nil, nil, nil
             self.listingID, self.partyGUID, self.dataRev = nil, nil, nil
             self.leftAt, self.departureX, self.departureY, self.pinned = nil, nil, nil, nil
+            self.originX, self.originY = nil, nil
             for _, row in ipairs(self.rows) do
                 row.callback = nil
                 row.memberData = nil
@@ -338,6 +391,8 @@ function Tooltip:AcquireRow()
         end)
         self.rows[self.rowCount] = row
     end
+    if row.noteTint then row.noteTint:Hide() end
+    if row.rule then row.rule:Hide() end
     return row
 end
 
@@ -364,8 +419,8 @@ function Tooltip:Row(text, options)
         row.faction:SetSize(16, 16)
         local inset = 6
         local padY = 6
-        local isLeader = not member.isSolo and (options.isLeader == true or member.isLeader == true)
-        local crownSpace = isLeader and 8 or 0
+        local isLeader = options.isLeader == true or member.isLeader == true
+        local crownSpace = isLeader and 12 or 0
         local memberRoles, roleCount = CollectMemberRoles(member)
         local shownRoles = 0
         for index = 1, 3 do
@@ -380,7 +435,9 @@ function Tooltip:Row(text, options)
             end
         end
         local showFaction = UI:SetFactionIcon(row.faction, member)
-        local marksW = UI.Members:BindMemberMarks(row.marks, member)
+        local marksW = 0
+        if options.title then UI.Members:ClearMarks(row.marks)
+        else marksW = UI.Members:BindMemberMarks(row.marks, member) end
 
         local rightW = 0
         if shownRoles > 0 then rightW = rightW + shownRoles * 18 + (shownRoles - 1) * 3 end
@@ -399,7 +456,7 @@ function Tooltip:Row(text, options)
         if metaText and metaText ~= "" then
             ctx:SetText(row.meta, metaText)
             row.meta:ClearAllPoints()
-            row.meta:SetWidth(textW)
+            row.meta:SetWidth(self.width - textX - inset)
             row.meta:SetPoint("TOPLEFT", textX, -(y + 2))
             row.meta:Show()
             y = y + 2 + math.max(16, math.ceil(row.meta:GetStringHeight()))
@@ -410,12 +467,20 @@ function Tooltip:Row(text, options)
         local subText = options.sub
         if subText and subText ~= "" then
             ctx:SetText(row.sub, subText)
-            ctx:Color(row.sub, ctx.Theme.muted)
+            ctx:Color(row.sub, ctx.Theme.text)
             row.sub:ClearAllPoints()
-            row.sub:SetWidth(textW)
-            row.sub:SetPoint("TOPLEFT", textX, -(y + 2))
+            row.sub:SetWidth(self.width - 2 * inset - 16)
+            y = math.max(y, topY + 32) + 10
+            row.sub:SetPoint("TOPLEFT", inset + 8, -y)
+            if not row.noteTint then
+                row.noteTint = row:CreateTexture(nil, "BACKGROUND")
+                row.noteTint:SetColorTexture(0.94, 0.70, 0.29, 0.09)
+                row.noteTint:SetPoint("TOPLEFT", row.sub, "TOPLEFT", -8, 4)
+                row.noteTint:SetPoint("BOTTOMRIGHT", row.sub, "BOTTOMRIGHT", 8, -4)
+            end
+            row.noteTint:Show()
             row.sub:Show()
-            y = y + 2 + math.max(15, math.ceil(row.sub:GetStringHeight()))
+            y = y + 5 + math.max(15, math.ceil(row.sub:GetStringHeight()))
         else
             row.sub:Hide()
         end
@@ -426,9 +491,9 @@ function Tooltip:Row(text, options)
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -self.offset)
 
-        local centerY = -(topY + bodyH * 0.5)
+        local centerY = -(topY + 10)
         row.icon:ClearAllPoints()
-        row.icon:SetPoint("LEFT", row, "TOPLEFT", inset, centerY)
+        row.icon:SetPoint("TOPLEFT", row, "TOPLEFT", inset, -topY)
         UI:SetMemberIcon(row.icon, member)
         row.icon:Show()
         row.leaderIcon:SetShown(isLeader)
@@ -529,6 +594,8 @@ function Tooltip:Badges(badges)
         if not chip then
             chip = UI.Components.CreateBadge(self.canvas, badge.id, badge.label)
             self.badges[index] = chip
+        elseif chip.SetBadge then
+            chip:SetBadge(badge.id, badge.label)
         else
             chip:SetLabel(badge.label)
             self.ctx:Color(chip.label, self.ctx.Theme[UI.Components.BadgeColor(badge.id)])
@@ -549,8 +616,9 @@ function Tooltip:Whisper(member)
     local group, data = self.host:GetGroup(), self.data
     local ok, reason
     if self.leader and SamePlayer(member, self.leader) and data.id and group then
-        ok, reason = group:WhisperResult(data.id, data.partyGUID, data.leaderName)
+        ok, reason = self.host:ContactResult(data.id, data.partyGUID, data.leaderName)
     else
+        if group and group.isSandbox then return self:Hide(true) end
         local target = Identity.BuildWhisperTarget(member.identity or member.nameKey or member.name)
         ok, reason = Compat.SendTell(target)
     end
@@ -588,7 +656,7 @@ end
 
 function Tooltip:CollectRoster()
     local data, details, leader = self.data, self.details, self.leader
-    local members = details and details.members or data and data.members or {}
+    local members = details and details.members or data and (data.members or data.raidMembers or data.rosterMembers) or {}
     local roster = self.roster
     if not roster then
         roster = {}
@@ -697,13 +765,19 @@ function Tooltip:ShowSummaryBar(total, maxPlayers, tanks, healers, damagers)
     local countText = (maxPlayers and maxPlayers > 0)
         and UI:T("raidCountCapacity", total, maxPlayers)
         or UI:T("raidCountPlain", total)
+    local compactBar = self.width < 300
+    local padX = compactBar and 8 or 12
+    local divGap = compactBar and 8 or 12
+    local roleGap = compactBar and 10 or 18
     ctx:SetText(bar.count, countText)
     local countW = math.max(36, math.ceil(bar.count:GetStringWidth()))
+    bar.count:ClearAllPoints()
+    bar.count:SetPoint("LEFT", bar, "LEFT", padX, 0)
     bar.count:SetWidth(countW + 2)
-    local x = 12 + countW + 12
+    local x = padX + countW + divGap
     bar.divider:ClearAllPoints()
     bar.divider:SetPoint("LEFT", bar, "LEFT", x, 0)
-    x = x + 1 + 14
+    x = x + 1 + divGap
     bar.values[1], bar.values[2], bar.values[3] = tanks, healers, damagers
     for index = 1, 3 do
         local item, value = bar.roles[index], bar.values[index]
@@ -715,8 +789,8 @@ function Tooltip:ShowSummaryBar(total, maxPlayers, tanks, healers, damagers)
         local lw = math.max(12, math.ceil(item.label:GetStringWidth()))
         item.label:SetWidth(lw + 2)
         item.label:ClearAllPoints()
-        item.label:SetPoint("LEFT", item.icon, "RIGHT", 6, 0)
-        x = x + 16 + 6 + lw + 18
+        item.label:SetPoint("LEFT", item.icon, "RIGHT", compactBar and 4 or 6, 0)
+        x = x + 16 + (compactBar and 4 or 6) + lw + roleGap
     end
     bar:SetSize(self.width, 32)
     bar:ClearAllPoints()
@@ -728,14 +802,20 @@ end
 function Tooltip:Listing(roster, compact, cols)
     local data = self.data
     local fullActivity = Text(data.fullActivityName) or Text(data.activityName)
-    local description = Text(data.comment)
-    local title = Text(data.name) or Text(data.title) or description or fullActivity or UI:T("members")
+    local description
+    if A.Presentation and A.Presentation.LiveComment then
+        description = Text(A.Presentation.LiveComment(data))
+    else
+        description = Text(data.comment)
+    end
+    local name = A.Presentation and A.Presentation.LiveName and Text(A.Presentation.LiveName(data))
+    local title = name or Text(data.title) or description or fullActivity or UI:T("members")
     self:Row(title, { title = true })
     if fullActivity and fullActivity ~= title then
-        self:Row(UI:T("activity") .. "：" .. fullActivity, { muted = true })
+        self:Row(UI:T("activity") .. "：" .. fullActivity:gsub(" / ", "、"), { muted = true })
     end
     if data.isLychee then
-        self:Badges({ { id = "positive", label = UI:T("lycheePremade") } })
+        self:Badges({ { id = "lychee", label = UI:T("lycheePremade") } })
     end
     if description and description ~= title then self:Row(description) end
 
@@ -764,13 +844,35 @@ function Tooltip:Listing(roster, compact, cols)
         return
     end
 
-    local function AddMember(member, isLeader)
+    local totalMembers = tonumber(data.numMembers) or 0
+    if #roster <= 1 and totalMembers > 1 and data.rosterCounts then
+        self:ShowSummaryBar(totalMembers, tonumber(data.maxNumPlayers),
+            data.rosterCounts.TANK or 0, data.rosterCounts.HEALER or 0, data.rosterCounts.DAMAGER or 0)
+    end
+    if #roster > 1 then
+        self.offset = self.offset + 6
+        self:Row(UI:T("groupMembers", #roster, data.maxNumPlayers or data.activity and data.activity.maxNumPlayers or math.max(5, #roster)), { muted = true })
+        local heading = self.rows[self.rowCount]
+        if not heading.rule then
+            heading.rule = heading:CreateTexture(nil, "BACKGROUND")
+            heading.rule:SetHeight(1)
+            heading.rule:SetPoint("TOPLEFT", 0, 4)
+            heading.rule:SetPoint("TOPRIGHT", 0, 4)
+            heading.rule:SetColorTexture(1, 1, 1, 0.15)
+        end
+        heading.rule:Show()
+    end
+    for index, member in ipairs(roster) do
+        local isLeader = (index == 1 and self.leader ~= nil) or member.isLeader == true
         local name = Name(member) or UI:T("unknown")
         local meta = Metadata(member)
         local labels, summary = Decorate(member)
         local sub = summary or labels
         if labels and summary and summary ~= labels then
             sub = labels .. " · " .. summary
+        end
+        if not sub and A:GetSetting("noteMarks") ~= false then
+            sub = Text(member.noteReason) or Text(member.note)
         end
         self:Row(name, {
             member = member,
@@ -779,10 +881,6 @@ function Tooltip:Listing(roster, compact, cols)
             meta = meta,
             sub = sub,
         })
-    end
-    for index, member in ipairs(roster) do
-        local isLeader = not member.isSolo and ((index == 1 and self.leader ~= nil and self.leader.isLeader == true) or member.isLeader == true)
-        AddMember(member, isLeader)
     end
 end
 
@@ -801,8 +899,18 @@ function Tooltip:Layout(reset, refreshedRoster)
     local ratio = UIParent:GetEffectiveScale() / scale
     local preferred = self.options.width or (plain and 300 or hint and 268 or player and 440
         or (compact and (rosterCount > 20 and (theme.tooltipRaidExpandedWidth or 880) or (theme.tooltipRaidWidth or 624)))
-        or theme.tooltipGroupWidth)
-    local width = math.min(preferred, math.max(120, UIParent:GetWidth() * ratio - 16))
+        or theme.tooltipGroupWidth + 40)
+    local screenMax = math.max(120, UIParent:GetWidth() * ratio - 16)
+    local maxWidth = screenMax
+    if not (self.options and self.options.preferBelow) then
+        local side, avail = self:SideBounds()
+        if (side == "right" or side == "left" or side == "cursor") and avail then
+            maxWidth = math.min(screenMax, math.max(MIN_OUTER_WIDTH, math.floor(avail)))
+        elseif side == "overlay" then
+            maxWidth = math.min(screenMax, math.max(MIN_OUTER_WIDTH, math.floor(screenMax * 0.55)))
+        end
+    end
+    local width = math.min(preferred, maxWidth)
     local maximumHeight = math.min(theme.tooltipMaxHeight, math.max(80, UIParent:GetHeight() * ratio - 16))
     local offset = reset and 0 or self.scroll:GetVerticalScroll()
     self.width, self.offset, self.rowCount, self.controlCount, self.badgeCount = width - 32, 0, 0, 0, 0
@@ -812,7 +920,7 @@ function Tooltip:Layout(reset, refreshedRoster)
     local cols = 1
     if compact then
         if rosterCount > 20 and self.width >= 680 then cols = 3
-        elseif self.width >= 420 then cols = 2 end
+        elseif self.width >= 360 then cols = 2 end
     end
     if plain then self:Row(data)
     elseif hint then self:Hint(data)
@@ -887,6 +995,7 @@ function Tooltip:Show(host, anchor, data, opts)
         self.details = ListingDetails(host, data, opts) or {}
     end
     self.departureX, self.departureY = GetCursorPosition()
+    self.originX, self.originY = self.departureX, self.departureY
     if self.options.pinned then self:Pin() end
     host.overlays:Show("tooltip")
     self.scroll:SetVerticalScroll(0)

@@ -7,27 +7,39 @@ local Settings = {
 
 local FRIENDLY_PLAYER_NAME_LABELS = { off = "关闭", city = "仅主城", always = "总是隐藏" }
 
-local FRIENDLY_NAME_DIALOG = "RURUTIASUITE_SHOW_FRIENDLY_PLAYER_NAMES"
+local SHOW_NAME_DIALOG = "RURUTIASUITE_SHOW_FRIENDLY_PLAYER_NAMES"
+local HIDE_NAME_DIALOG = "RURUTIASUITE_HIDE_FRIENDLY_PLAYER_NAMES"
 
-function Settings:OfferFriendlyPlayerNames(module, mode, onAccept)
+function Settings:DismissFriendlyPlayerNames()
+    if _G.StaticPopup_Hide then
+        _G.StaticPopup_Hide(SHOW_NAME_DIALOG)
+        _G.StaticPopup_Hide(HIDE_NAME_DIALOG)
+    end
+end
+
+function Settings:OfferFriendlyPlayerNames(module, mode, showNames, answer)
     local panel = _G.SettingsPanel or _G.InterfaceOptionsFrame
     if not panel or not panel.IsShown or not panel:IsShown() then return end
     local label = FRIENDLY_PLAYER_NAME_LABELS[mode]
     local dialogs, show = _G.StaticPopupDialogs, _G.StaticPopup_Show
-    if onAccept and type(dialogs) == "table" and type(show) == "function" then
-        if _G.StaticPopup_Visible and _G.StaticPopup_Visible(FRIENDLY_NAME_DIALOG) then return end
-        dialogs[FRIENDLY_NAME_DIALOG] = dialogs[FRIENDLY_NAME_DIALOG] or {
-            text = "RS 的「隐藏友方蓝名」当前设为「%s」，因此无法勾选友方玩家名字。\n\n关闭隐藏并显示友方玩家名字吗？宠物等名字会恢复原设置。",
-            button1 = "关闭隐藏并显示", button2 = "保持隐藏",
+    if type(dialogs) == "table" and type(show) == "function" then
+        local key = showNames and SHOW_NAME_DIALOG or HIDE_NAME_DIALOG
+        local action = showNames and "显示" or "隐藏"
+        dialogs[key] = dialogs[key] or {
+            text = "RS 的「隐藏友方蓝名」当前设为「%s」，这里会自动"
+                .. (showNames and "隐藏" or "显示") .. "友方玩家名字。\n\n要关闭自动控制，改为"
+                .. action .. "友方玩家名字吗？",
+            button1 = "停用并" .. action, button2 = "保持自动",
             timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-            OnAccept = function(_, action) if action then action() end end,
+            OnAccept = function(_, callback) if callback then callback(true) end end,
+            OnCancel = function(_, callback) if callback then callback(false) end end,
         }
-        if show(FRIENDLY_NAME_DIALOG, label, nil, onAccept) then return end
+        if show(key, label, nil, answer) then return true end
     end
     local now = _G.GetTime and _G.GetTime() or 0
     if self.lastFriendlyNameHint and now - self.lastFriendlyNameHint < 5 then return end
     self.lastFriendlyNameHint = now
-    module:Print("RS 正在隐藏友方蓝名（%s）。请在脱战后输入 /rs，搜索「隐藏友方蓝名」并选「关闭」，再勾选友方玩家名字。", label)
+    module:Print("RS 正在自动控制友方蓝名（%s）。请在 /rs 里将「隐藏友方蓝名」设为「关闭」，再修改友方玩家名字。", label)
 end
 
 local function SettingOrder(data, category)
@@ -450,7 +462,7 @@ local function BuildPage(context, module, data, adapter)
     local applyRow = general:QuadRow()
     applyRow:Checkbox("autoApply", {
         text = "登录时自动应用",
-        tooltip = "每次登录角色后自动应用本页保存的 CVar 设置。友方蓝名始终按所选方式处理。",
+        tooltip = "每次登录时自动应用本页设置。友方蓝名始终按所选方式处理。",
         value = profile.autoApply,
         getValue = function() return module:GetProfile().autoApply end,
         onChange = function(_, value)
@@ -479,7 +491,7 @@ local function BuildPage(context, module, data, adapter)
         local profilerRow = general:QuadRow()
         profilerRow:Checkbox("disableAddonProfiler", {
             text = "关闭插件性能分析",
-            tooltip = "登录时关闭暴雪插件性能分析，避免持续采样带来的额外开销。",
+            tooltip = "登录时关闭暴雪自带的插件性能监测，减少后台占用。",
             value = profile.disableAddonProfiler,
             getValue = function() return module:GetProfile().disableAddonProfiler end,
             onChange = function(_, value)
@@ -520,7 +532,7 @@ local function BuildPage(context, module, data, adapter)
     if module:HasAnyFriendlyPlayerNameCVar() then
         interface:FieldRow():Dropdown("friendlyPlayerNameMode", {
             text = "隐藏友方蓝名",
-            tooltip = ("隐藏友方玩家、宠物、仆从、守卫和图腾头顶的蓝色名字。关闭时恢复原设置并交还控制。仅主城模式在主城隐藏，出城时恢复进城前的设置。总是隐藏在所有区域生效。默认设为%s。")
+            tooltip = ("仅主城：主城隐藏友方蓝名，野外和副本自动显示友方玩家名字，宠物、仆从、守卫和图腾恢复原设置。总是隐藏：所有区域都隐藏。关闭：由游戏设置控制。手动更改友方玩家名字时，可按提示停用自动控制。默认设为%s。")
                 :format(defaultFriendlyPlayerNameLabel),
             options = FRIENDLY_PLAYER_NAME_LABELS,
             order = { "off", "city", "always" },
@@ -571,7 +583,7 @@ local function BuildPage(context, module, data, adapter)
         elseif entry.kind == "healing" then
             effectRow:Checkbox("floatingCombatTextCombatHealing", {
                 text = "治疗数字",
-                tooltip = "显示对目标造成的治疗数字；直接读取并修改游戏 CVar，不写入 RS 配置。",
+                tooltip = "显示对目标造成的治疗数字，直接修改游戏设置。",
                 value = RuntimeCombatTextToggle(module, "floatingCombatTextCombatHealing"),
                 getValue = function()
                     return RuntimeCombatTextToggle(module, "floatingCombatTextCombatHealing")
@@ -595,7 +607,7 @@ local function BuildPage(context, module, data, adapter)
     if module:CVarExists("WorldTextScale") then
         effects:Row():Slider("WorldTextScale", {
             text = "伤害数字尺寸",
-            tooltip = "调整系统伤害、治疗等世界浮动文字缩放倍率（0.5-2.5）；直接读取并修改游戏 CVar，不写入 RS 配置。",
+            tooltip = "调整伤害、治疗等浮动数字大小（0.5-2.5），直接修改游戏设置。",
             value = RuntimeWorldTextScale(module),
             getValue = function() return RuntimeWorldTextScale(module) end,
             min = WORLD_TEXT_SCALE_MIN,
@@ -611,7 +623,7 @@ local function BuildPage(context, module, data, adapter)
     if module:CVarExists("floatingCombatTextCombatDamageDirectionalScale") then
         effects:Row():Slider("floatingCombatTextCombatDamageDirectionalScale", {
             text = "伤害跳转方式",
-            tooltip = "0 为经典垂直弹出，1-5 为方向扩散弹出（数值越大扩散越广）；直接读取并修改游戏 CVar，不写入 RS 配置。",
+            tooltip = "0 为经典垂直弹出，1-5 为向四周扩散，数值越大扩散越广；直接修改游戏设置。",
             value = RuntimeDirectionalScale(module),
             getValue = function() return RuntimeDirectionalScale(module) end,
             min = DIRECTIONAL_SCALE_MIN,
@@ -638,9 +650,9 @@ local function BuildPage(context, module, data, adapter)
             onAction = function()
                 page:ClosePopovers()
                 page:ShowTextDialog({
-                    title = "恢复 CVAR 预设", confirmLabel = "恢复预设",
-                    description = "恢复本页支持的推荐 CVAR 设置。",
-                    value = ("本页的自定义 CVAR 数值将恢复为推荐值，隐藏友方蓝名恢复为%s。其他模块保留当前设置。")
+                    title = "恢复默认设置", confirmLabel = "恢复预设",
+                    description = "恢复本页推荐的游戏设置？",
+                    value = ("本页各项游戏设置将恢复为推荐值，隐藏友方蓝名恢复为%s。")
                         :format(defaultFriendlyPlayerNameLabel),
                     onConfirm = function()
                         module:ResetToRecommended()
@@ -677,7 +689,7 @@ function Settings:Register(module, data, adapter)
     end
     local definition = {
         title = "游戏设置",
-        description = "集中管理常用 CVAR；高级数值通过齿轮调整并按当前 Build 能力应用。",
+        description = "管理常用游戏设置，高级项点齿轮调整。",
         group = "pinned",
         navigationOrder = 40,
         searchKeywords = searchKeywords,

@@ -1,8 +1,5 @@
 
 LycheeGroupForeverDB = {
-["schema"] = 1,
-["blockedLeaders"] = {
-},
 ["settings"] = {
 ["settings.guideSeen"] = true,
 ["settings.defaultAccountBindingSet"] = true,
@@ -20,6 +17,11 @@ LycheeGroupForeverDB = {
 },
 },
 },
+["blockedMemberKeywords"] = {
+},
+["blockedLeaders"] = {
+},
+["schema"] = 1,
 ["themes"] = {
 ["packages"] = {
 },

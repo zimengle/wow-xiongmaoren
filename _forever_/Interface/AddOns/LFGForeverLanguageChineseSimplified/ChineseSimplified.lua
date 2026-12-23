@@ -70,6 +70,10 @@ pack.strings = {
 	SETTINGS_WHISPER_LOG_SIZE_LABEL = "悄悄话记录数量",
 	-- How many received whispers the Whispers tab keeps. When there are more, the oldest are removed.
 	SETTINGS_WHISPER_LOG_SIZE_TOOLTIP = "悄悄话标签页保留多少条收到的悄悄话。超过时，最早的悄悄话会被移除。",
+	-- Whisper in a popup
+	SETTINGS_WHISPER_IN_POPUP_LABEL = "用弹出窗口发悄悄话",
+	-- When on, Ask to Join, Send Message and Whisper open a small popup to type your whisper in. When off, they open Blizzard's chat box, which can cause Lua errors in chat until you /reload.
+	SETTINGS_WHISPER_IN_POPUP_TOOLTIP = "开启时，申请加入、发送信息和悄悄话会打开一个小弹出窗口，供你输入悄悄话。关闭时，它们会打开暴雪的聊天输入框，在你/reload之前可能导致聊天出现Lua错误。",
 	-- Auto-whisper on Ask to Join
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_LABEL = "申请加入时自动发送悄悄话",
 	-- When on, Ask to Join whispers the group leader your message. When off, it opens a whisper so you can type your own.
@@ -131,7 +135,7 @@ pack.strings = {
 	-- Sort players by
 	SETTINGS_PLAYER_SORT_LABEL = "玩家排序方式",
 	-- How players are ordered in the Players list. Your own listing comes first, then friends, players you rated 3 stars and guild members. Players you rated 1 star come last.
-	SETTINGS_PLAYER_SORT_PARTS_TOOLTIP = "玩家列表中玩家的排列顺序。你自己列出的信息排在最前面，然后是好友、你评为3颗星的玩家和公会成员。你评为1颗星的玩家排在最后。",
+	SETTINGS_PLAYER_SORT_PARTS_TOOLTIP = "玩家列表中玩家的排列顺序。你自己列出的信息排在最前面，然后是好友和公会成员。",
 	-- Newest listings
 	PLAYER_SORT_NEWEST = "最新列出",
 	-- New listings at the top.
@@ -274,6 +278,26 @@ pack.strings = {
 	RAID_SEND_LOOT_RULES_SOLO = "加入小队或团队后才能发送你的战利品规则。",
 	-- Your loot rules can't be sent during a boss fight or while the game hides chat.
 	RAID_SEND_LOOT_RULES_LOCKED = "首领战期间或游戏隐藏聊天时，无法发送你的战利品规则。",
+	-- Apply groups
+	RAID_APPLY_GROUPS = "应用小队",
+	-- Move everyone in your raid into the group the Raid groups grid shows them in.
+	RAID_APPLY_GROUPS_TOOLTIP = "将团队中的每个人移动到团队队伍中显示的小队。",
+	-- Join a raid to move its players into groups.
+	RAID_APPLY_GROUPS_NOT_RAID = "加入团队后才能把玩家移动到各自的小队。",
+	-- Only the raid leader or an assistant can move players into groups.
+	RAID_APPLY_GROUPS_NOT_LEADER = "只有团队领袖或团队助理才能把玩家移动到各自的小队。",
+	-- Moving players into their groups...
+	RAID_APPLY_GROUPS_MOVING = "正在把玩家移动到各自的小队……",
+	-- Some players in your raid can't be read yet. Try again in a moment.
+	RAID_APPLY_GROUPS_UNREAD = "暂时无法读取团队中的部分玩家。请稍后再试。",
+	-- Everyone is already in their group.
+	RAID_APPLY_GROUPS_IN_PLACE = "所有人都已在自己的小队中。",
+	-- Groups can't be changed during combat or a boss fight.
+	RAID_APPLY_GROUPS_COMBAT = "战斗中或首领战期间无法调整小队。",
+	-- Groups can't be changed while these players are in combat:
+	RAID_APPLY_GROUPS_IN_COMBAT = "以下玩家正在战斗中，无法调整小队：",
+	-- %s stopped before everyone was in their group.
+	RAID_APPLY_GROUPS_STOPPED_FORMAT = "%s在所有人进入自己的小队之前停止了。",
 	-- My templates
 	MY_TEMPLATES = "我的模板",
 	-- Save new template
@@ -303,8 +327,12 @@ pack.strings = {
 	-- The Raid groups grid (machine drafts, for a native speaker to review).
 	-- Group %d (Blizzard's GROUP_NUMBER)
 	RAID_GROUP_NUMBER_FORMAT = "小队%d",
-	-- Bench
-	RAID_BENCH = "替补",
+	-- 1 player is not visible due to the raid size.
+	RAID_NOT_VISIBLE_ONE = "因团队规模限制，有1名玩家未显示。",
+	-- %d players are not visible due to the raid size.
+	RAID_NOT_VISIBLE_FORMAT = "因团队规模限制，有%d名玩家未显示。",
+	-- Choose a bigger Raid size in Raid settings to see them.
+	RAID_NOT_VISIBLE_TOOLTIP = "在团队设置中选择更大的团队规模即可看到他们。",
 	-- Any
 	RAID_CELL_ANY = "任何人",
 	-- %s (%s): a class and its role
@@ -405,6 +433,24 @@ pack.strings = {
 	SETTINGS_ASK_FOR_PLAYER_NOTE_LABEL = "评价时询问备注",
 	-- After you rate a player with the stars, open a box to write a note about them.
 	SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP = "用星星评价玩家后，打开一个窗口，为其写下备注。",
+	-- core/onestarwarning.lua: the popup when a player you rated 1 star is in
+	-- your group, its chat lines, and the settings row that turns it off.
+	-- %s has a 1-star rating and is in your group. (the popup's sentence; %s is the name, in red)
+	ONE_STAR_WARNING_TEXT_FORMAT = "%s的评价为1颗星，目前在你的队伍中。",
+	-- Don't show this again (the popup's checkbox; Blizzard's CONFIRM_POPUP_DONT_SHOW_AGAIN)
+	ONE_STAR_WARNING_DONT_SHOW = "不再显示",
+	-- Send to chat (the popup's button)
+	ONE_STAR_WARNING_SEND = "发送到聊天",
+	-- %s is no longer rated 1 star, so nothing was sent. (after "LFG Forever: ")
+	ONE_STAR_WARNING_NOT_ONE_STAR_FORMAT = "%s的评价已不是1颗星，因此没有发送任何内容。",
+	-- Join a party or raid to send your rating. (after "LFG Forever: ")
+	ONE_STAR_WARNING_SEND_SOLO = "加入小队或团队后才能发送你的评价。",
+	-- Your rating can't be sent during a boss fight or while the game hides chat. (after "LFG Forever: ")
+	ONE_STAR_WARNING_SEND_LOCKED = "首领战期间或游戏隐藏聊天时，无法发送你的评价。",
+	-- Warn about 1-star players
+	SETTINGS_WARN_ABOUT_ONE_STAR_LABEL = "警告1颗星玩家",
+	-- Shows a popup when a player you rated 1 star is in your group, whether they join you or you join them. Not shown during combat.
+	SETTINGS_WARN_ABOUT_ONE_STAR_TOOLTIP = "你评为1颗星的玩家在你的队伍中时，显示提示窗口，无论是对方加入你还是你加入对方。战斗中不会显示。",
 	-- Show minimap button
 	SETTINGS_MINIMAP_BUTTON_LABEL = "显示小地图按钮",
 	-- Show a button on the edge of the minimap that opens and closes LFG Forever. Drag it to move it. /lfg works either way.
@@ -441,20 +487,42 @@ pack.strings = {
 	COPY_CHARACTER_NAME_POPUP_TEXT = "按Ctrl+C复制名称。",
 	-- View character armory (the three lists' right-click menu)
 	VIEW_ARMORY = "在英雄榜查看角色",
+	-- Tell %s:  (Blizzard's own CHAT_WHISPER_SEND, as the zhCN client has it)
+	WHISPER_POPUP_PROMPT_FORMAT = "告诉%s： ",
+	-- Send (Blizzard's own SEND_LABEL, as the zhCN client has it)
+	WHISPER_POPUP_SEND = "发送",
+	-- Your whisper can't be sent during a boss fight or while the game hides chat.
+	WHISPER_POPUP_SEND_LOCKED = "首领战期间或游戏隐藏聊天时，无法发送你的悄悄话。",
 	-- Collapse (Compact mode's toggle; Blizzard's own CONTEXT_ACTION_LABEL_COLLAPSE, as the zhCN client has it)
 	COMPACT_COLLAPSE = "收起",
 	-- Hide the filters, whispers and player ratings to make the window narrower. Your filters still apply.
-	COMPACT_COLLAPSE_TOOLTIP = "隐藏筛选条件、悄悄话和玩家评价以缩小窗口。你的筛选条件仍然有效。",
+	COMPACT_COLLAPSE_TOOLTIP = "隐藏筛选条件和悄悄话以缩小窗口。你的筛选条件仍然有效。",
 	-- Expand (Blizzard's own CONTEXT_ACTION_LABEL_EXPAND, as the zhCN client has it)
 	COMPACT_EXPAND = "展开",
 	-- Show the filters, whispers and player ratings again.
-	COMPACT_EXPAND_TOOLTIP = "再次显示筛选条件、悄悄话和玩家评价。",
+	COMPACT_EXPAND_TOOLTIP = "再次显示筛选条件和悄悄话。",
 	-- The filters are hidden, but they are still used in your search.
 	COMPACT_FILTERS_TOOLTIP = "筛选条件已隐藏，但仍会用于你的搜索。",
+	-- Export ratings and notes
+	SETTINGS_EXPORT_RATINGS_LABEL = "导出评价和备注",
+	-- Puts all your ratings and notes into one string to copy and share. Other players can add it with the Import button below.
+	SETTINGS_EXPORT_RATINGS_TOOLTIP = "将你所有的评价和备注放进一段文本，方便复制和分享。其他玩家可以用下方的“导入”按钮添加。",
+	-- Export
+	EXPORT = "导出",
+	-- Import ratings and notes
+	SETTINGS_IMPORT_RATINGS_LABEL = "导入评价和备注",
+	-- Paste a string from another player to add their ratings and notes. Your own ratings and notes will not change.
+	SETTINGS_IMPORT_RATINGS_TOOLTIP = "粘贴其他玩家分享的文本，以添加其中的评价和备注。你自己的评价和备注不会改变。",
+	-- Import
+	IMPORT = "导入",
 	-- Player ratings and notes
 	SETTINGS_RESET_PLAYER_RATINGS_LABEL = "玩家评价和备注",
 	-- Delete every rating and note you gave to other players, on all your characters.
 	SETTINGS_RESET_PLAYER_RATINGS_TOOLTIP = "删除你在所有角色上给其他玩家的每一条评价和备注。",
+	-- Window scale
+	SETTINGS_WINDOW_SCALE_LABEL = "窗口缩放",
+	-- Makes the LFG Forever window and its text bigger or smaller. Tooltips, menus and popups keep the game's size.
+	SETTINGS_WINDOW_SCALE_TOOLTIP = "放大或缩小LFG Forever窗口及其文字。鼠标提示、菜单和弹出窗口保持游戏的大小。",
 	-- Window position and size
 	SETTINGS_RESET_WINDOW_LABEL = "窗口位置和大小",
 	-- Move the LFG Forever window back to where it first opened, at its original size.
@@ -487,6 +555,8 @@ pack.strings = {
 	HIDE_GROUP = "隐藏此队伍",
 	-- Delist
 	DELIST = "移出列表",
+	-- Bosses Defeated:
+	BOSSES_DEFEATED = "击败首领：",
 	-- Lvl (Blizzard's zhCN LEVEL_ABBR is the Latin "Lvl")
 	LEVEL_ABBR = "Lvl",
 	-- %d |4activity:activities;
@@ -590,6 +660,24 @@ pack.strings = {
 	RESET_PLAYER_RATINGS_CONFIRM_FORMAT = "删除所有玩家评价和备注？\n评价：%d。备注：%d。此操作无法撤销。",
 	-- all player ratings and notes deleted. (after "LFG Forever: ")
 	PLAYER_RATINGS_DELETED = "已删除所有玩家评价和备注。",
+	-- Copy the string with Ctrl+C.\nRatings: %d. Notes: %d. Anyone who imports it sees your notes too.
+	EXPORT_RATINGS_POPUP_FORMAT = "按Ctrl+C复制文本。\n评价：%d。备注：%d。导入它的人也会看到你的备注。",
+	-- Your ratings and notes are too many to fit in one string.
+	EXPORT_RATINGS_TOO_MANY = "你的评价和备注太多，无法放入一段文本。",
+	-- Paste the string with Ctrl+V
+	IMPORT_RATINGS_HINT = "按Ctrl+V粘贴文本",
+	-- New: %d rating(s), %d note(s). (the line above the Import box)
+	IMPORT_RATINGS_NEW_FORMAT = "新增：%d条评价，%d条备注。",
+	-- Kept as yours: %d rating(s), %d note(s). (its second line)
+	IMPORT_RATINGS_KEPT_FORMAT = "保留你的：%d条评价，%d条备注。",
+	-- This is not a ratings string from LFG Forever.
+	IMPORT_RATINGS_NOT_OURS = "这不是LFG Forever的评价文本。",
+	-- This string is from a newer LFG Forever. Update the addon to import it.
+	IMPORT_RATINGS_NEWER = "此文本来自更新版本的LFG Forever。请更新插件后再导入。",
+	-- Nothing new: you already have all of it.
+	IMPORT_RATINGS_NOTHING_NEW = "没有新内容：你已经拥有全部内容。",
+	-- imported %d rating(s) and %d note(s). (after "LFG Forever: ")
+	RATINGS_IMPORTED_FORMAT = "已导入%d条评价和%d条备注。",
 
 	-- core/playernotes.lua: a player's note, its line in the tooltips, and
 	-- Rate a player: the menus' entry and its popup.
@@ -733,6 +821,12 @@ pack.strings = {
 	GROUP_HAS_TANK = "已有坦克",
 	-- Has healer (LFG_LIST_HAS_HEALER)
 	GROUP_HAS_HEALER = "已有治疗者",
+	GROUP_NO_BOSSES_DEFEATED = "未击败首领",
+	GROUP_NO_BOSSES_DEFEATED_TOOLTIP = "显示未击败首领的队伍。",
+	-- No bosses defeated (Find players)
+	PLAYER_NO_BOSSES_DEFEATED = "未击败首领",
+	-- Show players without defeated bosses.
+	PLAYER_NO_BOSSES_DEFEATED_TOOLTIP = "显示未击败首领的玩家。",
 	-- No groups with...
 	GROUP_CLASSES_NONE = "排除职业……",
 	-- No %s
@@ -864,6 +958,8 @@ pack.strings = {
 	ACTIVITY_HEADER_DEFAULT = "按活动过滤",
 	-- %d |4activity:activities; selected
 	ACTIVITY_HEADER_FORMAT = "已选择%d项活动",
+	-- No results found
+	ACTIVITY_SEARCH_NO_RESULTS = "没有找到相关结果",
 	-- Set Favorite
 	SET_FAVORITE = "设置为偏好",
 	-- Remove Favorite

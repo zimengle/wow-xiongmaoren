@@ -189,21 +189,21 @@ function Definition:GetStatusText()
     local settings = self:GetSettings()
     local actual = Value(Adapter:GetValue())
     local actualText = actual == "1" and "开启" or (actual == "0" and "关闭" or "未知")
-    if not settings.managed or not self._active then return "未接管 · 游戏设置" .. actualText end
-    if not self._worldReady then return "等待进入世界 · 游戏设置" .. actualText end
+    if not settings.managed or not self._active then return "跟随系统设置 · 当前" .. actualText end
+    if not self._worldReady then return "加载中 · 当前" .. actualText end
     local desired, reason = self:ResolveDesired()
     if not desired then
-        return "待识别 · 保留游戏设置（" .. actualText .. "）"
+        return "待识别 · 当前" .. actualText
             .. (reason and reason ~= "" and reason ~= "待识别" and " · " .. reason or "")
     end
     if actual ~= desired then
         if Adapter:IsInCombat() then
             return "等待脱战 · 将" .. (desired == "1" and "开启" or "关闭")
-                .. " · 游戏设置" .. actualText
+                .. " · 当前" .. actualText
         end
-        return (self._failed and "未生效 · 请重试" or "等待应用") .. " · 游戏设置" .. actualText
+        return (self._failed and "设置未生效，请重试" or "正在生效") .. " · 当前" .. actualText
     end
-    if self._failed then return "未生效 · 请重试 · 游戏设置" .. actualText end
+    if self._failed then return "设置未生效，请重试 · 当前" .. actualText end
     return actualText .. (reason and reason ~= "" and " · " .. reason or "")
 end
 

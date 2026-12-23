@@ -610,7 +610,7 @@ RXPGuides.RegisterGuide([[
 
 step
     .goto Eversong Woods,47.26,46.31
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Jaronis|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jaronis|r (NOT TRANSLATED IN :frFR YET)
     .accept 8472 >> Acceptez la quête Un mauvais fonctionnement
     .target Magister Jaronis
 step
@@ -784,7 +784,7 @@ step
     .complete 8472,1 --Collect Arcane Core (x6)
     .mob +Arcane Patroller
 step
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Jaronis|r, |cRXP_FRIENDLY_Kan'ren|r, et à |cRXP_FRIENDLY_Aeldon|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jaronis|r, |cRXP_FRIENDLY_Kan'ren|r, and |cRXP_FRIENDLY_Aeldon|r (NOT TRANSLATED IN :frFR YET)
     .turnin 8472 >> Rendez la quête Un mauvais fonctionnement
     .accept 8895 >> Acceptez la quête Une livraison au sanctum septentrional
     .target +Magister Jaronis
@@ -7493,7 +7493,7 @@ step << Rogue
 step << Rogue
     .goto Silvermoon City,79.70,52.16
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Zelanis|r
-    >>Vérifiez que vous ayez bien appris [Embuscade] et [Rupture] pour une quête plus tard << tbc
+    >>Vérifiez que vous ayez appris [Embuscade] et [Rupture] pour une quête à venir << tbc
     .accept 10794 >>Accept Rogues of the Shattered Hand
     .train 8676 >>Apprenez [Embuscade] << tbc
     .train 1943 >>Apprenez [Rupture] << tbc

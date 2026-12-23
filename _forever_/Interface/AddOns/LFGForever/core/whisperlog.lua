@@ -120,17 +120,17 @@ LFGF.WHISPER_TOOLTIP_MAX_CHARS = TOOLTIP_MAX_CHARS
 ---     needs a playerLocation that IsChatLineID (:1479-1490), so this is what
 ---     puts REPORT PLAYER in the menu, against this very whisper.
 ---   * guid -- the 12th, which is what a playerLocation is built from.
----   * chatType "WHISPER", which UnitPopupPopoutChatButtonMixin:CanShow tests
----     for (:412-424), earning Pop Out Chat a place.
+--- And NOT chatType "WHISPER": UnitPopupPopoutChatButtonMixin:CanShow tests for
+--- it (:412-424), and without it the menu has no Move to Whisper Window, a
+--- chat action LFG Forever does not offer (.claude/rules/whisper-popup.md).
+--- Blizzard's Whisper opens LFG Forever's whisper popup while Whisper in a
+--- popup is on (the shared modifier, core/playerrow.lua).
 ---
 --- In chat-messaging lockdown the sender's name cannot be read, and the menu
 --- does not open at all (Row.OpenMenu says why).
 ---
---- VIEW CHARACTER ARMORY, THEN RATE A PLAYER, LAST: LFG Forever's own, for
---- the sender (LFGF.AddArmoryEntry, core/main.lua,
---- .claude/rules/armory-link.md; LFGF.AddRatePlayerEntry,
---- core/playernotes.lua, with the whisper's GUID,
---- .claude/rules/rate-a-player.md).
+--- VIEW CHARACTER ARMORY, LAST: LFG Forever's own, for the sender
+--- (LFGF.AddArmoryEntry, core/main.lua, .claude/rules/armory-link.md).
 local function ShowRowMenu(row)
 	local entry = row.entry
 	if not entry then
@@ -139,12 +139,10 @@ local function ShowRowMenu(row)
 
 	local guid = LFGF.Readable(entry.guid, nil)
 	Row.OpenMenu(row, entry.name, {
-		chatType = "WHISPER",
 		lineID = LFGF.Readable(entry.lineID, nil),
 		guid = guid,
 	}, function(rootDescription)
 		LFGF.AddArmoryEntry(rootDescription, entry.name)
-		LFGF.AddRatePlayerEntry(rootDescription, entry.name, guid)
 	end)
 end
 
@@ -189,11 +187,6 @@ end
 --- the view's on a new frame, and flatten every two-line row built from scratch.
 local function BuildRow(row)
 	Row.Build(row)
-
-	-- PLAYER RATINGS, PHASE 3: the sender's rating as a 2 px strip over the
-	-- band's left edge (LFGF.CreateRatingStrip, core/main.lua), written on every
-	-- fill.
-	row.RatingStrip = LFGF.CreateRatingStrip(row)
 
 	-- THE ACTION LINE, under the name: Remove | Location | Invite. Text links
 	-- drawn the way the filter panel draws its links. Invite comes from the
@@ -278,24 +271,6 @@ local function BuildRow(row)
 			return
 		end
 		LFGF.ShowTextTooltip(self, TruncateForTooltip(entry.text), true)
-		-- PLAYER RATINGS, PHASE 3: under the message, the sender's rating as the
-		-- stars tooltip words it, in the rating's colour (the author's decisions,
-		-- 2026-11-13). Nothing for a sender not rated or not readable.
-		local line, r, g, b = LFGF.PlayerRatingLine(entry.name)
-		if line then
-			GameTooltip:AddLine(line, r, g, b, true)
-		end
-		-- PLAYER NOTES: then the sender's note, a gold "Note:" and the note in
-		-- white, wrapped (the author's decisions, 2026-11-27). Nothing for a
-		-- sender with no note or not readable. .claude/rules/player-notes.md
-		local note = LFGF.PlayerNoteLine(entry.name)
-		if note then
-			GameTooltip:AddLine(note, HIGHLIGHT_FONT_COLOR.r, HIGHLIGHT_FONT_COLOR.g, HIGHLIGHT_FONT_COLOR.b, true)
-		end
-		-- Show again after the lines are added, so the tooltip fits them.
-		if line or note then
-			GameTooltip:Show()
-		end
 	end)
 	row:SetScript("OnLeave", GameTooltip_Hide)
 
@@ -453,7 +428,6 @@ local function FillRow(row, entry)
 	row.entry = entry
 
 	Row.Fill(row, entry)
-	LFGF.ShowRatingStrip(row.RatingStrip, entry.name)
 
 	UpdateActions(row, entry)
 end
@@ -580,20 +554,6 @@ function LFGF.CreateWhisperLog(parent)
 		end
 		self.EmptyText:SetShown(self.Provider:GetSize() == 0)
 	end
-
-	-- A RATING SAVED OR CLEARED, or the Player ratings setting switched: the
-	-- drawn rows are re-marked in place. Hidden or not: the log is on another
-	-- tab than the Player ratings tab where a rating is made or cleared, and its
-	-- rows are not refilled when the tab comes back.
-	local function RemarkRows()
-		scrollBox:ForEachFrame(function(row, entry)
-			if row.RatingStrip and entry then
-				LFGF.ShowRatingStrip(row.RatingStrip, entry.name)
-			end
-		end)
-	end
-	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATING_CHANGED, RemarkRows, log)
-	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, RemarkRows, log)
 
 	-- A LOCATION LOOKUP ASKED, ANSWERED OR OVER: every drawn row's action line is
 	-- laid out again, so each row of that player shows the answer and every

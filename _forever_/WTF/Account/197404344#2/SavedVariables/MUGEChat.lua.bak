@@ -1,0 +1,2 @@
+
+MUGEChatWelcome = true

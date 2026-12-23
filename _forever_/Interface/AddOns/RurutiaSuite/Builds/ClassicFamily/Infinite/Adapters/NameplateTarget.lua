@@ -34,9 +34,18 @@ end
 local function Token(value)
     if Plain(value) and type(value) == "string" and value ~= "" then return value end
 end
+local function BoundUnit(frame)
+    if not frame then return nil end
+    -- Forever oUF updates __unit on reuse. Only older layouts use unit.
+    local unit = frame.__unit
+    if not Plain(unit) then return nil end
+    if unit == nil then return Token(frame.unit) end
+    return Token(unit)
+end
 function Adapter:GetUnit(plate)
     -- Forever keeps the token in unitToken; Retail-style clients in namePlateUnitToken.
     return Token(plate.unitToken) or Token(plate.namePlateUnitToken)
+        or BoundUnit(plate.unitFrame)
         or Token(plate.UnitFrame and plate.UnitFrame.unit)
 end
 local function CanAttack(unit)
@@ -47,7 +56,7 @@ function Adapter:GetAnchor(unit)
     local plate = _G.C_NamePlate.GetNamePlateForUnit(unit)
     if not plate or (plate.IsForbidden and plate:IsForbidden()) then return nil end
     if ns.NameplateTargetIntegration then
-        local anchor = ns.NameplateTargetIntegration:GetAnchor(unit, plate)
+        local anchor = ns.NameplateTargetIntegration:GetAnchor(unit, plate, BoundUnit)
         if anchor then return anchor, false end
     end
     local frame = plate.UnitFrame

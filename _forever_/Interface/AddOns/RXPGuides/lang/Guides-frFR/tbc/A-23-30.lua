@@ -46,7 +46,7 @@ step
 step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .target Innkeeper Helbrek
     .bindlocation 2104
 step
@@ -2596,7 +2596,7 @@ step
 .dungeon Stockades
     #ah
     >>Ramassez les |cRXP_LOOT_Clara's Fresh Apples|r sur la table
-    >>Si vous avez besoin d'[Etoffe de soie] achetez-en à l'Hôtel des Ventes
+    >>Si vous avez toujours besoin d' [Etoffe de soie] vous pouvez en acheter à l'Hôtel des Ventes
     .complete 2746,2 -- Clara's Fresh Apple (2)
     .goto Elwynn Forest,33.952,57.162
     .complete 2746,1 -- Silk Cloth (3)
@@ -3137,7 +3137,7 @@ step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
     .target Innkeeper Helbrek
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .bindlocation 2104
 step
     .goto Wetlands,10.585,60.592
@@ -5011,7 +5011,7 @@ step
 step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .target Innkeeper Helbrek
     .bindlocation 2104
 step
@@ -5298,7 +5298,7 @@ step << !Mage
     .zone Stormwind City >> Prenez le Tram des profondeurs pour Stormwind
 step << Mage
     #optional
-    .cast 3561 >>Lancez [Téléportation : Stormwind]
+    .cast 3561 >>Lancez [Téléportation : Hurlevent]
     .usespell 3561
     .zoneskip Stormwind City
 step
@@ -5788,7 +5788,7 @@ step << Human !Paladin !Warlock
     .itemcount 2411,<1 -- Black Stallion Bridle
 step << Mage
     #optional
-    .cast 3561 >>Lancez [Téléportation : Stormwind]
+    .cast 3561 >>Lancez [Téléportation : Hurlevent]
     .usespell 3561
     .zoneskip Stormwind City
 step << !Mage
@@ -5802,7 +5802,7 @@ step
     .zone Stormwind City >> Return to Stormwind City
 step << Shaman
 	.goto Stormwind City,61.822,83.991
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Farseer Umbrua|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à la |cRXP_FRIENDLY_Long-voyante Umbrua|r
     .accept 10491 >> Acceptez la quête L'appel de l'air
 	.trainer >> Apprenez vos sorts de classe
     .target Farseer Umbrua
@@ -5964,7 +5964,7 @@ step << skip
 	.goto Ironforge,61.34,89.25
 	.train 197 >> Acheter la compétence pour porter des haches à deux mains << !Rogue
 	.train 266 >> Apprenez la compétence pour porter des Fusils << Hunter/Warrior/Rogue
-    .train 199 >> Acheter la compétence pour porter des masses à deux mains << Warrior/Shaman
+    .train 199 >> Achetez la compétence pour porter des masses à deux mains << Warrior/Shaman
     .train 198 >> Acheter la compétence pour porter des masses à une main << Rogue/Shaman
     .train 44 >> Acheter la compétence pour porter des haches à une main << Warrior wotlk/Shaman/Rogue wotlk
     .zoneskip Wetlands
@@ -6149,7 +6149,7 @@ step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
     .target Innkeeper Helbrek
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .bindlocation 2104
 step
     .goto Wetlands,10.585,60.592
@@ -6168,7 +6168,7 @@ step
     .mob Tapoke "Slim" Jahn
 step
     .goto Wetlands,10.795,59.616
-    >>Courez vite à l'extérieur !
+    >>Sortez rapidement !
     >>|cRXP_WARN_Vainquez contre |cRXP_ENEMY_Tapoke "Slim" Jahn|r. |cRXP_ENEMY_Slim's Friend|r s'enfuira une fois que |cRXP_ENEMY_Tapoke "Slim" Jahn|r se rendra|r
     >>|cRXP_WARN_Utilisez n'importe lequel contrôle des foules (CC) sur |cRXP_ENEMY_Slim's Friend|r si nécessaire|r
     .complete 1249,1 --1/1 Defeat Tapoke Jahn

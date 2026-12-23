@@ -126,25 +126,54 @@ local function HasGuild(row)
     return row.isGuildMate == true or (row.numGuildMates or 0) > 0
 end
 
-local function Matches(row, filters, player, keyword, included, blockedLeaders)
-    if row.isDelisted or row.hasSelf or not MatchesActivities(row, filters) then return false end
+local advertisedRoles = { TANK = "LEADER_ROLE_TANK", HEALER = "LEADER_ROLE_HEALER", DAMAGER = "LEADER_ROLE_DAMAGER" }
+
+local function InMode(row, filters, blockedLeaders)
+    if row.isDelisted or row.hasSelf or row.keywordBlocked then return false end
     if blockedLeaders and row.leaderKey
         and (blockedLeaders[row.leaderKey] or blockedLeaders[row.leaderKeyLower or row.leaderKey:lower()]) then return false end
-    if filters.lycheeOnly and not row.isLychee then return false end
+    local solo = row.numMembers == 1 and not row.isLychee
+    return solo == (filters.intent == "solo") and (filters.intent ~= "lychee" or row.isLychee)
+end
+
+local function Matches(row, filters, player, keyword, included)
+    local solo = filters.intent == "solo"
+    if not MatchesActivities(row, filters) then return false end
+    if filters.intent == "solo" then
+        local soloRole = filters.soloRole
+        if type(soloRole) == "string" then
+            local key = advertisedRoles[soloRole]
+            local advertised = key and row[key]
+            if advertised == nil and key and row.rosterCounts then advertised = row.rosterCounts[key] end
+            if not advertised then return false end
+        elseif type(soloRole) == "table" and next(soloRole) ~= nil then
+            local matched = false
+            for token, enabled in pairs(soloRole) do
+                if enabled then
+                    local key = advertisedRoles[token]
+                    local advertised = key and row[key]
+                    if advertised == nil and key and row.rosterCounts then advertised = row.rosterCounts[key] end
+                    if advertised then matched = true; break end
+                end
+            end
+            if not matched then return false end
+        end
+    end
     local level = row.leaderLevel
     if filters.minLevel and (not level or level < filters.minLevel) then return false end
     if filters.maxLevel and (not level or level > filters.maxLevel) then return false end
     local members = row.numMembers
-    if filters.minMembers and (not members or members < filters.minMembers) then return false end
-    if filters.maxMembers and (not members or members > filters.maxMembers) then return false end
+    if not solo and filters.minMembers and (not members or members < filters.minMembers) then return false end
+    if not solo and filters.maxMembers and (not members or members > filters.maxMembers) then return false end
     if filters.friendsOnly and not HasFriend(row) or filters.guildOnly and not HasGuild(row) then return false end
-    return MatchesText(row, keyword, filters.searchMode)
-        and MatchesRoles(row, filters) and MatchesParty(row, filters, player, included)
+    return (MatchesText(row, keyword, filters.searchMode) or solo and Contains(row.leaderName, keyword))
+        and (solo or MatchesRoles(row, filters)) and MatchesParty(row, filters, player, included)
 end
 
 function F.Matches(row, filters, player, blockedLeaders)
     local included = filters.includedClasses and next(filters.includedClasses) and filters.includedClasses or nil
-    return Matches(row, filters, player, filters.keyword:lower(), included, blockedLeaders)
+    local eligible = InMode(row, filters, blockedLeaders)
+    return eligible and Matches(row, filters, player, filters.keyword:lower(), included), eligible
 end
 
 local function SortValue(row, order)
@@ -177,22 +206,27 @@ local function SortCompare(left, right)
     return left.id < right.id
 end
 
-function F.Select(rows, filters, player, out, blockedLeaders)
+function F.Select(rows, filters, player, out, blockedLeaders, modeIDs)
     local selected = out and Wipe(out) or {}
     Wipe(sortValues)
     local keyword = filters.keyword:lower()
     local included = filters.includedClasses and next(filters.includedClasses) and filters.includedClasses or nil
     sortOrder, sortDesc = filters.sort, filters.sortDescending == true
-    local n = 0
+    local n, total = 0, 0
     for _, row in pairs(rows) do
-        if Matches(row, filters, player, keyword, included, blockedLeaders) then
+        local eligible = InMode(row, filters, blockedLeaders)
+        if eligible then
+            total = total + 1
+            if modeIDs then modeIDs[row.id] = true end
+        end
+        if eligible and Matches(row, filters, player, keyword, included) then
             n = n + 1
             selected[n] = row
             sortValues[row.id] = SortValue(row, sortOrder)
         end
     end
     if n > 1 then table.sort(selected, SortCompare) end
-    return selected
+    return selected, total
 end
 
 local compareFields = {

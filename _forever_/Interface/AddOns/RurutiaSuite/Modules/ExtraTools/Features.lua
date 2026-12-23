@@ -122,7 +122,7 @@ Register("BlizzardEnhancements", {
         self:RestoreLootSparkles()
         if ns.ExtraToolsBagWindowOption then ns.ExtraToolsBagWindowOption:Detach() end
         self:_RestoreVisibility()
-        View:HideRetailUI(self)
+        if Adapter.features.editMode then View:HideRetailUI(self) end
         self._importHook, self._ptrFeedbackReporter = nil, nil
     end,
 })
@@ -139,7 +139,7 @@ Register("PluginEnhancements", {
             return "WowSims 按钮将在重载后恢复。"
         end
     end,
-    Apply = function(self)
+    Apply = function(self, event, addonName)
         if not self.runtimeActive then return false end
         local p = self:GetProfile()
         if Adapter.family == "retail" then
@@ -153,6 +153,9 @@ Register("PluginEnhancements", {
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
         if ns.EllesmereStatFonts then ns.EllesmereStatFonts:Sync(self) end
         if ns.EllesmerePartyPetText then ns.EllesmerePartyPetText:Sync(self) end
+        if ns.EllesmereTargetType and (event ~= "ADDON_LOADED" or addonName == "EllesmereUIUnitFrames") then
+            ns.EllesmereTargetType:Sync(self)
+        end
         if ns.EllesmereTrainAll then ns.EllesmereTrainAll:Sync(self) end
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Apply(self) end
     end,
@@ -160,6 +163,7 @@ Register("PluginEnhancements", {
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Detach(self, false) end
     end,
     PLAYER_REGEN_ENABLED = function(self)
+        if ns.EllesmereTargetType then ns.EllesmereTargetType:Sync(self) end
         if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Sync(self) end
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
         return self:ApplyMeetingStoneChoice()
@@ -195,10 +199,10 @@ Register("PluginEnhancements", {
             or Adapter.family ~= "retail" and self:GetUpdateBlockerDB().enabled
             or ns.QuestieUpdateBlocker and p.questieUpdateBlocker
             or Adapter.features.minimapVolume and p.ellesmereMinimapVolume
-        if ns.EllesmereKeyringOption or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker) then
+        if ns.EllesmereTargetType or ns.EllesmereKeyringOption or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker) then
             self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED)
         end
-        if wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText then
+        if wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText or ns.EllesmereTargetType then
             self:RegisterEvent("ADDON_LOADED", self.Apply)
             self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply)
         elseif ns.EllesmereStatFonts and p.ellesmereStatFont ~= "follow" then
@@ -214,6 +218,7 @@ Register("PluginEnhancements", {
         self:CancelMinimapVolumeRetry()
         if ns.EllesmereStatFonts then ns.EllesmereStatFonts:Detach(self) end
         if ns.EllesmerePartyPetText then ns.EllesmerePartyPetText:Detach(self) end
+        if ns.EllesmereTargetType then ns.EllesmereTargetType:Detach(self) end
         if ns.EllesmereTrainAll then ns.EllesmereTrainAll:Detach(self) end
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Detach(self) end
         if Adapter.features.minimapVolume then Adapter:DeactivateMinimapVolume(self) end
@@ -379,6 +384,7 @@ Register("CelestialBar", {
     end,
     Disable = function(self)
         self.runtimeActive, self.isUnlocked, self.celestialPreviewMode = false, false, false
+        if not Adapter.features.celestialBar then return end
         if self.fontSubscription then self.fontSubscription:Unsubscribe(self) end
         self.fontSubscription = nil
         self:CancelCelestialRetries()

@@ -7,14 +7,14 @@ local fonts = SM:List("font")
 local _
 
 Spy = LibStub("AceAddon-3.0"):NewAddon("Spy", "AceConsole-3.0", "AceEvent-3.0", "AceComm-3.0", "AceTimer-3.0")
-Spy.Version = "0.1.35"
+Spy.Version = "0.1.36"
 Spy.DatabaseVersion = "1.1"
 Spy.Signature = "[Spy]"
 Spy.ButtonLimit = 15
 -- Forever: MAX_PLAYER_LEVEL_TABLE does not exist on the Forever client. Forever caps at 60,
 -- the beta at 30, so never go below 60 or the level checks would drop real players.
-Spy.MaximumPlayerLevel = math.max((GetMaxPlayerLevel and GetMaxPlayerLevel()) or 0, 60)
-
+--Spy.MaximumPlayerLevel = math.max((GetMaxPlayerLevel and GetMaxPlayerLevel()) or 0, 60)
+Spy.MaximumPlayerLevel = GetMaxLevelForLatestExpansion()
 Spy.MapNoteLimit = 20
 Spy.MapProximityThreshold = 0.02
 Spy.CurrentMapNote = 1
@@ -131,7 +131,7 @@ Spy.options = {
 						Spy.db.profile.EnabledInWintergrasp = value
 						Spy:ZoneChangedEvent()
 					end,
-				}, 
+				},
 				EnabledInSanctuaries = {
 					name = L["EnabledInSanctuaries"],
 					desc = L["EnabledInSanctuariesDescription"],
@@ -420,7 +420,7 @@ Spy.options = {
 						["1NameLevelClass"] = L["Name"].." / "..L["Level"].." / "..L["Class"],
 						["2NameLevelGuild"] = L["Name"].." / "..L["Level"].." / "..L["Guild"],
 						["3NameLevelOnly"] = L["Name"].." / "..L["Level"],
-						["4NamePvPRank"] = L["Name"].." / "..L["Rank"],
+--						["4NamePvPRank"] = L["Name"].." / "..L["Rank"], -- Classic
 						["5NameGuild"] = L["Name"].." / "..L["Guild"],
 						["6NameOnly"] = L["Name"],
 					},
@@ -1943,7 +1943,7 @@ function Spy:OnInitialize()
 	Spy:ClampToScreen(Spy.db.profile.ClampToScreen)	
 	ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", Spy.FilterNotInParty)
 	Spy.WoWBuildInfo = select(4, GetBuildInfo())
-	if Spy.WoWBuildInfo < 16000 or Spy.WoWBuildInfo > 20000 then	
+	if Spy.WoWBuildInfo < 16000 or Spy.WoWBuildInfo > 20000 then
 		DEFAULT_CHAT_FRAME:AddMessage(L["VersionCheck"])
 	end
 	
@@ -2006,6 +2006,7 @@ end
 
 function Spy:ZoneChanged()
 	Spy.InInstance = false
+--	local pvpType = GetZonePVPInfo() -- Classic	
 	-- Forever: GetZonePVPInfo moved to C_PvP.
 --	local pvpType = Spy:GetZonePVPInfo()
 	if C_PvP and C_PvP.GetZonePVPInfo then
@@ -2024,17 +2025,17 @@ function Spy:ZoneChanged()
 			Spy.EnabledInZone = false
 		else
 			Spy.EnabledInZone = true
-			local inInstance, instanceType = IsInInstance()
-			if inInstance then
-				Spy.InInstance = true
-				if instanceType == "party" or instanceType == "raid" or (not Spy.db.profile.EnabledInBattlegrounds and instanceType == "pvp") or (not Spy.db.profile.EnabledInArenas and instanceType == "arena") then
-					Spy.EnabledInZone = false
-				end
-			elseif pvpType == "combat" then
-				if not Spy.db.profile.EnabledInWintergrasp then
-					Spy.EnabledInZone = false
-				end
---			elseif (pvpType == "friendly" or pvpType == nil) then
+		local inInstance, instanceType = IsInInstance()
+		if inInstance then
+			Spy.InInstance = true
+			if instanceType == "party" or instanceType == "raid" or (not Spy.db.profile.EnabledInBattlegrounds and instanceType == "pvp") or (not Spy.db.profile.EnabledInArenas and instanceType == "arena") then
+				Spy.EnabledInZone = false
+			end
+		elseif pvpType == "combat" then
+			if not Spy.db.profile.EnabledInWintergrasp then
+				Spy.EnabledInZone = false
+			end
+--		elseif (pvpType == "friendly" or pvpType == nil) then
 			elseif Spy:Readable(UnitIsPVP("player")) == false and Spy.db.profile.DisableWhenPVPUnflagged then
 				Spy.EnabledInZone = false
 --				end
@@ -2208,7 +2209,7 @@ function Spy:VersionCheck(version1, version2)
 	local major2, minor2, update2 = strsplit(".", version2)
 	major1, minor1, update1 = tonumber(major1), tonumber(minor1), tonumber(update1)
 	major2, minor2, update2 = tonumber(major2), tonumber(minor2), tonumber(update2)
-	-- Forever: Spy Forever is numbered 0.x.y; the older Forever ports still send "1.3.8".
+	-- Forever: Spy Forever is numbered 0.x.y; the older Forever port might still send "1.3.8".
 	-- A different first number is another line of Spy, not a newer version of this one.
 	if not (major1 and minor1 and update1 and major2 and minor2 and update2) or major1 ~= major2 then
 		return false

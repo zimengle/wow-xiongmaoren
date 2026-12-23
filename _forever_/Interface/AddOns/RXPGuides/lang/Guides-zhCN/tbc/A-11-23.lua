@@ -9,7 +9,7 @@ RXPGuides.RegisterGuide([[
 #name 12-14级 黑海岸
 #displayname 10-14 黑海岸 << Dwarf Hunter
 #displayname 11-14级 黑海岸 << !Human !Mage
-#displayname 12-14 黑海岸 << Gnome Mage
+#displayname 12-14级 黑海岸 << Gnome Mage
 #subgroup RestedXP 联盟 1-20 级
 #defaultfor Human/NightElf/Dwarf/Gnome !Warlock
 #next 14-20秘血岛
@@ -566,8 +566,8 @@ step << Druid
 step
     #label HSAuber
     .hs >> 炉石回到奥伯丁
-    >>|cRXP_BUY_如有需要，购买食物/水|r << !Warrior !Rogue
-	>>|cRXP_BUY_需要的话就买点食物|r << Warrior/Rogue
+    >>|cRXP_BUY_按需购买食物/水|r << !Warrior !Rogue
+	>>|cRXP_BUY_如有需要，购买食物|r << Warrior/Rogue
     .cooldown item,6948,>2,1
     .bindlocation 442,1
     .subzoneskip 442
@@ -2598,7 +2598,7 @@ step << !NightElf !Draenei
     #optional
     #completewith next
     .goto Wetlands,9.490,59.694
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fly Ironforge >> 飞往铁炉堡
     .target 谢尔雷·布隆迪尔
     .zoneskip Elwynn Forest
@@ -2643,7 +2643,7 @@ step << Warlock
 step << NightElf/Draenei
 .dungeon DM
     .goto Wetlands,9.490,59.694
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fp Menethil Harbor >> 获取米奈希尔港的飞行路径
     .target 谢尔雷·布隆迪尔
 step << NightElf/Draenei
@@ -2728,7 +2728,7 @@ step << NightElf/Draenei
 .dungeon DM
     #optional
     .goto Ironforge,55.491,47.751
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
     .fp Ironforge >> 获取铁炉堡的飞行路径
     .target 格莱斯·瑟登
     .zoneskip Wetlands
@@ -2812,7 +2812,7 @@ step
     .goto StormwindClassic,63.301,62.103,30,0
     .goto StormwindClassic,63.047,65.744,15,0
     .goto StormwindClassic,66.276,62.135
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
     .fp Stormwind >> 获取暴风城的飞行路径 << !Human
     .fly Westfall >> 飞往西部荒野 << Human/Dwarf Warrior/Gnome Warrior/Rogue/Warlock
     .target 杜加尔·朗德瑞克
@@ -3055,7 +3055,7 @@ step << Human Rogue
     .goto StormwindClassic,63.301,62.103,30,0
     .goto StormwindClassic,63.047,65.744,15,0
     .goto StormwindClassic,66.276,62.135
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_杜加尔·朗德瑞克|r 对话
     .fly Redridge Mountains >> 飞往赤脊山
     .target 杜加尔·朗德瑞克
 step << !Human Rogue
@@ -3303,7 +3303,7 @@ step
     .goto StormwindClassic,42.435,59.236,10,0
     .goto StormwindClassic,41.102,58.091
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_典狱官塞尔沃特|r 对话
-    .turnin 389 >> 交任务巴基尔·斯瑞德
+    .turnin 389 >> 交任务 巴基尔·斯瑞德
     .target 典狱官塞尔沃特
 step
 .dungeon DM
@@ -4247,7 +4247,7 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_纳尔帕克|r 和 |cRXP_FRIENDLY_厄布鲁|r 对话
     .accept 1486 >> 接受任务 变异皮革
     .goto 1414/1,-2036.9180,-796.8898 -- Nalpak
-    .accept 1487 >> 接受任务清除变异者
+    .accept 1487 >> 接受任务 清除变异者
     .goto 1414/1,-2039.1260,-802.2871 -- Ebru
     .target 纳尔帕克
     .target 厄布鲁
@@ -4357,7 +4357,7 @@ step
 .dungeon WC
     .goto The Barrens,48.184,32.781
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_菲拉·古风|r 对话
-    .turnin 6981 >> 交任务发光的碎片
+    .turnin 6981 >> 交任务 发光的碎片
     .target 菲拉·古风
     .isQuestComplete 6981
 step
@@ -4370,7 +4370,7 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_纳尔帕克|r 和 |cRXP_FRIENDLY_厄布鲁|r 对话
     .turnin 1486 >> 交任务 变异皮革
     .goto 1414/1,-2036.9180,-796.8898 -- Nalpak
-    .turnin 1487 >> 交任务清除变异者
+    .turnin 1487 >> 交任务 清除变异者
     .goto 1414/1,-2039.1260,-802.2871 -- Ebru
     .target 纳尔帕克
     .target 厄布鲁
@@ -4379,7 +4379,7 @@ step
 step
 .dungeon WC
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_纳尔帕克|r 和 |cRXP_FRIENDLY_厄布鲁|r 对话
-    .turnin 1487 >> 交任务清除变异者
+    .turnin 1487 >> 交任务 清除变异者
     .goto 1414/1,-2039.1260,-802.2871 -- Ebru
     .target 厄布鲁
     .isQuestComplete 1487
@@ -4616,7 +4616,7 @@ step
     #label Thaelrid
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_斥候塞尔瑞德|r 对话
     .turnin -1198 >> 交任务 寻找塞尔瑞德
-    .accept 1200 >> 接受任务黑暗深渊中的恶魔
+    .accept 1200 >> 接受任务 黑暗深渊中的恶魔
 step
 #requires manuscript
 .dungeon BFD
@@ -4824,7 +4824,7 @@ step
 step << Draenei/NightElf
 #xprate >1.49
     .goto Wetlands,9.490,59.693
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fp Menethil Harbor >> 获取米奈希尔港的飞行路径
     .target 谢尔雷·布隆迪尔
     .zoneskip Wetlands,1
@@ -4895,7 +4895,7 @@ step
     .goto Hillsbrad Foothills,49.338,52.272
     >>影牙城堡没有可接任务。你需要从湿地跑到银松森林。穿越阿拉希高地时务必沿着道路前进，并注意 |cRXP_ENEMY_被遗忘者信使|r
     >>|cRXP_WARN_你暂时不需要获取阿拉希高地的飞行路线|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_达尔拉·哈瑞斯|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_达尔拉·哈瑞斯|r 对话
     .fp Southshore >> 获取南海镇的飞行路径
     .target 瑟迪克·普罗斯
     .target 达尔拉·哈瑞斯
@@ -4929,7 +4929,7 @@ step
 step << !Draenei !NightElf
 #xprate >1.49
     .goto Wetlands,9.490,59.693
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fly Stormwind >> 飞往暴风城
     .target 谢尔雷·布隆迪尔
     .zoneskip Stormwind City
@@ -4952,7 +4952,7 @@ step << skip --logout skip NightElf/Draenei
 step << NightElf/Draenei
 #xprate >1.49
     .goto Loch Modan,33.938,50.954
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_索格拉姆·伯雷森|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_索格拉姆·伯雷森|r 对话
     .fp Thelsamar >> 获取塞尔萨玛的飞行路径
     .target 索格拉姆·伯雷森
 step << NightElf/Draenei
@@ -4987,7 +4987,7 @@ step << NightElf/Draenei
 step << NightElf/Draenei
 #xprate >1.49
     .goto Ironforge,55.491,47.751
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_格莱斯·瑟登|r 对话
     .fp Ironforge >> 获取铁炉堡的飞行路径
     .target 格莱斯·瑟登
 step << NightElf/Draenei
@@ -5027,7 +5027,7 @@ step
     #label Downstairs
     #completewith DevourerofSouls2
     .goto Wetlands,9.490,59.693
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fly Stormwind>> 飞往暴风城
     .target 谢尔雷·布隆迪尔
 step << Warlock
@@ -5388,7 +5388,7 @@ step
     #label Thaelrid
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_斥候塞尔瑞德|r 对话
     .turnin -1198 >> 交任务 寻找塞尔瑞德
-    .accept 1200 >> 接受任务黑暗深渊中的恶魔
+    .accept 1200 >> 接受任务 黑暗深渊中的恶魔
 step
 #requires manuscript
 .dungeon BFD
@@ -5718,8 +5718,8 @@ step
 step
 .dungeon WC
     .hs >> 炉石返回阿斯特兰纳，灰谷
-    >>|cRXP_BUY_如有需要，购买食物/水|r << !Warrior !Rogue
-	>>|cRXP_BUY_需要的话就买点食物|r << Warrior/Rogue
+    >>|cRXP_BUY_按需购买食物/水|r << !Warrior !Rogue
+	>>|cRXP_BUY_如有需要，购买食物|r << Warrior/Rogue
     .zoneskip Ashenvale
     .cooldown item,6948,>2,1
     .bindlocation 415,1
@@ -5899,7 +5899,7 @@ step
 step << Draenei/NightElf
 #xprate >1.49
     .goto Wetlands,9.490,59.693
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fp Menethil Harbor >> 获取米奈希尔港的飞行路径
     .target 谢尔雷·布隆迪尔
     .zoneskip Wetlands,1
@@ -5970,7 +5970,7 @@ step
     .goto Hillsbrad Foothills,49.338,52.272
     >>影牙城堡没有可接任务。你需要从湿地跑到银松森林。穿越阿拉希高地时务必沿着道路前进，并注意 |cRXP_ENEMY_被遗忘者信使|r
     >>|cRXP_WARN_你暂时不需要获取阿拉希高地的飞行路线|r
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_达尔拉·哈瑞斯|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_达尔拉·哈瑞斯|r 对话
     .fp Southshore >> 获取南海镇的飞行路径
     .target 瑟迪克·普罗斯
     .target 达尔拉·哈瑞斯
@@ -5995,8 +5995,8 @@ step
 .dungeon SFK
 	.goto Wetlands,63.9,78.6
 	.hs >> 将炉石使用回米奈希尔港
-    >>|cRXP_BUY_如有需要，购买食物/水|r << !Warrior !Rogue
-	>>|cRXP_BUY_需要的话就买点食物|r << Warrior/Rogue
+    >>|cRXP_BUY_按需购买食物/水|r << !Warrior !Rogue
+	>>|cRXP_BUY_如有需要，购买食物|r << Warrior/Rogue
     .subzoneskip 150
     .subzoneskip 2103
     .subzoneskip 2104
@@ -6004,7 +6004,7 @@ step
 step
 #xprate >1.49
     .goto Wetlands,9.490,59.693
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t 与 |cRXP_FRIENDLY_谢尔雷·布隆迪尔|r 对话
     .fly Stormwind >> 飞往暴风城
     .target 谢尔雷·布隆迪尔
     .zoneskip Stormwind City

@@ -2,6 +2,49 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.42 - 2026-12-21
+
+- 无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。
+- 批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。
+- 无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。
+- 尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。
+
+### English
+
+- Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews.
+- Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading.
+- Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles.
+- Pending in-game acceptance: character ordering and hover previews, actual mail results and nine-class presets.
+
+## 0.8.41 - 2026-12-20
+
+- 修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。
+- 角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。
+- 修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。
+- 尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。
+
+### English
+
+- Fixed bill-reminder timing and state; recheck unanswered reminders after recovery and ask again for a new lockout.
+- Updated modern equipment APIs and confirmed empty slots; left-click an own character for 19-slot local equipment details.
+- Fixed spell and recipe cooldown refresh; added Sonya reference drop 278957 in Barrow Deeps.
+- Pending in-game acceptance: raid entry and resurrection reminders, empty slots and detail layout, cooldown refresh and actual drops.
+
+## 0.8.40 - 2026-12-18
+
+- 无限服：黑暗深穴杂项栏位由 10 行扩至 15 行；补充黑暗深穴隐藏首领 8 件、索尼娅 1 件（任务链武器）及黑石塔上层比斯巨兽 1 件参考掉落。
+- 交易记录：加宽当前团交易记录金额列并增加悬停完整提示，修复「收到/给出」金额文本截断问题。
+- 清账提醒：重构清账确认时机，仅在活着位于已识别团本、非战斗且确认换新团或新进度时提醒一次，出本、回城、跑尸、重连不再误弹；旧账缺少名单时改为「开始新账」手动入口；两端均支持选择只清当前副本或清空整表，并补齐简中/繁中/英文设置文案。
+- 尚待游戏内验收：新增掉落与深穴 15 行杂项布局、交易记录长文本提示、清账提醒在跑尸/回城/换团/重连等真实场景下的表现。
+
+## 0.8.39 - 2026-12-17
+
+- 无限服尾王默认格数：黑上 3→5、深穴索尼娅 2→4、海加尔峰 4→6、奥妮克希亚 10→12；旧账后排行保留。
+- 无限服尾王记账格增加两格，首领格满后自动记入杂项；账单通报显示「流拍」装备，不计入收入。
+- 参考掉落：海加尔峰补入 25 件，278441 改归缚梦者尼苏斯；深穴后三首领补入 34 件，隐藏首领补入 12 件。排除 269027，不新增奥妮克希亚旧物品。
+- 补充海加尔峰、深穴及隐藏首领参考掉落。深穴旧账保留原栏位，完整清空后重载为九首领新账单；隐藏首领中文译名待核实。
+- 尚待游戏内验收：实际掉落、旧账清空与支出保留、格满转杂项、流拍通报、长名称与缩放、混合团队拍卖。
+
 ## 0.8.38 - 2026-12-16
 
 - 无限服：修正「潜心研究」在法术书接口返回未学会、但玩家天赋接口确认已学会时仍不显示的问题。

@@ -109,7 +109,7 @@ function Adapter:Guard()
         and type(api.SpecOverrides_EditSessionActive) == "function"
         and type(api.ReapplyAllUnlockAnchorsForced) == "function"
         and type(api.ReapplyOwnAnchor) == "function"
-        and type(api.ApplyCenterPosition) == "function", "EUI位置接口不兼容")
+        and type(api.ApplyCenterPosition) == "function", "EUI 版本不兼容，无法自动修正位置")
     Require(not api.IsUnlockModeActive() and not api.SpecOverrides_EditSessionActive(), "请先退出EUI布局编辑")
     Require(not api._specProfileSwitching and not api._abAnchorSuppressed, "布局正在刷新，请稍后再试")
     local name = api.GetActiveProfileName()
@@ -134,7 +134,7 @@ local function Measure(element, key, parentScale)
     local frame = element.getFrame(key)
     Require(frame and type(frame.GetEffectiveScale) == "function", "元素尚未创建：" .. key)
     Require(not (frame.IsForbidden and frame:IsForbidden()), "元素禁止访问：" .. key)
-    Require(type(element.getSize) == "function", "元素公开尺寸接口不可用：" .. key)
+    Require(type(element.getSize) == "function", "无法获取元素尺寸：" .. key)
     local w, h = element.getSize(key)
     local scale = frame:GetEffectiveScale()
     local finite = ns.EllesmereEdgeGeometry.Finite
@@ -195,12 +195,12 @@ function Adapter:Capture()
         Require(not anchors[key], "贴边根节点被其他锚点接管：" .. key)
         Require(not (e and e.isAnchored and e.isAnchored(key)), "模块接管了位置：" .. key)
         Require(e and type(e.savePosition) == "function" and type(e.loadPosition) == "function"
-            and type(e.applyPosition) == "function", "位置保存接口不可用：" .. key)
+            and type(e.applyPosition) == "function", "当前版本不支持保存位置：" .. key)
         elements[key] = Measure(e, key, canvas.scale)
     end
     -- Single-storage is required: writing an unrelated module DB would look
     -- correct on screen but would neither persist nor roll back this Profile.
-    Require(api.Lite and type(api.Lite.GetAddon) == "function", "EUI模块存储接口未就绪")
+    Require(api.Lite and type(api.Lite.GetAddon) == "function", "EUI 模块数据未就绪")
     for _, folder in ipairs({"EllesmereUIActionBars", "EllesmereUIDataBars", "EllesmereUIChat",
         "EllesmereUIMinimap", "EllesmereUIUnitFrames", "EllesmereUIRaidFrames"}) do
         local addon = api.Lite.GetAddon(folder, true)
@@ -210,7 +210,7 @@ function Adapter:Capture()
         if folder == "EllesmereUIChat" and not addon then
             moduleDB = _G._ECHAT_DB
             Require(type(moduleDB) == "table" and moduleDB.folder == folder,
-                "聊天模块存储接口未就绪")
+                "聊天模块数据未就绪")
         end
         -- UnitFrames registers an addon, but keeps its DB on the exported
         -- module namespace used by PlayerAuraBars, not on addon.db.
@@ -218,7 +218,7 @@ function Adapter:Capture()
             local module = api._ModuleNS and api._ModuleNS[folder]
             moduleDB = module and module.db
             Require(type(moduleDB) == "table" and moduleDB.folder == folder,
-                "单位框体模块存储接口未就绪")
+                "单位框体模块数据未就绪")
         end
         Require(type(moduleDB) == "table" and type(moduleDB.profile) == "table"
             and moduleDB.profile == profile.addons[folder],
@@ -419,22 +419,22 @@ function Adapter:Verify(state, boxes)
         local ratio = frame:GetEffectiveScale()/state.canvas.scale
         local w, h = e.getSize(key)
         local finite = ns.EllesmereEdgeGeometry.Finite
-        Require(finite(w) and finite(h) and finite(ratio), "元素尺寸不可回读：" .. key)
+        Require(finite(w) and finite(h) and finite(ratio), "无法确认元素尺寸：" .. key)
         if key == "ECHAT_BNToast" then
             local pos = e.loadPosition(key)
             Require(pos and pos.point=="BOTTOMLEFT" and pos.relPoint=="BOTTOMLEFT"
                 and finite(pos.x) and finite(pos.y)
                 and math.abs(pos.x*ratio-box.left)<=tolerance
                 and math.abs(pos.y*ratio-box.bottom)<=tolerance,
-                "战网弹窗保存位置回读不一致")
+                "战网弹窗保存位置校验不一致")
             if frame.IsShown and frame:IsShown() then
                 local x, y = frame:GetLeft(), frame:GetBottom()
                 Require(finite(x) and finite(y) and math.abs(x*ratio-box.left)<=tolerance
-                    and math.abs(y*ratio-box.bottom)<=tolerance, "战网弹窗位置回读不一致")
+                    and math.abs(y*ratio-box.bottom)<=tolerance, "战网弹窗位置校验不一致")
             end
         elseif key ~= "PAB_Debuffs" then
             local x, y = frame:GetLeft(), frame:GetBottom()
-            Require(finite(x) and finite(y), "位置暂不可回读：" .. key)
+            Require(finite(x) and finite(y), "位置暂无法确认：" .. key)
             if key == "EBS_Minimap" then
                 -- Rectangular maps crop a square canvas about its center.
                 -- getSize describes the visible layout, not the raw frame.
@@ -442,7 +442,7 @@ function Adapter:Verify(state, boxes)
                 y = y + (frame:GetHeight()-h)/2
             end
             Require(math.abs(x*ratio-box.left)<=tolerance and math.abs(y*ratio-box.bottom)<=tolerance,
-                "位置回读不一致：" .. key)
+                "位置校验不一致：" .. key)
         else
             -- Aura container rects may be secret. Never inspect/compare them.
             local pos = e.loadPosition(key)
@@ -450,7 +450,7 @@ function Adapter:Verify(state, boxes)
                 and finite(pos.x) and finite(pos.y)
                 and math.abs(pos.x*ratio+state.canvas.width/2-(box.left+box.width/2))<=tolerance
                 and math.abs(pos.y*ratio+state.canvas.height/2-(box.bottom+box.height/2))<=tolerance,
-                "减益保存坐标回读不一致")
+                "减益保存坐标校验不一致")
         end
         Require(math.abs(w*ratio-box.width)<=tolerance and math.abs(h*ratio-box.height)<=tolerance,
             "尺寸发生变化：" .. key)
@@ -461,7 +461,7 @@ function Adapter:Verify(state, boxes)
         local size = Measure(e,key,state.canvas.scale)
         local x,y = frame:GetLeft(),frame:GetBottom()
         local finite = ns.EllesmereEdgeGeometry.Finite
-        Require(finite(x) and finite(y), "关联元素位置不可回读：" .. key)
+        Require(finite(x) and finite(y), "关联元素位置无法确认：" .. key)
         x,y = x*size.ratio,y*size.ratio
         Require(x >= -tolerance and y >= -tolerance
             and x+size.width <= state.canvas.width+tolerance
@@ -472,7 +472,7 @@ function Adapter:Verify(state, boxes)
         and self.Equal(state.heightMatch,state.db.unlockHeightMatch), "EUI依赖关系意外变化")
     local bags = BagsSlot(state.profile)
     if bags then
-        Require(BagsAligned(bags.bagsPosition), "背包位置回读不一致")
+        Require(BagsAligned(bags.bagsPosition), "背包位置校验不一致")
     end
     local left = WithoutPositions(self,state.before,state.side,state.elements)
     local right = WithoutPositions(self,state.profile,state.side,state.elements)
@@ -502,5 +502,5 @@ function Adapter:Rollback(state)
     state.api.ReapplyAllUnlockAnchorsForced()
     local bags = BagsSlot(state.profile)
     ApplyBagsFrame(bags and bags.bagsPosition)
-    Require(self.Equal(state.profile,state.before), "恢复回读不一致")
+    Require(self.Equal(state.profile,state.before), "恢复结果校验不一致")
 end

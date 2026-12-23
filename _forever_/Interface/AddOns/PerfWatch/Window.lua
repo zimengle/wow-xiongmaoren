@@ -10,11 +10,11 @@ local format, floor, max, min = string.format, math.floor, math.max, math.min
 local ipairs, concat = ipairs, table.concat
 local Decimals = ns.Decimals
 
-local W, H, PAD = 500, 534, 14
+local W, H, PAD = 500, 548, 14
 local LIST_X, LIST_W = 12, W - 24
 local ROW_H = 18
 local ADDON_ROWS, STUTTER_ROWS = 12, 4
-local ADDONS_TOP, STUTTERS_TOP = 158, 404 -- where each section's label sits
+local ADDONS_TOP, STUTTERS_TOP = 172, 418 -- where each section's label sits
 local BARS, BAR_W, CHART_H = 60, 4, 40    -- one bar per second
 local METER_W = 48
 
@@ -61,7 +61,7 @@ local frame, body, reportBox, testBox
 local hero, addons, stutters = {}, {}, {}
 local offsets = { addons = 0, stutters = 0 }
 local showingReport = false
-local menu, catcher -- what a right-click on a row opens
+local menu, catcher -- what a click on a row opens
 local intro -- an fps test that's been opened and not started yet
 local ticker
 local Render
@@ -255,8 +255,8 @@ local function BuildHero()
 
   -- a bar per second, red where it stuttered
   local chart = Explain(frame, "The last 60 seconds",
-    "One bar per second of play: the time all addons took per frame. A red bar is a second in which a stutter "
-      .. "was caught. Loading screens are skipped. It keeps recording while this window is closed.")
+    "One bar per second of play: the time all addons took per frame. A red bar is a second in which an addon "
+      .. "stutter was caught. Loading screens are skipped. It keeps recording while this window is closed.")
   chart:SetPoint("TOPRIGHT", -16, -44)
   chart:SetSize(BARS * BAR_W, CHART_H)
   local base = Solid(chart, "ARTWORK", COL.edge)
@@ -277,12 +277,15 @@ local function BuildHero()
   chart.scale:SetPoint("TOPRIGHT", chart, "BOTTOMRIGHT", 0, -5)
   hero.chart = chart
 
-  -- what is known: two facts, a line each
+  -- what is known: three facts, a line each
   hero.status, hero.status2 = Text(frame, "GameFontHighlightSmall"), Text(frame, "GameFontHighlightSmall")
+  hero.status3 = Text(frame, "GameFontHighlightSmall")
   hero.status:SetPoint("TOPLEFT", PAD, -122)
   hero.status:SetWidth(W - 2 * PAD)
   hero.status2:SetPoint("TOPLEFT", PAD, -136)
   hero.status2:SetWidth(W - 2 * PAD)
+  hero.status3:SetPoint("TOPLEFT", PAD, -150)
+  hero.status3:SetWidth(W - 2 * PAD)
 end
 
 local function Status(fs, level, text)
@@ -301,12 +304,14 @@ local function RenderHero(testing)
     hero.ms:SetText(TEXT .. Decimals(format("%.2f ms", t.recent)) .. "|r")
     Status(hero.status, "muted", "FPS test running. The lists are back when it's done.")
     Status(hero.status2)
+    Status(hero.status3)
   else
     local tone = t.load >= 0.10 and Tone(t.load, 0.10, 0.25) or TEXT
     hero.ms:SetText(tone .. Decimals(format("%.2f ms", t.recent)) .. "|r")
-    local level, text, level2, text2 = S:Status()
+    local level, text, level2, text2, level3, text3 = S:Status()
     Status(hero.status, level, text)
     Status(hero.status2, level2, text2)
+    Status(hero.status3, level3, text3)
   end
 
   local line, chart = S.timeline, hero.chart
@@ -380,7 +385,7 @@ local function RowTooltip(row)
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine("The game bills code to the addon that started it.", 0.5, 0.5, 0.5, true)
   if S.Quiet(r.name) then GameTooltip:AddLine("Kept out of chat.", 0.5, 0.5, 0.5, true) end
-  GameTooltip:AddLine("Right-click: FPS test, a report for its author, chat.", 0.5, 0.5, 0.5, true)
+  GameTooltip:AddLine("Click: FPS test, a report for its author, chat.", 0.5, 0.5, 0.5, true)
   GameTooltip:Show()
 end
 
@@ -447,8 +452,8 @@ local function BuildAddons()
     r:SetScript("OnEnter", RowTooltip)
     r:SetScript("OnLeave", HideTip)
     r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    r:SetScript("OnClick", function(self, button)
-      if button == "RightButton" and self.data then
+    r:SetScript("OnClick", function(self)
+      if self.data then
         HideTip()
         Win.ShowMenu(self.data)
       end
@@ -507,14 +512,36 @@ end
 
 -- stutter log
 
+-- a line of the log in full. the list cuts long zone and boss names short
+local function StutterTooltip(row)
+  local e = row.e
+  if not e then return end
+  GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+  GameTooltip:AddLine(S.Who(e), 1, 1, 1)
+  GameTooltip:AddLine(S.Stamp(e) .. ", " .. Decimals(S.HowLong(e)), 0.75, 0.75, 0.75)
+  local where = S.Where(e)
+  if where ~= "" then GameTooltip:AddLine(where, 0.75, 0.75, 0.75, true) end
+  local part = S.Part(e)
+  if part then GameTooltip:AddLine(part, 0.5, 0.5, 0.5, true) end
+  GameTooltip:Show()
+end
+
 local function BuildStutters()
   stutters.label = Text(body, "GameFontNormalSmall")
   stutters.label:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -(STUTTERS_TOP + 2))
   local about = Explain(body, "Stutters",
-    "Frames where addons held the game up for more than 50 ms while you were playing, newest first. The time "
-      .. "is when it was caught, at most a second after it happened. The length is exact when it was that "
-      .. "addon's slowest frame so far, otherwise the range it fell in. Where you were is only shown when "
-      .. "it's certain. Loading screens don't count. It keeps recording while this window is closed.")
+    "A stutter is a frame that took over 50 ms while you were playing. They're listed newest first, each "
+      .. "with the addon that took over 50 ms of it. The time is when it was caught, at most a second after "
+      .. "it happened. The length is exact when it was the slowest frame so far, otherwise the range it fell "
+      .. "in. Where you were is only shown when it's certain. Loading screens don't count. It keeps recording "
+      .. "while this window is closed.\n\n"
+      .. "The grey lines are stutters no addon took over 50 ms of. Their length is the whole frame's. "
+      .. "\"Not an addon\": all your addons together took 10 ms of it at most. \"Can't tell\": they took "
+      .. "under 50 ms of it, and how much isn't known. Under 20 FPS every frame is a stutter, also when the "
+      .. "game runs in the background at a low FPS limit.\n\n"
+      .. "The list is kept when you log out or reload, up to 50 lines. What was caught before your last login "
+      .. "or reload is under \"Earlier sessions\" and isn't in the counts above, which start again each time. "
+      .. "A line from another day shows the day instead of the time. Reset clears the list.")
   about:SetPoint("TOPLEFT", frame, "TOPLEFT", LIST_X, -STUTTERS_TOP)
   about:SetSize(LIST_W, 16)
 
@@ -533,6 +560,9 @@ local function BuildStutters()
       r.cells[ci] = fs
       cx = cx + width
     end
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", StutterTooltip)
+    r:SetScript("OnLeave", HideTip)
     r:EnableMouseWheel(true)
     r:SetScript("OnMouseWheel", function(_, delta) Scroll("stutters", delta) end)
     stutters.rows[i] = r
@@ -544,31 +574,61 @@ end
 
 local function RenderStutters()
   local log, t = S.stutters, S.totals
-  offsets.stutters = max(0, min(offsets.stutters, #log - STUTTER_ROWS))
-  -- the count is frames, the list can be shorter: two in the same second share a line
-  local count = t.played and t.stutters or 0
-  stutters.label:SetText(format("%sSTUTTERS|r  %s%d|r  %s%s|r", TEXT, count > 0 and Hex(COL.bad) or GREY,
-    count, GREY, t.played and ("in " .. S.Span(t.played) .. " of play") or "still loading"))
+  -- what was kept from before the last login or reload comes after this session's lines, under a line
+  -- that says so. heading: where that line sits in the list
+  local heading
+  for i, e in ipairs(log) do
+    if e.old then
+      heading = i
+      break
+    end
+  end
+  local lines = #log + (heading and 1 or 0)
+  offsets.stutters = max(0, min(offsets.stutters, lines - STUTTER_ROWS))
+  -- every stutter the game had, when it counts those, else the addons' ones. what addons were behind is
+  -- in red. the count is frames, the list can be shorter: two in the same second share a line
+  local mine = t.played and t.stutters or 0
+  local count = t.played and t.frames or mine
+  local tone = count == 0 and GREY or count == mine and Hex(COL.bad) or TEXT
+  local from = (mine > 0 and count ~= mine) and format("%s,|r %s%d from addons|r", GREY, Hex(COL.bad), mine) or ""
+  stutters.label:SetText(format("%sSTUTTERS|r  %s%d|r  %s%s|r%s", TEXT, tone, count, GREY,
+    t.played and ("in " .. S.Span(t.played) .. " of play") or "still loading", from))
   for i = 1, STUTTER_ROWS do
-    local row, e = stutters.rows[i], log[i + offsets.stutters]
-    if e then
-      row.cells[1]:SetText(GREY .. e.time .. "|r")
-      row.cells[2]:SetText(TEXT .. S.Who(e) .. "|r")
-      row.cells[3]:SetText((e.floor >= 100 and Hex(COL.bad) or Hex(COL.warn)) .. Decimals(S.HowLong(e)) .. "|r")
-      row.cells[4]:SetText(GREY .. S.Where(e) .. "|r")
+    local row, at = stutters.rows[i], i + offsets.stutters
+    local e = log[(heading and at > heading) and at - 1 or at]
+    if at == heading then
+      row.cells[1]:SetText("")
+      row.cells[2]:SetText(GREY .. "Earlier sessions|r")
+      row.cells[3]:SetText("")
+      row.cells[4]:SetText("")
+      row.e = nil
+      if GameTooltip:IsOwned(row) then HideTip() end
       row:Show()
+    elseif e then
+      row.cells[1]:SetText(GREY .. S.When(e) .. "|r")
+      -- a stutter no addon is named for is listed in grey
+      row.cells[2]:SetText((e.game and Hex(COL.muted) or TEXT) .. S.Who(e) .. "|r")
+      row.cells[3]:SetText((e.game and Hex(COL.muted) or e.floor >= 100 and Hex(COL.bad) or Hex(COL.warn))
+        .. Decimals(S.HowLong(e)) .. "|r")
+      row.cells[4]:SetText(GREY .. S.Where(e) .. "|r")
+      row.e = e
+      row:Show()
+      -- the list moves under the mouse when a new one comes in
+      if GameTooltip:IsOwned(row) then StutterTooltip(row) end
     else
+      row.e = nil
+      if GameTooltip:IsOwned(row) then HideTip() end
       row:Hide()
     end
   end
   if #log == 0 then
-    stutters.none:SetText(t.played and "None. When an addon holds the game up for over 50 ms it's listed here."
+    stutters.none:SetText(t.played and "None. A stutter is a frame over 50 ms, listed here with the addon behind it."
       or "Counting starts once you're in the world.")
     local c = t.played and COL.good or COL.muted
     stutters.none:SetTextColor(c[1], c[2], c[3])
   end
   stutters.none:SetShown(#log == 0)
-  UpdateScroll(stutters, offsets.stutters, STUTTER_ROWS, #log)
+  UpdateScroll(stutters, offsets.stutters, STUTTER_ROWS, lines)
 end
 
 -- report you can copy
@@ -852,7 +912,7 @@ local function BuildFooter()
   end)
   frame.test = FlatButton(frame, "FPS test", 66,
     "Measures what your addons cost you in FPS: your real frame rate with them on, off and on again. "
-      .. "For one addon, right-click it in the list.")
+      .. "For one addon, click it in the list.")
   frame.test:SetPoint("RIGHT", reset, "LEFT", -8, 0)
   frame.test:SetScript("OnClick", function()
     if T.Active() then return end
@@ -866,7 +926,7 @@ local function BuildFooter()
   end)
 end
 
--- what a right-click on a row offers. a click anywhere else closes it
+-- what a click on a row offers. a click anywhere else closes it
 local function BuildMenu()
   catcher = CreateFrame("Button", nil, UIParent)
   catcher:SetAllPoints(UIParent)
@@ -1020,11 +1080,12 @@ end
 function Win.SummaryLines(tip)
   S:Collect()
   local t = S.totals
-  local level, text, level2, text2 = S:Status()
+  local level, text, level2, text2, level3, text3 = S:Status()
   tip:AddDoubleLine("PerfWatch", format("%d FPS", floor(t.fps + 0.5)), 1, 1, 1, 1, 1, 1)
   tip:AddDoubleLine("Addons, per frame now", Decimals(format("%.2f ms", t.recent)), 0.7, 0.7, 0.7, 1, 1, 1)
   tip:AddLine(Decimals(text), COL[level][1], COL[level][2], COL[level][3], true)
   if text2 then tip:AddLine(Decimals(text2), COL[level2][1], COL[level2][2], COL[level2][3], true) end
+  if text3 then tip:AddLine(Decimals(text3), COL[level3][1], COL[level3][2], COL[level3][3], true) end
   tip:AddLine("Click to open.", 0.5, 0.5, 0.5)
 end
 

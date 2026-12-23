@@ -4062,7 +4062,7 @@ step
 step
     .goto 1439,39.373,43.483
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Terenthis|r
-    .accept 984 >> Acceptez How Big a Threat?
+    .accept 984 >> Acceptez Quelle est l'ampleur de la menace ?
     .target Terenthis
 step
     #optional

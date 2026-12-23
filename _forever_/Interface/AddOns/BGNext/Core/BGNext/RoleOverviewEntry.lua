@@ -138,6 +138,35 @@ function M.prepareNewWindow(target)
     return true
 end
 
+-- Coordinates and dimensions are in UIParent units, including host scale.
+-- Prefer the usual vertical side, then its opposite, then horizontal space.
+-- If no side fits, shrink within the largest available side, never over host.
+function M.previewPlacement(rect, width, height, w, h, kind)
+    local x, y, sw, sh = unpack(rect)
+    local above, below = height - y - sh, y
+    local sides = kind == "minimap" and { "below", "above", "right", "left" }
+        or { "above", "below", "right", "left" }
+    local available = {
+        above = { width, math.max(0, above) }, below = { width, math.max(0, below) },
+        right = { math.max(0, width - x - sw), height }, left = { math.max(0, x), height },
+    }
+    local side, factor = sides[1], -1
+    for _, candidate in ipairs(sides) do
+        local a = available[candidate]
+        local fit = math.min(1, a[1] / w, a[2] / h)
+        if fit > factor then side, factor = candidate, fit end
+        if fit == 1 then break end
+    end
+    local pw, ph = w * factor, h * factor
+    local px = math.max(0, math.min(width - pw, x + sw - pw))
+    local py = math.max(0, math.min(height - ph, y + sh - ph))
+    if side == "above" then py = y + sh
+    elseif side == "below" then py = y - ph
+    elseif side == "right" then px = x + sw
+    else px = x - pw end
+    return { x = px, y = py, factor = factor }
+end
+
 function M.previewShouldRemain(isPinned, entryVisible, entryHovered)
     if isPinned == true then return true end
     return entryVisible == true and entryHovered == true
@@ -147,6 +176,7 @@ end
 -- ticker for visible windows. Fall back to one direct redraw only when runtime
 -- wiring is unavailable (for example during a partial load), never both.
 function M.syncVisibility(runtime, ui, visible)
+    if visible ~= true and ui and ui.HideEquipment then ui.HideEquipment() end
     if runtime and type(runtime.setVisible) == "function" then
         runtime.setVisible(nil, visible == true)
         return "runtime"
@@ -283,6 +313,21 @@ local function placeWindow(mode)
     window:ClearAllPoints()
 
     if mode == "preview" and hoverSource then
+        if type(hoverSource.GetRect) == "function" then
+            local x, y, w, h = hoverSource:GetRect()
+            if type(x) == "number" and type(y) == "number" and type(w) == "number" and type(h) == "number" then
+                local ratio = hoverSource:GetEffectiveScale() / UIParent:GetEffectiveScale()
+                local p = M.previewPlacement({ x * ratio, y * ratio, w * ratio, h * ratio },
+                    UIParent:GetWidth(), UIParent:GetHeight(), window:GetWidth() * scale,
+                    window:GetHeight() * scale, hoverKind)
+                scale = scale * p.factor
+                if scale > 0 then
+                    window:SetScale(scale)
+                    window:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", p.x / scale, p.y / scale)
+                    return
+                end
+            end
+        end
         window:SetPoint(presentation.point, hoverSource, presentation.relativePoint,
             presentation.x, presentation.y)
         return
@@ -371,6 +416,8 @@ local function ensureWindow()
     window:SetMovable(true)
     if window.SetClampedToScreen then window:SetClampedToScreen(true) end
     window:EnableMouse(true)
+    window:SetScript("OnEnter", function() advanceHoverToken() end)
+    window:SetScript("OnLeave", function() M.hoverLeave() end)
     window:RegisterForDrag("LeftButton")
     window:SetScript("OnHide", function()
         if dragging then window:StopMovingOrSizing(); dragging = false end
@@ -416,6 +463,7 @@ local function ensureWindow()
         ui.SetFrame(window)
         ui.SetProvider(provider)
         ui.SetRowHandler(M.onRowRightClick)
+        if ui.SetRowLeftHandler then ui.SetRowLeftHandler(M.onRowLeftClick) end
         ui.SetSettingsHandler(function(section)
             local settings = BG.BGNext.RoleOverviewSettings
             if settings and type(settings.Open) == "function" then settings.Open(section) end
@@ -522,10 +570,20 @@ function M.hoverEnter(source, kind)
 end
 
 function M.hoverLeave()
-    advanceHoverToken()
-    hoverSource = nil
-    hoverKind = nil
-    M.hidePreview()
+    local token = advanceHoverToken()
+    if not state.previewVisible then
+        hoverSource, hoverKind = nil, nil
+        return
+    end
+    C_Timer.After(0.2, function()
+        if not M.hoverTokenCurrent(token, hoverToken) then return end
+        local visible = hoverSource and (type(hoverSource.IsVisible) ~= "function" or hoverSource:IsVisible())
+        local sourceHovered = visible and type(hoverSource.IsMouseOver) == "function" and hoverSource:IsMouseOver()
+        local previewHovered = visible and window and window:IsVisible() and window:IsMouseOver()
+        if sourceHovered or previewHovered then return end
+        M.hidePreview()
+        hoverSource, hoverKind = nil, nil
+    end)
 end
 
 function M.showPreview()
@@ -541,15 +599,18 @@ function M.showPreview()
         window:SetShown(true)
         local runtime = BG.BGNext.OwnCharactersRuntime
         M.syncVisibility(runtime, BG.BGNext.OwnCharactersUI, true)
-        local elapsed = 0
+        local elapsed, outside = 0, 0
         window:SetScript("OnUpdate", function(_, delta)
             elapsed = elapsed + (type(delta) == "number" and delta or 0)
             if elapsed < 0.1 then return end
+            local tick = elapsed
             elapsed = 0
             local s = hoverSource
             local visible = s and (type(s.IsVisible) ~= "function" or s:IsVisible())
             local hovered = s and (type(s.IsMouseOver) ~= "function" or s:IsMouseOver())
-            if not M.previewShouldRemain(pinned, visible == true, hovered == true) then
+            hovered = hovered or (window:IsVisible() and window:IsMouseOver())
+            if visible and hovered then outside = 0 else outside = outside + tick end
+            if not visible or outside >= 0.2 then
                 M.hidePreview()
             end
         end)
@@ -574,9 +635,23 @@ function M.hidePreview()
     end
 end
 
--- Right-clicking a row asks for the exact character's delete and, after the
--- built-in confirmation dialog is accepted, removes that one row and re-reads
--- the current character. Nothing else is scanned or sent.
+-- Left-click resolves an existing own-character snapshot; it never collects.
+function M.onRowLeftClick(section, row)
+    if type(section) ~= "string" or type(row) ~= "table" then return end
+    local N = BG.BGNext
+    local family = N.OwnCharactersAdapters and N.OwnCharactersAdapters.detect(BG)
+    local snapshot = family and Model and Model.get(N.DB, family, row.realmId, row.player)
+    if snapshot and N.OwnCharactersUI and N.OwnCharactersUI.ShowEquipment then
+        local realmId, player = row.realmId, row.player
+        N.OwnCharactersUI.SetEquipmentProvider(function()
+            if N.OwnCharactersAdapters.detect(BG) ~= family then return nil end
+            return Model.get(N.DB, family, realmId, player)
+        end)
+        N.OwnCharactersUI.ShowEquipment(snapshot)
+    end
+end
+
+-- Right-click keeps the exact-character deletion confirmation.
 function M.onRowRightClick(section, row)
     if type(section) ~= "string" or type(row) ~= "table" then return end
     local family = BG.BGNext.OwnCharactersAdapters and BG.BGNext.OwnCharactersAdapters.detect(BG)

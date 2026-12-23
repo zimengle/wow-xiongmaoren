@@ -60,6 +60,8 @@ local dispatch = {
     end,
     LFG_LIST_ACTIVE_ENTRY_UPDATE = function(created) G.Listing:OnEntryUpdate(created) end,
     LFG_LIST_ENTRY_CREATION_FAILED = function() G.Listing:OnCreationFailed() end,
+    LFG_LIST_ENTRY_EXPIRED_TIMEOUT = function() G.Listing:OnEntryExpired("listingExpired") end,
+    LFG_LIST_ENTRY_EXPIRED_TOO_MANY_PLAYERS = function() G.Listing:OnEntryExpired("listingExpiredFull") end,
     LFG_LIST_ROLE_UPDATE = function()
         G.Listing:OnRoleUpdate()
         G:Notify("roles")
@@ -87,6 +89,16 @@ local dispatch = {
     CHAT_MSG_ADDON = function(...) if G.Apply then G.Apply:OnAddonMessage(...) end end,
     CHAT_MSG_WHISPER = function(...) G.WhisperMonitor:OnWhisperIncoming(...) end,
     CHAT_MSG_WHISPER_INFORM = function(...) G.WhisperMonitor:OnWhisperOutgoing(...) end,
+    PARTY_INVITE_CANCEL = function() G.Apply:ClearInvite() end,
+    GROUP_JOINED = function()
+        G.Apply:ClearInvite(true)
+        if G.Listing:IsActive() and not G.Listing:IsPending() then
+            G.Listing:Restore(nil, true)
+            G.Apply:SyncListing()
+            G.WhisperMonitor:SyncListing()
+            G:Notify("listing")
+        end
+    end,
     PARTY_INVITE_REQUEST = function(...) if G.Apply then G.Apply:OnPartyInviteRequest(...) end end,
     CHAT_MSG_SYSTEM = function(...) if G.Apply then G.Apply:OnSystemMessage(...) end end,
 }
@@ -158,8 +170,9 @@ function Game:RefreshSubscriptions()
     local watchListing = creating or G.Listing:IsPending()
     local watchApply = G.Apply and G.Apply:NeedsEvents() or false
     local watchApps = G.Apply and G.Apply:HasActiveApplications() or false
-    local watchWhispers = G.WhisperMonitor and G.WhisperMonitor:IsActive() or false
-    local needRoster = creating or watchWhispers
+    local watchCreate = G.WhisperMonitor and G.WhisperMonitor:IsActive() or false
+    local watchWhispers = watchCreate or G:HasViews("contacts") or G:GetContactCounts() > 0
+    local needRoster = creating or watchCreate
     local watchAuthority = not needRoster and G.Listing:IsActive()
 
     SetEvent("LFG_LIST_SEARCH_RESULTS_RECEIVED", watchSearch)
@@ -167,6 +180,8 @@ function Game:RefreshSubscriptions()
     SetEvent("LFG_LIST_UPDATE_SEARCH_RESULTS", watchResults)
     SetEvent("LFG_LIST_SEARCH_RESULT_UPDATED", watchResults or watchApps)
     SetEvent("LFG_LIST_ENTRY_CREATION_FAILED", watchListing)
+    SetEvent("LFG_LIST_ENTRY_EXPIRED_TIMEOUT", watchListing or G.Listing:IsActive())
+    SetEvent("LFG_LIST_ENTRY_EXPIRED_TOO_MANY_PLAYERS", watchListing or G.Listing:IsActive())
     SetEvent("LFG_LIST_ROLE_UPDATE", watchListing or searching)
     SetEvent("PLAYER_ROLES_ASSIGNED", searching)
     SetEvent("GROUP_ROSTER_UPDATE", searching or watchAuthority)
@@ -179,7 +194,11 @@ function Game:RefreshSubscriptions()
     SetEvent("CHAT_MSG_ADDON", watchApply)
     SetEvent("CHAT_MSG_WHISPER", watchWhispers)
     SetEvent("CHAT_MSG_WHISPER_INFORM", watchWhispers)
-    SetEvent("PARTY_INVITE_REQUEST", watchApps)
+    local listing = G.Listing:GetView()
+    local watchInvite = watchApps or listing and listing.mode == "self"
+    SetEvent("PARTY_INVITE_REQUEST", watchInvite)
+    SetEvent("PARTY_INVITE_CANCEL", watchInvite)
+    SetEvent("GROUP_JOINED", watchInvite or watchCreate)
     SetEvent("CHAT_MSG_SYSTEM", watchApps)
     if not searching and not creating and not watchResults then self:Cancel("groupRestriction") end
     for event in pairs(G.Relations.events) do SetEvent(event, G.Relations.count > 0) end

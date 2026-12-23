@@ -38,15 +38,15 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
     local drawer = {}
     local scrim = CreateFrame("Button", nil, parent)
     scrim:SetAllPoints(parent)
-    scrim:SetFrameStrata("DIALOG")
+    scrim:SetFrameStrata("HIGH")
     scrim:SetFrameLevel(parent:GetFrameLevel() + 60)
-    C.Fill(scrim, { 0, 0, 0, 0.18 })
+    C.Fill(scrim, { 0, 0, 0, 0.50 })
     scrim:SetScript("OnClick", function() drawer:Close() end)
     scrim:Hide()
 
     local frame = CreateFrame("Frame", nil, scrim)
     drawer.frame = frame
-    frame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -20, -76)
+    frame:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -20, -16)
     frame:SetFrameLevel(scrim:GetFrameLevel() + 1)
     frame:EnableMouse(true)
     C.Shadow(frame, 28)
@@ -64,6 +64,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
     body:SetSize(400, 420)
     scroll:SetScrollChild(body)
     local slider = C.ScrollBar(frame)
+    C.Fill(slider, "surfaceHigh")
     slider:SetPoint("TOPRIGHT", -14, -70)
     slider:SetPoint("BOTTOMRIGHT", -14, 78)
     slider:SetScript("OnValueChanged", function(_, value) scroll:SetVerticalScroll(value) end)
@@ -95,10 +96,13 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
         return check
     end
 
-    local lycheeOnly = Check("lycheeOnly")
     local dungeonOnly = Check("onlySelectedDungeons")
     local function NumberField(key, digits)
         local field = C.Number(body, 120, 44)
+        local outline = C.Panel(field, "outlineVariant", 10, -1, "BACKGROUND")
+        if outline and type(outline.regions) == "table" then
+            for _, region in ipairs(outline.regions) do region:SetDrawLayer("BACKGROUND", -8) end
+        end
         field:SetPlaceholder(UI:T(key))
         field.box:SetMaxLetters(digits)
         field.box:HookScript("OnEditFocusLost", function(box)
@@ -114,6 +118,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
     end
     for _, section in ipairs(numberSections) do
         Label(section.label)
+        Label(section.min, "—")
         NumberField(section.min, section.digits)
         NumberField(section.max, section.digits)
     end
@@ -122,10 +127,26 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
     local roleMode = C.Choice(body, 120, Choices({ "any", "all" }, { "roleMatchAny", "roleMatchAll" }),
         function(value) apply({ rolesMode = value }) end)
     roleMode:SetHeight(36)
+    roleMode:SetSurfaceVariant("dark")
     local roleButtons = {}
     for index, def in ipairs(roleDefs) do
-        local key = def.key
-        local button = C.Button(body, UI:T(key), 100, function(control) apply({ [key] = not control.active }) end,
+        local key, roleToken = def.key, def.role
+        local button = C.Button(body, UI:T(key), 100, function(control)
+            if drawer.intent == "solo" then
+                local nextSet = {}
+                if type(drawer.soloRole) == "table" then
+                    for token, enabled in pairs(drawer.soloRole) do
+                        if enabled then nextSet[token] = true end
+                    end
+                elseif type(drawer.soloRole) == "string" then
+                    nextSet[drawer.soloRole] = true
+                end
+                nextSet[roleToken] = not control.active and true or nil
+                apply({ soloRole = nextSet })
+            else
+                apply({ [key] = not control.active })
+            end
+        end,
             { height = 40, radius = 10, surfaceColors = { "surfaceHigh", "surfaceHighest", "secondaryContainer" }, textColor = "muted" })
         local icon = C.Icon(button, 16)
         icon:SetPoint("LEFT", 16, 0)
@@ -137,13 +158,13 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
     end
     drawer.roleButtons = roleButtons
     drawer.healerBtn = roleButtons[2]
-    drawer.lycheeOnly = lycheeOnly
     for _, section in ipairs(sections) do
         Label(section.key)
         for _, key in ipairs(section.options) do Check(key) end
     end
     checks.sameClassRole:HookScript("OnEnter", function(check)
-        host:ShowHintTooltip(check, UI:T("sameClassRole"), UI:T("sameClassRoleHint"), { allowModal = true })
+        host:ShowHintTooltip(check, UI:T(drawer.intent == "solo" and "excludeRole" or "sameClassRole"),
+            UI:T("sameClassRoleHint"), { allowModal = true })
     end)
     checks.sameClassRole:HookScript("OnLeave", function() host:HideTooltip(true) end)
     local classRoleLabel = Label("roleMatchTarget")
@@ -165,6 +186,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
             local cr, cg, cb = UI:ClassColor(class)
             if cr then r, g, b = cr, cg, cb end
         end
+        C.Panel(button, "outlineVariant", 7, 3)
         local icon = C.GameIcon(button, 34)
         icon:SetPoint("CENTER")
         local ring = C.Icon(button, 1)
@@ -177,7 +199,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
         local function Paint()
             local active = button.checked == true
             if icon.SetDesaturated then icon:SetDesaturated(not active) end
-            if icon.SetAlpha then icon:SetAlpha(active and 1 or (button.hovered and 0.78 or 0.45)) end
+            if icon.SetAlpha then icon:SetAlpha(active and 1 or (button.hovered and 0.88 or 0.68)) end
             if ring and ring.SetShown then ring:SetShown(active) end
         end
         function button:SetValue(value)
@@ -215,7 +237,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
         for _, field in pairs(fields) do field.box:ClearFocus() end
         drawer.syncing = nil
         local changes = {
-            minLevel = false, maxLevel = false, rolesMode = "any",
+            minLevel = false, maxLevel = false, rolesMode = "any", soloRole = {},
             bloodlust = false, sameSpec = false, minMembers = false, maxMembers = false, includedClasses = {},
             sameClassRoleTarget = false,
         }
@@ -232,15 +254,15 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
         local wide = parent:GetWidth() >= 680
         local maxWidth = math.max(260, parent:GetWidth() - 40)
         local width = math.min(wide and 520 or 440, maxWidth)
-        local height = math.min(620, math.max(240, parent:GetHeight() - 96))
+        local height = math.min(704, math.max(240, parent:GetHeight() - 32))
         if self.width == width and self.height == height and self.wide == wide and self.layoutCategory == self.category
-            and self.layoutClassRoleTarget == self.showClassRoleTarget then return end
+            and self.layoutIntent == self.intent and self.layoutClassRoleTarget == self.showClassRoleTarget then return end
         self.width, self.height, self.wide, self.layoutCategory = width, height, wide, self.category
-        self.layoutClassRoleTarget = self.showClassRoleTarget
+        self.layoutIntent, self.layoutClassRoleTarget = self.intent, self.showClassRoleTarget
         frame:SetSize(width, height)
         local span = width - 58
         body:SetWidth(span)
-        local half = (span - 12) / 2
+        local half = (span - 28) / 2
         local y = 0
         local function Put(control, x, top, w)
             control:ClearAllPoints()
@@ -250,31 +272,33 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
 
         local showDungeonOnly = self.category == 2
         dungeonOnly:SetShown(showDungeonOnly)
-        if showDungeonOnly and wide then
-            Put(lycheeOnly, 0, y, half)
-            Put(dungeonOnly, half + 12, y, half)
-            y = y + 48
-        else
-            Put(lycheeOnly, 0, y, span)
+        if showDungeonOnly then
+            Put(dungeonOnly, 0, y, span)
             y = y + 44
-            if showDungeonOnly then
-                Put(dungeonOnly, 0, y, span)
-                y = y + 44
+        end
+
+        local isSolo = self.intent == "solo"
+        for _, section in ipairs(numberSections) do
+            local showSection = not (isSolo and section.label == "groupSize")
+            labels[section.label]:SetShown(showSection)
+            labels[section.min]:SetShown(showSection)
+            fields[section.min]:SetShown(showSection)
+            fields[section.max]:SetShown(showSection)
+            if showSection then
+                Put(labels[section.label], 0, y)
+                Put(fields[section.min], 0, y + 26, half)
+                Put(labels[section.min], half + 6, y + 36)
+                Put(fields[section.max], half + 28, y + 26, half)
+                y = y + 76
             end
         end
 
-        for _, section in ipairs(numberSections) do
-            Put(labels[section.label], 0, y)
-            Put(fields[section.min], 0, y + 26, half)
-            Put(fields[section.max], half + 12, y + 26, half)
-            y = y + 84
-        end
-
         Put(labels.missingRoles, 0, y + 7)
-        Put(roleMode, span - 120, y, 120)
+        roleMode:SetShown(not isSolo)
+        if not isSolo then Put(roleMode, span - 120, y, 120) end
         local third = (span - 16) / 3
         for index, button in ipairs(roleButtons) do Put(button, (index - 1) * (third + 8), y + 44, third) end
-        y = y + 100
+        y = y + 92
 
         local function Section(section, x, top, cols, sectionWidth)
             Put(labels[section.key], x, top)
@@ -284,7 +308,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
                 local col, row = (index - 1) % cols, math.floor((index - 1) / cols)
                 Put(checks[key], x + col * (cell + gap), top + 26 + row * 42, cell)
             end
-            return top + 34 + math.ceil(#section.options / cols) * 42
+            return top + 28 + math.ceil(#section.options / cols) * 42
         end
 
         y = Section(sections[1], 0, y, wide and 2 or 1, span)
@@ -303,7 +327,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
             local line = math.floor((index - 1) / classColumns)
             Put(button, column * (iconSize + iconGap), y + 26 + line * (iconSize + iconGap))
         end
-        y = y + 34 + math.ceil(#classChecks / classColumns) * (iconSize + iconGap)
+        y = y + 26 + math.ceil(#classChecks / classColumns) * (iconSize + iconGap)
         y = Section(sections[2], 0, y, wide and 2 or 1, span)
 
         local contentHeight = y + 8
@@ -316,6 +340,18 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
 
     function drawer:Sync(category, filters, count)
         self.category, self.syncing = category, true
+        local intent = filters.intent or (filters.lycheeOnly and "lychee" or "team")
+        local isSolo = intent == "solo"
+        if self.intent ~= "solo" and isSolo then ctx:CloseMenuFor(roleMode) end
+        self.intent, self.soloRole = intent, filters.soloRole
+        ctx:SetText(title, UI:T("filters") .. " · " .. UI:T(isSolo and "findSolo" or intent == "lychee" and "findLychee" or "findTeam"))
+        ctx:SetText(labels.leaderLevel, UI:T(isSolo and "playerLevel" or "leaderLevel"))
+        ctx:SetText(labels.includedClasses, UI:T(isSolo and "playerClasses" or "includedClasses"))
+        ctx:SetText(checks.sameClassRole.label, UI:T(isSolo and "excludeRole" or "sameClassRole"))
+        local selected = filters.selectedActivities and next(filters.selectedActivities) or filters.selectedGroups and next(filters.selectedGroups)
+        dungeonOnly:SetAvailable(not not selected or filters.onlySelectedDungeons == true)
+        ctx:SetText(dungeonOnly.label, UI:T("onlySelectedDungeons") .. (selected and "" or " · " .. UI:T("chooseFirst")))
+        ctx:SetText(labels.missingRoles, UI:T(isSolo and "playerRoles" or "missingRoles"))
         local showClassRoleTarget = filters.sameClassRole == true
         if self.showClassRoleTarget and not showClassRoleTarget then ctx:CloseMenuFor(classRoleTarget) end
         self.showClassRoleTarget = showClassRoleTarget
@@ -331,8 +367,10 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
             check:SetValue(filters[key])
             if filters[key] and (category == 2 or key ~= "onlySelectedDungeons") then enabled = enabled + 1 end
         end
+        local soloSet = type(filters.soloRole) == "table" and filters.soloRole
+            or (type(filters.soloRole) == "string" and { [filters.soloRole] = true } or nil)
         for index, def in ipairs(roleDefs) do
-            local active = filters[def.key] == true
+            local active = isSolo and (soloSet and soloSet[def.role] == true or false) or (filters[def.key] == true)
             local button = roleButtons[index]
             button:SetActive(active)
             button:SetPrimary(active)
@@ -342,12 +380,13 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
         for key, field in pairs(fields) do
             syncedNumbers[key] = filters[key] or false
             if not field.box:HasFocus() then field.box:SetText(filters[key] and tostring(filters[key]) or "") end
-            if filters[key] then enabled = enabled + 1 end
+            if filters[key] and (not isSolo or (key ~= "minMembers" and key ~= "maxMembers")) then enabled = enabled + 1 end
         end
         checkedClasses = filters.includedClasses
         for index, class in ipairs(classes) do classChecks[index]:SetValue(checkedClasses and checkedClasses[class]) end
         if checkedClasses and next(checkedClasses) then enabled = enabled + 1 end
         roleMode:SetValue(filters.rolesMode, UI:T(filters.rolesMode == "all" and "roleMatchAll" or "roleMatchAny"))
+        reset:SetAvailable(enabled > 0)
         ctx:SetText(status, UI:PageText("filterCount", enabled, count or 0))
         self.syncing = nil
         self:Reflow()
@@ -361,7 +400,7 @@ function UI:NewFilterDrawer(host, ctx, onChange, onToggle)
         self:Sync(category, filters, count)
         if overlays:Show("find.filters") == false then self.opened = nil; return end
         if onToggle then onToggle(true) end
-        ctx.Motion:Reveal(frame, "TOPRIGHT", parent, "TOPRIGHT", -20, -76, theme.findFilterMotionOffset or 8, 0,
+        ctx.Motion:Reveal(frame, "TOPRIGHT", parent, "TOPRIGHT", -20, -16, theme.findFilterMotionOffset or 8, 0,
             theme.findFilterMotionDuration or 0.18)
     end
 

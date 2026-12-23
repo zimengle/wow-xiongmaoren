@@ -1057,6 +1057,9 @@ function addon.GetNpcId(unit, isGuid)
     else
         guid = UnitGUID(unit) or ''
     end
+
+    if addon.IsSecretValue(guid) then return end
+
     local _, _, _, _, _, npcId = strsplit('-', guid)
     return tonumber(npcId)
 end
@@ -1305,8 +1308,9 @@ function addon.functions.accept(self, ...)
                     addon.StartTimer(element.timer,element.timerText)
                 end
 
-                -- TODO prevent when replaying a guide step
-                addon.comms.grouping:ShareQuest(id)
+                if event == "QUEST_ACCEPTED" and questId == id then
+                    addon.comms.grouping:ShareQuest(id)
+                end
             end
         end
 
@@ -1639,7 +1643,9 @@ function addon.UpdateQuestCompletionData(self)
 
         obj.numFulfilled = obj.numFulfilled or 0
         obj.numRequired = obj.numRequired or 0xff
-        if element.objMax then
+        if element.objMax == 0 then
+            element.objMax = nil
+        elseif element.objMax then
             obj.numRequired = math.min(element.objMax, obj.numRequired)
             --[[if obj.numFulfilled > obj.numRequired then
                 obj.numFulfilled = obj.numRequired
@@ -1776,6 +1782,11 @@ function addon.UpdateQuestCompletionData(self)
     end
 
     addon.UpdateStepText(self)
+
+    if bit.band(element.flags, 0x2) == 0x2 and not addon.IsOnQuest(element.questId) then
+        addon.SetElementComplete(self, true)
+        return
+    end
 
     if not completed then
         addon.SetElementIncomplete(self)

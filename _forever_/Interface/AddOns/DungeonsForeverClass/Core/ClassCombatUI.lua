@@ -16,12 +16,13 @@ local MakeFS, NewButton = Host.MakeFS, Host.NewButton
 local SetButtonSelected = Host.SetButtonSelected
 local C_GREY, C_DIM, C_TEXT = Host.C_GREY, Host.C_DIM, Host.C_TEXT
 local FALLBACK_ICON = Host.FALLBACK_ICON
+local ENCH_ICON = "Interface\\Icons\\INV_Enchant_Disenchant"
 
 local CU = ns.ClassCombatUI or {}
 ns.ClassCombatUI = CU
 
 CU.ROW_MAX = 40
-CU.CARD_MAX = 20
+CU.CARD_MAX = 48
 CU.LABEL_MAX = 8
 CU.TOP_PAD = 8
 CU.GAP = 8
@@ -767,7 +768,9 @@ function CU.RenderMacro()
         local built, maxH = {}, 0
         for i, card in ipairs(row) do
             card.col = i
-            local fr = LayoutCard(CU.cards[CU.used + 1], card, y)
+            local slot = CU.cards[CU.used + 1]
+            if not slot then break end
+            local fr = LayoutCard(slot, card, y)
             CU.used = (CU.used or 0) + 1
             built[i] = fr
             local h = fr:GetHeight() or 0
@@ -1229,10 +1232,46 @@ local function Ensure()
         bt.ic:SetTexture(FALLBACK_ICON)
         bt.nm = MakeFS2(bt, 14, TXT, "LEFT")
         bt.nm:SetWordWrap(false)
-        bt.sub = MakeFS2(bt, 12, GREY, "LEFT")
-        bt.sub:SetWordWrap(false)
+        bt.ench = MakeFS2(bt, 12, DIM, "LEFT")
+        bt.ench:SetWordWrap(false)
+        bt.ench:SetWidth(120)
+        bt.ench:Hide()
+        bt.enchIc = bt:CreateTexture(nil, "ARTWORK")
+        bt.enchIc:SetSize(14, 14)
+        bt.enchIc:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        bt.enchIc:Hide()
+        bt.enchBtn = CreateFrame("Frame", nil, bt)
+        bt.enchBtn:EnableMouse(true)
+        bt.enchBtn:SetScript("OnEnter", function(self)
+            local e = self.__e
+            if not e then return end
+            local GT = GameTooltip
+            if not GT then return end
+            GT:SetOwner(self, "ANCHOR_RIGHT")
+            local shown = false
+            if e.spell and type(GT.SetSpellByID) == "function" then
+                local ok = pcall(GT.SetSpellByID, GT, e.spell)
+                shown = ok
+            end
+            if not shown and e.item and type(GT.SetItemByID) == "function" then
+                local ok = pcall(GT.SetItemByID, GT, e.item)
+                shown = ok
+            end
+            if shown then
+                if e.effect and type(GT.AddLine) == "function" then
+                    pcall(GT.AddLine, GT, "", 0.6, 0.75, 1)
+                    pcall(GT.AddLine, GT, tostring(e.effect), 1, 1, 1)
+                end
+                GT:Show()
+            end
+        end)
+        bt.enchBtn:SetScript("OnLeave", function()
+            if GameTooltip then GameTooltip:Hide() end
+        end)
+        bt.enchBtn:SetScript("OnMouseDown", function() end)
+        bt.enchBtn:Hide()
         if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
-            bt.ownChip = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(11))
+            bt.ownChip = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(11) + 4)
             bt.ownChip:Hide()
         else
             bt.ownTxt = MakeFS2(bt, 11, GREY, "RIGHT")
@@ -1264,7 +1303,7 @@ local function Ensure()
     y()
 
     CB.selRow = CreateFrame("Frame", nil, fr)
-    CB.selRow:SetSize(CB.LEFT_W, CB.SEL_H)
+    CB.selRow:SetSize(TT.RIGHT_W, CB.SEL_H)
     CB.selRow:Hide()
     CB.selLb = MakeFS2(CB.selRow, 14, GREY, "LEFT")
     CB.selLb:SetPoint("LEFT", CB.selRow, "LEFT", 10, 0)
@@ -1390,7 +1429,7 @@ local function Ensure()
         bt.tagTxt:SetWordWrap(false)
         bt.tagTxt:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -10, -8)
         if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH and ns.hui.PaintSolidChip then
-            bt.tag = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(12))
+            bt.tag = ns.hui.MakeSolidChip(bt, (bt:GetFrameLevel() or 1) + 2, ns.hui.ChipH(12) + 4)
         end
         bt:EnableMouseWheel(true)
         bt:SetScript("OnMouseWheel", function(_, delta)
@@ -1441,7 +1480,7 @@ local function Ensure()
     CB.boxChip = nil
     if ns.hui and ns.hui.MakeSolidChip and ns.hui.ChipH then
         CB.boxTag:Hide()
-        CB.boxChip = ns.hui.MakeSolidChip(box, box:GetFrameLevel() + 2, ns.hui.ChipH(14))
+        CB.boxChip = ns.hui.MakeSolidChip(box, box:GetFrameLevel() + 2, ns.hui.ChipH(14) + 4)
     end
     CB.boxMeta = MakeFS2(box, 12, GREY, "LEFT")
     CB.boxMeta:SetWordWrap(false)
@@ -2092,7 +2131,7 @@ function CB.PaintOwnChip(bt, slot, curId)
     if bt.ownChip and ns.hui and ns.hui.PaintSolidChip then
         ns.hui.PaintSolidChip(bt.ownChip, label, ink, nil, 11)
         bt.ownChip:ClearAllPoints()
-        bt.ownChip:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -6, 6)
+        bt.ownChip:SetPoint("TOPRIGHT", bt, "TOPRIGHT", -6, (bt.__enchY or 0) + 6)
         bt.ownChip:Show()
     elseif bt.ownTxt then
         bt.ownTxt:SetText(label)
@@ -2267,17 +2306,17 @@ function CB.PaintSel(fr, top, presets)
     CB.selOn = true
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", fr, "TOPLEFT", 0, -top)
-    row:SetSize(CB.LEFT_W, CB.SEL_H)
+    row:SetSize(TT.RIGHT_W, CB.SEL_H)
     row:Show()
     CB.selLb:Show()
     local lbW = CB.selLb.GetStringWidth and tonumber(CB.selLb:GetStringWidth()) or nil
     if not lbW or lbW <= 0 then lbW = 56 end
-    local totalAvail = CB.LEFT_W - 10 - lbW - CB.SEL_GAP * n
+    local totalAvail = TT.RIGHT_W - 10 - lbW - CB.SEL_GAP * n
     if totalAvail < 40 then totalAvail = 40 end
 
     local SEL_FS = CB.SEL_FS or 12
     local SEL_FS_MIN = CB.SEL_FS_MIN or 10
-    local PAD = 14
+    local PAD = 8
     local MIN_W = 40
 
     local widths, fsUse = {}, SEL_FS
@@ -2297,7 +2336,7 @@ function CB.PaintSel(fr, top, presets)
             local w = 0
             local bt = CB.selBtns[i]
             if bt then
-                bt:SetWidth(CB.LEFT_W)
+                bt:SetWidth(TT.RIGHT_W)
                 bt:SetText(txt)
                 applyFS(bt, fs)
                 local f = bt.GetFontString and bt:GetFontString()
@@ -2324,11 +2363,13 @@ function CB.PaintSel(fr, top, presets)
         local bt = CB.selBtns[i]
         if i <= n then
             local txt = CB.PresetLabel(presets[i])
-            bt:SetWidth(CB.LEFT_W)
+            bt:SetWidth(TT.RIGHT_W)
             bt:SetText(txt)
             applyFS(bt, fsUse)
             local w = widths[i] or MIN_W
             if scaleW < 1 then w = w * scaleW end
+            local txtW = widths[i] and (widths[i] - PAD) or 0
+            if txtW > 0 and w < txtW + 2 then w = txtW + 2 end
             if w < MIN_W then w = MIN_W end
             bt:SetWidth(w)
             bt:ClearAllPoints()
@@ -2521,10 +2562,20 @@ function CB.Paint()
             bt:SetSize(cellW, cellH)
             bt:SetPoint("TOPLEFT", fr, "TOPLEFT",
                         c.col * (cellW + CB.GAP), -gridTop - (c.row - 1) * (cellH + CB.GAP))
-            local zh = CB.SLOT_ZH[key] or key
-            bt.sub:ClearAllPoints()
-            bt.sub:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -(iconTop + 20))
-            bt.sub:SetWidth(txtW)
+            if bt.enchIc then
+                bt.enchIc:ClearAllPoints()
+                bt.enchIc:SetPoint("TOPLEFT", bt, "TOPLEFT", txtX, -(iconTop + 20))
+                bt.__enchY = -(iconTop + 20)
+            end
+            if bt.ench then
+                bt.ench:ClearAllPoints()
+                bt.ench:SetPoint("LEFT", bt.enchIc, "RIGHT", 3, 0)
+            end
+            if bt.enchBtn then
+                bt.enchBtn:ClearAllPoints()
+                bt.enchBtn:SetPoint("TOPLEFT", bt.enchIc, "TOPLEFT", -2, 2)
+                bt.enchBtn:SetPoint("BOTTOMRIGHT", bt.ench, "BOTTOMRIGHT", 2, -2)
+            end
             if it then
                 local nm = NameOf(it[1])
                 local cr, cg, cb = QColor(it[6])
@@ -2533,7 +2584,6 @@ function CB.Paint()
                 bt.nm:SetWidth(txtW)
                 bt.nm:SetText(nm)
                 bt.nm:SetTextColor(cr, cg, cb)
-                bt.sub:SetText(zh)
                 bt.ic:SetTexture(ItemIcon(it[1]))
                 bt.ic:SetAlpha(1)
                 bt.__idx = i
@@ -2546,7 +2596,6 @@ function CB.Paint()
                 bt.nm:SetWidth(txtW)
                 bt.nm:SetText(T("未收录", "未收录"))
                 bt.nm:SetTextColor(GREY[1], GREY[2], GREY[3])
-                bt.sub:SetText(zh)
                 bt.ic:SetTexture(FALLBACK_ICON)
                 bt.ic:SetAlpha(0.25)
                 bt.__idx = nil
@@ -2562,6 +2611,60 @@ function CB.Paint()
             bt.__sel = false
             CB.HideOwnChip(bt)
             bt:Hide()
+        end
+    end
+
+    local enchList = ns.ClassEnchantSlot and ns.ClassEnchantSlot[tostring(CB.slug or "") .. "." .. tostring(CB.skey or "")]
+    for i = 1, CB.MAX_SLOT do
+        local bt = CB.slots[i]
+        if bt and bt.ench then
+            local c = byIdx[i]
+            local key = c and c.k
+            local e = (key and enchList) and enchList[key] or nil
+            if e then
+                local ename = ""
+                if e.spell and C_Spell and C_Spell.GetSpellInfo then
+                    local ok, info = pcall(C_Spell.GetSpellInfo, e.spell)
+                    if ok and type(info) == "table" then ename = tostring(info.name or "") end
+                end
+                if ename == "" and e.item and C_Item and C_Item.GetItemInfo then
+                    local ok, nm = pcall(C_Item.GetItemInfo, e.item)
+                    if ok and type(nm) == "string" then ename = nm end
+                end
+                local dash = ename:find(" - ", 1, true)
+                if dash then ename = ename:sub(dash + 3) end
+                if ename == "" then ename = tostring(e.spell or e.item or "") end
+                bt.ench:SetText(ename)
+                bt.ench:Show()
+                local tex = nil
+                if e.item then
+                    local itx = ItemIcon(e.item)
+                    if type(itx) == "string" or (type(itx) == "number" and itx > 0) then tex = itx end
+                end
+                if not tex and e.spell then
+                    if C_Spell and C_Spell.GetSpellInfo then
+                        local ok, info = pcall(C_Spell.GetSpellInfo, e.spell)
+                        if ok and type(info) == "table" and info.iconID then tex = info.iconID end
+                    end
+                    if not tex and type(GetSpellInfo) == "function" then
+                        local pok, pn, pr, pic = pcall(GetSpellInfo, e.spell)
+                        if pok and pic then tex = pic end
+                    end
+                end
+                if bt.enchIc then
+                    bt.enchIc:SetTexture(tex or ENCH_ICON)
+                    bt.enchIc:SetAlpha(1)
+                    bt.enchIc:Show()
+                end
+                if bt.enchBtn then
+                    bt.enchBtn.__e = e
+                    bt.enchBtn:Show()
+                end
+            else
+                bt.ench:Hide()
+                if bt.enchIc then bt.enchIc:Hide() end
+                if bt.enchBtn then bt.enchBtn.__e = nil; bt.enchBtn:Hide() end
+            end
         end
     end
 
@@ -2652,111 +2755,6 @@ function CB.Paint()
             end
         end
     end
-    do
-        local pidsSet = (preset and type(preset.items) == "table") and preset.items[key] or nil
-        local pidSet = (type(pidsSet) == "table") and tonumber(pidsSet[1]) or nil
-        if pidSet and CB.Resolvable(pidSet) then
-            local have = false
-            for i = 1, #list2 do
-                if tonumber(list2[i][1]) == pidSet then have = true break end
-            end
-            if not have then
-                local qs, lvs = CB.ItemMeta(pidSet)
-                local rset = { pidSet, "n", "", "", (lvs and lvs > 0) and lvs or "", qs }
-                CB.FixRec(rset)
-                rset[CB.TIER_F] = 1
-                table.insert(list2, 1, rset)
-            end
-        end
-    end
-    if CB.optIdx > #list2 then CB.optIdx = 1 end
-    if type(presets) == "table" and #presets > 1 and type(pool) == "table" then
-        local curP = presets[CB.presetIdx]
-        local seen = {}
-        for i = 1, #list2 do
-            local id = list2[i] and list2[i][1]
-            if id then seen[id] = true end
-        end
-
-        local function mkrec(id)
-            local rec
-            local row = byId[id]
-            if type(row) == "table" then
-                rec = {}
-                for nn = 1, 7 do rec[nn] = row[nn] end
-            else
-                local q, lv = CB.ItemMeta(id)
-                local k2, pl2, bs2 = CB.GearSrc(id)
-                if k2 then
-                    rec = { id, k2, pl2 or "", bs2 or "", lv > 0 and lv or "", q }
-                else
-                    rec = { id, "n", "", "", lv > 0 and lv or "", q }
-                end
-            end
-            CB.FixRec(rec)
-            return rec
-        end
-
-        local head = {}
-        if type(curP) == "table" and type(curP.items) == "table" then
-            local pids = curP.items[key]
-            if type(pids) == "table" and #pids > 0 and pids[1] ~= nil then
-                local id = pids[1]
-                if CB.Resolvable(id) and CB.ClassUsable(id) then
-                    seen[id] = true
-                    local rec = mkrec(id)
-                    rec[CB.TIER_F] = 1
-                    head[#head + 1] = rec
-                end
-            end
-        end
-
-        local extra = {}
-        local extraId = {}
-        local inHead = {}
-        for i = 1, #head do inHead[head[i][1]] = true end
-        for pi = 1, #presets do
-            local p2 = presets[pi]
-            if pi ~= CB.presetIdx and type(p2) == "table" and type(p2.items) == "table" then
-                local pids = p2.items[key]
-                if type(pids) == "table" and #pids > 0 then
-                    local id = pids[1]
-                    if id ~= nil and not extraId[id] and not inHead[id]
-                        and CB.Resolvable(id) and CB.ClassUsable(id) then
-                        extraId[id] = true
-                        local rec = nil
-                        for li = 1, #list2 do
-                            if list2[li] and list2[li][1] == id then rec = list2[li] break end
-                        end
-                        if not rec then rec = mkrec(id) end
-                        rec[CB.TIER_F] = 1
-                        extra[#extra + 1] = rec
-                    end
-                end
-            end
-        end
-
-        if #head > 0 or #extra > 0 then
-            local merged = {}
-            for i = 1, #head do merged[#merged + 1] = head[i] end
-            for i = 1, #extra do merged[#merged + 1] = extra[i] end
-            for i = 1, #list2 do
-                local id = list2[i] and list2[i][1]
-                local skip = false
-                if id then
-                    if inHead[id] then skip = true end
-                    for e = 1, #extra do
-                        if extra[e][1] == id then skip = true break end
-                    end
-                end
-                if not skip then
-                    merged[#merged + 1] = list2[i]
-                end
-            end
-            list2 = merged
-        end
-    end
-
     local nopt = #list2
     local rowH = cellH
     if rowH < CB.CELL_MIN then rowH = CB.CELL_MIN end

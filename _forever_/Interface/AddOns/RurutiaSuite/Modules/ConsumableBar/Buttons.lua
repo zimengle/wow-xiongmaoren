@@ -721,6 +721,9 @@ function Definition:BindButton(button, info, previewOnly, categoryItem)
     if info.kind == "bandage" then
         leftMacro = "/use [@target,help,nodead][@player] item:" .. info.itemID
         rightMacro = "/use [@player] item:" .. info.itemID
+    elseif info.kind == "bomb" and info.groundTargeted then
+        leftMacro = "/use item:" .. info.itemID
+        rightMacro = "/use [@player] item:" .. info.itemID
     end
     if categoryItem and info.kind ~= "weaponConsumable" then rightMacro = nil end
     if self:GetItemEffectExpiration(info) and not self:HasOwnedItem(info) then leftMacro, rightMacro = nil, nil end
@@ -850,9 +853,7 @@ function Definition:SaveGroupPosition(group, round)
     local position = self:ComputeAnchorPosition(frame, group, self:GetGroupPosition(group))
     if not position then return false end
     if round then position.x, position.y = round(position.x), round(position.y) end
-    local profile = self:GetProfile()
-    profile.positions = profile.positions or {}
-    profile.positions[group.key] = position
+    self:StoreGroupPosition(group, position)
     return true
 end
 
@@ -879,9 +880,7 @@ function Definition:CreateMoveOverlay(frame, group)
             if not CanInteract() then return false end
             local position = self:GetGroupPosition(group)
             position.x, position.y = tonumber(x) or 0, tonumber(y) or 0
-            local profile = self:GetProfile()
-            profile.positions = profile.positions or {}
-            profile.positions[group.key] = position
+            self:StoreGroupPosition(group, position)
             return self:ApplyGroupPosition(frame, group)
         end,
         savePosition = function() return CanInteract() and self:ApplyGroupPosition(frame, group) end,
@@ -890,6 +889,7 @@ function Definition:CreateMoveOverlay(frame, group)
             local positions = self:GetProfile().positions
             if positions then
                 rawset(positions, group.key, nil)
+                if group.playerAnchor then rawset(positions, "otherPlayer", nil) end
                 if group.key == "potions" then rawset(positions, "potionsFallback", nil) end
             end
             return self:ApplyGroupPosition(frame, group)

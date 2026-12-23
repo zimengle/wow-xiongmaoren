@@ -264,16 +264,25 @@ function Definition:BuildIndexes(forSettings)
                 local item = self.catalog[key]
                 local category = item and self:GetCategoryKey(item)
                 if category then
-                    local ids = self.categoryBuffIDs[category] or {}
-                    self.categoryBuffIDs[category] = ids
+                    local ids = self.categoryBuffIDs[category]
+                    if not ids then
+                        ids = {}
+                        self.categoryBuffIDs[category] = ids
+                    end
                     if item.buffID then ids[item.buffID] = true end
-                    for _, id in ipairs(item.buffIDs or {}) do ids[id] = true end
+                    local buffs = item.buffIDs
+                    if buffs then
+                        for i = 1, #buffs do ids[buffs[i]] = true end
+                    end
                     local clicks = rawget(item, "clicks")
                     local left = clicks and clicks.left
                     local id = left and left.type == "item" and left.id or self:GetPrimaryItemID(item)
                     if id then
-                        local items = self.categoryItemIDs[category] or {}
-                        self.categoryItemIDs[category] = items
+                        local items = self.categoryItemIDs[category]
+                        if not items then
+                            items = {}
+                            self.categoryItemIDs[category] = items
+                        end
                         items[id] = item
                         if category == "scroll" and item.weaponEnchantID then
                             self.scrollEnchantIDs[item.weaponEnchantID] = true
@@ -552,10 +561,44 @@ function Definition:GetGroupWrapDirection(group, growthDirection)
     return (value == order[1] or value == order[2]) and value or order[1]
 end
 
+-- Keep the screen layout intact while following the player. A late-loading
+-- portrait must not turn small portrait offsets into screen coordinates.
+local function PositionKey(group, positions)
+    if group.playerAnchor and positions and positions.otherPlayer then
+        local anchor = Adapter:ResolveAnchorFrame(group.playerAnchor)
+        if anchor and anchor ~= Adapter:GetRootFrame() then return "otherPlayer", anchor end
+    end
+    return group.key
+end
+
 function Definition:GetGroupPosition(group)
+    local positions = self:GetProfile().positions
+    local key = PositionKey(group, positions)
+    local stored = positions and positions[key]
+    return CopyPosition(GetEffectiveStoredPosition(group, stored, positions) or GetDefaultPosition(group))
+end
+
+function Definition:StoreGroupPosition(group, position)
     local profile = self:GetProfile()
-    local stored = profile.positions and profile.positions[group.key]
-    return CopyPosition(GetEffectiveStoredPosition(group, stored, profile.positions) or GetDefaultPosition(group))
+    profile.positions = profile.positions or {}
+    local key = PositionKey(group, profile.positions)
+    profile.positions[key] = position
+end
+
+function Definition:SetGroupPlayerAnchor(group, enabled)
+    if not group.playerAnchor or Adapter:IsInCombat() then return false end
+    local profile = self:GetProfile()
+    profile.positions = profile.positions or {}
+    local positions = profile.positions
+    if enabled then
+        positions.otherPlayer = positions.otherPlayer or {point = "BOTTOMRIGHT", relativePoint = "TOPRIGHT", x = 0, y = 2}
+    else
+        positions.otherPlayer = nil
+    end
+    local frame = self.groupFrames and self.groupFrames[group.key]
+    if frame then self:ApplyGroupPosition(frame, group) end
+    if frame and frame.preview then self:ApplyGroupPosition(frame.preview, group) end
+    return true
 end
 
 function Definition:GetPointCoord(frame, point)
@@ -579,6 +622,10 @@ end
 
 function Definition:GetPointFrame(group, position)
     local root = Adapter:GetRootFrame()
+    if group and group.playerAnchor then
+        local _, player = PositionKey(group, self:GetProfile().positions)
+        return player or root
+    end
     local anchor = Adapter:ResolveAnchorFrame(group and group.anchorFrame)
     if anchor and position.relativePoint == (group.anchorPoint or position.relativePoint) then
         return anchor
@@ -627,7 +674,8 @@ function Definition:ApplyGroupPosition(frame, group)
     if record and record.dragActive then return true end
     -- Position reads during layout do not need two temporary copied tables.
     local profile = self:GetProfile()
-    local position, fallback = GetEffectiveStoredPosition(group, profile.positions and profile.positions[group.key], profile.positions)
+    local key, player = PositionKey(group, profile.positions)
+    local position, fallback = GetEffectiveStoredPosition(group, profile.positions and profile.positions[key], profile.positions)
     local point = position and (position.point or "CENTER") or Adapter:GetGroupDefaultValue(group, "selfPoint") or "CENTER"
     local relativePoint = position and (position.relativePoint or "CENTER") or Adapter:GetGroupDefaultValue(group, "anchorPoint") or "CENTER"
     local corner = frame.firstSlotCorner
@@ -646,13 +694,15 @@ function Definition:ApplyGroupPosition(frame, group)
         profile.positions[fallback and "potionsFallback" or group.key] = position
         point = corner
     end
-    local anchor = Adapter:ResolveAnchorFrame(group.anchorFrame)
-    if not anchor or relativePoint ~= (group.anchorPoint or relativePoint) then anchor = Adapter:GetRootFrame() end
-    if group.anchorFrame then
+    local root = Adapter:GetRootFrame()
+    local anchor = player or (group.anchorFrame and relativePoint == group.anchorPoint
+        and Adapter:ResolveAnchorFrame(group.anchorFrame)) or root
+    local oldPoint, oldAnchor, oldRelative, oldX, oldY = frame:GetPoint(1)
+    if group.anchorFrame or player or (group.playerAnchor and oldAnchor and oldAnchor ~= root) then
         -- A SetPoint anchor does not inherit strata. The player's extended hover
         -- region can cover the bar even if it still allows clicks through.
         local strata, level = self.DEFAULT_GROUP_STRATA, self.DEFAULT_GROUP_LEVEL
-        if anchor ~= Adapter:GetRootFrame() and type(anchor.GetFrameStrata) == "function" then
+        if anchor ~= root and type(anchor.GetFrameStrata) == "function" then
             strata = anchor:GetFrameStrata()
             if type(anchor.GetFrameLevel) == "function" then
                 level = anchor:GetFrameLevel() + (group.anchorFrameLevelOffset or 100)
@@ -676,7 +726,6 @@ function Definition:ApplyGroupPosition(frame, group)
     local y = position and (position.y or 0) or Adapter:GetGroupDefaultValue(group, "yOffset") or 0
     local correction = self:GetPotionAlignment(frame, group, anchor, point, relativePoint)
     x = x + (correction or 0)
-    local oldPoint, oldAnchor, oldRelative, oldX, oldY = frame:GetPoint(1)
     if point ~= oldPoint or anchor ~= oldAnchor or relativePoint ~= oldRelative
         or self:GeometryChanged(oldX, x) or self:GeometryChanged(oldY, y) then
         self:CloseCategoryMenus(frame)
@@ -707,18 +756,10 @@ local function SetGroupAnchorPoints(self, group, point, relativePoint)
     end
     local frame = self.groupFrames and self.groupFrames[group.key]
     local target = self.previewMode and frame and frame.preview or frame
-    local frameX, frameY = self:GetPointCoord(target, point)
-    local anchorX, anchorY = self:GetPointCoord(Adapter:GetRootFrame(), relativePoint)
+    local position = self:ComputeAnchorPosition(target, group, {point = point, relativePoint = relativePoint})
     -- Do not replace a saved position with zero offsets before layout is ready.
-    if not frameX or not frameY or not anchorX or not anchorY then return false end
-    local profile = self:GetProfile()
-    profile.positions = profile.positions or {}
-    profile.positions[group.key] = {
-        point = point,
-        relativePoint = relativePoint,
-        x = frameX - anchorX,
-        y = frameY - anchorY,
-    }
+    if not position then return false end
+    self:StoreGroupPosition(group, position)
     if frame then self:ApplyGroupPosition(frame, group) end
     if frame and frame.preview then self:ApplyGroupPosition(frame.preview, group) end
     return true

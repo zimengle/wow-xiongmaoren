@@ -9,6 +9,7 @@ G.CHANGED = "GROUP_CHANGED"
 G.Roster = A.Platform.Roster
 
 function G:Notify(kind, ...)
+    if kind == "applications" or kind == "applicants" then self.WhisperMonitor:Invalidate() end
     if (kind == "listing" or kind == "applications" or kind == "applicants" or kind == "whispers") and A.Floating and A.Floating.initialized then
         A.Floating:Update()
     end
@@ -34,10 +35,11 @@ end
 function G:Attach(owner, kind)
     assert(owner ~= nil, "group view requires an owner")
     kind = kind or "search"
-    assert(kind == "search" or kind == "create", "unknown group view")
+    assert(kind == "search" or kind == "create" or kind == "contacts", "unknown group view")
     if views[owner] == kind then return end
     if views[owner] then self:Detach(owner) end
     views[owner] = kind
+    if kind == "contacts" then self.Game:RefreshSubscriptions(); return end
     if kind == "search" then
         current = current or A.FindPreferences:InitialCategory()
         self.Search:SelectCategory(current)
@@ -57,7 +59,7 @@ function G:Detach(owner)
     local kind = views[owner]
     if not kind then return end
     views[owner] = nil
-    self.Relations:Release(owner)
+    if kind ~= "contacts" then self.Relations:Release(owner) end
     if kind == "search" and not self:HasViews("search") then self.Search:SuspendBrowse() end
     self.Game:RefreshSubscriptions()
 end
@@ -94,6 +96,7 @@ function G:SetFilters(changes)
         if filters[key] == nil or key == "category" then return false, self:T("unknownSetting", tostring(key)) end
         filters[key] = value
     end
+    if changes.intent == nil and changes.lycheeOnly ~= nil then filters.intent = changes.lycheeOnly and "lychee" or "team" end
     local category = filters.category
     filters = P.Normalize(filters, category)
     local session = { keyword = filters.keyword }
@@ -148,7 +151,11 @@ function G:WhisperResult(id, guid, leader, message) return self.Whisper:Send(id,
 function G:CanInviteResult(result) return self.Whisper:CanInviteResult(result) end
 function G:InviteResult(id, guid, leader) return self.Whisper:Invite(id, guid, leader) end
 function G:ApplyToResult(id, guid, leader, roles, note) return self.Apply:ApplyToResult(id, guid, leader, roles, note) end
+function G:ReportResult(id, guid, leader, kind) return self.Whisper:ReportResult(id, guid, leader, kind) end
+function G:DeclineApplicationInvite(guid) return self.Apply:DeclineApplicationInvite(guid) end
+function G:AcceptApplicationInvite(guid) return self.Apply:AcceptApplicationInvite(guid) end
 function G:CancelApplication(partyGUID) return self.Apply:CancelApplication(partyGUID) end
+function G:GetActiveApplicationsView() return self.Apply:ActiveView() end
 function G:GetApplications(categoryID) return self.Apply:GetApplications(categoryID) end
 function G:GetApplicationForGUID(partyGUID) return self.Apply:GetApplicationForGUID(partyGUID) end
 function G:GetActiveApplicationCount() return self.Apply:GetActiveApplicationCount() end
@@ -156,6 +163,20 @@ function G:GetApplicants() return self.Apply:GetApplicants() end
 function G:GetApplicantCount() return self.Apply:GetApplicantCount() end
 function G:InviteApplicant(key) return self.Apply:InviteApplicant(key) end
 function G:DeclineApplicant(key) return self.Apply:DeclineApplicant(key) end
+function G:TrackContact(id, guid, leader)
+    local ok, reason, row, target = self.Whisper:ValidateTarget(id, guid, leader)
+    if not ok then return nil, reason end
+    return self.WhisperMonitor:Track(row, target)
+end
+function G:GetContactsView(tab) return self.WhisperMonitor:ContactsView(tab) end
+function G:GetContact(key) return self.WhisperMonitor:Contact(key) end
+function G:GetContactCounts() return self.WhisperMonitor:ContactCounts() end
+function G:ReplyContact(key, text) return self.WhisperMonitor:ReplyContact(key, text) end
+function G:MarkAllContactsRead() return self.WhisperMonitor:ReadAllContacts() end
+function G:MarkContactRead(key) return self.WhisperMonitor:ReadContact(key) end
+function G:DismissContact(key) return self.WhisperMonitor:DismissContact(key) end
+function G:GetIncomingView(role, uninvited, floating) return self.WhisperMonitor:IncomingView(role, uninvited, floating) end
+function G:CanAcceptInvite(guid) return self.Apply:CanAcceptInvite(guid) end
 function G:GetWhispers(filterMode)
     EnsureNotes()
     return self.WhisperMonitor:GetEntries(filterMode)
@@ -189,6 +210,7 @@ function G:Initialize()
     self.Game:Initialize()
     self.Apply:Initialize()
     self.playerDecorators = registry:GetPlayerDecorators()
+    self.AutoWhisper:Configure(self:GetAutoWhisperSettings())
     self.WhisperMonitor:Initialize()
     E:On(E.CONTRIBUTION_REGISTERED, function(kind)
         if kind == "playerDecorator" then
@@ -201,9 +223,11 @@ function G:Initialize()
         for key in pairs(keys) do self.Results:NoteChanged(key) end
     end, self)
     E:On(E.BLOCKED_LEADERS_CHANGED, function()
+        self.WhisperMonitor:RemoveBlocked()
         if self:HasViews("search") then self.Results:QueueRebuild() end
     end, self)
     E:On(E.CONFIGURATION_CHANGED, function(changes)
+        if changes["settings.autoWhisper"] then self.AutoWhisper:Configure(changes["settings.autoWhisper"].new) end
         Wipe(filterCache)
         if self:HasViews("search") then
             if changes["settings.notesEnabled"] or changes["settings.notesHasRecords"] then

@@ -1,4 +1,4 @@
--- Profiler: the only file that talks to C_AddOnProfiler and the addon list
+-- Profiler: the only file that talks to C_AddOnProfiler, the addon list and the game's console
 
 local _, ns = ...
 
@@ -58,6 +58,69 @@ function P.Application(m)
   local ok, v = pcall(api.GetApplicationMetric, m)
   if ok and type(v) == "number" then return v end
   return nil
+end
+
+-- the time the CPU worked on a frame, from the game's console command GxFrameStats. unlike the frame's
+-- length it leaves out the waiting when something holds fps, and an addon's time is in it. the answer
+-- comes as console messages a moment after asking. nothing listens unless a test asked for it
+
+local listener, sink, lastFrame, seen, probed, pending
+
+local function Ms(text)
+  return tonumber((text:gsub(",", ".")))
+end
+
+local function OnConsole(_, _, message)
+  if type(message) ~= "string" or (issecretvalue ~= nil and issecretvalue(message)) then return end
+  message = message:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  local frame = message:match("Frame Time:%s*([%d%.,]+)%s*ms")
+  if frame then lastFrame = Ms(frame) end
+  local cpu, update, render = message:match(
+    "CpuFrameTime:%s*([%d%.,]+)%s*ms%s*%(%s*Update:%s*([%d%.,]+)%s*ms%s*%+%s*Render:%s*([%d%.,]+)%s*ms")
+  cpu = cpu and Ms(cpu)
+  if not cpu or cpu <= 0 then return end
+  seen = { cpu = cpu, update = Ms(update), render = Ms(render), frame = lastFrame }
+  lastFrame = nil
+  if sink then sink(seen) end
+end
+
+-- on: a function that gets every answer, nil to stop listening
+function P.WatchFrames(on)
+  sink = on
+  if not listener then
+    if not on then return end
+    listener = CreateFrame("Frame")
+    listener:SetScript("OnEvent", OnConsole)
+  end
+  pcall(on and listener.RegisterEvent or listener.UnregisterEvent, listener, "CONSOLE_MESSAGE")
+end
+
+-- false if this client has no way to ask
+function P.AskFrames()
+  if type(ConsoleExec) ~= "function" then return false end
+  return (pcall(ConsoleExec, "GxFrameStats"))
+end
+
+-- the last answer the game gave, nil if it never did
+function P.Frames()
+  return seen
+end
+
+-- asks once per session whether the game answers at all. true while that answer is still awaited
+function P.ProbeFrames()
+  if probed or sink then return pending == true end
+  probed, pending = true, true
+  local function Done()
+    if sink == Done then P.WatchFrames(nil) end
+    pending = nil
+  end
+  P.WatchFrames(Done)
+  if not P.AskFrames() or not (C_Timer and C_Timer.After) then
+    Done()
+  else
+    C_Timer.After(2, Done)
+  end
+  return pending == true
 end
 
 local GetNumAddOns = (C_AddOns and C_AddOns.GetNumAddOns) or GetNumAddOns

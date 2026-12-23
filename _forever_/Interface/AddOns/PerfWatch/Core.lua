@@ -3,7 +3,7 @@
 
 local ADDON, ns = ...
 
-ns.VERSION = "2.2"
+ns.VERSION = "2.4"
 
 local DEFAULTS = { sort = "recent", group = true, chat = true }
 local SORT_KEYS = { name = true, recent = true, session = true, peak = true, over5 = true, over50 = true }
@@ -32,6 +32,7 @@ local function LoadSettings()
   db.mem = nil
   db.probe = nil -- left by a test build
   ns.db = db
+  ns.Session.Restore(db) -- the stutter list is kept between sessions
 end
 
 SLASH_PERFWATCH1 = "/perf"
@@ -58,6 +59,12 @@ SlashCmdList.PERFWATCH = function(msg)
     ns.Print("/perf opens the window, /perf report prints a summary, /perf mark starts the counts again, "
       .. "/perf test measures what your addons cost in FPS.")
   end
+end
+
+-- the key binding, see Bindings.xml. this is its line in the game's key binding list
+BINDING_NAME_PERFWATCH_TOGGLE = "Open or close the window"
+function PerfWatch_Toggle()
+  if ns.db then ns.Window.Toggle() end
 end
 
 -- addon compartment, hooked up in the TOC

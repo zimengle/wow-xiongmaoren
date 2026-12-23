@@ -178,7 +178,7 @@ local function Build(context, manager)
     local resetActions = assert(page:FooterActions({ columns = 3, minimumColumnWidth = 150 }))
     local _, reset = resetActions:Button("reset", {
         action = "resetPosition", text = "重置RS位置",
-        tooltip = "重置由移动管理接管的RS组件位置，不修改其他插件的位置或RS功能设置。",
+        tooltip = "重置全部 RS 组件的位置。",
         onAction = function() manager:ResetAllRsPositions() end,
     })
     controls.reset = reset

@@ -4695,11 +4695,12 @@ step << Warlock
 step << Priest/Warlock
     .goto Orgrimmar,44.16,48.45
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t|cRXP_BUY_Parlez à|r |cRXP_FRIENDLY_Katis|r|cRXP_BUY_. Achetez une|r [Baguette de pestilence] |cRXP_BUY_à Katis|r
-    .collect 5347,1,6544,1 --Collect Pestilent Wand (1)
+    .collect 5347,1 --Collect Pestilent Wand (1)
     .money <1.5713
     .itemStat 18,QUALITY,<7
     .itemStat 18,ITEM_MOD_DAMAGE_PER_SECOND_SHORT,<26.9
     .target Katis
+    .zoneskip Orgrimmar,1
 step << Hunter
     .goto Orgrimmar,66.05,18.52
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Ormak|r
@@ -4766,20 +4767,25 @@ step
     #ah
     .goto Orgrimmar,55.59,62.92
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Thathung|r
-    >>|cRXP_BUY_Achetez les|r |T134332:0|t[Pages du manuel d'utilisation du Déchiqueteur] |cRXP_BUY_à l'Hôtel des ventes si elles sont disponibles|r --Shredder Operating Manual Page 1-12
+    >>|cRXP_BUY_Achetez les|r |T134332:0|t[Pages du manuel d'utilisation du Déchiqueteur] |cRXP_BUY_manquantes à l'Hôtel des ventes si elles sont disponibles|r --Shredder Operating Manual Page 1-12
+    >>|cRXP_WARN_Combinez-les en les|r |T133677:0|t[|cRXP_LOOT_Manuels d'utilisation du Déchiqueteur|r]
+    >>|cRXP_WARN_Passez cette étape si vous n'arrivez pas à toutes les obtenir|r
 	.target Auctioneer Thathung
-	.collect 16645,1,6504,1 -- Page 1
-    .collect 16646,1,6504,1 -- Page 2
-    .collect 16647,1,6504,1 -- Page 3
-    .collect 16648,1,6504,1 -- Page 4
-    .collect 16649,1,6504,1 -- Page 5
-    .collect 16650,1,6504,1 -- Page 6
-    .collect 16651,1,6504,1 -- Page 7
-    .collect 16652,1,6504,1 -- Page 8
-    .collect 16653,1,6504,1 -- Page 9
-    .collect 16654,1,6504,1 -- Page 10
-    .collect 16655,1,6504,1 -- Page 11
-    .collect 16656,1,6504,1 -- Page 12
+    .collect 16642,1,6504,1 --Shredder Operating Manual - Chapter 1
+    .collect 16643,1,6504,1 --Shredder Operating Manual - Chapter 2
+    .collect 16644,1,6504,1 --Shredder Operating Manual - Chapter 3
+	--.collect 16645,1,6504,1 -- Page 1
+    --.collect 16646,1,6504,1 -- Page 2
+    --.collect 16647,1,6504,1 -- Page 3
+    --.collect 16648,1,6504,1 -- Page 4
+    --.collect 16649,1,6504,1 -- Page 5
+    --.collect 16650,1,6504,1 -- Page 6
+    --.collect 16651,1,6504,1 -- Page 7
+    --.collect 16652,1,6504,1 -- Page 8
+    --.collect 16653,1,6504,1 -- Page 9
+    --.collect 16654,1,6504,1 -- Page 10
+    --.collect 16655,1,6504,1 -- Page 11
+    --.collect 16656,1,6504,1 -- Page 12
 step
     #completewith next
     .goto Orgrimmar,26.22,61.58,80,0
@@ -4959,7 +4965,7 @@ step
     .goto Ashenvale,68.34,75.30
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Torek|r pour commencer l'escorte
     >>|cRXP_FRIENDLY_Torek|r a un temps de réapparition de 5 minutes
-    .accept 6544 >> Acceptez la quête L'assaut de Torek
+    .accept 6544,1 >> Acceptez la quête L'assaut de Torek
     .target Torek
 step
     .goto Ashenvale,66.08,74.50,60,0
@@ -4973,6 +4979,7 @@ step
     .mob Silverwing Warrior
     .mob Silverwing Sentinel
     .unitscan Duriel Moonfire
+    .isOnQuest 6544
 step
     .goto Ashenvale,59.73,62.81,80,0
     .goto Ashenvale,62.99,44.16,50 >> Voyagez vers l'entrée de l'ouest pour aller au défilé de la Nuit
@@ -5293,6 +5300,7 @@ step
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Ertog|r
     .turnin 6544 >> Rendez la quête L'assaut de Torek
     .target Ertog Ragetusk
+    .isQuestComplete 6544
 step
     .goto Ashenvale,73.78,61.46
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Senani|r
@@ -6024,7 +6032,7 @@ step << Druid/Shaman/Hunter
     #optional
     .goto The Barrens,44.55,59.27
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Mangletooth|r
-    +|cRXP_WARN_If you have|r |T134128:0|t[|cRXP_LOOT_Blood Shards|r] |cRXP_WARN_left, use them to obtain buffs of your choice from|r |cRXP_FRIENDLY_Mangletooth|r (NOT TRANSLATED IN :frFR YET)
+    +|cRXP_WARN_If you have|r |T134128:0|t[|cRXP_LOOT_Blood Shards|r] |cRXP_WARN_left, use them to obtain buffs of your choice from|r |cRXP_FRIENDLY_Mangletooth|r
     .itemcount 5075,4
     .target Mangletooth
     .train 783,3 << Druid --Travel form
@@ -6125,7 +6133,7 @@ step
 step
     .goto Thousand Needles,46.1,50.5
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Elosai|r
-    .accept 9431 >> Accept A Different Approach
+    .accept 9431 >> Acceptez la quête Une approche différente
     .target Magistrix Elosai
 step
     .goto Thousand Needles,46.00,50.80
@@ -6557,7 +6565,7 @@ step
 step
     .goto Thousand Needles,21.43,32.55
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Wizlo|r
-    .turnin 9431 >> Turn in A Different Approach
+    .turnin 9431 >> Rendez la quête Une approche différente
     .accept 9433 >> A Dip in the Moonwell
     .accept 5151 >> Acceptez la quête Hypercapaciteur bidulotron
     .target Wizlo Bearingshiner
@@ -6565,7 +6573,7 @@ step
 step
     .goto Thousand Needles,21.43,32.55
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Wizlo|r
-    .turnin 9431 >> Turn in A Different Approach
+    .turnin 9431 >> Rendez la quête Une approche différente
     .accept 9433 >> A Dip in the Moonwell
     .target Wizlo Bearingshiner
 step
@@ -7184,7 +7192,7 @@ step
     #optional
     .goto Dustwallow Marsh,36.41,31.88
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Krog|r
-    .turnin 1251 >> Rendez la quête Le Bouclier noir
+    .turnin 1251 >> Rendez Le Bouclier noir
     .accept 1321 >> Acceptez Le Bouclier noir
     .target Krog
     .isOnQuest 1251
@@ -7199,7 +7207,7 @@ step
     #optional
     .goto Dustwallow Marsh,36.50,30.80
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Do'gol|r
-    .turnin 1321 >> Rendez la quête Le Bouclier noir
+    .turnin 1321 >> Rendez Le Bouclier noir
     .target Do'gol
     .isQuestTurnedIn 1251
 step << Warrior/Shaman

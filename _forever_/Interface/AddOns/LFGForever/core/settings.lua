@@ -7,8 +7,8 @@
 -- advanced messaging); Search
 -- (Show all level activities, Show suggested level ranges, the two guild /
 -- friend mark options, Sort players by, Show listing notes); Raid manager
--- (Enable Raid manager); and Miscellaneous (the Open LFG Forever key binding,
--- Show minimap button,
+-- (Enable Raid manager); and
+-- Miscellaneous (the Open LFG Forever key binding, Show minimap button,
 -- Enable chat messages, Armory region, a Report a bug button, a Reset window
 -- position and size button, a sentence about the language packs).
 -- .claude/rules/settings-page-sections.md
@@ -57,6 +57,11 @@ end
 -- 50 to 500 in steps of 50, around the default of 200 -- a slider rather than a
 -- text box, so no value outside the range can be entered at all.
 local WHISPER_LOG_SIZE_MIN, WHISPER_LOG_SIZE_MAX, WHISPER_LOG_SIZE_STEP = 50, 500, 50
+
+-- Window scale moves in steps of 5%, Edit Mode's step for the Group Finder
+-- icon's Size over the same 50% to 150% (EditModeSettingDisplayInfo.lua:1487-1499).
+-- Its range is the saved key's (core/db.lua).
+local WINDOW_SCALE_STEP = 0.05
 
 local WHISPER_LOG_SIZE_LABEL = L.SETTINGS_WHISPER_LOG_SIZE_LABEL
 local WHISPER_LOG_SIZE_TOOLTIP = L.SETTINGS_WHISPER_LOG_SIZE_TOOLTIP
@@ -483,9 +488,10 @@ end
 -- (GlobalStrings/enUS.lua:18662), the action -- the Report a bug row's shape.
 -- It resets AT ONCE, with no popup, by the author's decision: it is harmless,
 -- and a drag undoes it. LFGF.ResetWindowPosition (core/window.lua) forgets the
--- saved position and size and, if the window exists, gives it the default
--- size and moves it to where it first opens (centred across, top level with
--- Blizzard's Group Finder); it is resolved at CALL time because window.lua
+-- saved position and size and this character's Compact mode and, if the
+-- window exists, ends Compact mode, gives it the default size and moves it
+-- to where it first opens (centred across, top level with Blizzard's Group
+-- Finder); it is resolved at CALL time because window.lua
 -- loads after this file. "Window position" until the window could be resized.
 local RESET_WINDOW_LABEL = L.SETTINGS_RESET_WINDOW_LABEL
 local RESET_WINDOW_TOOLTIP = L.SETTINGS_RESET_WINDOW_TOOLTIP
@@ -534,8 +540,8 @@ local function ResetOnDefaults()
 	-- forgotten, above. Before the new plan below, so it is placed by the
 	-- Auto size, not the one chosen before.
 	LFGF.SaveValue("raidLootRules", nil)
-	-- And a new plan by those cells: everyone placed again, a bench by hand
-	-- forgotten (decision G61). The seats are kept from the load whether or
+	-- And a new plan by those cells: everyone placed again, whatever was
+	-- moved by hand (decision G61). The seats are kept from the load whether or
 	-- not the window was built (core/raidmanager_placement.lua). A built Raid
 	-- manager re-seated them through its cells part when the templates were
 	-- forgotten, above, so only a window not built yet is re-seated here:
@@ -561,11 +567,12 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- headers and button rows below (Blizzard_ImplementationReadme.lua:13).
 	local category, layout = Settings.RegisterVerticalLayoutCategory(LFGF.TITLE) -- :154
 
-	-- Whispers: the page's first section, a header, then the whisper log size
-	-- and both auto-whispers with their messages. Named with the Whispers
-	-- tab's own title, as Raid manager's header is its tab's, so every
-	-- language pack already has the word. Blizzard's own header element
-	-- (Blizzard_SettingControls.lua:112), as the other three sections are.
+	-- Whispers: the page's first section, a header, then the whisper log size,
+	-- Whisper in a popup, and both auto-whispers with their messages. Named
+	-- with the Whispers tab's own title, as Raid manager's header is its
+	-- tab's, so every language pack already has the word. Blizzard's own
+	-- header element (Blizzard_SettingControls.lua:112), as the other three
+	-- sections are.
 	-- .claude/rules/settings-page-sections.md
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.WHISPERS_TAB_TITLE))
 
@@ -586,6 +593,13 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	Settings.SetOnValueChangedCallback(SAVED.whisperLogSize.variable, function(_, _, value) -- :665
 		EventRegistry:TriggerEvent(LFGF.EVENT_WHISPER_LOG_SIZE_CHANGED, value)
 	end)
+
+	-- Whisper in a popup: Blizzard's own checkbox row. No change event:
+	-- LFGF.OpenWhisper and the menus' Whisper read it on every click, and
+	-- Blizzard's Defaults puts it back on as a registered setting.
+	-- .claude/rules/whisper-popup.md
+	local whisperInPopup = RegisterSetting(category, "whisperInPopup", L.SETTINGS_WHISPER_IN_POPUP_LABEL)
+	Settings.CreateCheckbox(category, whisperInPopup, L.SETTINGS_WHISPER_IN_POPUP_TOOLTIP)
 
 	-- Auto-whisper on Ask to Join: Blizzard's own checkbox row (:388), then the
 	-- message row under it, indented and usable only while it is ticked. The
@@ -712,8 +726,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- Raid manager: a section of its own, right after Search, holding one of
 	-- Blizzard's checkbox rows, on by default. While it is on, the window has
 	-- a fourth tab where a raid leader plans the raid (core/raidmanager.lua);
-	-- its change is announced, as Player ratings' is, so the tab comes and
-	-- goes at once. The header is the tab's own title.
+	-- its change is announced, so the tab comes and goes at once. The header is
+	-- the tab's own title.
 	-- .claude/rules/raid-manager.md
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.RAID_MANAGER))
 
@@ -724,10 +738,6 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		EventRegistry:TriggerEvent(LFGF.EVENT_RAID_MANAGER_CHANGED, value)
 	end)
 
-	-- Player ratings are BLOCKED locally (2026-12-10). Their whole settings
-	-- section -- the enable checkbox, the note checkbox and the reset button --
-	-- is removed along with the feature in core/main.lua: a dead toggle that
-	-- cannot re-open the tab would only mislead. The saved keys stay untouched.
 	-- Miscellaneous: the header, then the key binding, Show minimap button,
 	-- Enable chat messages, Armory region, Report a bug, Reset window
 	-- position, and the language packs sentence last.
@@ -772,6 +782,25 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- Blizzard adds its own (Mainline/AudioOverrides.lua:5).
 	layout:AddInitializer(CreateSettingsButtonInitializer(REPORT_BUG_LABEL,
 		REPORT_BUG_BUTTON, ShowReportBug, REPORT_BUG_TOOLTIP, false))
+
+	-- Window scale: one of Blizzard's slider rows, right after Report a bug
+	-- and right before Window position and size, 50% to 150% (the saved key's
+	-- min and max, which its reader checks) in steps of 5%, 100% by default,
+	-- account-wide, by the author's decisions. The value reads as a percent
+	-- by Blizzard's own formatter, the one its guide hands a slider
+	-- (Blizzard_ImplementationReadme.lua:139), rounded so a step's float
+	-- reads whole (FormattingUtil.lua:123-136). The window takes a change at
+	-- once through LFGF.EVENT_WINDOW_SCALE_CHANGED (core/window.lua); Reset
+	-- window position and size writes 100% back. .claude/rules/window-scale.md
+	local windowScale = RegisterSetting(category, "windowScale", L.SETTINGS_WINDOW_SCALE_LABEL)
+	local scaleOptions = Settings.CreateSliderOptions(SAVED.windowScale.min, SAVED.windowScale.max,
+		WINDOW_SCALE_STEP)
+	scaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, FormatPercentageRounded)
+	Settings.CreateSlider(category, windowScale, scaleOptions, L.SETTINGS_WINDOW_SCALE_TOOLTIP)
+	Settings.SetOnValueChangedCallback(SAVED.windowScale.variable, function(_, _, value)
+		EventRegistry:TriggerEvent(LFGF.EVENT_WINDOW_SCALE_CHANGED, value)
+	end)
+
 	layout:AddInitializer(CreateSettingsButtonInitializer(RESET_WINDOW_LABEL,
 		L.RESET, ResetWindowPosition, RESET_WINDOW_TOOLTIP, false))
 

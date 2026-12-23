@@ -315,6 +315,133 @@ local TalentRole = {
     IsSecret = secret,
 }
 
+local cachedSpellNodes = {}
+
+local function EntrySpellID(config, entryID)
+    local id = Number(entryID)
+    local info = id and Table(C_Traits.GetEntryInfo(config, id))
+    local definitionID = info and Number(info.definitionID)
+    local definition = definitionID and Table(C_Traits.GetDefinitionInfo(definitionID))
+    return definition and Number(definition.spellID)
+end
+
+local function NodeSpellRank(config, node, spellID)
+    local rank = Number(node.ranksPurchased)
+    local available = Table(node.entryIDs)
+    if rank == nil or not available or #available == 0 then return nil, false end
+    local matchedEntry, unreadable
+    for _, entry in ipairs(available) do
+        local entrySpell = EntrySpellID(config, entry)
+        if entrySpell == spellID then
+            matchedEntry = Number(entry)
+            break
+        elseif entrySpell == nil then
+            unreadable = true
+        end
+    end
+    if not matchedEntry then return nil, not unreadable end
+    if rank == 0 or #available == 1 then return rank, true end
+    local committed = node.entryIDsWithCommittedRanks
+    if secret(committed) then return nil, false end
+    local entries = Table(committed)
+    if not entries then return nil, false end
+    for _, entry in ipairs(entries) do
+        local id = Number(entry)
+        if id == nil then return nil, false end
+        if id == matchedEntry then return rank, true end
+    end
+    return 0, true
+end
+
+local function TraitSpellRank(config, tree, spellID, hintNodeID)
+    local traits = C_Traits
+    if not (traits.GetNodeInfo and traits.GetEntryInfo and traits.GetDefinitionInfo) then return end
+    local cached = cachedSpellNodes[spellID]
+    local triedNodeID = cached and cached.tree == tree and cached.nodeID or hintNodeID
+    if triedNodeID then
+        local node = traits.GetNodeInfo(config, triedNodeID)
+        if secret(node) then return nil, true end
+        if Table(node) then
+            local rank, certain = NodeSpellRank(config, node, spellID)
+            if rank ~= nil then
+                if not cached or cached.tree ~= tree or cached.nodeID ~= triedNodeID then
+                    cachedSpellNodes[spellID] = { tree = tree, nodeID = triedNodeID }
+                end
+                return rank, true
+            end
+            if not certain then return nil, true end
+        end
+    end
+    if not traits.GetTreeNodes then return nil, true end
+    local nodes = Table(traits.GetTreeNodes(tree))
+    if not nodes or #nodes == 0 then return nil, true end
+    local hadUnreadable
+    for _, id in ipairs(nodes) do
+        id = Number(id)
+        if not id then return nil, true end
+        if id ~= triedNodeID then
+            local node = traits.GetNodeInfo(config, id)
+            if secret(node) then return nil, true end
+            if not Table(node) then return nil, true end
+            local rank, certain = NodeSpellRank(config, node, spellID)
+            if rank ~= nil then
+                cachedSpellNodes[spellID] = { tree = tree, nodeID = id }
+                return rank, true
+            end
+            if not certain then hadUnreadable = true end
+        end
+    end
+    return not hadUnreadable and 0 or nil, true
+end
+
+local function LegacySpellRank(getTalent, group, spellID, fallbackTree)
+    local trees = {}
+    if fallbackTree then trees[#trees + 1] = fallbackTree end
+    for index = 1, 3 do
+        if index ~= fallbackTree then trees[#trees + 1] = index end
+    end
+    local query = { groupIndex = group, isInspect = false, isPet = false }
+    local foundAny, hadUnreadable
+    for _, index in ipairs(trees) do
+        query.specializationIndex = index
+        for tier = 1, 7 do
+            query.tier = tier
+            for column = 1, 3 do
+                query.column = column
+                local talent = getTalent(query)
+                if secret(talent) then
+                    hadUnreadable = true
+                elseif Table(talent) then
+                    foundAny = true
+                    local id = Number(talent.spellID)
+                    if id == spellID then return Number(talent.rank) end
+                    if id == nil then hadUnreadable = true end
+                end
+            end
+        end
+    end
+    if foundAny and not hadUnreadable then return 0 end
+end
+
+function TalentRole.CommittedSpellRank(spellID, hintNodeID, fallbackTree)
+    local spec = C_SpecializationInfo
+    if spec and spec.IsInitialized then
+        local ready = spec.IsInitialized()
+        if secret(ready) or not ready then return nil end
+    end
+    local group, unreadGroup = ActiveGroup(spec)
+    if unreadGroup then return nil end
+    local config, tree, staged = CamelotConfig(spec, group)
+    if staged then return nil end
+    if tree then
+        local rank, handled = TraitSpellRank(config, tree, spellID, hintNodeID)
+        if handled then return rank end
+    end
+    if spec and spec.GetTalentInfo then
+        return LegacySpellRank(spec.GetTalentInfo, group, spellID, fallbackTree)
+    end
+end
+
 function TalentRole.HasTalentTrees(class) return treePresets[class] ~= nil end
 
 local lastFeralPreset

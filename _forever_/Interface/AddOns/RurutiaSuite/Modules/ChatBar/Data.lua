@@ -98,16 +98,18 @@ Data.tabChannelKeys = { "general", "trade", "lfg", "world" }
 Data.colors = {
     say = { 1.0, 1.0, 1.0 }, yell = { 1.0, 0.0, 0.0 }, guild = { 0.0, 1.0, 0.0 },
     party = { 0.0, 0.8, 1.0 }, instance = { 1.0, 0.55, 0.0 },
-    battleground = { 1.0, 0.2, 0.2 }, raid = { 1.0, 0.55, 0.0 },
+    raid = { 1.0, 0.55, 0.0 },
     zong = { 0.78, 0.61, 0.43 }, jiao = { 0.78, 0.61, 0.43 },
     xun = { 0.0, 1.0, 0.0 }, world = { 0.0, 1.0, 0.0 },
     meeting = { 1.0, 0.55, 0.0 }, emoji = { 1.0, 0.84, 0.0 },
     macro = { 0.45, 0.8, 1.0 }, roll = { 0.639, 0.318, 1.0 },
-    loot = { 0.45, 0.8, 1.0 }, combat = { 0.0, 1.0, 0.0 },
+    loot = { 0.45, 0.8, 1.0 }, combat = { 1.0, 0.2, 0.2 },
+    combatActive = { 0.0, 1.0, 0.0 },
     goldLedger = { 1.0, 0.84, 0.0 },
     mdt = { 1.0, 0.55, 0.0 },
     keystone = { 1.0, 0.0, 1.0 },
 }
+Data.colors.battleground = Data.colors.raid
 
 local enabledButtons = {}
 local index

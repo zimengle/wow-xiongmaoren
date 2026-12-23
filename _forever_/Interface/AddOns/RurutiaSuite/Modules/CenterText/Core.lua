@@ -302,10 +302,10 @@ local function BuildSharedCenterDisplay(page, adapter, options)
         },
     })
     page:Section(""):Row():Label("centerTextServiceStatus", {
-        text = "中心文字组服务已停用，以下样式与位置设置暂不生效。",
+        text = "中心文字提醒已关闭，样式和位置设置暂不生效。",
         getText = function()
             if group.active == true then return "" end
-            return "中心文字组服务已停用，以下样式与位置设置暂不生效。"
+            return "中心文字提醒已关闭，样式和位置设置暂不生效。"
         end,
         getVisible = function() return group.active ~= true end,
         labelFill = true,

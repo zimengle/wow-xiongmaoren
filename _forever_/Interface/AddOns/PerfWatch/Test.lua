@@ -26,6 +26,8 @@ T.RUN, T.SETTLE, T.RESTART, T.ALL = RUN, SETTLE, RESTART, ALL
 --   phase    "first" | "off" | "back": which of the three runs it's at
 --   addons   what gets switched off, who and id: the character's name and GUID, before: what was loaded
 --   runs     [phase] = fps
+--   cpu      [phase] = { ms, update, n, lo, hi }: the time the CPU worked on a frame in that run, from the
+--            game's own numbers, read once a second. missing when the game didn't answer often enough
 --   waiting  the switch is made and the reload still has to happen
 -- finding which one, after a test of every addon that showed a cost: half of them off at a time, the half
 -- the cost follows is halved again, and what's left is tested on its own the usual way.
@@ -42,6 +44,10 @@ local left = 0        -- seconds to go
 local frames, total = 0, 0
 local SLICE = RUN / 4 -- a run is also counted in four parts, to see whether fps held still inside it
 local partFrames, partTime, lo, hi = 0, 0, nil, nil -- the part being counted, and the lowest and highest so far
+local ASKS = 10       -- answers a run needs for its CPU time to count
+local asked = 0       -- seconds of the run the game was asked at
+local cpuN, cpuSum, updSum, cpuLo, cpuHi = 0, 0, 0, nil, nil
+local cpuParts = {}   -- [1..4] = { sum, answers }: the same four parts, for the CPU's time
 
 T.result = nil        -- the last test that ended, until the window lets go of it
 
@@ -109,8 +115,40 @@ local function At(fps, setting)
   return setting ~= nil and abs(fps - setting) <= setting * 0.02
 end
 
--- what the three runs say, and nothing more. a cost only counts when the run without beats both runs with
-function T.Verdict(a, b, c, limit)
+-- the same three runs in the time the CPU worked on a frame. a limit on fps doesn't hide a cost there.
+-- only when every run has that number, none of them reads as long as the whole frame (then the waiting
+-- is inside it and it says nothing), and the two runs with are within a tenth of each other
+local function Work(r, cpu)
+  local x, y, z = cpu and cpu.first, cpu and cpu.off, cpu and cpu.back
+  if not (x and y and z) then return nil end
+  r.cpu = { first = x.ms, off = y.ms, back = z.ms }
+  -- how far the answers inside each run were apart, and how many there were. kept with the result
+  r.span = {}
+  for phase, c in pairs(cpu) do
+    if phase ~= "find" then
+      r.span[phase] = { lo = c.lo, hi = c.hi, n = c.n, update = c.update, least = c.least, most = c.most }
+    end
+  end
+  if x.ms >= 970 / r.first or y.ms >= 970 / r.off or z.ms >= 970 / r.back then return nil end
+  local on, apart = (x.ms + z.ms) / 2, abs(x.ms - z.ms)
+  if apart > on * 0.10 then return nil end
+  local w = { first = x.ms, off = y.ms, back = z.ms, on = on, diff = on - y.ms,
+    low = min(x.ms, z.ms) - y.ms, high = max(x.ms, z.ms) - y.ms }
+  -- a cost: the run without is under both runs with, by more than those two differ and by more than 5%,
+  -- and it was under them all the way: its highest part is below the lowest part of either run with.
+  -- so a number that wanders on this PC can't pass for a cost
+  local under = (y.most or y.ms) < min(x.least or x.ms, z.least or z.ms)
+  if under and w.low > max(apart, on * 0.05) then
+    w.kind, w.steady = "costs", apart <= on * 0.02
+  else
+    w.kind = "same"
+  end
+  return w
+end
+
+-- what the three runs say, and nothing more. a cost only counts when the run without beats both runs with.
+-- cpu: [phase] = { ms = ... }, the CPU's time per frame in each run, when the game gave it
+function T.Verdict(a, b, c, limit, cpu)
   limit = limit or {}
   local on, lowest, highest = (a + c) / 2, min(a, b, c), max(a, b, c)
   local r = { first = a, off = b, back = c, on = on, diff = b - on, low = b - max(a, c), high = b - min(a, c) }
@@ -137,12 +175,41 @@ function T.Verdict(a, b, c, limit)
       r.vsync = true
     end
   end
+  local work = Work(r, cpu)
+  -- fps didn't move: what the CPU's time says is the result
+  if r.kind == "same" then r.work = work end
   return r
 end
 
 -- counting
 
 local Finish
+
+-- one answer from the game. the one asked for as the run starts is thrown away: it may reach back
+-- to before the run
+local function Sample(s)
+  if state ~= "run" or total < 0.5 then return end
+  cpuN, cpuSum, updSum = cpuN + 1, cpuSum + s.cpu, updSum + (s.update or 0)
+  if not cpuLo or s.cpu < cpuLo then cpuLo = s.cpu end
+  if not cpuHi or s.cpu > cpuHi then cpuHi = s.cpu end
+  local i = min(floor(total / SLICE) + 1, 4)
+  local part = cpuParts[i] or { 0, 0 }
+  part[1], part[2] = part[1] + s.cpu, part[2] + 1
+  cpuParts[i] = part
+end
+
+-- the lowest and the highest of the four parts' averages. a part with one answer isn't an average
+local function PartRange()
+  local least, most
+  for _, part in pairs(cpuParts) do
+    if part[2] > 1 then
+      local ms = part[1] / part[2]
+      if not least or ms < least then least = ms end
+      if not most or ms > most then most = ms end
+    end
+  end
+  return least, most
+end
 
 -- one part of a run is over. the last one ends with the run, a frame or two short, and still counts
 local function Part()
@@ -165,6 +232,10 @@ local function OnUpdate(_, elapsed)
     else
       state, frames, total, left = "run", -1, 0, RUN
       partFrames, partTime, lo, hi = 0, 0, nil, nil
+      asked, cpuN, cpuSum, updSum, cpuLo, cpuHi = 0, 0, 0, 0, nil, nil
+      cpuParts = {}
+      P.WatchFrames(Sample)
+      P.AskFrames()
       return
     end
     runner:SetScript("OnUpdate", nil)
@@ -176,6 +247,10 @@ local function OnUpdate(_, elapsed)
       total = total + elapsed
       left = RUN - total
       partFrames, partTime = partFrames + 1, partTime + elapsed
+      if total >= asked + 1 and total < RUN then
+        asked = floor(total)
+        P.AskFrames()
+      end
       if partTime >= SLICE or total >= RUN then Part() end
       if total >= RUN then Finish() end
     end
@@ -190,6 +265,7 @@ end
 local function Hold(reason)
   state, why = "hold", reason
   runner:SetScript("OnUpdate", nil)
+  P.WatchFrames(nil)
 end
 
 local EVENTS = {
@@ -226,6 +302,7 @@ local function Listen(on)
   end
   if not on then
     runner:SetScript("OnUpdate", nil)
+    P.WatchFrames(nil)
     state, why = nil, nil
   end
 end
@@ -265,7 +342,13 @@ function T.Headline(r)
   elseif r.kind == "apart" then
     return "Can't tell here."
   elseif r.kind == "same" then
-    return (r.cap or r.aim or r.vsync) and "No difference here." or "No difference you can measure here."
+    local w = r.work
+    if w and w.kind == "costs" then
+      local who = all and "Your addons take" or (r.label .. " takes")
+      if w.steady then return format("%s %.2f ms a frame here.", who, w.diff) end
+      return format("%s %.2f to %.2f ms a frame here.", who, w.low, w.high)
+    end
+    return (not w and (r.cap or r.aim or r.vsync)) and "No difference here." or "No difference you can measure here."
   elseif r.kind == "spread" then
     return "The cost didn't go with either half."
   elseif r.kind == "drift" then
@@ -297,12 +380,20 @@ function T.Detail(r)
     return format("%s switched back on. Type /reload to load %s.", Is(r, true), It(r))
   end
   local runs = format("%.1f and %.1f FPS with %s, %.1f without.", r.first, r.back, It(r), r.off)
+  local cpu = r.cpu and format(" %.2f and %.2f ms with %s, %.2f without.", r.cpu.first, r.cpu.back, It(r), r.cpu.off)
   if r.kind == "away" then
     return runs .. format(" %d is your Background FPS setting, what you get while the game isn't the window in "
       .. "front. Keep it in front for all three runs.", r.away)
   elseif r.kind == "apart" then
     return runs .. format(" The two runs with %s are too far apart to compare. Try a spot where less is going on.",
       It(r))
+  elseif r.work then
+    -- fps was held or didn't move, the CPU's time per frame is what was compared
+    local why = r.cap and format(" %d is your Max FPS setting, so it was measured in CPU time per frame:", r.cap)
+      or r.aim and format(" %d is your Target FPS setting, so it was measured in CPU time per frame:", r.aim)
+      or r.vsync and " Vertical sync is on, so it was measured in CPU time per frame:"
+      or " CPU time per frame:"
+    return runs .. why .. cpu
   elseif r.cap then
     return runs .. format(" %d is your Max FPS setting, so a cost can't show here. Test where your FPS is lower, "
       .. "or raise the limit.", r.cap)
@@ -317,13 +408,15 @@ function T.Detail(r)
     return runs .. format(" All your addons together cost %.1f.", r.total)
   elseif r.total then
     return runs .. " Switching off half at a time pointed at it, but tested on its own it shows no cost."
+  elseif r.kind == "costs" and cpu then
+    return runs .. " CPU time per frame:" .. cpu
   end
   return runs
 end
 
 -- what the first run already shows, before anything is switched off: fps that moved too much to compare,
 -- or fps that never left a limit. both are read from the run itself, in its four parts. the 10% is the
--- same line the result draws between its two runs with
+-- same line the result draws between its two runs with. second value: it's no warning, the test can go on
 function T.FirstRun(test)
   local fps, s = test.runs.first, test.spread and test.spread.first
   if not fps or not s then return nil end
@@ -333,6 +426,12 @@ function T.FirstRun(test)
       .. "where less is going on.", floor(s[1] + 0.5), floor(s[2] + 0.5))
   elseif swing <= fps * 0.01 then
     local limit = T.Limit()
+    local held = (limit.cap and fps >= limit.cap * 0.97) or At(fps, limit.target) or (limit.vsync and fps >= 58)
+    local c = test.cpu and test.cpu.first
+    -- fps is held, and the CPU's time per frame is well under the frame's length: that can be compared
+    if held and c and c.ms < 970 / fps then
+      return format("FPS is held at %d here, so the test goes by CPU time per frame.", floor(fps + 0.5)), true
+    end
     if limit.cap and fps >= limit.cap * 0.97 then
       return format("FPS stayed at your Max FPS setting (%d) for the whole run. A cost can't show here.", limit.cap)
     elseif At(fps, limit.target) then
@@ -483,6 +582,7 @@ local function Halve(test)
   end
   f.step, f.said, f.fps, f.half = f.step + 1, nil, nil, nil
   test.runs.find, test.spread, test.stopped, test.waiting = nil, nil, nil, true
+  test.cpu = nil
   state = "stuck" -- only ever shown if the game doesn't reload
   Reload()
   return true
@@ -541,6 +641,7 @@ local function FindNext(test)
     local label = Joined(f.names[1])
     test.phase, test.target, test.label, test.addons, test.runs = "first", label, label, f.left[1], {}
     test.total, test.find, test.spread, test.stopped, test.waiting = f.off - f.on, nil, nil, nil, true
+    test.cpu = nil
   end
   state = "stuck"
   Reload()
@@ -585,7 +686,7 @@ function T.Next()
 end
 
 local function Conclude(test)
-  local r = T.Verdict(test.runs.first, test.runs.off, test.runs.back, T.Limit())
+  local r = T.Verdict(test.runs.first, test.runs.off, test.runs.back, T.Limit(), test.cpu)
   r.target, r.label, r.zone, r.when = test.target, test.label, test.zone, test.when
   r.stopped, r.missing, r.total = test.stopped, test.missing, test.total
   ns.db.test = nil
@@ -600,8 +701,13 @@ end
 
 function Finish()
   runner:SetScript("OnUpdate", nil)
+  P.WatchFrames(nil)
   local test = ns.db.test
   test.runs[test.phase] = frames / total
+  test.cpu = test.cpu or {}
+  local least, most = PartRange()
+  test.cpu[test.phase] = cpuN >= ASKS and { ms = cpuSum / cpuN, update = updSum / cpuN, n = cpuN,
+    lo = cpuLo, hi = cpuHi, least = least, most = most } or nil
   if lo then
     test.spread = test.spread or {}
     test.spread[test.phase] = { lo, hi }
@@ -699,7 +805,8 @@ end
 
 -- a result worth telling someone: a clear cost, or a clear nothing
 local function Tellable(r)
-  return r ~= nil and (r.kind == "costs" or (r.kind == "same" and not (r.cap or r.aim or r.vsync)))
+  return r ~= nil and (r.kind == "costs"
+    or (r.kind == "same" and (r.work ~= nil or not (r.cap or r.aim or r.vsync))))
 end
 
 local function OpenChat()
@@ -710,6 +817,14 @@ end
 function T.Sentence(r)
   local all = r.target == ALL
   local runs = format("(%.1f and %.1f with %s, %.1f without)", r.first, r.back, It(r), r.off)
+  local w = r.kind == "same" and r.work
+  if w and w.kind == "costs" then
+    local who = all and "my addons take" or (r.label .. " takes")
+    local how = format("(CPU time per frame %.2f and %.2f ms with %s, %.2f without, FPS stayed at %d)", w.first,
+      w.back, It(r), w.off, floor(r.on + 0.5))
+    if w.steady then return format("PerfWatch FPS test: %s %.2f ms a frame here %s.", who, w.diff, how) end
+    return format("PerfWatch FPS test: %s %.2f to %.2f ms a frame here %s.", who, w.low, w.high, how)
+  end
   if r.kind == "same" then
     return format("PerfWatch FPS test: no difference I can measure with or without %s here %s.",
       all and "my addons" or r.label, runs)
@@ -731,6 +846,11 @@ end
 
 local function LimitWarning()
   local limit, fps = T.Limit(), GetFramerate() or 0
+  -- where the game gives the CPU's time per frame, and that is well under the frame's length, a limit
+  -- on fps hides nothing from the test. asked once, and nothing is said until the answer is in
+  if P.ProbeFrames() then return nil end
+  local s = P.Frames()
+  if s and fps > 0 and s.cpu < 970 / fps then return nil end
   if limit.cap and fps >= limit.cap * 0.97 then
     return format("You're at your Max FPS setting (%d) right now. Here the test can't show a cost.", limit.cap)
   elseif limit.vsync and fps >= 58 then
@@ -753,6 +873,9 @@ function T.View(plan)
     or { "With it", "Without it", "With it again" }
   local runs = test and test.runs or (r and { first = r.first, off = r.off, back = r.back }) or {}
   local at, f = test and test.phase, test and test.find
+  -- a result that went by the CPU's time per frame shows that in its three rows
+  local work = not test and r and r.work
+  if work then runs = work end
   if f then
     -- a search: the two numbers of the test before it, and this run's, which lands on one of them or between
     labels[3], runs, at = "This half off", { first = f.on, off = f.off, back = f.fps }, "back"
@@ -760,7 +883,7 @@ function T.View(plan)
     labels[3] = "That half off"
   end
   for i, phase in ipairs(PHASES) do
-    local text = runs[phase] and format("%.1f FPS", runs[phase]) or ""
+    local text = runs[phase] and format(work and "%.2f ms" or "%.1f FPS", runs[phase]) or ""
     if test and at == phase and not runs[phase] then
       text = state == "run" and format("measuring, %d s", ceil(left))
         or state == "wait" and format("starts in %d s", ceil(left)) or "waiting"
@@ -817,8 +940,12 @@ function T.View(plan)
       if not v.enabled then
         v.warn = "Not while you're in combat."
       elseif first then
-        v.warn = T.FirstRun(test)
-        if v.warn then v.note = "Cancel stops here. Nothing has been switched off yet." end
+        local text, fine = T.FirstRun(test)
+        if fine then
+          v.note = text
+        elseif text then
+          v.warn, v.note = text, "Cancel stops here. Nothing has been switched off yet."
+        end
       end
     elseif state == "stuck" then
       Fill(v, "The game didn't reload.", "Type /reload to go on.")

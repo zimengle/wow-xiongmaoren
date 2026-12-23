@@ -1,5 +1,7 @@
 
 ConsolePort_BarLayout = {
+["name"] = "默认",
+["visibility"] = "[petbattle] hide; show",
 ["children"] = {
 ["VehicleL"] = {
 ["flyoutDirection"] = "UP",
@@ -61,16 +63,16 @@ ConsolePort_BarLayout = {
 ["x"] = -240,
 },
 },
-["PADRTRIGGER"] = {
+["PAD2"] = {
 ["showFlyouts"] = true,
 ["type"] = "ClusterHandle",
-["dir"] = "DOWN",
+["dir"] = "RIGHT",
 ["size"] = 64,
 ["pos"] = {
-["y"] = 0,
+["y"] = 40,
 ["relPoint"] = "RIGHT",
 ["point"] = "RIGHT",
-["x"] = -396,
+["x"] = -176,
 },
 },
 ["PADLTRIGGER"] = {
@@ -97,16 +99,16 @@ ConsolePort_BarLayout = {
 ["x"] = 240,
 },
 },
-["PADRSHOULDER"] = {
+["PADDLEFT"] = {
 ["showFlyouts"] = true,
 ["type"] = "ClusterHandle",
-["dir"] = "UP",
+["dir"] = "LEFT",
 ["size"] = 64,
 ["pos"] = {
 ["y"] = 40,
-["relPoint"] = "RIGHT",
-["point"] = "RIGHT",
-["x"] = -456,
+["relPoint"] = "LEFT",
+["point"] = "LEFT",
+["x"] = 176,
 },
 },
 ["PAD4"] = {
@@ -121,16 +123,16 @@ ConsolePort_BarLayout = {
 ["x"] = -240,
 },
 },
-["PAD2"] = {
+["PADLSHOULDER"] = {
 ["showFlyouts"] = true,
 ["type"] = "ClusterHandle",
-["dir"] = "RIGHT",
+["dir"] = "UP",
 ["size"] = 64,
 ["pos"] = {
 ["y"] = 40,
-["relPoint"] = "RIGHT",
-["point"] = "RIGHT",
-["x"] = -176,
+["relPoint"] = "LEFT",
+["point"] = "LEFT",
+["x"] = 456,
 },
 },
 ["PADDRIGHT"] = {
@@ -145,18 +147,6 @@ ConsolePort_BarLayout = {
 ["x"] = 306,
 },
 },
-["PADDLEFT"] = {
-["showFlyouts"] = true,
-["type"] = "ClusterHandle",
-["dir"] = "LEFT",
-["size"] = 64,
-["pos"] = {
-["y"] = 40,
-["relPoint"] = "LEFT",
-["point"] = "LEFT",
-["x"] = 176,
-},
-},
 ["PAD3"] = {
 ["showFlyouts"] = true,
 ["type"] = "ClusterHandle",
@@ -169,16 +159,28 @@ ConsolePort_BarLayout = {
 ["x"] = -306,
 },
 },
-["PADLSHOULDER"] = {
+["PADRSHOULDER"] = {
 ["showFlyouts"] = true,
 ["type"] = "ClusterHandle",
 ["dir"] = "UP",
 ["size"] = 64,
 ["pos"] = {
 ["y"] = 40,
-["relPoint"] = "LEFT",
-["point"] = "LEFT",
-["x"] = 456,
+["relPoint"] = "RIGHT",
+["point"] = "RIGHT",
+["x"] = -456,
+},
+},
+["PADRTRIGGER"] = {
+["showFlyouts"] = true,
+["type"] = "ClusterHandle",
+["dir"] = "DOWN",
+["size"] = 64,
+["pos"] = {
+["y"] = 0,
+["relPoint"] = "RIGHT",
+["point"] = "RIGHT",
+["x"] = -396,
 },
 },
 },
@@ -261,8 +263,6 @@ ConsolePort_BarLayout = {
 },
 },
 },
-["name"] = "默认",
-["visibility"] = "[petbattle] hide; show",
 ["desc"] = "一个集群栏，下方有一个工具栏。",
 }
 ConsolePort_BarDB = {

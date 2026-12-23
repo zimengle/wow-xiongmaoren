@@ -380,7 +380,38 @@ local function BuildSection(panel, titleText, collapseKey, width)
 	return section
 end
 
---- One role: checkbox, icon, label.
+--- A box's tooltip, for a box whose label does not say all it does: one gold
+--- wrapped line, on the box and on its words alike, to the right of the
+--- words, as the Groups section's class dropdowns show theirs
+--- (MenuUtil.ShowTooltipEx, Blizzard_Menu/MenuUtil.lua:98-106).
+---
+--- UICheckButtonTemplate gives no hover script (CheckButtonTemplates.xml:50-64),
+--- and its words are only a font string, so they get a hover-only frame over
+--- them, `check.TooltipArea`: it takes the mouse's movement and not its
+--- clicks (CooldownViewer.lua:326-328, as LFGF.CreateTooltipIcon), so a click
+--- on the words still does nothing, as on every other box of the tab. A child
+--- of the box, so it hides with the box's section.
+local function AddRoleCheckTooltip(check, text)
+	local area = CreateFrame("Frame", nil, check)
+	area:SetPoint("TOPLEFT", check.Text, "TOPLEFT")
+	area:SetPoint("BOTTOMRIGHT", check.Text, "BOTTOMRIGHT")
+	area:SetMouseMotionEnabled(true)
+	area:SetMouseClickEnabled(false)
+	check.TooltipArea = area
+
+	local function Show()
+		GameTooltip:SetOwner(area, "ANCHOR_RIGHT")
+		GameTooltip_AddNormalLine(GameTooltip, text, true)
+		GameTooltip:Show()
+	end
+	check:SetScript("OnEnter", Show)
+	check:SetScript("OnLeave", GameTooltip_Hide)
+	area:SetScript("OnEnter", Show)
+	area:SetScript("OnLeave", GameTooltip_Hide)
+end
+
+--- One role: checkbox, icon, label, and the tooltip when `role.tooltip` says
+--- one.
 ---
 --- UICheckButtonTemplate (CheckButtonTemplates.xml:50) rather than Blizzard's
 --- own LFGListingRoleButtonTemplate, which looks like the obvious reuse and is
@@ -413,6 +444,10 @@ local function BuildRoleCheck(parent, role, checked)
 	-- anchor point, so this REPLACES that anchor rather than adding to it.
 	check.Text:SetText(role.label)
 	check.Text:SetPoint("LEFT", icon, "RIGHT", ROLE_ICON_TO_LABEL_GAP, 0)
+
+	if role.tooltip then
+		AddRoleCheckTooltip(check, role.tooltip)
+	end
 
 	return check
 end
@@ -455,11 +490,14 @@ local function SizeSection(section, rowCount)
 	SetSectionHeight(section)
 end
 
---- A section whose content is one row of role checkboxes, all checked.
+--- A section whose content is a grid of checkboxes, each ticked or not as
+--- `checkedByDefault` says, unless its cell names a `defaultChecked` of its
+--- own (the Find players section's No bosses defeated box, unticked among
+--- ticked role boxes).
 ---
---- Returns the section and the checks, so the caller names them -- the two
---- sections differ only in their title and their labels, and nothing about
---- building them should know which is which.
+--- Returns the section and the checks, grouped by each cell's `set`, so the
+--- caller names them -- the sections differ only in their title and their
+--- labels, and nothing about building them should know which is which.
 local function BuildRoleCheckSection(panel, title, rows, checkedByDefault, columnWidth, collapseKey)
 	local section = BuildSection(panel, title, collapseKey)
 
@@ -468,7 +506,11 @@ local function BuildRoleCheckSection(panel, title, rows, checkedByDefault, colum
 
 	for rowIndex, row in ipairs(rows) do
 		for column, role in ipairs(row) do
-			local check = BuildRoleCheck(section.Content, role, checkedByDefault)
+			local checked = checkedByDefault
+			if role.defaultChecked ~= nil then
+				checked = role.defaultChecked
+			end
+			local check = BuildRoleCheck(section.Content, role, checked)
 
 			-- A GRID: every box at its own cell, so nothing depends on how long
 			-- its neighbour's label happens to be. That is what keeps "Has
@@ -611,11 +653,14 @@ end
 -- before counting. After a change, Resize again, as Blizzard does after
 -- changing a shown dialog's second line (StaticPopup_OnUpdate, StaticPopup.lua).
 --
--- TAINT: nothing new. StaticPopup_Show runs from our click, so Blizzard's Init
--- and Resize already run in our call for this popup; Blizzard's SetupText puts
--- the line right for the next dialog in the frame (its own text, or hidden).
--- Nothing is written onto Blizzard's frame: what we remember about it is kept
--- in weak tables of ours, and on the kind, which is ours.
+-- TAINT: nothing new. With Gamepad UI off, StaticPopup_Show runs from our
+-- click, so Blizzard's Init and Resize already run in our call for this popup;
+-- Blizzard's SetupText puts the line right for the next dialog in the frame
+-- (its own text, or hidden). With Gamepad UI on, LFGF.ShowPopup shows LFG
+-- Forever's own popup instead, with the same SubText and Resize
+-- (core/popup.lua, .claude/rules/gamepad-popup.md). Nothing is written onto
+-- Blizzard's frame: what we remember about it is kept in weak tables of ours,
+-- and on the kind, which is ours.
 local warningLines = setmetatable({}, { __mode = "k" })   -- dialog -> lines kept
 local shownWarning = setmetatable({}, { __mode = "k" })   -- dialog -> the text last shown
 
@@ -712,8 +757,8 @@ end
 
 --- Define a kind's name popup in Blizzard's shared registry, once, at the
 --- feature's file scope. The data -- the controls and the snapshot taken when
---- "Save new" was clicked -- is StaticPopup_Show's FOURTH argument, so OnShow
---- already has it (StaticPopup.lua:309).
+--- "Save new" was clicked -- is LFGF.ShowPopup's FOURTH argument, as it is
+--- StaticPopup_Show's, so OnShow already has it (StaticPopup.lua:309).
 ---
 --- maxLetters IS REQUIRED, not decoration: the edit box belongs to the reused
 --- frame and keeps the last dialog's limit unless this one sets its own
@@ -793,6 +838,9 @@ end
 --- rebuilt without the row -- GenerateMenu on an open dropdown hands the menu
 --- its new description without closing it (DropdownButton.lua:195-200). With
 --- nothing left, the menu closes and the dropdown goes.
+-- Blizzard's row buttons are 16 square (MenuTemplates.lua, AttachUtilityButton).
+local SAVED_NAME_DELETE_SIZE = 16
+
 local function DeleteSavedName(kind, controls, name)
 	if not kind.Delete(name) then
 		return
@@ -820,6 +868,9 @@ end
 --- is given -- the gear, in Blizzard's rows -- which here would be outside the
 --- menu. The menu sizes each row to everything attached to it
 --- (MeasureExtents, Menu.lua:988-1050), so the x gets room of its own.
+---
+--- In our own list (Gamepad UI, core/dropdown.lua) the x is a button of that
+--- list, the same art and tooltip, always shown: the pad has no hover.
 local function SetupSavedNamesMenu(kind, controls)
 	controls.Dropdown:SetupMenu(function(_, rootDescription)
 		rootDescription:SetTag(kind.menuTag)
@@ -828,6 +879,17 @@ local function SetupSavedNamesMenu(kind, controls)
 			local row = rootDescription:CreateButton(ShownName(name), function()
 				ApplySavedName(kind, controls, name)
 			end)
+			LFGF.AddMenuRowButton(row, {
+				texture = MenuVariants.CancelButtonTexture,
+				width = SAVED_NAME_DELETE_SIZE,
+				height = SAVED_NAME_DELETE_SIZE,
+				tooltip = function(tooltip)
+					GameTooltip_SetTitle(tooltip, L.DELETE)
+				end,
+				onClick = function()
+					DeleteSavedName(kind, controls, name)
+				end,
+			})
 			row:AddInitializer(function(button)
 				local delete = MenuTemplates.AttachAutoHideCancelButton(button)
 				MenuTemplates.SetUtilityButtonTooltipText(delete, L.DELETE)
@@ -874,7 +936,7 @@ local function BuildSavedNames(section, rightOf, kind, Snapshot, Apply)
 		LFGF.PlayClick()
 		-- What the host holds NOW: a change while the popup is open does not
 		-- change what this click saves.
-		StaticPopup_Show(kind.popup, nil, nil, { controls = controls, payload = Snapshot() })
+		LFGF.ShowPopup(kind.popup, nil, nil, { controls = controls, payload = Snapshot() })
 	end)
 	-- Never off, not even when full: a name already saved overwrites, which
 	-- adds none (the author's decision). A new name when full is refused by the
@@ -896,7 +958,7 @@ local function BuildSavedNames(section, rightOf, kind, Snapshot, Apply)
 	-- exactly as wide as what it shows and a link's height, and the words turn
 	-- white on hover. HookScript, not SetScript: the intrinsic's own scripts
 	-- must stay.
-	local dropdown = CreateFrame("DropdownButton", nil, section)
+	local dropdown = LFGF.CreateDropdown(section)
 	dropdown:SetPoint("RIGHT", leftSeparator, "LEFT", -HEADER_LINK_GAP, 0)
 
 	local label = dropdown:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

@@ -425,3 +425,167 @@ function KeyBindingDialog:Hide()
 end
 function KeyBindingDialog:Release() self:Hide();self.popup:SetOnHide(nil) end
 UI.KeyBindingDialog=KeyBindingDialog
+
+-- Reusable modal confirmation dialog per settings page. Never enters UISpecialFrames;
+-- captures ESC independently so pressing ESC closes only this dialog before the main window,
+-- and automatically closes and drops callbacks on combat entry to prevent accidental clicks.
+local ConfirmDialog = {}
+ConfirmDialog.__index = ConfirmDialog
+
+local function ReportCallbackError(err)
+    if type(_G.geterrorhandler) == "function" then
+        local handler = _G.geterrorhandler()
+        if type(handler) == "function" then
+            pcall(handler, err)
+        end
+    end
+end
+
+function ConfirmDialog:New(page)
+    local dialog = setmetatable({ page = page, visible = false }, self)
+    local function Create(kind, parent, options)
+        local parentFrame = parent.frame or parent
+        options.frameStrata = options.frameStrata or "FULLSCREEN_DIALOG"
+        options.frameLevel = options.frameLevel or (parentFrame:GetFrameLevel() + 1)
+        return assert(page.context:Create(kind, parent, options))
+    end
+    dialog.shade = Create("frame", UIParent, {
+        hidden = true, noBorder = true, backgroundToken = "color.transparent",
+        frameStrata = "FULLSCREEN_DIALOG", frameLevel = 220,
+    })
+    dialog.shade.frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+    dialog.shade.frame:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", 0, 0)
+    dialog.shade.frame:EnableMouse(false)
+    dialog.popup = Create("popup", dialog.shade, {
+        width = 420, height = 180,
+        backgroundToken = "color.dialog.background", borderToken = "color.border.strong",
+        frameStrata = "FULLSCREEN_DIALOG", frameLevel = 221,
+        point = "CENTER", relativeTo = UIParent, clampedToScreen = true,
+    })
+    dialog.popup.frame:EnableMouse(true)
+    dialog.title = Create("label", dialog.popup, {
+        fontKey = "heading", labelFill = true, height = 28, justifyH = "LEFT",
+    })
+    dialog.title.frame:SetPoint("TOPLEFT", dialog.popup.frame, "TOPLEFT", 18, -14)
+    dialog.title.frame:SetPoint("TOPRIGHT", dialog.popup.frame, "TOPRIGHT", -18, -14)
+    dialog.message = Create("label", dialog.popup, {
+        labelFill = true, height = 48, minHeight = 36, autoHeight = true,
+        justifyH = "LEFT", justifyV = "TOP", wordWrap = true, nonSpaceWrap = true,
+    })
+    dialog.message.frame:SetPoint("TOPLEFT", dialog.popup.frame, "TOPLEFT", 18, -48)
+    dialog.message.frame:SetPoint("TOPRIGHT", dialog.popup.frame, "TOPRIGHT", -18, -48)
+    dialog.confirm = Create("button", dialog.popup, {
+        text = "确认", width = 100, height = 30,
+        onAction = function() return dialog:Confirm() end,
+    })
+    dialog.confirm.frame:SetPoint("BOTTOMRIGHT", dialog.popup.frame, "BOTTOMRIGHT", -130, 16)
+    dialog.cancel = Create("button", dialog.popup, {
+        text = "取消", width = 100, height = 30,
+        onAction = function() return dialog:Cancel() end,
+    })
+    dialog.cancel.frame:SetPoint("BOTTOMRIGHT", dialog.popup.frame, "BOTTOMRIGHT", -18, 16)
+    dialog.popup:SetOnHide(function() dialog:Hide() end)
+    return dialog
+end
+
+function ConfirmDialog:Show(options)
+    if InCombatLockdown and InCombatLockdown() then return nil, "combat" end
+    options = options or {}
+    self.options = options
+    self.onConfirm = type(options.onConfirm) == "function" and options.onConfirm or nil
+    self.onCancel = type(options.onCancel) == "function" and options.onCancel or nil
+    self.visible = true
+
+    local screenWidth = UIParent and UIParent.GetWidth and UIParent:GetWidth() or 800
+    local screenHeight = UIParent and UIParent.GetHeight and UIParent:GetHeight() or 600
+    local width = math.min(tonumber(options.width) or 420, math.max(240, screenWidth - 40))
+    local contentWidth = math.max(100, width - 36)
+    local frame = self.popup.frame
+    frame:SetWidth(width)
+    self.message.frame:SetWidth(contentWidth)
+    if self.message.label and self.message.label.SetWidth then
+        self.message.label:SetWidth(contentWidth)
+    end
+    self.title:SetText(options.title or "确认操作")
+    self.message.options.textToken = options.messageToken or "color.text.normal"
+    self.message:SetText(options.message or options.description or options.text or "")
+    self.message:RefreshTheme()
+    local messageHeight = self.message:FitTextHeight(36, 4) or 40
+    local autoHeight = math.max(168, messageHeight + 114)
+    local height = math.min(tonumber(options.height) or autoHeight, math.max(140, screenHeight - 40))
+    frame:SetSize(width, height)
+    self.confirm:SetText(options.confirmText or options.confirmLabel or "确认")
+    self.cancel:SetText(options.cancelText or options.cancelLabel or "取消")
+    self.confirm:SetEnabled(true)
+
+    frame:SetScript("OnKeyDown", function(target, key)
+        local inCombat = InCombatLockdown and InCombatLockdown()
+        if key == "ESCAPE" then
+            if not inCombat and target.SetPropagateKeyboardInput then
+                target:SetPropagateKeyboardInput(false)
+            end
+            self:Cancel()
+        elseif not inCombat and target.SetPropagateKeyboardInput then
+            target:SetPropagateKeyboardInput(true)
+        end
+    end)
+    if frame.EnableKeyboard then frame:EnableKeyboard(true) end
+    if frame.SetPropagateKeyboardInput then frame:SetPropagateKeyboardInput(true) end
+    frame:SetScript("OnEvent", function() self:Hide() end)
+    frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+    self.shade.frame:EnableMouse(options.modal ~= false)
+    self.shade:SetVisible(true)
+    self.popup:SetVisible(true)
+    return self
+end
+
+function ConfirmDialog:Confirm()
+    if not self.visible then return false end
+    if InCombatLockdown and InCombatLockdown() then self:Hide(); return false end
+    local callback = self.onConfirm
+    self:Hide()
+    if type(callback) ~= "function" then return true end
+    local invoked, ok, message = pcall(callback)
+    if not invoked then
+        ReportCallbackError(ok)
+        return false, "操作失败，请重试。"
+    end
+    if ok == false then return false, message end
+    return true
+end
+
+function ConfirmDialog:Cancel()
+    if not self.visible then return false end
+    local callback = self.onCancel
+    self:Hide()
+    if type(callback) == "function" then
+        local invoked, err = pcall(callback)
+        if not invoked then ReportCallbackError(err) end
+    end
+    return true
+end
+
+function ConfirmDialog:Hide()
+    if not self.visible then return end
+    self.visible = false
+    local frame = self.popup.frame
+    if frame.EnableKeyboard then frame:EnableKeyboard(false) end
+    if frame.UnregisterEvent then frame:UnregisterEvent("PLAYER_REGEN_DISABLED") end
+    if frame.SetScript then
+        frame:SetScript("OnKeyDown", nil)
+        frame:SetScript("OnEvent", nil)
+    end
+    self.options = nil
+    self.onConfirm = nil
+    self.onCancel = nil
+    self.shade.frame:EnableMouse(false)
+    self.popup:SetVisible(false)
+    self.shade:SetVisible(false)
+end
+
+function ConfirmDialog:Release()
+    self:Hide()
+    self.popup:SetOnHide(nil)
+end
+
+UI.ConfirmDialog = ConfirmDialog

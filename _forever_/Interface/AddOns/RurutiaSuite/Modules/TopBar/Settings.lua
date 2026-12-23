@@ -297,12 +297,12 @@ local function BuildPage(context, module, microOnly)
         })
         :Button("resetDefaults", { action = "restoreDefaults",
             text = "恢复默认",
-            tooltip = "仅恢复" .. scopeTitle .. "的默认设置。",
+            tooltip = "恢复" .. scopeTitle .. "默认设置。",
             onAction = function()
                 page:ShowTextDialog({
                     title = "恢复" .. scopeTitle .. "默认设置",
                     confirmLabel = "恢复默认",
-                    description = "仅恢复" .. scopeTitle .. "，不影响另一个页面及其他模块。",
+                    description = "恢复" .. scopeTitle .. "默认设置？",
                     value = "显示开关、外观和位置等设置均会重置。",
                     onConfirm = function()
                         if module:ResetDefaults(scope) == false then

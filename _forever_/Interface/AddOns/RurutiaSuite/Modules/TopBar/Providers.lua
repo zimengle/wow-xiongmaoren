@@ -142,6 +142,20 @@ if ns.Build.GetID() == "classic-infinite" then
         return true
     end
 
+    function QuestGuide:TryDisable(inCombat)
+        if inCombat then return false, "战斗中无法禁用北极星。" end
+        local api, character = _G.C_AddOns, _G.UnitGUID and _G.UnitGUID("player")
+        if not (character and character ~= "" and api and type(api.DisableAddOn) == "function"
+            and type(api.GetAddOnEnableState) == "function" and self:GetController()) then
+            return false, "无法为当前角色禁用北极星。"
+        end
+        local ok = pcall(api.DisableAddOn, self.addonName, character)
+        if not ok or api.GetAddOnEnableState(self.addonName, character) ~= 0 then
+            return false, "北极星禁用失败，请检查插件列表。"
+        end
+        return true
+    end
+
     function QuestGuide:TryLoad(inCombat)
         if inCombat then return false, "战斗中无法加载北极星。" end
         local name, api = self.addonName, _G.C_AddOns

@@ -3,10 +3,10 @@ DungeonsForeverClassDB = {
 ["tier"] = {
 ["tab"] = "dps",
 ["lookSel"] = 2102,
-["mode"] = "talents",
-["sec"] = "changes",
-["nav"] = "look",
 ["spec"] = "enh",
+["nav"] = "look",
+["sec"] = "changes",
+["mode"] = "talents",
 ["cls"] = "SHAMAN",
 },
 ["legacy"] = {

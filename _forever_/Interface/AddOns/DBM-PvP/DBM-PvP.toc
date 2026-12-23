@@ -1,0 +1,70 @@
+## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120105, 120107
+## X-DBM-Forever-Pack: 12.1.30.2
+## Category: DBM
+## Title:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
+## Title-deDE:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
+## Title-ruRU:|cffffe00a<|r|cffff7d0aDBM Мод|r|cffffe00a>|r |cffff0000PvP|r
+## Title-zhTW:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
+## Title-zhCN:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
+## Title-koKR:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
+## Title-esES:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000JcJ|r
+## Title-esMX:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000JcJ|r
+## Title-ptBR:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000JxJ|r
+## Title-frFR:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
+## Author: QartemisT
+## LoadOnDemand: 1
+## RequiredDeps: DBM-Core
+## SavedVariables: DBMPvP_AllSavedVars
+## IconTexture: Interface\AddOns\DBM-Core\textures\dbm_airhorn
+## X-DBM-Mod: 1
+## X-DBM-Mod-Type: OTHER
+## X-DBM-Mod-Category: OTHER
+## X-DBM-Mod-No-Statistics: 1
+## X-DBM-Mod-Name: PvP
+## X-DBM-Mod-Name-deDE: PvP
+## X-DBM-Mod-Name-frFR: PvP
+## X-DBM-Mod-Name-ruRU: PvP
+## X-DBM-Mod-Name-zhTW: PvP
+## X-DBM-Mod-Name-zhCN: PvP
+## X-DBM-Mod-Name-koKR: PvP
+## X-DBM-Mod-Name-esES: JcJ
+## X-DBM-Mod-Name-esMX: JcJ
+## X-DBM-Mod-Name-ptBR: JxJ
+## X-DBM-Mod-MapID: 30,489,529,559,562,566,572,607,617,618,628,726,727,761,968,980,998,1105,1134,1170,1504,1505,1552,1672,1681,1803,1825,1911,2106,2107,2118,2167,2177,2197,2245,2373,2509,2511,2547,2563,m1440,m1434 [AllowLoadGameType vanilla]
+## X-DBM-Mod-MapID: 30,489,529,559,562,566,572,607,617,618,628,726,727,761,968,980,998,1105,1134,1170,1504,1505,1552,1672,1681,1803,1825,1911,2106,2107,2118,2167,2177,2197,2245,2373,2509,2511,2547,2563,2997 [ExcludeLoadGameType vanilla]
+## X-DBM-Mod-MinCoreRevision: 20261126000000
+## X-DBM-Mod-AnnouncePrefix: DBM-PvP
+## X-DBM-Mod-Sort: 254
+## X-Curse-Project-ID: 61882
+## X-Wago-ID: Xb6Xe0Kp
+## Version: r197
+
+localization.en.lua
+localization.br.lua [AllowLoadTextLocale ptBR]
+localization.cn.lua [AllowLoadTextLocale zhCN]
+localization.de.lua [AllowLoadTextLocale deDE]
+localization.es.lua [AllowLoadTextLocale esES, esMX]
+localization.fr.lua [AllowLoadTextLocale frFR]
+localization.kr.lua [AllowLoadTextLocale koKR]
+localization.ru.lua [AllowLoadTextLocale ruRU]
+localization.tw.lua [AllowLoadTextLocale zhTW]
+
+PvPGeneral.lua
+
+Ashenvale.lua [AllowLoadGameType vanilla]
+Battlegrounds\Alterac.lua
+Battlegrounds\Arathi.lua
+Battlegrounds\Ashran.lua [AllowLoadGameType standard]
+Battlegrounds\DarkspearIslands.lua [ExcludeLoadGameType standard, classic]
+Battlegrounds\Deepwind.lua [AllowLoadGameType mists, standard]
+Battlegrounds\EyeofTheStorm.lua [AllowLoadGameType tbc, wrath, cata, mists, standard]
+Battlegrounds\Gilneas.lua [AllowLoadGameType cata, mists, standard]
+Battlegrounds\IsleOfConquest.lua [AllowLoadGameType wrath, cata, mists, standard]
+Battlegrounds\SeethingShore.lua [AllowLoadGameType standard]
+Battlegrounds\SilvershardMines.lua [AllowLoadGameType mists, standard]
+#Battlegrounds\StrandOfTheAncients.lua [AllowLoadGameType wrath, cata, mists]
+Battlegrounds\TempleOfKotmogu.lua [AllowLoadGameType mists, standard]
+Battlegrounds\TwinPeaks.lua [AllowLoadGameType cata, mists, standard]
+Battlegrounds\Warsong.lua
+#Battlegrounds\Wintergrasp.lua [AllowLoadGameType wrath, cata, mists, standard]
+BloodMoon.lua [AllowLoadGameType vanilla]

@@ -1,132 +1,159 @@
 
 LFGForeverCharDB = {
 ["inviteMessage"] = "Hey! Want to join %dungeon_en%?",
-["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
 ["raidManagerMembers"] = {
-["振翅 肌肉咕"] = {
-["guid"] = "Player-7125-14951B8F",
+["默 默丶"] = {
+["guid"] = "Player-7125-01B515EB",
+["slot"] = 17,
 },
-["Nicholas Benshan"] = {
-["guid"] = "Player-6746-13BA012D",
+["狼 小宅"] = {
+["guid"] = "Player-6960-0CE09377",
+["slot"] = 10,
 },
-["囚鸟 终始之律"] = {
-["guid"] = "Player-6752-0719B795",
-["slot"] = 2,
+["燎原 术"] = {
+["guid"] = "Player-6751-2B32584D",
+["slot"] = 15,
 },
-["大基大利 大篱笆"] = {
-["guid"] = "Player-6750-0F9C09EC",
+["鄂西北 第一深情"] = {
+["guid"] = "Player-6752-070E1B03",
+["slot"] = 13,
 },
-["盾牌在手 抗下所有"] = {
-["guid"] = "Player-6748-0701363A",
+["宇电流光 追逝"] = {
+["guid"] = "Player-6753-072E9FAB",
+["slot"] = 12,
 },
-["黑暗贝利亚 罗莹"] = {
-["guid"] = "Player-6754-087C37D7",
+["百里 纵横"] = {
+["guid"] = "Player-6752-2550B307",
+["slot"] = 3,
 },
-["中登会武术 乐途与钻石"] = {
-["guid"] = "Player-6750-071221C3",
-},
-["No Damage"] = {
-["guid"] = "Player-6748-1863A91C",
+["明主 文明"] = {
+["guid"] = "Player-6753-077ADEB1",
 ["slot"] = 4,
-},
-["梓月 捌"] = {
-["guid"] = "Player-7125-01A5A5B2",
-},
-["吕 高兴"] = {
-["guid"] = "Player-6751-3148E4C7",
-},
-["豆豆 蓝"] = {
-["guid"] = "Player-6754-0710D480",
-},
-["是 恢恢"] = {
-["guid"] = "Player-6754-0764345C",
-},
-["永远十八岁 往来无白丁"] = {
-["guid"] = "Player-6753-255609E7",
-},
-["带崽的你 迷上无能的我"] = {
-["guid"] = "Player-6754-21FA87C2",
-},
-["Miracle Mini"] = {
-["guid"] = "Player-7125-1F2FE7DB",
-},
-["绵绵酥 大地母亲"] = {
-["guid"] = "Player-6960-0AC3BF67",
-},
-["鹿 歌"] = {
-["guid"] = "Player-6754-071D6DE7",
 },
 ["重庆 智能体"] = {
 ["guid"] = "Player-6750-0800D8CA",
 ["slot"] = 1,
 },
-["邪鳃咽鱼 咕咕嘎嘎"] = {
-["guid"] = "Player-7125-027EEC50",
-["slot"] = 3,
+["黄霸霸 闪现出价"] = {
+["guid"] = "Player-6748-03D102E0",
+["slot"] = 11,
 },
-["Kisshot Acerolaorion"] = {
-["guid"] = "Player-6751-00B74FDF",
+["九只 螃蟹"] = {
+["guid"] = "Player-7123-0366604F",
+["slot"] = 16,
 },
-["雨 此夜"] = {
-["guid"] = "Player-6746-0808DBFB",
+["暖阳丶 狂暴"] = {
+["guid"] = "Player-6754-315E06F6",
+["slot"] = 18,
 },
-["赵客幔胡缨 吴钩霜雪明"] = {
-["guid"] = "Player-6751-07146002",
+["一锤 要你命"] = {
+["guid"] = "Player-6748-36146A0E",
+["slot"] = 20,
 },
-["花畔霓裳舞 似岁月迟暮"] = {
-["guid"] = "Player-6752-0B6A8BCD",
+["合欢宗 柳如颜"] = {
+["guid"] = "Player-7124-248DB144",
+["slot"] = 7,
 },
-["闲的蛋疼 憋的尿血"] = {
-["guid"] = "Player-7126-06C79ED4",
+["专揪蓝仙子 手拿把掐"] = {
+["guid"] = "Player-6754-0724A91E",
+["slot"] = 19,
 },
-["光之殇 老登归来"] = {
-["guid"] = "Player-6752-00BF6788",
+["火之高兴 圣殿骑士"] = {
+["guid"] = "Player-7123-17D214EE",
+["slot"] = 6,
 },
-["壮壮妈 美艳"] = {
-["guid"] = "Player-6750-238599B0",
+["蔡 淳佳"] = {
+["guid"] = "Player-7125-028C215D",
+["slot"] = 14,
 },
-["圣光 正忽悠着你"] = {
-["guid"] = "Player-7126-01A1D55C",
-},
-["来敲敲 去打打"] = {
-["guid"] = "Player-6960-19FC9F15",
-},
-["无限的 地狱边缘"] = {
-["guid"] = "Player-7126-01047434",
-},
-["规矩立好 玩着不烧心"] = {
-["guid"] = "Player-6960-070CA42F",
-},
-["干涉那个萨满 快给我加血"] = {
-["guid"] = "Player-7123-0116D594",
-},
-["昭 恒"] = {
-["guid"] = "Player-7125-00CE6038",
-},
-["布偶 小黄"] = {
-["guid"] = "Player-6750-0E3A4E58",
-},
-["特斯拉 避雷针"] = {
-["guid"] = "Player-6960-0B2CB0B9",
-},
-["焚树者 希尔瓦娜斯"] = {
-["guid"] = "Player-7123-0E3B528A",
-},
-["鱼和 熊掌兼德"] = {
-["guid"] = "Player-6751-07097238",
-},
-["弥敦道九号 弥敦道九号"] = {
-["guid"] = "Player-6753-0715751C",
-},
-["兰兰 西奥"] = {
-["guid"] = "Player-6751-07FD9069",
-},
-["Cold Boby"] = {
-["guid"] = "Player-6750-2007544E",
+["七月 德鲁伊"] = {
+["guid"] = "Player-7126-285ADBC7",
 ["slot"] = 5,
 },
-["流萤 四散"] = {
-["guid"] = "Player-6960-08C2BAEC",
+["陪太子 读书"] = {
+["guid"] = "Player-6746-0702361B",
+["slot"] = 2,
+},
+["何 大壮"] = {
+["guid"] = "Player-6754-0716993D",
+["slot"] = 8,
+},
+["雨落 真新镇训练师"] = {
+["guid"] = "Player-7125-00D14E4E",
+["slot"] = 9,
+},
+},
+["searchSelection"] = {
+["activities"] = {
+1987,
+},
+["category"] = 114,
+},
+["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
+["raidListingSize"] = 20,
+["filters"] = {
+["playerRoles"] = {
+["tank"] = true,
+["dps"] = false,
+["healer"] = true,
+},
+["groupExcludedClasses"] = {
+["HUNTER"] = false,
+["WARRIOR"] = false,
+["ROGUE"] = false,
+["MAGE"] = false,
+["PRIEST"] = false,
+["WARLOCK"] = false,
+["DRUID"] = false,
+["SHAMAN"] = false,
+["PALADIN"] = false,
+},
+["groupRequiredClasses"] = {
+["HUNTER"] = false,
+["WARRIOR"] = false,
+["ROGUE"] = false,
+["MAGE"] = false,
+["PRIEST"] = false,
+["WARLOCK"] = true,
+["DRUID"] = false,
+["SHAMAN"] = false,
+["PALADIN"] = false,
+},
+["dungeonDistance"] = "anywhere",
+["playstyles"] = {
+["FunRelaxed"] = true,
+["Expert"] = true,
+["FunSerious"] = true,
+["Learning"] = true,
+},
+["playerLevels"] = {
+["min"] = 0,
+["max"] = 0,
+},
+["languages"] = {
+["zhCN"] = true,
+},
+["groupFilters"] = {
+["tankAvailable"] = false,
+["hasTank"] = false,
+["healerAvailable"] = false,
+["noBossesDefeated"] = false,
+["hasHealer"] = false,
+["damageAvailable"] = false,
+},
+["playerClasses"] = {
+["HUNTER"] = false,
+["WARRIOR"] = false,
+["ROGUE"] = false,
+["MAGE"] = false,
+["PRIEST"] = false,
+["WARLOCK"] = false,
+["DRUID"] = false,
+["SHAMAN"] = false,
+["PALADIN"] = false,
+},
+["playerFilters"] = {
+["noBossesDefeated"] = false,
 },
 },
 }

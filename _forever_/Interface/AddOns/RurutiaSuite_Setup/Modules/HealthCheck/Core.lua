@@ -59,7 +59,7 @@ local function CheckEnabledAutomation(issues, pending, status, options)
         and IsAddonLoaded("SenseiClassResourceBar") then
         local api = _G.SCRB
         if type(api) ~= "table" or type(api.importProfileFromString) ~= "function" then
-            Add(issues, "sensei", "sensei-api", "Sensei 接口不可用", "当前 Sensei 版本没有配置导入接口。")
+            Add(issues, "sensei", "sensei-api", "Sensei 无法导入", "当前 Sensei 版本不支持配置导入。")
         end
     end
     local main = status and status.main

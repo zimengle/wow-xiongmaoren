@@ -594,7 +594,7 @@ step
     .goto Eversong Woods,45.97,43.35,40,0
     .goto Eversong Woods,46.57,35.10,40,0
     .goto Eversong Woods,43.62,34.88,40,0
-    .xp 5+2690 >> 刷怪达到2690+/2800经验
+    .xp 5+2690 >> 刷怪达到 2690+/2800 经验
 ]])
 
 RXPGuides.RegisterGuide([[
@@ -606,11 +606,11 @@ RXPGuides.RegisterGuide([[
 #defaultfor BloodElf/Undead
 #version 7
 #subgroup RXP TBC Survival Guide 1-30
-#next 10-12级 永歌森林
+#next 10-12 永歌森林
 
 step
     .goto Eversong Woods,47.26,46.31
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_魔导师亚隆尼斯|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jaronis|r (NOT TRANSLATED IN :zhCN YET)
     .accept 8472 >> 接受任务 失效的傀儡
     .target 魔导师亚隆尼斯
 step
@@ -784,7 +784,7 @@ step
     .complete 8472,1 --Collect Arcane Core (x6)
     .mob 奥术巡逻者
 step
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_魔导师亚隆尼斯|r, |cRXP_FRIENDLY_坎雷中士|r, 和 |cRXP_FRIENDLY_艾尔杜·炙痕|r 对话
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tTalk to |cRXP_FRIENDLY_Jaronis|r, |cRXP_FRIENDLY_Kan'ren|r, and |cRXP_FRIENDLY_Aeldon|r (NOT TRANSLATED IN :zhCN YET)
     .turnin 8472 >> 交任务 失效的傀儡
     .accept 8895 >> 接受任务 送往北部圣殿的信
     .target 魔导师亚隆尼斯
@@ -1724,7 +1724,7 @@ step << Undead Warlock
 step << Undead Warlock
     .goto Undercity,85.04,25.97
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_凯伦丁|r 对话
-    .turnin 1471 >>交任务誓缚
+    .turnin 1471 >>交任务 誓缚
     .target 凯伦丁·哈加尔
 step << Undead Warrior
     #completewith WarDefStance
@@ -2075,7 +2075,7 @@ RXPGuides.RegisterGuide([[
 #version 7
 #group RXP 燃烧的远征 生存指南 (部落)
 << Horde
-#name 10-12级 永歌森林
+#name 10-12 永歌森林
 #defaultfor !Tauren
 #version 7
 #subgroup RXP TBC Survival Guide 1-30
@@ -3414,7 +3414,7 @@ step << !Undead Rogue
     #completewith Louis
     .goto Undercity,63.25,48.56
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_麦克尔|r 对话
-    .fp Undercity >> 获取幽暗城的飞行路线
+    .fp Undercity >> 获得幽暗城的飞行路径
     .target 迈克尔·加勒特
 step << Rogue
     #optional
@@ -7596,7 +7596,7 @@ step
 step << !Undead
     .goto Undercity,63.25,48.56
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_麦克尔|r 对话
-    .fp Undercity >> 获取幽暗城的飞行路线
+    .fp Undercity >> 获得幽暗城的飞行路径
     .target 迈克尔·加勒特
 step << Mage
     #completewith next

@@ -2,9 +2,9 @@
 RurutiaSuiteDB = {
 ["global"] = {
 ["lastSeenChangelogViews"] = {
-["classic-infinite"] = "5.1.5:16807a019c31441bb3bf",
+["classic-infinite"] = "5.2.5:b0e62f63ac78dc6565e4",
 },
-["lastSeenVersion"] = "5.1.5",
+["lastSeenVersion"] = "5.2.5",
 },
 ["namespaces"] = {
 ["VersionDisplay"] = {
@@ -55,8 +55,8 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["iconHeight"] = 30,
-["menuDirection"] = "AUTO",
+["spacing"] = 1,
+["slot"] = "LAST",
 ["order"] = {
 1494,
 19883,
@@ -74,11 +74,11 @@ RurutiaSuiteDB = {
 ["y"] = -350,
 ["x"] = 0,
 ["alignment"] = "CENTER",
-["spacing"] = 1,
+["iconHeight"] = 30,
 ["iconWidth"] = 30,
 ["perLine"] = 9,
 ["useAspectStyle"] = true,
-["slot"] = "LAST",
+["menuDirection"] = "AUTO",
 },
 },
 },
@@ -94,11 +94,8 @@ RurutiaSuiteDB = {
 ["global"] = {
 ["friendlyPlayerNameSnapshots"] = {
 ["classic-infinite"] = {
-["UnitNameFriendlyGuardianName"] = "0",
 ["UnitNameFriendlyMinionName"] = "1",
 ["UnitNameFriendlyPetName"] = "1",
-["UnitNameFriendlyTotemName"] = "0",
-["UnitNameFriendlyPlayerName"] = "0",
 },
 },
 },
@@ -150,11 +147,11 @@ RurutiaSuiteDB = {
 ["仓库 - 存放"] = {
 ["session"] = {
 ["lastXP"] = 55,
-["startTime"] = 1796563261,
-["playedAt"] = 1796564261,
 ["lastXPMax"] = 400,
-["totalPlayed"] = 2565,
 ["levelPlayed"] = 2565,
+["startTime"] = 1796563261,
+["totalPlayed"] = 2565,
+["playedAt"] = 1796564261,
 },
 },
 ["露露缇娅 - 喵呜"] = {
@@ -198,12 +195,12 @@ RurutiaSuiteDB = {
 },
 ["profileKeys"] = {
 ["仓库 - 存放"] = "Default",
-["露露缇娅 - 喵呜"] = "Default",
-["重庆 - 智能体"] = "Default",
-["巴菲特 - 李家沱"] = "Default",
 ["露露缇娅 - 啾啾"] = "Default",
-["Rurumage Minazuki - Classic Beta PvE"] = "Default",
+["重庆 - 智能体"] = "Default",
 ["露露缇娅 - 嗷呜"] = "Default",
+["露露缇娅 - 喵呜"] = "Default",
+["Rurumage Minazuki - Classic Beta PvE"] = "Default",
+["巴菲特 - 李家沱"] = "Default",
 ["吴彦祖 - 李家沱"] = "Default",
 },
 ["profiles"] = {

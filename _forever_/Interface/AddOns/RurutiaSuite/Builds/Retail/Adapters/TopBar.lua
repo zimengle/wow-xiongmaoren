@@ -88,7 +88,11 @@ function Adapter:OpenMeetingStone()
         if ok and result ~= false then return true end
     end
     local name = self:GetMeetingStoneAddon()
-    if not name then return false, "未检测到集合石插件" end
+    if not name then
+        if type(_G.PVEFrame_ShowFrame) ~= "function" then self:LoadAddon("Blizzard_GroupFinder") end
+        if _G.LFGListPVEStub and CallGlobal("PVEFrame_ShowFrame", "GroupFinderFrame", _G.LFGListPVEStub) then return true end
+        return self:OpenGroupFinder()
+    end
     local compat = ns.Compat
     if compat and type(compat.OpenMeetingStoneAddon) == "function" then
         local ok, result = pcall(compat.OpenMeetingStoneAddon, name)

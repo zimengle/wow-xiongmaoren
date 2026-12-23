@@ -13,10 +13,11 @@ local QuestieQuest = QuestieLoader:ImportModule("QuestieQuest")
 ---@type MapIconTooltip
 local MapIconTooltip = QuestieLoader:ImportModule("MapIconTooltip")
 
-local HBDPins = LibStub("HereBeDragonsQuestie-Pins-2.0")
+---@type HBDPins
+local HBDPins = QuestieLoader:ImportModule("HBDPins")
 
 -- set pins parent to QuestieFrameGroup for easier compatibility with other addons
--- cant use this because it fucks with everything, but we gotta stick with HereBeDragonsQuestie anyway
+-- cant use this because it fucks with everything, but we gotta stick with Questie's HereBeDragons anyway
 HBDPins.MinimapGroup = CreateFrame("Frame", "QuestieFrameGroup", Minimap)
 
 local numberOfFrames = 0
@@ -113,10 +114,10 @@ function QuestieFramePool:UnloadFrame(frame)
 
     frame:Unload()
 
-    -- If the frame was queued for drawing but not yet processed by QuestieMap.ProcessQueue, Unload() defers and sets _needsUnload=true
+    -- If the frame was queued for drawing but not yet drawn by MapDrawQueue, Unload() defers and sets _needsUnload=true
     -- instead of doing a full cleanup. In that case we must not recycle yet: the draw call still holds a reference to this frame,
-    -- and recycling now would allow GetFrame() to hand it out again before ProcessQueue consumes the stale draw call, causing it
-    -- to draw the wrong frame. ProcessQueue detects _needsUnload after the HBDPins add and calls Unload() + recycles directly once it
+    -- and recycling now would allow GetFrame() to hand it out again before the queue consumes the stale draw call, causing it
+    -- to draw the wrong frame. The queued draw detects _needsUnload after the HBDPins add and calls Unload() + recycles directly once it
     -- is safe to do so.
     if (not frame._needsUnload) then
         usedFrames[frame.frameId] = nil
@@ -149,6 +150,7 @@ _ReinitFrame = function(frame)
 
     frame.texture:SetVertexColor(1, 1, 1, 1)
     frame:SetAlpha(1) -- party objective icons dim the frame to 0.5; reset so recycled frames (e.g. townsfolk) don't inherit it
+    frame.questLogHovered = nil
     frame.shouldBeShowing = nil
     frame.hidden = nil
 

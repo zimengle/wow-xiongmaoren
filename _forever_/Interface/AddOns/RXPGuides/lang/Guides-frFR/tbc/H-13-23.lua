@@ -4278,7 +4278,7 @@ step
 step
     #xprate >1.49
     #completewith Sapphires
-    .goto Kalimdor,43.98,35.30,40 >>Voyagez jusqu'à l'entrée des Profondeurs de Brassenoire
+    .goto Kalimdor,43.98,35.30,40 >>Voyagez à l'entrée des Profondeurs de Brassenoire
     .dungeon BFD
 step
     #xprate >1.49
@@ -4466,7 +4466,7 @@ step
 step
     #completewith JourneytoTM
     .goto Ashenvale,12.24,33.80
-    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Andruk, Zoram'gar|r
+    >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Andruk|r
     .fly Thunder Bluff >>Volez à Thunder Bluff
     .target Andruk
     .zoneskip Thunder Bluff

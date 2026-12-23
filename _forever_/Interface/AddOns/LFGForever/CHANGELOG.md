@@ -1,5 +1,46 @@
 # Changelog
 
+## 4.0.0
+
+- Fixed: with Blizzard's Gamepad UI (Beta) on, using one of LFG Forever's dropdowns, or a cell menu in the Raid manager's Raid groups, no longer leads to the error saying LFG Forever was blocked from an action when you close the window or enter combat. While Gamepad UI is on when you open the window, these open LFG Forever's own list instead of the game's menu: the D-pad moves over its rows, A picks, B closes it, and a group of dungeons opens in place with Back at the top. Favorite stars and the red x that deletes a saved filter are always shown there. Turning Gamepad UI on or off takes effect the next time you open the window. The right-click menus on players still use the game's menu.
+- Fixed: with Blizzard's Gamepad UI (Beta) on, opening one of LFG Forever's popups (Save new filter, Save new template, Report a bug and the other copy boxes, Rate a player, the 1-star warning, the ratings' Clear, Reset, Export and Import, Reset raid, the whisper popup) no longer leads to the error saying LFG Forever was blocked from an action when you then close the window. While Gamepad UI is on when you open the window, they open in LFG Forever's own popup at the top of the screen: the D-pad moves between its box and buttons, A presses, B closes it. A new popup replaces one that is open. Turning Gamepad UI on or off takes effect the next time you open the window.
+- Changed: with Blizzard's Gamepad UI (Beta) on, the D-pad now moves through LFG Forever's window one control at a time, along rows and columns, instead of jumping to whatever is nearest: right along the search row, down through every section of the Filters tab (Playstyle included), and the same on the Whispers, Player ratings and Raid manager tabs. Press left from the filters to reach the players list: up and down go from listing to listing, right goes to a listing's + or Ask to Join button and then back to the filters, and the list scrolls one listing at a time as you go. The Whispers and Player ratings lists, and the Raid manager tab, scroll with you too. The window's title bar, its corner grip and the game's three Group Finder tabs are no longer stops. LFG Forever's own popups (Save new filter, Rate a player and the others) work the same way: the highlight starts on the text box (or on the first button when there is no box), down goes to the buttons, up goes back to the box, and left and right move between the buttons. Turning Gamepad UI on or off takes effect the next time you open the window.
+
+## 3.12.0
+
+- New: Ask to Join (when it doesn't send your message by itself), Send Message in the LFG list's right-click menu, and Whisper in the Whispers and Player ratings tabs' right-click menus now open a small popup to type your whisper in: "Tell <name>:", a box with the cursor already in it, Send and Cancel. Enter sends, Escape closes. This fixes Lua errors in chat ("HistoryKeeper.lua:9 ... tainted by 'LFGForever'") that could show up after using them, until you reloaded the UI. A whisper too long for one chat message is sent in parts, split between words. During a boss fight it can't be sent: a chat line says so, and the popup stays open with your text.
+- New: "Whisper in a popup" in LFG Forever's settings, in Whispers, right under Whisper log size, on by default. Turn it off to open the game's chat box instead, as before.
+- Changed: the Whispers tab's right-click menu no longer offers Move to Whisper Window.
+- New: "Window scale" in LFG Forever's settings, in Miscellaneous, right above "Window position and size". Drag it from 50% to 150% to make the LFG Forever window and all its text bigger or smaller; it changes at once, even with the window open. Tooltips, menus and popups keep the game's size. On a screen too small for the size you pick, the window opens as big as fits. It is saved for all your characters, and Reset in "Window position and size" (or the settings page's Defaults) puts it back to 100%.
+
+## 3.11.0
+
+- New: "Export ratings and notes" in LFG Forever's settings, in the Player ratings section. Click Export and a popup shows one string holding every rating and note you gave, ready to copy with Ctrl+C, with how many of each it holds. Share it with your friends or your guild: anyone who imports it sees your notes too.
+- New: "Import ratings and notes", right under it. Paste a string made with Export: the popup says how many ratings and notes are new and how many you already have, and Import adds the new ones. Your own ratings and notes will not change. A string that is damaged, cut short or not from LFG Forever is refused with a red line saying why.
+- Changed: a line break pasted into a player note is now saved as a space.
+
+## 3.10.0
+
+- New: when a player you rated 1 star is in your group, whether they join you or you join them, a popup now opens beside the chat line: "<name> has a 1-star rating and is in your group.", with your note on them under it. With several such players, arrows at the bottom page through them, and anyone who joins while it is open is added as the last page. **Send to chat** tells your party (or raid) "LFG Forever: I rated <name> 1 star." and your note; **Okay** or Escape closes it, and it won't open again for the same players until you reload the UI or log out (the chat line still shows). It never opens during combat.
+- New: "Warn about 1-star players" in LFG Forever's settings, in the Player ratings section, on by default. Untick it, or tick "Don't show this again" in the popup, to stop the popup; the chat line stays.
+- New: "No bosses defeated" in the Filters tab's Find players section too, right of Damage, with the same skull. Tick it and Search hides the solo players whose dungeon or raid listing has already killed a boss. Groups are not affected (they have their own box in Find groups), and your own listing is never hidden. Hover the box or its words to see what it does. It is off by default, saved and reset like the other boxes, and My filters keep it.
+
+## 3.9.0
+
+- Changed: the Player ratings tab now remembers the last 40 players you grouped with, in raids as well as parties (it was the last 5, parties only). Anyone Blizzard's Recent Allies hasn't listed yet shows at the top, ready to rate. A /reload in a raid doesn't push anyone out of that list, and nothing is recorded in battlegrounds.
+- Changed: the chat warning when a player you rated 1 star joins now shows in raids too.
+- New: a dungeon or raid listing whose group has already killed a boss now starts its row in the LFG list with a small skull before the name. The activity and note lines under the name stay where they are. Hover it to see which bosses are dead. It shows for groups and solo players alike, never on your own listing.
+- Changed: the guild and friend icons before a name in the LFG list no longer push the activity and note lines under it to the right: those lines now always start right after the group leader icon.
+- New: "No bosses defeated", a box in the Filters tab's Find groups section, under Has tank, with the same skull. Tick it and Search hides the dungeon and raid groups that have already killed a boss. Solo players and your own group are never hidden. Hover the box or its words to see what it does. It is saved and reset like the other boxes, and My filters keep it.
+
+## 3.8.0
+
+- New: a search box at the top of the activity list in Dungeons, while "Show all level activities" is on. Start typing as soon as the list opens: it shows only the dungeons whose name contains what you type, plus every dungeon you have ticked, in one list. "No results found" means nothing matches. Enter keeps the list open, Escape closes it, and the x clears the box. The box is empty again each time you open the list.
+- Changed: LFG Forever remembers Compact mode for each character. After a /reload or a new login the window opens compact or full, as that character left it.
+- Changed: Reset in "Window position and size" (and the settings page's Defaults) now also brings the window out of Compact mode.
+- Changed: the Raid manager's Raid groups grid has no Bench any more. When your raid has more players than the Raid size you picked, the ones who don't fit are counted on a line under the groups, "2 players are not visible due to the raid size."; hover it to see who they are. They stay out until you pick a bigger Raid size, load a template or press Reset raid, even if a place frees up. A player you had put on the bench is left out the same way.
+- New: "Apply groups", a button in the Raid manager's Raid controls, right of Send loot rules. It lights up while anyone in your raid is in another group than the Raid groups grid shows them in; click it and LFG Forever moves everyone into their group, one player at a time. Players the grid has no place for go to the groups after the grid's. The grid itself never follows the raid: moving someone in Blizzard's raid window changes nothing on the grid until you press Apply groups. Only the raid leader or an assistant can use it. It is greyed while you, or anyone in the raid, is in combat; hover it to see why.
+
 ## 3.7.0
 
 - Changed: Player class is back to nine checkboxes, in their own section, Find players by class. Players liked them better than the dropdown.

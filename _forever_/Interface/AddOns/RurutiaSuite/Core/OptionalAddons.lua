@@ -3,14 +3,15 @@ local _, RS = ...
 -- Metadata only: no optional addon is loaded or scanned to create its entry.
 local Optional = { placeholders = {} }
 RS.OptionalAddons = Optional
+-- Forever RSAC registers 副本模块 independently at 50. Keep the shared order anchored there.
 local catalog = {
     Rurutia_Timeline = {
         title = "轻量时间轴", route = "rtl-settings",
-        group = "addons", groupTitle = "独立插件", groupOrder = 20, order = 10,
+        group = "addons", groupTitle = "独立插件", groupOrder = 20, order = 60,
     },
     Rurutia_PowerBar = {
         title = "职业资源条", route = "rpb-settings", family = "retail",
-        group = "addons", groupTitle = "独立插件", groupOrder = 20, order = 20,
+        group = "addons", groupTitle = "独立插件", groupOrder = 20, order = 80,
     },
 }
 local function Opened(result, frame)
@@ -19,7 +20,7 @@ end
 
 local launchers = {
     {
-        addon = "RurutiaSA_Trinkets", route = "rsa-trinkets", title = "饰品模块", order = 30,
+        addon = "RurutiaSA_Trinkets", route = "rsa-trinkets", title = "饰品特效", order = 90, oldTitle = "饰品模块",
         description = "监控主动与被动饰品、种族技能与特效触发冷却，支持在移动管理中统一调整位置。",
         resolve = function()
             local trinkets = _G.RurutiaSA_Trinkets
@@ -33,7 +34,7 @@ local launchers = {
         end,
     },
     {
-        addon = "RurutiaSA_Class", route = "rsa-class", title = "职业语音模块", order = 40,
+        addon = "RurutiaSA_Class", route = "rsa-class", title = "职业语音", order = 70, oldTitle = "职业语音模块",
         description = "管理各职业技能语音播报与触发提醒，点击下方按钮打开独立设置窗口。",
         resolve = function()
             local class = _G.RurutiaSA_Class
@@ -158,7 +159,7 @@ function Optional:RegisterLauncher(system, item)
     end
     local definition = {
         title = item.title, description = item.description, group = "addons", navigationOrder = item.order,
-        searchKeywords = { "RSA", "RurutiaSA", item.addon },
+        searchKeywords = { "RSA", "RurutiaSA", item.addon, item.oldTitle },
         visible = available,
         build = function(context)
             local page = assert(RS.UI:CreateSettingsPage(context, { id = item.route }))

@@ -115,44 +115,7 @@ local trackerUILocales = {
         ["zhCN"] = "锁定时拖动",
         ["zhTW"] = "鎖定時拖曳移動",
     },
-    ["Questie Tracker Integrations"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Tracker-Integrationen",
-        ["esES"] = "Integraciones del rastreador",
-        ["esMX"] = "Integraciones del rastreador",
-        ["frFR"] = "Intégrations de suivi",
-        ["koKR"] = "통합 퀘스티 추적기",
-        ["ptBR"] = "Integrações do rastreador",
-        ["ruRU"] = "Интеграции трекера",
-        ["zhCN"] = "Questie追踪器集成",
-        ["zhTW"] = "整合插件",
-    },
     -- VoiceOver Integration
-    -- TomTom Integration
-    ["TomTom"] = {
-        ["enUS"] = true,
-        ["deDE"] = true,
-        ["esES"] = true,
-        ["esMX"] = true,
-        ["frFR"] = true,
-        ["koKR"] = true,
-        ["ptBR"] = true,
-        ["ruRU"] = true,
-        ["zhCN"] = true,
-        ["zhTW"] = true,
-    },
-    ["Ctrl + Left Click or Right Click a Quest Title"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Strg + Links- oder Rechtsklick auf einen Quest-Titel",
-        ["esES"] = "Ctrl + clic izquierdo o clic derecho en el título de una misión",
-        ["esMX"] = "Ctrl + clic izquierdo o clic derecho en el título de una misión",
-        ["frFR"] = "Ctrl + Clic gauche ou clic droit sur un titre de quête",
-        ["koKR"] = "퀘스트 제목 컨트롤 + 좌클릭 혹은 우클릭",
-        ["ptBR"] = "Ctrl + Clique esquerdo ou direito em um título de missão",
-        ["ruRU"] = "Ctrl + ЛКМ или ПКМ на названии задания",
-        ["zhCN"] = "Ctrl + 左键单击或右键单击任务标题",
-        ["zhTW"] = "Ctrl+左鍵或右鍵點擊任務標題",
-    },
     ["Toggle Questie Tracker"] = {
         ["enUS"] = true,
         ["deDE"] = "Questie-Tracker zeigen/verstecken",
@@ -275,6 +238,18 @@ local trackerUILocales = {
         ["ruRU"] = "Ссылка на задание в чат",
         ["zhCN"] = "将任务链接到聊天框",
         ["zhTW"] = "將任務貼到對話視窗",
+    },
+    ["Share Quest"] = {
+        ["enUS"] = true,
+        ["deDE"] = "Quest teilen",
+        ["esES"] = "Compartir misión",
+        ["esMX"] = "Compartir misión",
+        ["frFR"] = "Partager la quête",
+        ["koKR"] = "퀘스트 공유",
+        ["ptBR"] = "Compartilhar missão",
+        ["ruRU"] = "Поделиться заданием",
+        ["zhCN"] = "共享任务",
+        ["zhTW"] = "分享任務",
     },
     ["Link Achievement to chat"] = {
         ["enUS"] = true,
@@ -401,6 +376,30 @@ local trackerUILocales = {
         ["zhCN"] = "战斗中无法打开任务日志，需要手动打开",
         ["zhTW"] = "戰鬥中無法打開任務日誌",
     },
+    ["Can't share a Quest while in combat."] = {
+        ["enUS"] = true,
+        ["deDE"] = "Quests können im Kampf nicht geteilt werden.", -- AI 🤖
+        ["esES"] = "No se puede compartir una misión durante el combate.", -- AI 🤖
+        ["esMX"] = "No se puede compartir una misión durante el combate.", -- AI 🤖
+        ["frFR"] = "Impossible de partager une quête en combat.", -- AI 🤖
+        ["koKR"] = "전투 중에는 퀘스트를 공유할 수 없습니다.", -- AI 🤖
+        ["ptBR"] = "Não é possível compartilhar uma missão durante o combate.", -- AI 🤖
+        ["ruRU"] = "Невозможно поделиться заданием, находясь в бою.", -- AI 🤖
+        ["zhCN"] = "战斗中无法共享任务", -- AI 🤖
+        ["zhTW"] = "戰鬥中無法分享任務", -- AI 🤖
+    },
+    ["Quest can't be shared"] = {
+        ["enUS"] = true,
+        ["deDE"] = "Quest kann nicht geteilt werden", -- AI 🤖
+        ["esES"] = "La misión no se puede compartir", -- AI 🤖
+        ["esMX"] = "La misión no se puede compartir", -- AI 🤖
+        ["frFR"] = "La quête ne peut pas être partagée", -- AI 🤖
+        ["koKR"] = "퀘스트를 공유할 수 없습니다", -- AI 🤖
+        ["ptBR"] = "A missão não pode ser compartilhada", -- AI 🤖
+        ["ruRU"] = "Заданием нельзя поделиться", -- AI 🤖
+        ["zhCN"] = "任务无法共享", -- AI 🤖
+        ["zhTW"] = "任務無法分享", -- AI 🤖
+    },
     ["Maximize Quest"] = {
         ["enUS"] = true,
         ["deDE"] = "Quest maximieren",
@@ -412,90 +411,6 @@ local trackerUILocales = {
         ["ruRU"] = "Развернуть задание",
         ["zhCN"] = "最大化任务",
         ["zhTW"] = "最大化任務",
-    },
-    ["Quests (By %% Complete)"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Quests (Nach %% Fertigstellung)",
-        ["esES"] = "Misiones (Por %% completada)",
-        ["esMX"] = "Misiones (Por %% completada)",
-        ["frFR"] = "Quêtes (Par %% complet)",
-        ["koKR"] = "퀘스트 (%% 완료 기준)",
-        ["ptBR"] = "Missões (Por %% completo)",
-        ["ruRU"] = "Задания (По %% выполнения)",
-        ["zhCN"] = "任务（按完成度 %%）",
-        ["zhTW"] = "任務（依完成度 %%）",
-    },
-    ["Quests (By %% Complete Reversed)"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Quests (Nach %% Fertigstellung Absteigend)",
-        ["esES"] = "Misiones (Por %% completada invertida)",
-        ["esMX"] = "Misiones (Por %% completada invertida)",
-        ["frFR"] = "Quêtes (Par %% complet inversé)",
-        ["koKR"] = "퀘스트 (%% 완료 기준 역순)",
-        ["ptBR"] = "Missões (Por %% completo invertido)",
-        ["ruRU"] = "Задания (По %% выполнения убыв.)",
-        ["zhCN"] = "任务（按完成度 %% 反向）",
-        ["zhTW"] = "任務（依完成度 %% 反向）",
-    },
-    ["Quests (By Level)"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Quests (Nach Level)",
-        ["esES"] = "Misiones (Por nivel)",
-        ["esMX"] = "Misiones (Por nivel)",
-        ["frFR"] = "Quêtes (Par niveau)",
-        ["koKR"] = "퀘스트 (레벨 순서)",
-        ["ptBR"] = "Missões (Por nivel)",
-        ["ruRU"] = "Задания (По уровню)",
-        ["zhCN"] = "任务（按等级）",
-        ["zhTW"] = "任務（依等級）",
-    },
-    ["Quests (By Level Reversed)"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Quests (Nach Level Absteigend)",
-        ["esES"] = "Misiones (Por nivel inverso)",
-        ["esMX"] = "Misiones (Por nivel inverso)",
-        ["frFR"] = "Quêtes (Par niveau inversé)",
-        ["koKR"] = "퀘스트 (레벨 순서 역순)",
-        ["ptBR"] = "Missões (Por nível invertido)",
-        ["ruRU"] = "Задания (По уровню убыв.)",
-        ["zhCN"] = "任务（按等级 反向）",
-        ["zhTW"] = "任務（依等級 反向）",
-    },
-    ["Quests (By Proximity)"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Quests (Nach Nähe)",
-        ["esES"] = "Misiones (Por proximidad)",
-        ["esMX"] = "Misiones (Por proximidad)",
-        ["frFR"] = "Quêtes (Par proximité)",
-        ["koKR"] = "퀘스트 (가까운)",
-        ["ptBR"] = "Missões (Por proximidade)",
-        ["ruRU"] = "Задания (По близости)",
-        ["zhCN"] = "任务（按远近）",
-        ["zhTW"] = "任務（依遠近）",
-    },
-    ["Quests (By Proximity Reversed)"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Quests (Nach Nähe Absteigend)",
-        ["esES"] = "Misiones (Por proximidad invertida)",
-        ["esMX"] = "Misiones (Por proximidad invertida)",
-        ["frFR"] = "Quêtes (Par proximité inversée)",
-        ["koKR"] = "퀘스트 (가까운 역순)",
-        ["ptBR"] = "Missões (Por proximidade invertida)",
-        ["ruRU"] = "Задания (По близости убыв.)",
-        ["zhCN"] = "任务（按远近 反向）",
-        ["zhTW"] = "任務（依遠近 反向）",
-    },
-    ["Blizzard Timer Active!"] = {
-        ["enUS"] = true,
-        ["deDE"] = "Blizzard Timer aktiv!",
-        ["esES"] = "¡Temporizador de Blizzard activo!",
-        ["esMX"] = "¡Temporizador de Blizzard activo!",
-        ["frFR"] = "Chronomètre de Blizzard actif !",
-        ["koKR"] = "블리자드 타이머 활성화됨!",
-        ["ptBR"] = "Temporizador de Blizzard ativo!",
-        ["ruRU"] = "Таймер Blizzard активен!",
-        ["zhCN"] = "暴雪计时器启动！",
-        ["zhTW"] = "暴雪計時器啟動！",
     },
     ["Time's up!"] = {
         ["enUS"] = true,

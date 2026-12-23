@@ -10,6 +10,12 @@ local cards = ns.PlayerStatsCatalog:New(true, {
 ns.PlayerStatsAdapter = cards
 local read, secret = cards.Reader, cards.Secret
 local ratingEvents = "COMBAT_RATING_UPDATE UNIT_AURA PLAYER_TALENT_UPDATE PLAYER_EQUIPMENT_CHANGED"
+local spellHitEvents = ratingEvents
+for event in pairs(ns.InfiniteTalentRole.talentEvents) do
+    if not spellHitEvents:find(event, 1, true) then
+        spellHitEvents = spellHitEvents .. " " .. event
+    end
+end
 local spellEvents = "PLAYER_DAMAGE_DONE_MODS SPELL_POWER_CHANGED UNIT_STATS UNIT_AURA PLAYER_EQUIPMENT_CHANGED"
 cards:AddBase()
 cards:AddStat("spi", "精神", 5)
@@ -17,8 +23,21 @@ cards:AddStat("spi", "精神", 5)
 cards:Add("ap", "攻击强度", "physical", "int", "UNIT_ATTACK_POWER UNIT_STATS UNIT_AURA PLAYER_EQUIPMENT_CHANGED", read("UnitAttackPower", "player"), "sumCached", "攻强")
 cards:Add("rap", "远程攻强", "physical", "int", "UNIT_RANGED_ATTACK_POWER UNIT_STATS UNIT_AURA PLAYER_EQUIPMENT_CHANGED", read("UnitRangedAttackPower", "player"), "sumCached", "攻强")
 
-local function AddHit(id, label, short, rating, modifier)
-    cards:Add(id, label, "accuracy", "pct", ratingEvents, function()
+local function ShadowFocusHitBonus(sources)
+    if cards.Class() ~= "PRIEST" then return 0 end
+    -- Forever SpellID 15260 (暗影集中), node 110851, CurveID 109036: 1% shadow hit per rank (max 5%).
+    -- Effect aura 107 (misc 16) is excluded from GetSpellHitModifier().
+    local rank = ns.InfiniteTalentRole.CommittedSpellRank(15260, 110851, 3)
+    if rank == nil then
+        return sources and sources.shadowFocusHit or 0
+    end
+    if rank < 0 then rank = 0 elseif rank > 5 then rank = 5 end
+    if sources then sources.shadowFocusHit = rank end
+    return rank
+end
+
+local function AddHit(id, label, short, rating, modifier, events, extraBonus)
+    cards:Add(id, label, "accuracy", "pct", events or ratingEvents, function(sources)
         local getModifier = _G[modifier]
         if not getModifier then return nil end
         local bonus
@@ -29,13 +48,15 @@ local function AddHit(id, label, short, rating, modifier)
         if secret(bonus) or secret(flat) then return bonus, flat end
         if bonus == nil and flat == nil then return nil end
         -- A negative component must not cancel a positive gear or flat hit bonus.
-        return math.max(0, bonus or 0) + math.max(0, flat or 0)
+        local total = math.max(0, bonus or 0) + math.max(0, flat or 0)
+        if extraBonus then total = total + (extraBonus(sources) or 0) end
+        return total
     end, "sumCached", short)
 end
 AddHit("hit", "近战命中", "命中", "CR_HIT_MELEE", "GetHitModifier")
 AddHit("offHit", "副手命中", "副命", "CR_HIT_MELEE", "GetOffhandHitModifier")
 AddHit("rHit", "远程命中", "命中", "CR_HIT_RANGED", "GetRangedHitModifier")
-AddHit("sHit", "法术命中", "命中", "CR_HIT_SPELL", "GetSpellHitModifier")
+AddHit("sHit", "法术命中", "命中", "CR_HIT_SPELL", "GetSpellHitModifier", spellHitEvents, ShadowFocusHitBonus)
 
 cards:Add("crit", "近战暴击", "physical", "pct", ratingEvents .. " UNIT_STATS", read("GetCritChance"), nil, "暴击")
 cards:Add("rCrit", "远程暴击", "physical", "pct", ratingEvents .. " UNIT_STATS", read("GetRangedCritChance"), nil, "暴击")

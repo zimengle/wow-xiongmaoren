@@ -52,6 +52,7 @@ local function CFG()
     if c.questTaken == nil then c.questTaken = true end
     if c.questGrey == nil then c.questGrey = true end
     if c.spell == nil then c.spell = true end
+    if c.weapon == nil then c.weapon = true end
     if c.talent == nil then c.talent = true end
     if c.food == nil then c.food = true end
     if tonumber(c.preferFood) == nil then c.preferFood = 0 end
@@ -83,6 +84,8 @@ local function CFG()
     if c.turnin == nil then c.turnin = true end
     if c.keyitem == nil then c.keyitem = true end
     if c.profcd == nil then c.profcd = true end
+    if c.legacycd == nil then c.legacycd = true end
+    if tonumber(c.legacyWarnMin) == nil then c.legacyWarnMin = 30 end
     if c.onlyTodo == nil then c.onlyTodo = false end
     if c.noZonePopup == nil then c.noZonePopup = true end
     if c.noAutoPopup == nil then c.noAutoPopup = true end
@@ -110,9 +113,30 @@ local function CFG()
     if type(c.blacklist) ~= "table" then c.blacklist = {} end
     if type(c.asked) ~= "table" then c.asked = {} end
     if type(c.ignore) ~= "table" then c.ignore = {} end
+    if type(c.cnt) ~= "table" then c.cnt = {} end
     return c
 end
 Z.CFG = CFG
+
+Z.COUNTED = {
+    book = true, bag = true, torch = true, banner = true, turnin = true,
+    quest = true, keyitem = true, spell = true, weapon = true, profcd = true,
+    legacycd = true, talent = true, food = true, rested = true, camp = true,
+    renew = true, tent = true, carrot = true, argent = true,
+}
+Z.CNT_DEFAULT = { carrot = true, argent = true }
+
+function Z.CountOn(key)
+    local v = CFG().cnt[key]
+    if v == nil then return not Z.CNT_DEFAULT[key] end
+    return v ~= false
+end
+
+function Z.SetCountOn(key, on)
+    if not key then return end
+    local c = CFG()
+    if on then c.cnt[key] = Z.CNT_DEFAULT[key] and true or nil else c.cnt[key] = false end
+end
 
 local function NextSeq()
     local c = CFG()
@@ -272,6 +296,14 @@ end
 local softRes = { key = nil, t = 0 }
 local SOFT_MIN = 1.0
 local kindCache = {}
+
+function Z.ClearKind(kind)
+    if kind then
+        kindCache[kind] = nil
+    else
+        for k in pairs(kindCache) do kindCache[k] = nil end
+    end
+end
 
 function Z.RefreshSoft(force, dirty)
     local ctx = Z.Context()
@@ -531,7 +563,7 @@ local function BookRows(ctx)
         local sub = string.format("%.1f, %.1f", loc.x, loc.y)
         if loc.alt then sub = sub .. " · " .. L["另一位置"] end
         list[i] = {
-            id = iid, base = iid, ikey = ItemKey("book", iid), ikind = "book",
+            id = iid, base = iid, ikey = ItemKey("book", iid), ikind = "book", cntKind = "book",
             name = ItemName(iid), icon = ItemIcon(iid),
             sub = sub, desc = desc,
             areaID = loc.area, x = loc.x, y = loc.y,
@@ -636,6 +668,7 @@ local function BagRows(ctx)
                         end
                         return { {
                             id = BAG_TOY, base = BAG_TOY, ikey = ItemKey("collect", BAG_TOY), ikind = "collect",
+                            cntKind = "bag",
                             name = qn or L["睡袋"], icon = ItemIcon(BAG_TOY), sub = sub,
                             desc = loc.place, areaID = loc.area, x = loc.x, y = loc.y, qid = q,
                         } }
@@ -670,7 +703,7 @@ local function TorchRows(ctx)
             local sub = L["多点刷新"]
             if x and y then sub = string.format(L["多点刷新 · %.1f,%.1f"], x, y) end
             list[#list + 1] = {
-                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect",
+                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect", cntKind = "torch",
                 name = ItemName(iid) or L["守夜人火炬"], icon = icon, sub = sub,
                 desc = t[8], areaID = areaID, x = x, y = y,
             }
@@ -730,7 +763,7 @@ local function BannerRows(ctx)
                 icon = ItemIcon(iid)
             end
             list[#list + 1] = {
-                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect",
+                id = iid, base = iid, ikey = ItemKey("collect", iid), ikind = "collect", cntKind = "banner",
                 name = ItemName(iid) or L["血色旗帜"], icon = icon,
                 sub = L["副本内"],
                 desc = b[8], areaID = areaID,
@@ -1209,15 +1242,15 @@ local function PQuest(ctx)
     return nil
 end
 
-local function ZoneHasClassTrainer(ctx)
+local function CurrentTrainerZone(ctx)
     local data = ns.ClassTrainerData
-    if not (data and data.zones and data.classes) then return false end
-    if not UnitClass then return false end
+    if not (data and data.zones and data.classes) then return nil end
+    if not UnitClass then return nil end
     local cls = select(2, UnitClass("player"))
     local fac = UnitFactionGroup and select(1, UnitFactionGroup("player")) or nil
-    if not (cls and fac) then return false end
+    if not (cls and fac) then return nil end
     local rows = data.classes[cls]
-    if not rows then return false end
+    if not rows then return nil end
     local zid = nil
     for z, ui in pairs(data.zones) do
         if ui == ctx.mapID then zid = z break end
@@ -1230,12 +1263,36 @@ local function ZoneHasClassTrainer(ctx)
             end
         end
     end
-    if not zid then return false end
+    if not zid then return nil end
     for i = 1, #rows do
         local r = rows[i]
-        if r.zoneId == zid and (r.faction == fac or r.faction == "Both") then return true end
+        if r.zoneId == zid and (r.faction == fac or r.faction == "Both") then
+            return r, zid, data
+        end
     end
-    return false
+    return nil, zid, data
+end
+
+local function ZoneHasClassTrainer(ctx)
+    return CurrentTrainerZone(ctx) ~= nil
+end
+
+local function MarkTrainerMap(uiMapId, x, y)
+    if not (uiMapId and x and y) then return false end
+    if C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D
+        and (not C_Map.CanSetUserWaypointOnMap or pcall(C_Map.CanSetUserWaypointOnMap, uiMapId)) then
+        local pt = { uiMapID = uiMapId, position = _G.CreateVector2D(x / 100, y / 100) }
+        pcall(C_Map.SetUserWaypoint, pt)
+        if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
+            pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
+        end
+    end
+    if C_Map and C_Map.OpenWorldMap then
+        pcall(C_Map.OpenWorldMap, uiMapId)
+    elseif OpenWorldMap then
+        pcall(OpenWorldMap, uiMapId)
+    end
+    return true
 end
 
 local function PSpell(ctx)
@@ -1246,8 +1303,14 @@ local function PSpell(ctx)
     local ok, g, lv = pcall(ST.Rows)
     if not ok or type(g) ~= "table" or type(g.available) ~= "table" then return nil end
     local inCity = (CITIES[ctx.zone] or CITIES[ctx.sub]) and true or false
-    local inTrainerZone = ZoneHasClassTrainer(ctx)
+    local trainerRow, trainerZid, trainerData = CurrentTrainerZone(ctx)
+    local inTrainerZone = trainerRow ~= nil
     local avail = (inCity and inTrainerZone) and g.available or {}
+    local tUi, tx, ty
+    if trainerRow and trainerData and trainerZid then
+        tUi = trainerData.zones[trainerZid]
+        tx, ty = trainerRow.x, trainerRow.y
+    end
     local disc, discTip
     if ns.TrainerDiscount and ns.TrainerDiscount.Hint then
         local ok, r, t = pcall(ns.TrainerDiscount.Hint)
@@ -1265,7 +1328,11 @@ local function PSpell(ctx)
                     id = row.id, base = base, ikey = key,
                     name = row.name or "", icon = row.icon,
                     learn = row.learn, rank = row.rank, tab = row.tab,
-                    disc = disc, discTip = discTip,
+                    disc = disc, discTip = discTip or (tUi and L["点击：在地图上标记该训练师"] or nil),
+                    jumpTip = tUi and L["点击：在地图上标记该训练师"] or nil,
+                    jump = (tUi and tx and ty) and function()
+                        return MarkTrainerMap(tUi, tx, ty)
+                    end or nil,
                 }
             end
         end
@@ -1381,6 +1448,126 @@ local function PLearn(ctx)
     return {
         kind = "learn", n = n, keys = {}, list = list,
         title = title,
+        text = text,
+    }
+end
+
+local function ZoneHasWeaponTrainer(ctx, data)
+    if not (data and data.skills and data.zones) then return false, nil end
+    local cls = UnitClass and select(2, UnitClass("player")) or nil
+    local fac = UnitFactionGroup and select(1, UnitFactionGroup("player")) or nil
+    if not (cls and fac) then return false, nil end
+    local wm = ns.WeaponMasters
+    local availIds = nil
+    if wm and wm.Rows then
+        local okR, groups = pcall(wm.Rows)
+        if okR and type(groups) == "table" then
+            availIds = {}
+            local av = groups.available or {}
+            for i = 1, #av do
+                local row = av[i]
+                if type(row) == "table" and row.id then availIds[row.id] = true end
+            end
+        end
+    end
+    local zid = nil
+    for z, ui in pairs(data.zones) do
+        if ui == ctx.mapID then zid = z break end
+    end
+    if not zid and ctx.mapID and C_Map and C_Map.GetMapInfo then
+        local ok, mi = pcall(C_Map.GetMapInfo, ctx.mapID)
+        if ok and mi and mi.parentMapID then
+            for z, ui in pairs(data.zones) do
+                if ui == mi.parentMapID then zid = z break end
+            end
+        end
+    end
+    if not zid then return false, nil end
+    local order = data.order or {}
+    for i = 1, #order do
+        local id = order[i]
+        local sk = data.skills[id]
+        if sk and sk.classes and sk.classes[cls] and (availIds == nil or availIds[id]) then
+            local trs = sk.trainers or {}
+            for j = 1, #trs do
+                local tr = trs[j]
+                if tr.zoneId == zid and tr.faction == fac then return true, zid end
+            end
+        end
+    end
+    return false, zid
+end
+
+local function PWeapon(ctx)
+    local c = CFG()
+    if not c.weapon then return nil end
+    local wm = ns.WeaponMasters
+    if not (wm and wm.Rows) then return nil end
+    local okR, groups = pcall(wm.Rows)
+    if not okR or type(groups) ~= "table" then return nil end
+    local avail = groups.available
+    if type(avail) ~= "table" or #avail == 0 then return nil end
+    local data = ns.WeaponTraining
+    local here, zid = ZoneHasWeaponTrainer(ctx, data)
+    if not here then return nil end
+    local fac = UnitFactionGroup and UnitFactionGroup("player") or nil
+    local list, n = {}, 0
+    for i = 1, #avail do
+        local row = avail[i]
+        if type(row) == "table" and row.id then
+            local key = ItemKey("weapon", row.id)
+            if not Z.IsIgnored(key) then
+                local loc
+                if fac then
+                    local sk = data and data.skills and data.skills[row.id] or nil
+                    local trs = sk and sk.trainers or {}
+                    for j = 1, #trs do
+                        local tr = trs[j]
+                        if tr.zoneId == zid and tr.faction == fac and tr.npc and tr.x and tr.y then
+                            local ui = data.zones and data.zones[tr.zoneId]
+                            if ui and (ui == ctx.mapID or ui == (data.zones and data.zones[zid])) then
+                                loc = { name = tr.name, x = tr.x, y = tr.y, uiMapId = ui }
+                                break
+                            end
+                        end
+                    end
+                end
+                if loc then
+                local sub = (loc and loc.name) and string.format(L["训练师：%s"], loc.name) or ""
+                n = n + 1
+                list[n] = {
+                    id = row.id, base = row.id, ikey = key, ikind = "weapon",
+                    name = row.name or "", icon = row.icon,
+                    sub = sub,
+                    discTip = L["点击：在地图上标记该训练师"],
+                    trainX = loc and loc.x or nil,
+                    trainY = loc and loc.y or nil,
+                    trainUi = loc and loc.uiMapId or nil,
+                    jumpTip = L["点击：在地图上标记该训练师"],
+                    jump = function()
+                        return MarkTrainerMap(loc and loc.uiMapId, loc and loc.x, loc and loc.y)
+                    end,
+                }
+                end
+            end
+        end
+    end
+    if n == 0 then return nil end
+    local names, limit = {}, (n > 3 and 3 or n)
+    for i = 1, limit do
+        local nm = list[i].name
+        if nm and nm ~= "" then names[#names + 1] = nm end
+    end
+    local text
+    if #names > 0 then
+        text = table.concat(names, " · ")
+        if n > limit then text = text .. string.format(L[" 等 %d 个"], n) end
+    else
+        text = string.format(L["%d 个武器技能可学"], n)
+    end
+    return {
+        kind = "weapon", n = n, keys = {}, list = list,
+        title = L["训练 · 武器技能"],
         text = text,
     }
 end
@@ -1518,11 +1705,12 @@ Z.Register("quest", PQuest)
 Z.Register("keyitem", PKeyItem)
 Z.Register("spell", PSpell)
 Z.Register("learn", PLearn)
+Z.Register("weapon", PWeapon)
 
 local function CDClassHex(cls)
     local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
     if not c then return nil end
-    return format("%02x%02x%02x",
+    return string.format("%02x%02x%02x",
         math.floor((c.r or 1) * 255 + 0.5),
         math.floor((c.g or 1) * 255 + 0.5),
         math.floor((c.b or 1) * 255 + 0.5))
@@ -1541,6 +1729,11 @@ local function PProfCD(ctx)
     if not (type(api) == "table" and type(api.ActiveCooldownAlerts) == "function") then return nil end
     local ok, list = pcall(api.ActiveCooldownAlerts)
     if not ok or type(list) ~= "table" or #list == 0 then return nil end
+    if _G.ProfessionsFrame and not ns.__profCdFrameHooked then
+        ns.__profCdFrameHooked = true
+        _G.ProfessionsFrame:HookScript("OnShow", function() Z.ScheduleSoft(0.1, true) end)
+        _G.ProfessionsFrame:HookScript("OnHide", function() Z.ScheduleSoft(0.1, true) end)
+    end
     local items, names = {}, {}
     for i = 1, #list do
         local e = list[i]
@@ -1565,6 +1758,24 @@ local function PProfCD(ctx)
                     lines[#lines + 1] = L["可再做"]
                 end
             end
+            local function profcdOpen()
+                if ns.OpenPage then pcall(ns.OpenPage, "Professions") end
+                local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or ns.ProfAPI
+                if a and slug and a.Show then pcall(a.Show, slug, "overview", "mgr") end
+                return true
+            end
+            local canDo = e.mine == true
+            local panelOn = type(api.CraftPanelShown) == "function" and api.CraftPanelShown() or false
+            local curSlug = type(api.CraftPanelSlug) == "function" and api.CraftPanelSlug() or nil
+            local onThis = panelOn and (curSlug == nil or curSlug == slug)
+            local actLabel, actTip
+            if onThis then
+                actLabel = L["点击制作"]
+                actTip = string.format(L["左键点击制作「%s」"], nm)
+            elseif canDo then
+                actLabel = L["点击打开专业"]
+                actTip = string.format(L["左键点击打开专业并定位「%s」"], nm)
+            end
             items[#items + 1] = {
                 id = e.item or e.spell, base = e.item or e.spell,
                 ikey = ItemKey("profcd", e.spell), ikind = "profcd",
@@ -1572,12 +1783,18 @@ local function PProfCD(ctx)
                 icon = e.item and ItemIcon(e.item) or nil,
                 sub = table.concat(lines, "\n"),
                 desc = L["专业冷却"],
-                jump = function()
-                    if ns.OpenPage then pcall(ns.OpenPage, "Professions") end
-                    local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or ns.ProfAPI
-                    if a and slug and a.Show then pcall(a.Show, slug, "overview", "mgr") end
-                    return true
+                actLabel = actLabel,
+                actTip = actTip,
+                onItemClick = function(btn)
+                    local a = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
+                    if btn == "LeftButton" and a and type(a.CraftNow) == "function" then
+                        local okC, did = pcall(a.CraftNow, e.spell)
+                        Z.ScheduleSoft(0.3, true)
+                        if okC and did then return true end
+                    end
+                    return profcdOpen()
                 end,
+                jump = profcdOpen,
                 jumpTip = L["点击打开专业页"],
             }
         end
@@ -1590,6 +1807,201 @@ local function PProfCD(ctx)
     }
 end
 Z.Register("profcd", PProfCD)
+
+local LEGACY_CD_SPELL = 1225469
+local LEGACY_TREE_ID = 1187
+local LEGACY_NODE_110284 = 110284
+local legacySpellName, legacySpellIcon
+
+local function ResolveLegacySpellName()
+    if legacySpellName then return legacySpellName end
+    local f = C_Spell and C_Spell.GetSpellInfo
+    if type(f) == "function" then
+        local ok, si = pcall(f, LEGACY_CD_SPELL)
+        if ok and type(si) == "table" and si.name and si.name ~= "" then
+            legacySpellName = si.name
+            if si.iconID and si.iconID ~= 0 then legacySpellIcon = si.iconID end
+        end
+    end
+    if not legacySpellName then
+        local f2 = C_Spell and C_Spell.GetSpellName
+        if type(f2) == "function" then
+            local ok, nm = pcall(f2, LEGACY_CD_SPELL)
+            if ok and type(nm) == "string" and nm ~= "" then legacySpellName = nm end
+        end
+    end
+    if not legacySpellName then
+        legacySpellName = "Spell #" .. tostring(LEGACY_CD_SPELL)
+    end
+    return legacySpellName
+end
+
+local function ResolveLegacySpellIcon()
+    ResolveLegacySpellName()
+    if legacySpellIcon then return legacySpellIcon end
+    local f = C_Spell and C_Spell.GetSpellTexture
+    if type(f) == "function" then
+        local ok, tex = pcall(f, LEGACY_CD_SPELL)
+        if ok and tex then legacySpellIcon = tex return tex end
+    end
+    return 133740
+end
+
+local function legacyLearned()
+    local ct = C_Traits
+    if type(ct) == "table" then
+        if type(ct.GetConfigIDByTreeID) == "function" and type(ct.GetNodeInfo) == "function" then
+            local okCfg, cid = pcall(ct.GetConfigIDByTreeID, LEGACY_TREE_ID)
+            if okCfg and type(cid) == "number" and cid > 0 then
+                local okNode, info = pcall(ct.GetNodeInfo, cid, LEGACY_NODE_110284)
+                if okNode and type(info) == "table" then
+                    local r = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or tonumber(info.activeRank)
+                    if r and r > 0 then return true end
+                end
+            end
+        end
+        if type(ct.GetConfigsByType) == "function" and type(ct.GetNodeInfo) == "function" then
+            local list = ({ pcall(ct.GetConfigsByType, 3) })[2]
+            if type(list) == "table" then
+                for i = 1, #list do
+                    local cid = list[i]
+                    if type(cid) == "number" and cid > 0 then
+                        local okNode, info = pcall(ct.GetNodeInfo, cid, LEGACY_NODE_110284)
+                        if okNode and type(info) == "table" then
+                            local r = tonumber(info.ranksPurchased) or tonumber(info.currentRank) or tonumber(info.activeRank)
+                            if r and r > 0 then return true end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    for _, fn in ipairs({ C_SpellBook and C_SpellBook.IsSpellKnown, IsSpellKnown, IsPlayerSpell, C_Spell and C_Spell.IsSpellKnown }) do
+        if type(fn) == "function" then
+            local ok, v = pcall(fn, LEGACY_CD_SPELL)
+            if ok and v == true then return true end
+        end
+    end
+    return false
+end
+
+local function legacyLeft()
+    local api = _G.C_Spell
+    if type(api) == "table" and type(api.GetSpellCooldownDuration) == "function" then
+        local ok, obj = pcall(api.GetSpellCooldownDuration, LEGACY_CD_SPELL, true)
+        if ok and type(obj) == "table" then
+            local rem
+            if type(obj.GetRemainingDuration) == "function" then
+                local okR, r = pcall(obj.GetRemainingDuration, obj)
+                if okR and type(r) == "number" and r > 0 then rem = r end
+            end
+            if rem and rem <= 200000 then return rem end
+        end
+    end
+    if type(api) == "table" and type(api.GetSpellCooldown) == "function" then
+        local ok, sc = pcall(api.GetSpellCooldown, LEGACY_CD_SPELL)
+        if ok and type(sc) == "table" then
+            local rem = tonumber(sc.timeUntilEndOfStartRecovery) or tonumber(sc.duration)
+            if rem and rem > 0 and rem <= 200000 then return rem end
+        end
+    end
+    if type(GetSpellCooldown) == "function" then
+        local ok, st, du, en = pcall(GetSpellCooldown, LEGACY_CD_SPELL)
+        if ok and type(st) == "number" and type(du) == "number" and du > 0 and en ~= 0 and en ~= false then
+            local now = (GetTime and GetTime()) or 0
+            local rem = st + du - now
+            if rem > 0 and rem <= 200000 then return rem end
+        end
+    end
+    return nil
+end
+
+local LEGACY_WARN_DEFAULT = 30
+
+local function legacyFmtLeft(sec)
+    if type(sec) ~= "number" or sec <= 0 then return L["冷却中"] end
+    local s = math.floor(sec)
+    local d = math.floor(s / 86400)
+    local h = math.floor((s % 86400) / 3600)
+    local m = math.floor((s % 3600) / 60)
+    if d > 0 then return string.format(L["%d 天 %d 小时"], d, h) end
+    if h > 0 then return string.format(L["%d 小时 %d 分"], h, m) end
+    if m > 0 then return string.format(L["%d 分钟"], m) end
+    return L["不到 1 分钟"]
+end
+
+local function legacyWatch()
+    local api = (type(ns.EnsureProfAPI) == "function" and ns.EnsureProfAPI()) or (type(ns.ProfAPI) == "table" and ns.ProfAPI) or nil
+    if type(api) == "table" and type(api.GetDelegate) == "function" then
+        local ok, d = pcall(api.GetDelegate, "cdwatch")
+        if ok and type(d) == "table" then return d end
+    end
+    return nil
+end
+
+local function legacyCfgMin()
+    local c = CFG()
+    local v = tonumber(c.legacyWarnMin)
+    if v == nil or v < 0 then v = LEGACY_WARN_DEFAULT end
+    return math.floor(v)
+end
+
+local function PLegacyCD(ctx)
+    local c = CFG()
+    if c.legacycd == false then return nil end
+    local key = ItemKey("legacycd", LEGACY_CD_SPELL)
+    if Z.IsIgnored(key) then return nil end
+    local d = legacyWatch()
+    if not d or type(d.LegacyAlert) ~= "function" then return nil end
+    local warnMin = legacyCfgMin()
+    local okA, left, state, who, whoCls = pcall(d.LegacyAlert, warnMin)
+    if not okA or state == nil then return nil end
+    if state ~= "ready" and state ~= "soon" and state ~= "cooling" then return nil end
+    if state == "cooling" then return nil end
+    local nm = ResolveLegacySpellName()
+    local ic = ResolveLegacySpellIcon()
+    local sub, actLabel, actTip
+    if state == "ready" then
+        local whoName = (type(who) == "string" and who ~= "") and who or nil
+        if whoName then
+            local hex = CDClassHex(whoCls)
+            if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
+            sub = string.format(L["%s · 可做"], whoName)
+        else
+            sub = L["可做"]
+        end
+        actLabel = L["使用"]
+        actTip = string.format(L["左键施放「%s」"], nm)
+    else
+        local whoName = (type(who) == "string" and who ~= "") and who or L["未知角色"]
+        local hex = CDClassHex(whoCls)
+        if hex then whoName = "|cff" .. hex .. whoName .. "|r" end
+        sub = string.format(L["%s · 剩余 %s"], whoName, legacyFmtLeft(left))
+        actLabel = L["冷却中"]
+        actTip = L["冷却中"]
+    end
+    local castName = nm
+    if type(castName) ~= "string" or castName == "" or castName:find("^Spell #", 1, true) then
+        castName = tostring(LEGACY_CD_SPELL)
+    end
+    local row = {
+        id = LEGACY_CD_SPELL, base = LEGACY_CD_SPELL,
+        ikey = key, ikind = "legacycd",
+        name = nm,
+        icon = ic,
+        sub = sub,
+        desc = "",
+        useMacro = "/cast " .. castName,
+        actLabel = actLabel,
+        actTip = actTip,
+    }
+    return {
+        kind = "legacycd", n = 1, keys = {}, list = { row },
+        title = L["传承 · 潜心研究"],
+        text = nm,
+    }
+end
+Z.Register("legacycd", PLegacyCD)
 
 local WELL_FED_SPELL = 19705
 local WELL_FED_SPELL_ALT = 1294007
@@ -2820,11 +3232,12 @@ function Z.Collect(ctx, dirty)
     local out = { ctx = ctx, items = {}, total = 0 }
     local c = CFG()
     local full = (dirty == nil)
-    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "profcd", "talent", "buff", "mount", "argent", "tent" }
+    local order = { "collect", "turnin", "quest", "keyitem", "spell", "learn", "weapon", "profcd", "legacycd", "talent", "buff", "mount", "argent", "tent" }
     for i = 1, #order do
         local kind = order[i]
         local on = c[kind]
         if kind == "learn" then on = c.spell end
+        if kind == "weapon" then on = c.weapon end
         if kind == "collect" then on = (c.book or c.bag or c.torch or c.banner) end
         if kind == "buff" then on = (c.food or c.rested or c.camp or c.renew) end
         if kind == "mount" then on = true end
@@ -2847,6 +3260,43 @@ function Z.Collect(ctx, dirty)
         end
     end
     return out
+end
+
+function Z.CountN(res)
+    if type(res) ~= "table" or type(res.items) ~= "table" then return 0 end
+    local subKey = {
+        collect = function(s) return s.cntKind end,
+        buff = function(s) return s.ikind == "campren" and "renew" or s.ikind end,
+    }
+    local itemKey = {
+        turnin = "turnin", quest = "quest", keyitem = "keyitem", spell = "spell", learn = "spell",
+        weapon = "weapon", profcd = "profcd", legacycd = "legacycd", talent = "talent",
+        tent = "tent", mount = "carrot", equip = "argent",
+    }
+    local seen, n = {}, 0
+    for i = 1, #res.items do
+        local it = res.items[i]
+        if type(it) == "table" then
+            local f = subKey[it.kind]
+            if f and type(it.list) == "table" then
+                for k = 1, #it.list do
+                    local s = it.list[k]
+                    local kd = type(s) == "table" and f(s) or nil
+                    if kd and Z.COUNTED[kd] and not seen[kd] and Z.CountOn(kd) then
+                        seen[kd] = true
+                        n = n + 1
+                    end
+                end
+            else
+                local kd = itemKey[it.kind]
+                if kd and Z.COUNTED[kd] and not seen[kd] and Z.CountOn(kd) then
+                    seen[kd] = true
+                    n = n + 1
+                end
+            end
+        end
+    end
+    return n
 end
 
 local function Sig(res)
@@ -2986,7 +3436,7 @@ function Z.CheckNow(reason)
     return Z.Check(reason or "manual", 0)
 end
 
-local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
+local KIND_NAME = { collect = L["收集"], book = L["书籍"], turnin = L["书籍上交"], quest = L["任务"], keyitem = L["必备物品"], equip = L["饰品"], argent = L["银色黎明"], spell = L["技能"], learn = L["学习"], weapon = L["武器技能"], talent = L["天赋"], buff = L["增益"], camp = L["露营"], campren = L["到期"], tent = L["蹭帐篷"], food = L["食物"], profcd = L["冷却"], legacycd = L["传承"], rested = L["睡袋"], bag = L["睡袋"], torch = L["火炬"], banner = L["旗帜"], mount = L["坐骑"], map = L["整张地图"] }
 function Z.KindName(kind)
     return KIND_NAME[kind] or L["条目"]
 end
@@ -3013,7 +3463,12 @@ function Z.IconFor(kind, id)
         end
         return "Interface\\Icons\\INV_Misc_QuestionMark"
     end
-    if kind == "spell" or kind == "learn" or kind == "food" or kind == "camp" or kind == "campren" then
+    if kind == "legacycd" then
+        local ic = ResolveLegacySpellIcon()
+        if ic then return ic end
+        return 133740
+    end
+    if kind == "spell" or kind == "learn" or kind == "weapon" or kind == "food" or kind == "camp" or kind == "campren" then
         local f = C_Spell and C_Spell.GetSpellInfo
         if f then
             local ok, si = pcall(f, id)
@@ -3086,6 +3541,8 @@ ns.Init(function()
     pcall(frame.RegisterEvent, frame, "SPELL_UPDATE_COOLDOWN")
     pcall(frame.RegisterEvent, frame, "CHARACTER_POINTS_CHANGED")
     pcall(frame.RegisterEvent, frame, "PLAYER_LEVEL_UP")
+    pcall(frame.RegisterEvent, frame, "SKILL_LINES_CHANGED")
+    pcall(frame.RegisterEvent, frame, "LEARNED_SPELL_IN_SKILL_LINE")
     pcall(frame.RegisterEvent, frame, "PLAYER_SPECIALIZATION_CHANGED")
     pcall(frame.RegisterEvent, frame, "TRAIT_CONFIG_UPDATED")
     pcall(frame.RegisterEvent, frame, "ACTIVE_TALENT_GROUP_CHANGED")
@@ -3099,7 +3556,8 @@ ns.Init(function()
     pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_STOP", "player")
     pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_CHANNEL_STOP", "player")
     pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_INTERRUPTED", "player")
-    frame:SetScript("OnEvent", function(_, event)
+    pcall(frame.RegisterUnitEvent, frame, "UNIT_SPELLCAST_SUCCEEDED", "player")
+    frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         if event == "PLAYER_ENTERING_WORLD" then
             worldAt = (GetTime and GetTime()) or 0
             questCache.t = -1e9
@@ -3115,7 +3573,11 @@ ns.Init(function()
         elseif event == "PLAYER_UPDATE_RESTING" then
             Z.ScheduleSoft(0.5, true)
         elseif event == "ITEM_COOLDOWN_UPDATE" or event == "SPELL_UPDATE_COOLDOWN" then
-            Z.ScheduleSoft(1.2, false, { profcd = true })
+            Z.ScheduleSoft(1.2, false, { profcd = true, legacycd = true })
+        elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+            if arg1 == "player" and arg3 == LEGACY_CD_SPELL then
+                Z.ScheduleSoft(1.2, false, { legacycd = true })
+            end
         elseif event == "PLAYER_TARGET_CHANGED" then
             local CW = ns.CampWatch
             if CW and CW.TentUnit and CW.TentUnit() then
@@ -3162,7 +3624,8 @@ ns.Init(function()
             AT.Sync()
         elseif event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_LEVEL_UP"
             or event == "PLAYER_SPECIALIZATION_CHANGED" or event == "TRAIT_CONFIG_UPDATED"
-            or event == "ACTIVE_TALENT_GROUP_CHANGED" then
+            or event == "ACTIVE_TALENT_GROUP_CHANGED"
+            or event == "SKILL_LINES_CHANGED" or event == "LEARNED_SPELL_IN_SKILL_LINE" then
             Z.ScheduleSoft(0.4, true)
         else
             Z.OnZoneChanged()

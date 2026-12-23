@@ -13,7 +13,7 @@ local function mtGet() return ns.db.mountTrinket ~= false end
 local function mtSet(v)
     if v then ns.db.mountTrinket = nil else ns.db.mountTrinket = false end
     local MT = ns.MountTrinket
-    if MT then MT.bgUser = MT.bgIn; MT.wait = true; pcall(MT.Sync); pcall(MT.BtnUpdate) end   -- 12-15 GI-464：战场里玩家自己开 / 关总开关 = 听玩家的，这一场不再暂停
+    if MT then MT.bgUser = MT.bgIn; MT.wait = true; pcall(MT.Sync); pcall(MT.BtnUpdate); if MT.menu and MT.menu:IsShown() then pcall(MT.MenuBuild) end end   -- 12-15 GI-464 + 12-22 GI-487：战场里听玩家的 + 同步刷开着的右键菜单
 end
 ns.Feature({ key = "mounttrinket", cat = "bag", zh = "上马换饰品", en = "Mount trinket swap", def = true, cfg = "mounttrinket",
     get = mtGet, set = mtSet,
@@ -23,12 +23,12 @@ if ns.RegisterSettings then
     -- 11-24 换装范围（饰品 / 手套 / 靴子 / 瘟疫套装）四个勾选由子插件 MountTrinket.lua 加载时追加进这一组（内核放 4 项要 +4 KB）
     ns.RegisterSettings({ key = "mounttrinket", order = 25.5, data = "general", title = tt,
         items = { { type = "check", id = "mounttrinket.on", keys = "饰品 carrot trinket", text = tt, get = mtGet, set = mtSet } } })
-    -- 12-15 GI-464（嫣红牛乳茶）进战场暂停上马换装、离开战场自动恢复：默认关；只是暂停，不改上面总开关的存档（ns.db.mtOpt.bg = true；暂停逻辑在 _Mount 的 MT.Paused）
+    -- 12-15 GI-464（12-18 改默认开）：进战场暂停上马换装、离开战场自动恢复；不改总开关存档（ns.db.mtOpt.bg == false 才关闭）
     local function bg(v)
         local o = ns.db.mtOpt
-        if v == nil then return (o and o.bg) == true end
+        if v == nil then return not (o and o.bg == false) end
         o = o or {}
-        o.bg = v and true or nil
+        if v then o.bg = nil else o.bg = false end
         ns.db.mtOpt = o
         local MT = ns.MountTrinket
         if MT then MT.wait = true; pcall(MT.Sync) end

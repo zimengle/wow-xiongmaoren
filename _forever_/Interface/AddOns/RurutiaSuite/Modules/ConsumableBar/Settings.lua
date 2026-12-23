@@ -118,7 +118,7 @@ local function BuildPage(context, module)
     end
     if not module:IsAvailable() then
         page:Section(""):Row():Label("unavailable", {
-            text = "当前客户端未登记消耗品数据，模块保持停机。", textToken = "color.text.muted",
+            text = "当前游戏版本暂无可用的消耗品数据。", textToken = "color.text.muted",
         })
         page:Finish()
         return page
@@ -279,6 +279,17 @@ local function BuildPage(context, module)
             })
         end
         if group.screenAnchorConfigurable then
+            if group.playerAnchor then
+                AppendSettingSpec("dropdown", "anchorFrame", {
+                    text = "定位参照", options = { "屏幕", "玩家头像" }, order = { 1, 2 },
+                    tooltip = "选玩家头像时，图标贴在头像右上方，可解锁微调。切回屏幕时恢复原来的屏幕位置。",
+                    getValue = function()
+                        local positions = module:GetProfile().positions
+                        return positions and positions.otherPlayer and 2 or 1
+                    end,
+                    onChange = function(_, value) module:SetGroupPlayerAnchor(group, value == 2); RefreshStyle() end,
+                })
+            end
             AppendSettingSpec("dropdown", "selfAnchor", {
                 text = "自身锚点", options = { "中心", "上", "下", "左", "右", "左上", "右上", "左下", "右下" },
                 tooltip = "选择分组自身用于定位的点。切换时保留当前位置，图标数量变化时以此点为基准。",
@@ -287,8 +298,8 @@ local function BuildPage(context, module)
                 onChange = function(_, value) module:SetGroupSelfAnchorPoint(group, Definition.SCREEN_ANCHOR_POINT_ORDER[value]); RefreshStyle() end,
             })
             AppendSettingSpec("dropdown", "anchor", {
-                text = "屏幕锚点", options = { "中心", "上", "下", "左", "右", "左上", "右上", "左下", "右下" },
-                tooltip = "选择屏幕上用于计算位置偏移的点。切换时保留当前位置，之后拖动仍沿用此参照点。",
+                text = group.playerAnchor and "参照锚点" or "屏幕锚点", options = { "中心", "上", "下", "左", "右", "左上", "右上", "左下", "右下" },
+                tooltip = "选择用于计算位置偏移的点。切换时保留当前位置，之后拖动仍沿用此参照点。",
                 order = { 1, 2, 3, 4, 5, 6, 7, 8, 9 },
                 getValue = function() return FindIndex(Definition.SCREEN_ANCHOR_POINT_ORDER, module:GetGroupScreenAnchorPoint(group)) end,
                 onChange = function(_, value) module:SetGroupScreenAnchorPoint(group, Definition.SCREEN_ANCHOR_POINT_ORDER[value]); RefreshStyle() end,

@@ -31,8 +31,8 @@ local function BuildPage(context, module)
     actions:Button("defaults", { action = "restoreDefaults", text = "恢复默认",
         onAction = function()
             page:ShowTextDialog({ title = "恢复姓名板目标默认设置", confirmLabel = "恢复默认",
-                description = "仅恢复姓名板目标的外观和位置，不影响其他模块。",
-                value = "此模块的显示选项将恢复默认。",
+                description = "恢复本模块默认设置？",
+                value = "将重置姓名板目标的外观和位置。",
                 onConfirm = function()
                     if module:ResetDefaults() == false then return false, "请脱离战斗后重试。" end
                     page:Refresh("defaults") return true

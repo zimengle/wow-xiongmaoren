@@ -4,7 +4,7 @@ local Adapter, View, Settings = ns.NativeTooltipAdapter, ns.NativeTooltipView, n
 local defaults = { combatVisibility = "ctrl", follow = true, direction = "top", x = 0, y = 0, fontSize = 17,
     opacity = 0.86, color = true, health = true,
     showSpellID = true, showItemID = true, showIconID = true, showNPCID = true,
-    showAuraSource = true }
+    showItemStackCount = true, showAuraSource = true }
 if Adapter and Adapter.supportsItemLevel then defaults.showItemLevel = true end
 local Definition = { defaultEnabled = true, defaults = { profile = defaults } }
 
@@ -251,7 +251,7 @@ function Definition:Stop()
     self.view:Restore()
 end
 
-function Definition:Reconcile()
+function Definition:Reconcile(event)
     local colorOnly = Adapter:IsColorOnly()
     if self.runtimeActive and self.colorOnly ~= colorOnly then self:Stop() end
     self.colorOnly = colorOnly
@@ -273,6 +273,7 @@ function Definition:Reconcile()
             self:RegisterEvent("UPDATE_MOUSEOVER_UNIT", self.OnVisibilityChanged)
         end
     end
+    if self.colorOnly then Adapter:InstallStackLabel(event) end
     if self.settingsPage then self.settingsPage:Refresh("status") end
 end
 

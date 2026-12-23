@@ -256,14 +256,14 @@ local function BuildPage(context, module)
     })
     footer:Button("restorePage", { action = "restoreDefaults",
         text = "恢复默认",
-        tooltip = "恢复快速焦点的按键、标记、发言及提醒设置，不影响职责标记和模块启用状态。战斗中不可恢复。",
+        tooltip = "恢复本页默认设置（保留模块启用状态），战斗中不可用。",
         getEnabled = function() return not module.adapter:IsInCombat() end,
         onClick = function()
             page:ClosePopovers()
             page:ShowTextDialog({
                 title = "恢复快速焦点设置", confirmLabel = "恢复默认",
-                description = "恢复本页的按键、标记、发言和提醒设置。",
-                value = "包括提醒位置和提醒开关；不影响模块启用状态与职责标记。",
+                description = "恢复本页默认设置？",
+                value = "将重置按键、标记、发言和提醒设置，保留启用状态。",
                 onConfirm = function()
                     if not module:RestorePageSettings() then return false end
                     Settings:RefreshControls(context, module)

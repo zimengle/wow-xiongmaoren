@@ -279,6 +279,7 @@ end
 function Definition:ActivateRuntime()
     local profile = self:GetProfile()
     if not (self.supported and profile and profile.enabled) then return false end
+    self.combatHook = nil
     self.runtimeActive = true
     self:ApplyStickyModes()
     self:RegisterDynamicEvents()
@@ -293,6 +294,31 @@ function Definition:ActivateRuntime()
     return true
 end
 
+function Definition:IsCombatLogging()
+    if type(_G.LoggingCombat) ~= "function" then return false end
+    local ok, recording = pcall(_G.LoggingCombat)
+    return ok and recording == true
+end
+
+local function OnLoggingCombat(module, value)
+    -- The getter also fires the post-hook. Only setters need a readback.
+    if value ~= nil and module.runtimeActive then
+        module.view:RefreshCombatButton()
+    end
+end
+
+function Definition:WatchCombatLogging(visible)
+    if visible and self.runtimeActive and type(_G.LoggingCombat) == "function" then
+        if not self.combatHook then
+            local ok, token = pcall(self.HookSecureFunction, self, "LoggingCombat", OnLoggingCombat)
+            if ok then self.combatHook = token end
+        end
+    elseif self.combatHook then
+        self:RemoveHook(self.combatHook)
+        self.combatHook = nil
+    end
+end
+
 function Definition:StopRuntime()
     self.runtimeActive = false
     self:ApplyStickyModes()
@@ -300,6 +326,7 @@ function Definition:StopRuntime()
     self:UnregisterAllEvents()
     self:CancelRefresh("chat-bar-dynamic-layout")
     self:CancelRefresh("chat-bar-popup-hide")
+    self:WatchCombatLogging(false)
     self:RemoveTabChannelHook()
     self:UnregisterEmojiFilters()
     self:UnregisterAliases()
@@ -363,10 +390,11 @@ end
 
 function Definition:ToggleJoinLeaveChannel(channelName)
     if not channelName or channelName == "" then return false end
-    local frame = Adapter:GetChatFrame()
     local _, foundName = Adapter:GetChannel(channelName)
     if foundName == nil then
-        Adapter:JoinChannel(channelName, frame)
+        if Adapter:JoinChannel(channelName) == false then
+            return false
+        end
         Adapter:Notify("|cff00d200[已加入" .. channelName .. "]|r")
         return true
     end
@@ -396,7 +424,20 @@ function Definition:HandleButtonClick(info, mouseButton)
         return Adapter:HandleLoot(right, mouseButton)
     elseif info.action == "run" then
         if info.key == "roll" then return Adapter:RandomRoll() end
-        if info.key == "combat" then return Adapter:ToggleCombatLogging() end
+        if info.key == "combat" then
+            local previous = self.view.recording
+            local result = false
+            if right then
+                result = Adapter:ToggleAutoLogging()
+            elseif mouseButton == "MiddleButton" then
+                return self:ReportCombatLogStatus()
+            elseif (mouseButton == nil or mouseButton == "LeftButton") and type(_G.LoggingCombat) == "function" then
+                result = Adapter:ToggleCombatLogging()
+            end
+            -- A synchronous native setter may already have refreshed the hovered tooltip.
+            if right or self.view.recording == previous then self.view:RefreshCombatButton() end
+            return result
+        end
         return Adapter:RunMacro(info.command)
     elseif info.action == "addon" then
         return Adapter:HandleAddon(info.key, mouseButton)

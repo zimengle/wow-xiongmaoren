@@ -31,7 +31,7 @@ local function BuildPage(context, module)
     actions:Button("preview", { action = "preview", onDeactivate = function() if module.previewEnabled then module:TogglePreview(false) end end,
         text = "预览模式",
         getText = function() return module.previewEnabled and "取消预览" or "预览模式" end,
-        tooltip = "临时显示界面用于调试布局；不会验证已学法术、施法、冷却或消耗。",
+        tooltip = "临时显示界面，方便调整位置和外观。",
         onAction = function(control)
             module:TogglePreview(not module.previewEnabled)
             control:SetText(module.previewEnabled and "取消预览" or "预览模式")

@@ -13,7 +13,7 @@ local text = {
     resultCount = { "%d of %d results", "%d / %d 条结果", "%d / %d 筆結果" },
     whisperLeader = { "Whisper leader", "密语队长", "密語隊長" },
     copyLeader = { "Copy leader name", "复制队长名称", "複製隊長名稱" },
-    startSearch = { "Start a search to find listings", "点击搜索，开始找队伍", "點擊搜尋，開始找隊伍" },
+    startSearch = { "No search yet", "尚未搜索", "尚未搜尋" },
     noListings = { "No listings found", "暂无招募", "暫無招募" },
     noActivities = { "No activities available", "没有可用活动", "沒有可用活動" },
     presets = { "Presets", "预设", "預設" },
@@ -23,7 +23,7 @@ local text = {
     currentRaid = { "Current raid", "当前团队", "目前團隊" },
     applySubmit = { "Apply to group", "申请加入队伍", "申請加入隊伍" },
     applySent = { "Application sent", "已提交申请", "已送出申請" },
-    applyHint = { "Optional note for the leader", "填写给队长的备注（可选）", "填寫給隊長的備註（可選）" },
+    applyHint = { "Note (optional)", "备注（可选）", "備註（選填）" },
 }
 
 function UI:PageText(key, ...)
@@ -79,9 +79,9 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
     local picker = { reversedByCategory = {} }
     local scrim = CreateFrame("Button", nil, parent)
     scrim:SetAllPoints(parent)
-    scrim:SetFrameStrata("DIALOG")
+    scrim:SetFrameStrata("HIGH")
     scrim:SetFrameLevel(parent:GetFrameLevel() + 60)
-    C.Fill(scrim, "modalScrim")
+    C.Fill(scrim, { 0, 0, 0, 0.5 })
     scrim:SetScript("OnClick", function() picker:Close() end)
     scrim:Hide()
     local frame = CreateFrame("Frame", nil, scrim)
@@ -175,7 +175,7 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
         if not allLevelsCheck then return end
         local group = UI:GetGroup()
         local show = (picker.category == 2 or picker.category == 116)
-            and not (group and group.isGuideSandbox == true)
+            and not (group and group.isSandbox == true)
         allLevelsCheck:SetShown(show)
         allLevelsLabel:SetShown(show)
         if show then
@@ -222,7 +222,7 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
 
     local function LayoutRow(row)
         local left = 44
-        local starW = (not creating and not (UI:GetGroup() and UI:GetGroup().isGuideSandbox)) and 30 or 0
+        local starW = (not creating and not (UI:GetGroup() and UI:GetGroup().isSandbox)) and 30 or 0
         local right = (picker.multi and 44 or 12) + starW
         row.title:SetPoint("LEFT", left, 0)
         row.title:SetWidth(math.max(1, row:GetWidth() - left - right))
@@ -239,10 +239,14 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
         row.art:SetPoint("LEFT", 12, 0)
         row.check = C.Checkbox(row, function() picker:Choose(row.key) end, { size = 32, boxSize = 18, radius = 5 })
         row.check:SetPoint("RIGHT", -6, 0)
+        local outline = C.Panel(row.check, "outlineVariant", 6, 6)
+        if outline and outline.regions then
+            for _, region in ipairs(outline.regions) do region:SetDrawLayer("BACKGROUND", -8) end
+        end
         if not creating then
             row.star = C.IconButton(row, nil, 26, function()
                 local option = picker.options[row.key]
-                if not option or (UI:GetGroup() and UI:GetGroup().isGuideSandbox) then return end
+                if not option or (UI:GetGroup() and UI:GetGroup().isSandbox) then return end
                 local acts, grps = FavoriteSelection(option, picker.multi)
                 local added = A.FindPreferences:ToggleFavorite({
                     category = picker.category,
@@ -277,10 +281,10 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
         local option = picker.options[key]
         local checked, partial = SelectionState(option, picker.activities, picker.groups)
         UI:SetActivityIcon(row.art, option.sampleActivity)
-        ctx:SetText(row.title, option.name)
+        ctx:SetText(row.title, option.displayName)
         LayoutRow(row)
         if row.star then
-            local showStar = not (UI:GetGroup() and UI:GetGroup().isGuideSandbox)
+            local showStar = not (UI:GetGroup() and UI:GetGroup().isSandbox)
             row.star:SetShown(showStar)
             if showStar then
                 row.star:ClearAllPoints()
@@ -308,8 +312,11 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
         local ids, options = {}, {}
         local function Add(key, name, variants, groupKey)
             local sample = variants and variants[1]
+            local low, high = sample and sample.minLevel, sample and sample.maxLevel
+            local range = low and low > 0 and (high and high > low and (low .. "–" .. high) or tostring(low))
             ids[#ids + 1] = key
             options[key] = {
+                displayName = range and (name .. "  |cffaaaab4" .. range .. "|r") or name,
                 name = name, variants = variants, groupKey = groupKey, sampleActivity = sample,
             }
         end
@@ -338,6 +345,7 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
                 left, right = left + 1, right - 1
             end
         end
+        self.rowCount = #ids
         self.options = options
         list:SetItems(ids, Render)
         message:SetShown(#ids == 0)
@@ -451,8 +459,8 @@ function UI:NewActivityPicker(host, ctx, onConfirm, creating)
 
     function picker:Reflow(animate)
         if not self:IsOpen() then return end
-        local width = math.min(creating and 640 or 364, math.max(220, parent:GetWidth() - 24))
-        local height = math.min(creating and 464 or 544, math.max(220, parent:GetHeight() - 16))
+        local width = math.min(creating and 640 or 414, math.max(220, parent:GetWidth() - 24))
+        local height = math.min(creating and 464 or math.min(544, 142 + math.max(2, self.rowCount or 0) * 44), math.max(220, parent:GetHeight() - 16))
         if self.width ~= width or self.height ~= height then
             self.width, self.height = width, height
             frame:SetSize(width, height)

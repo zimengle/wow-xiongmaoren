@@ -27,7 +27,6 @@ GUI.ListFrameFields = {
 local SORT = {
     ["SpyStatsPlayersNameSort"] = "name",
     ["SpyStatsPlayersLevelSort"] = "level",
-    ["SpyStatsPlayersRankSort"] = "rank",
     ["SpyStatsPlayersClassSort"] = "class",
     ["SpyStatsPlayersGuildSort"] = "guild",
     ["SpyStatsPlayersWinsSort"] = "wins",
@@ -73,7 +72,7 @@ function SpyStats:OnInitialize()
 
     -- localization
     SpyStatsKosCheckboxText:SetText(L["KOS"])
-    SpyStatsRealmCheckboxText:SetText(L["Realm"])
+--    SpyStatsRealmCheckboxText:SetText(L["Realm"])
     SpyStatsWinsLosesCheckboxText:SetText(L["Won/Lost"])
     SpyStatsReasonCheckboxText:SetText(L["Reason"])
     
@@ -87,7 +86,7 @@ end
 function SpyStats:Show()
     SpyStatsFilterBox:SetText("")
     SpyStatsKosCheckbox:SetChecked(false)
-    SpyStatsRealmCheckbox:SetChecked(false)
+--    SpyStatsRealmCheckbox:SetChecked(false)
     SpyStatsWinsLosesCheckbox:SetChecked(false)
     SpyStatsReasonCheckbox:SetChecked(false)
 	local HonorKills, _, HighestRank = GetPVPLifetimeStats("player")
@@ -126,9 +125,10 @@ function SpyStats:UpdateView()
 		self.view = VIEW_PLAYER_HISTORY
 
         SpyStatsWinsLosesCheckbox:ClearAllPoints()	
-        SpyStatsWinsLosesCheckbox:SetPoint("LEFT", SpyStatsKosCheckboxText, "RIGHT", 12, -1)
+--		SpyStatsWinsLosesCheckbox:SetPoint("LEFT", SpyStatsKosCheckboxText, "RIGHT", 12, -1)
+		SpyStatsWinsLosesCheckbox:SetPoint("LEFT", SpyStatsKosCheckbox, "RIGHT", 12, -1)
 
-        if (self.sortBy == "name") or (self.sortBy == "level") or (self.sortBy == "rank") or (self.sortBy == "class") then
+        if (self.sortBy == "name") or (self.sortBy == "level") or (self.sortBy == "class") then
             self.sortBy = "time"
         end 
     end 
@@ -182,7 +182,7 @@ function SpyStats:Filter()
 
     local filter = SpyStatsFilterBox:GetText() or ""
     local filterkos = SpyStatsKosCheckbox:GetChecked()
-    local filterrealm = SpyStatsRealmCheckbox:GetChecked()
+--    local filterrealm = SpyStatsRealmCheckbox:GetChecked()
     local filterpvp = SpyStatsWinsLosesCheckbox:GetChecked()
     local filterreason = SpyStatsReasonCheckbox:GetChecked()
 	
@@ -252,10 +252,6 @@ function SpyStats:Refresh()
                 local level = GUI.ListFrameFields[view][row]["Level"]
                 level:SetText(unit.level)
                 level:SetTextColor(r, g, b)
-
-                local rank = GUI.ListFrameFields[view][row]["Rank"]
-                rank:SetText(unit.rank)
-                rank:SetTextColor(r, g, b)
 
                 local class = GUI.ListFrameFields[view][row]["Class"]
 				local classtext = unit.class

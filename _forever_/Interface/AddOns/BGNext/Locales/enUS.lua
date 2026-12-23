@@ -6,6 +6,20 @@ if locale == "zhCN" or locale == "zhTW" then return end
 ns.enUS = true
 
 local L = ns.L
+L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"] = "Forever character overview now supports custom ordering and fixes flickering or obstructed edge previews."
+L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"] = "Batch mail no longer requires adding friends; failure, timeout or mailbox closure pauses sending. Reconcile sent gold before reloading."
+L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"] = "Forever equipment filters now include Classic presets for all nine classes, preserving custom profiles."
+L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"] = "Pending in-game acceptance: character ordering and hover previews, actual mail results and nine-class presets."
+
+L["等待邮寄结果超时"] = "Timed out waiting for the mail result"
+L["客户端报告邮寄失败"] = "The client reported a mail failure"
+L["邮箱已关闭"] = "The mailbox was closed"
+L["正在离开世界"] = "Leaving the world"
+L["客户端报告错误"] = "The client reported an error"
+L["邮寄调用失败"] = "The mail call failed"
+L["邮寄已中断"] = "Mail sending was interrupted"
+L["金币不足"] = "Not enough gold"
+L["队列已锁定。请核对寄金结果后重载界面，勿重复寄金。"] = "Queue locked. Check the payment result before reloading the UI. Do not send gold twice."
 L["每次加价幅度"] = "Bid increment"
 L["默认%d金币；仅影响100至1999金币档的加减幅度和最小加价，其他档位不变。输入正整数后按回车保存；非法值恢复%d，Esc取消。"] = "Default: %d gold. Changes the +/- step and minimum raise only in the 100–1999 gold tier; other tiers stay unchanged. Enter a positive whole number and press Enter to save. Invalid input resets to %d; Esc cancels."
 L["无限服专精默认方案待验证，沿用当前方案"] = "Forever specialization defaults are unverified; keeping the current profile"
@@ -287,11 +301,22 @@ do -- BGNext 0.8.10 release text
     L["时光服角色总览补上瓦兰奈尔橙锤（治疗版和输出版）、格罗玛什之戒、麦迪文披风和乌瑟尔肩铠，包含升级版本，同一件只显示最高版本。"] = "Titan character overview now includes both Val'anyr maces, Grommash's ring, Medivh's cloak and Uther's shoulders, including upgrades; only the highest owned variant is shown."
     L["无限服角色总览「专业CD」加入传承天赋「潜心研究」，仅学会后显示，并修正部分法术接口下已学会却不显示的问题。"] = "Forever profession cooldowns now include the learned Legacy talent Diligent Study, with corrected ownership detection across spell APIs."
     L["尚待游戏内验收：新增橙装显示，以及「潜心研究」学会、取消加点、施放和重新登录后的显示与倒计时。"] = "Pending in-game validation: added legendary items and Diligent Study display and timers after learning, unlearning, casting and logging in again."
+L["无限服尾王记账格增加两格，首领格满后自动记入杂项；账单通报显示「流拍」装备，不计入收入。"] = "Forever final bosses gain two ledger rows. Full boss sections overflow to Miscellaneous; bill announcements show unsold items without adding income."
+L["补充海加尔峰、深穴及隐藏首领参考掉落。深穴旧账保留原栏位，完整清空后重载为九首领新账单；隐藏首领中文译名待核实。"] = "Updated Hyjal, Barrow Deeps and hidden-boss reference loot. Old Barrow Deeps bills keep their coordinates; fully clearing reloads into a nine-boss bill. The hidden boss Chinese name is provisional."
+L["尚待游戏内验收：实际掉落、旧账清空与支出保留、格满转杂项、流拍通报、长名称与缩放、混合团队拍卖。"] = "Pending in-game acceptance: actual drops, old-bill clearing and retained expenses, overflow, unsold announcements, long labels and scaling, and mixed-addon auctions."
+L["无限服深穴杂项扩至15行并补充10件参考掉落；当前团交易金额列加宽并增加完整提示。"] = "Forever: 15 miscellaneous rows in Barrow Deeps and 10 added reference drops; wider current-raid trade amounts with full tooltips."
+L["清账提醒仅在确认新团队或新进度时询问；未知旧账可手动开始新账，支持只清当前副本或清空整表。"] = "Bill reminders ask only after a confirmed new team or lockout. Start a new bill manually when ownership is unknown; clear this instance or the whole table."
+L["尚待游戏内验收：新增掉落、深穴布局、交易提示及跑尸、回城、换团、重连时的清账提醒。"] = "Pending in-game acceptance: new drops, Barrow Deeps layout, trade tooltips, and reminders during corpse runs, town returns, team changes and reconnects."
+L["修复清账提醒时序与状态，环境恢复后重新检查未答提醒，新进度可再次询问。"] = "Fixed bill-reminder timing and state; recheck unanswered reminders after recovery and ask again for a new lockout."
+L["角色总览适配现代装备接口并清理确认空槽；左键查看自有角色19槽位本地装备详情。"] = "Updated modern equipment APIs and confirmed empty slots; left-click an own character for 19-slot local equipment details."
+L["修复纯法术与配方冷却刷新，补录深穴索尼娅参考掉落278957。"] = "Fixed spell and recipe cooldown refresh; added Sonya reference drop 278957 in Barrow Deeps."
+L["尚待游戏内验收：进本与复活提醒、装备空槽与详情布局、冷却刷新及实际掉落。"] = "Pending in-game acceptance: raid entry and resurrection reminders, empty slots and detail layout, cooldown refresh and actual drops."
     ns.updateText_now = {
-        "BGNext 0.8.38",
-        L["时光服角色总览补上瓦兰奈尔橙锤（治疗版和输出版）、格罗玛什之戒、麦迪文披风和乌瑟尔肩铠，包含升级版本，同一件只显示最高版本。"],
-        L["无限服角色总览「专业CD」加入传承天赋「潜心研究」，仅学会后显示，并修正部分法术接口下已学会却不显示的问题。"],
-        L["尚待游戏内验收：新增橙装显示，以及「潜心研究」学会、取消加点、施放和重新登录后的显示与倒计时。"],
+        "BGNext 0.8.42",
+        L["无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。"],
+        L["批量邮寄取消强制加好友门槛；失败、超时或关闭邮箱后暂停，请核对寄金结果后重载继续。"],
+        L["无限服装备筛选补齐九职业经典旧世预置方案，保留已有自定义方案。"],
+        L["尚待游戏内验收：角色排序与悬停预览、实际邮寄结果及九职业预置。"],
     }
 end
 
@@ -3743,3 +3768,26 @@ L["未拍/流拍可多选，同时最多10件。"] = "Select unsold; max 10 acti
 L["团员在拍卖卡片输入价格并出价。"] = "Enter a price; click Bid."
 L["加价幅度：设置→自动拍卖。"] = "Bid step: Settings > Auctions."
 L["拍卖记录可生成账单，请先核对。"] = "Review auction log; make bill."
+
+L["%s格子已满，已记入杂项"] = "%s is full; recorded under Miscellaneous"
+
+L["翁布里诺斯（译名待核实）"] = "Umbrinoth"
+
+L["翁布里诺斯*"] = "Umbrinoth*"
+
+L["清空旧版深穴账单后将重载界面，创建九首领新账单。确定继续？"] = "Clearing this legacy Barrow Deeps bill will reload the UI and create a new nine-boss bill. Continue?"
+
+-- New-activity bill confirmation
+L["新活动进本后询问清账"] = "Ask to clear the bill on new raid entry"
+L["活着进入团本且确认新活动后询问一次；跑尸和出本不提醒。不确定时保留旧账，可手动开始新账。不会自动清空。"] = "Ask once after entering a raid alive with evidence of a new activity. No reminders on corpse runs or exits. If uncertain, keep the bill and offer a manual new bill. Never clears automatically."
+L["账单归属尚未确认：开始新账"] = "Bill ownership uncertain: Start a new bill"
+L["表格< %s >仍有旧账。只清当前副本（Boss %s-%s）会保留其他区间和共享结算；清空整表会清除共享结算，支出按设置保留。"] = "Table < %s > contains an earlier bill. Clearing this raid (Boss %s-%s) keeps other ranges and shared settlement. Clearing the whole table also removes shared settlement; expense retention follows your settings."
+
+-- Local own-character equipment details
+L["%s 的本地装备（装等：%s）"] = "%s: Local equipment (item level: %s)"
+L["尚无本地装备快照，请登录该角色后刷新。"] = "No local equipment snapshot. Log in to this character and refresh."
+L["尚未读取"] = "Not observed"
+L["空槽"] = "Empty slot"
+L["衬衣"] = "Shirt"
+L["战袍"] = "Tabard"
+L["主手"] = "Main hand"

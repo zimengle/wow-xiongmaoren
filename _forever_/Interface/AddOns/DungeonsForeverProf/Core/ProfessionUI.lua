@@ -3002,6 +3002,67 @@ function PD.PCSolid(f, rad, color, alpha, border)
     return pieces
 end
 
+function PD.PCRowEnsure(r, n)
+    if type(r) ~= "table" then return end
+    if type(r.pcRowName) ~= "table" then r.pcRowName = {} end
+    if type(r.pcRowChip) ~= "table" then r.pcRowChip = {} end
+    if type(r.pcRowDel) ~= "table" then r.pcRowDel = {} end
+    n = tonumber(n) or 0
+    if n < 1 then n = 1 end
+    local have = r.__pcRowCount or 0
+    local lv = (r.GetFrameLevel and r:GetFrameLevel() or 0)
+    for k = have + 1, n do
+        local nm = MakeFS(r, PD.PC_FS_SM, C_TEXT, "LEFT")
+        nm:SetWordWrap(false)
+        nm:SetHeight(PD.PC_FS_SM + 4)
+        nm:SetText("")
+        nm:Hide()
+        r.pcRowName[k] = nm
+        local chip
+        if getHui() and getHui().MakeSolidChip then
+            chip = getHui().MakeSolidChip(r, lv + 3, PD.PC_ChipH())
+            chip:EnableMouse(false)
+            chip:Hide()
+        end
+        r.pcRowChip[k] = chip
+        local del = CreateFrame("Button", nil, r)
+        del:SetSize(16, 16)
+        del:SetFrameLevel(lv + 8)
+        del:EnableMouse(true)
+        local dtx = del:CreateTexture(nil, "ARTWORK")
+        dtx:SetAllPoints(del)
+        dtx:SetColorTexture(0, 0, 0, 0)
+        del.__bg = dtx
+        local df = MakeFS(del, 14, C_GREY, "CENTER")
+        df:SetPoint("CENTER", del, "CENTER", 0, 0)
+        df:SetText("×")
+        df:SetTextColor(0.78, 0.42, 0.42)
+        del.__fs = df
+        del:SetScript("OnEnter", function(self)
+            if self.__fs then self.__fs:SetTextColor(1, 0.36, 0.36) end
+            local tip = self.__tip
+            if type(tip) == "string" and tip ~= "" and GameTooltip and GameTooltip.SetOwner then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(tip, 1, 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        del:SetScript("OnLeave", function(self)
+            if self.__fs then self.__fs:SetTextColor(0.78, 0.42, 0.42) end
+            if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
+        end)
+        del:SetScript("OnClick", function(self, m)
+            if m ~= "LeftButton" then return end
+            local act = self.__act
+            if type(act) == "function" then act() end
+            playSoundSafe(2)
+        end)
+        del:Hide()
+        r.pcRowDel[k] = del
+    end
+    if n > have then r.__pcRowCount = n end
+end
+
 function PD.PCEnsure(r)
     if r.__pcOk then return r end
     r.__pcOk = true
@@ -3068,22 +3129,9 @@ function PD.PCEnsure(r)
     r.__pcDiv:SetColorTexture(0, 0, 0, 1)
     r.__pcDiv:SetAlpha(0.35)
     r.__pcDiv:Hide()
-    r.pcRowName, r.pcRowChip = {}, {}
-    for k = 1, PD.PC_ROW_MAX do
-        local nm = MakeFS(r, PD.PC_FS_SM, C_TEXT, "LEFT")
-        nm:SetWordWrap(false)
-        nm:SetHeight(PD.PC_FS_SM + 4)
-        nm:SetText("")
-        nm:Hide()
-        r.pcRowName[k] = nm
-        local chip
-        if getHui() and getHui().MakeSolidChip then
-            chip = getHui().MakeSolidChip(r, (r:GetFrameLevel() or 0) + 3, PD.PC_ChipH())
-            chip:EnableMouse(false)
-            chip:Hide()
-        end
-        r.pcRowChip[k] = chip
-    end
+    r.pcRowName, r.pcRowChip, r.pcRowDel = {}, {}, {}
+    r.__pcRowCount = 0
+    PD.PCRowEnsure(r, PD.PC_ROW_MAX)
     r.pcBtn = {}
     local hb = getHostBridge()
     for k = 1, 2 do
@@ -3115,6 +3163,7 @@ function PD.PCWipe(r)
             r.pcRowName[k]:SetText("")
             r.pcRowName[k]:Hide()
             if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
+            if r.pcRowDel and r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
         end
     end
     if r.pcBtn then
@@ -3601,8 +3650,11 @@ function PD.PCApply(r, spec, w, h)
         local ry = pad + PD.PC_ICON + PD.PC_ROWS_TOP
         local accent = PD.PCAccent()
         local mute = { 0.62, 0.62, 0.68, 1 }
-        for k = 1, PD.PC_ROW_MAX do
+        local rowCount = #d.rows
+        PD.PCRowEnsure(r, rowCount)
+        for k = 1, rowCount do
             local nm, chip = r.pcRowName[k], r.pcRowChip[k]
+            local del = r.pcRowDel and r.pcRowDel[k]
             local row = d.rows[k]
             if row then
                 local txt = row.text or ""
@@ -3618,9 +3670,22 @@ function PD.PCApply(r, spec, w, h)
                 elseif chip then
                     chip:Hide()
                 end
+                local delW = 0
+                if del then
+                    if type(row.del) == "table" and type(row.del.act) == "function" then
+                        del:ClearAllPoints()
+                        del:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(pad + used), -(ry + (k - 1) * PD.PC_ROWH) + (PD.PC_FS_NAME - 14) / 2)
+                        del.__act = row.del.act
+                        del.__tip = row.del.tip
+                        del:Show()
+                        delW = 17
+                    else
+                        del:Hide()
+                    end
+                end
                 nm:ClearAllPoints()
                 nm:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -(ry + (k - 1) * PD.PC_ROWH))
-                nm:SetWidth(math.max(w - 2 * pad - used, 40))
+                nm:SetWidth(math.max(w - 2 * pad - used - delW, 40))
                 if not nm.__dfOl then
                     nm.__dfOl = true
                     nm:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, "OUTLINE")
@@ -3640,7 +3705,14 @@ function PD.PCApply(r, spec, w, h)
             else
                 nm:Hide()
                 if chip then chip:Hide() end
+                if del then del:Hide() end
             end
+        end
+        local have = r.__pcRowCount or 0
+        for k = rowCount + 1, have do
+            if r.pcRowName[k] then r.pcRowName[k]:Hide() end
+            if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
+            if r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
         end
     end
     if n > 0 then
@@ -4191,7 +4263,7 @@ function PD.PaintRows(rows)
         PD.placeTrainerBoard(h1)
         h1 = h1 + (PD.trainerBoardH or 0) + 2 * PD.SEC_PAD + 8
     elseif PD.trainerBoard then
-        PD.trainerCard:Hide()
+        PD.trainerBoard:Hide()
     end
     if PD.wantMoonBoard and PD.moonBoard then
         PD.placeMoonBoard(h1)
@@ -5763,10 +5835,7 @@ PD.TR_CARD_H = 38
 PD.TR_CARD_GAP = 4
 
 function PD.BuildTrainerBoard(parent)
-    local card = CreateFrame("Frame", nil, parent)
-    PD.trainerCard = card
-    card:Hide()
-    local root = CreateFrame("Frame", nil, card)
+    local root = CreateFrame("Frame", nil, parent)
     PD.trainerBoard = root
     root:SetSize(PD.GRID_W, 10)
     root.__chips = {}
@@ -5935,6 +6004,31 @@ function PD.FillTrainerBoard()
     end)
     local hui = getHui() or {}
     local RAmod = getRA()
+    local function ChipFX(f)
+        if hui.HuiCardFX then hui.HuiCardFX(f, 6, 2) end
+        if hui.layer and hui.BuildCapsule and not f.__hov then
+            local hp = hui.BuildCapsule(f, 6, hui.layer.L3, 1, 2)
+            if hp then
+                for _, t in ipairs(hp) do t:Hide() end
+                f.__hov = hp
+            end
+        end
+        if f.__hov then
+            for _, t in ipairs(f.__hov) do
+                t:SetVertexColor(hui.layer.L3[1], hui.layer.L3[2], hui.layer.L3[3])
+            end
+        end
+        f.__chipHov = true
+    end
+    local function ChipHover(f, on)
+        if not (f and f.__hov) then return end
+        for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
+    end
+    local function ChipNorm(f)
+        if not f then return end
+        if f.__huiCard and hui.HuiCardState then hui.HuiCardState(f, "norm") end
+        ChipHover(f, false)
+    end
     local function InsertLink(id)
         local EX = getEX()
         if EX then
@@ -5957,7 +6051,7 @@ function PD.FillTrainerBoard()
     if bookID and not root.__bookChip then
         local bc = CreateFrame("Button", nil, root)
         bc:EnableMouse(true)
-        if hui.HuiCardFX then hui.HuiCardFX(bc, 6, 3) end
+        if hui.HuiCardFX then ChipFX(bc) end
         bc.n = MakeFS(bc, 14, C_GOLD, "LEFT")
         bc.l = MakeFS(bc, 12, C_WHITE, "LEFT")
         bc:SetScript("OnClick", function(self)
@@ -5965,6 +6059,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { self.__bookName, 1, 0.82, 0 },
                 { L["拍卖行出售的教材与商人出售的完全相同，阅读后上限同样提升。"], 0.7, 0.7, 0.7 } }
             if RAmod and RAmod.AHPriceOf then
@@ -5978,6 +6073,7 @@ function PD.FillTrainerBoard()
         end)
         bc:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         root.__bookChip = bc
@@ -6027,7 +6123,7 @@ function PD.FillTrainerBoard()
             c = CreateFrame("Button", nil, root)
             c:EnableMouse(true)
             root.__chips[chipN] = c
-            if hui.HuiCardFX then hui.HuiCardFX(c, 6, 3) end
+            if hui.HuiCardFX then ChipFX(c) end
             c.n = MakeFS(c, 14, { 1, 1, 1 }, "LEFT")
             c.l = MakeFS(c, 12, C_GREY, "LEFT")
             c.xy = MakeFS(c, 12, { 0.71, 0.83, 0.96 }, "RIGHT")
@@ -6052,7 +6148,7 @@ function PD.FillTrainerBoard()
             c.cond:SetText("")
             c.cond:Hide()
         end
-        if c.__huiCard and hui.HuiCardState then hui.HuiCardState(c, "norm") end
+        ChipNorm(c)
         c:SetSize(chipW, cardH)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
@@ -6080,6 +6176,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnEnter", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "hover") end
+            ChipHover(self, true)
             local lines = { { npcName, 1, 0.82, 0 } }
             if locTxt and locTxt ~= "" then lines[#lines + 1] = { locTxt } end
             for _, et in ipairs(evTexts) do
@@ -6099,6 +6196,7 @@ function PD.FillTrainerBoard()
         end)
         c:SetScript("OnLeave", function(self)
             if self.__huiCard and hui.HuiCardState then hui.HuiCardState(self, "norm") end
+            ChipHover(self, false)
             if GameTooltip then GameTooltip:Hide() end
         end)
         c:Show()
@@ -6139,7 +6237,7 @@ function PD.FillTrainerBoard()
         local yCur = -46
         if bookID and rk.method == "book" and rk.bookItemID == bookID and root.__bookChip then
             local bc = root.__bookChip
-            if bc.__huiCard and hui.HuiCardState then hui.HuiCardState(bc, "norm") end
+            ChipNorm(bc)
             bc:ClearAllPoints()
             bc:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yCur)
             bc:SetSize(COL_W, PD.TR_CARD_H)
@@ -6231,16 +6329,12 @@ end
 function PD.placeTrainerBoard(y)
     local h = PD.FillTrainerBoard()
     if h <= 0 then
-        if PD.trainerCard then PD.trainerCard:Hide() end
+        if PD.trainerBoard then PD.trainerBoard:Hide() end
         PD.trainerBoardH = 0
         return
     end
-    PD.trainerCard:ClearAllPoints()
-    PD.trainerCard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
-    PD.trainerCard:SetSize(PD.GRID_W, h)
-    PD.trainerCard:Show()
     PD.trainerBoard:ClearAllPoints()
-    PD.trainerBoard:SetPoint("TOPLEFT", PD.trainerCard, "TOPLEFT", 0, 0)
+    PD.trainerBoard:SetPoint("TOPLEFT", PD.child, "TOPLEFT", PD.GRID_X, -y)
     PD.trainerBoard:SetSize(PD.GRID_W, h)
     PD.trainerBoard:Show()
 end
@@ -10323,6 +10417,30 @@ function PD.SetSubTab(key)
 end
 
 function PD.RowsWatchMgr(rows)
+    local function askRemove(spell, key, name)
+        local cw = getCDWatch()
+        if not (type(cw) == "table" and type(cw.RemoveEntry) == "function") then return false end
+        local doRemove = function()
+            local c2 = getCDWatch()
+            if c2 and c2.RemoveEntry then c2.RemoveEntry(spell, key) end
+            PD.RequestRender(true)
+        end
+        if not (StaticPopupDialogs and StaticPopup_Show) then
+            doRemove()
+            return true
+        end
+        StaticPopupDialogs.DF_PROF_CD_REMOVE = StaticPopupDialogs.DF_PROF_CD_REMOVE or {
+            text = L["从冷却管理删除角色「%s」？只删除这条记录，该角色的其他冷却配方不受影响。"],
+            button1 = L["删除"], button2 = L["取消"],
+            OnAccept = function(self, data)
+                if type(data) == "table" and type(data.act) == "function" then data.act() end
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopup_Show("DF_PROF_CD_REMOVE", tostring(name or tostring(key)), nil, { act = doRemove })
+        return true
+    end
+    PD.WatchMgrAskRemove = askRemove
     PushGap(rows, 4, 1)
     local W = getCDWatch()
     if not (type(W) == "table" and type(W.Manage) == "function") then
@@ -10341,16 +10459,38 @@ function PD.RowsWatchMgr(rows)
     for i = 1, #list do
         if list[i].todo then todo = todo + 1 end
     end
+    local totalChars = 0
+    for i = 1, #list do totalChars = totalChars + (list[i].count or 0) end
     PushHead(rows, L["冷却管理"], 1, nil,
-             format(L["共 %d 项 · 地图待办 %d 项 · 冷却就绪时在左侧地图待办提醒"], #list, todo), 112)
+             format(L["共 %d 项 · 地图待办 %d 项 · 涉及 %d 个角色 · 行尾 × 可删除角色"], #list, todo, totalChars), 112)
     local cards = {}
     for i = 1, #list do
         local it = list[i]
         local spell = it.spell
         local wantTodo = not it.todo
-        local charRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
+        local srcRows = (type(it.rows) == "table" and #it.rows > 0) and it.rows or {
             { name = L["暂无已学角色"], text = "", empty = true },
         }
+        local charRows = {}
+        for k = 1, #srcRows do
+            local row = srcRows[k]
+            if type(row) == "table" then
+                local row2 = {}
+                for kk, vv in pairs(row) do row2[kk] = vv end
+                if row2.key and W.RemoveEntry then
+                    local rowKey, rowName = row2.key, row2.name
+                    row2.del = {
+                        tip = L["从这个冷却配方中删除该角色（只删除这一条记录）"],
+                        act = function()
+                            askRemove(spell, rowKey, rowName)
+                        end,
+                    }
+                end
+                charRows[#charRows + 1] = row2
+            else
+                charRows[#charRows + 1] = row
+            end
+        end
         cards[#cards + 1] = {
             icon = it.item,
             it = it.item and { it.item } or nil,
@@ -13283,6 +13423,152 @@ function PD.DropAct(s)
     end
 end
 
+function PD.CraftSkillLineOf(spellID)
+    local api = _G.C_TradeSkillUI
+    if not api then return nil end
+    if type(api.GetTradeSkillLineForRecipe) == "function" then
+        local ok, sl, _, parent = pcall(api.GetTradeSkillLineForRecipe, spellID)
+        if ok then
+            if type(parent) == "number" and parent > 0 then return parent end
+            if type(sl) == "number" and sl > 0 then return sl end
+        end
+    end
+    if type(api.GetProfessionInfoByRecipeID) == "function" then
+        local ok, info = pcall(api.GetProfessionInfoByRecipeID, spellID)
+        if ok and type(info) == "table" then
+            local pid = tonumber(info.parentProfessionID)
+            if pid and pid > 0 then return pid end
+            local sid = tonumber(info.professionID or info.skillLineID)
+            if sid and sid > 0 then return sid end
+        end
+    end
+    return nil
+end
+
+function PD.CraftSlugOf(spellID)
+    local line = PD.CraftSkillLineOf(spellID)
+    if not line then return nil end
+    local ds = getDS()
+    if ds and ds.SkillLineToSlug then
+        local slug = ds.SkillLineToSlug(line)
+        if slug then return slug end
+    end
+    local cfg = getProfCfg()
+    local map = cfg and cfg.SKILL_LINE_TO_SLUG
+    return map and map[line] or nil
+end
+
+function PD.CraftPanelSlug()
+    local api = _G.C_TradeSkillUI
+    if not (api and api.GetBaseProfessionInfo) then return nil end
+    local ok, base = pcall(api.GetBaseProfessionInfo)
+    if not ok or type(base) ~= "table" then return nil end
+    local pid = tonumber(base.professionID)
+    if not pid or pid <= 0 then return nil end
+    local ds = getDS()
+    if ds and ds.SkillLineToSlug then
+        local slug = ds.SkillLineToSlug(pid)
+        if slug then return slug end
+    end
+    local cfg = getProfCfg()
+    local map = cfg and cfg.SKILL_LINE_TO_SLUG
+    return map and map[pid] or nil
+end
+
+function PD.CraftPanelShown()
+    local pf = _G.ProfessionsFrame
+    if not pf then return false end
+    local on
+    if pf.IsVisible then on = pf:IsVisible() else on = pf.IsShown and pf:IsShown() end
+    if not on then return false end
+    local cp = pf.CraftingPage
+    if cp and cp.IsShown and not cp:IsShown() then return false end
+    return true
+end
+
+function PD.CraftSelectRecipe(spellID)
+    local api = _G.C_TradeSkillUI
+    local pf = _G.ProfessionsFrame
+    local cp = pf and pf.CraftingPage
+    if not (api and cp) then return false end
+    local okI, info = pcall(api.GetRecipeInfo, spellID)
+    if not okI or type(info) ~= "table" then return false end
+    if info.learned == false then return false end
+    if cp.SelectRecipe then
+        local okS = pcall(cp.SelectRecipe, cp, info)
+        if not okS then return false end
+    end
+    local form = cp.SchematicForm
+    local cur = form and form.GetRecipeInfo and form:GetRecipeInfo() or nil
+    if type(cur) == "table" and cur.recipeID == spellID then return true end
+    return false
+end
+
+function PD.CraftSelectLater(spellID, tries)
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if PD.CraftPanelShown() then
+        local want = PD.CraftSlugOf(spellID)
+        local cur = PD.CraftPanelSlug()
+        if want == nil or cur == nil or cur == want then
+            if PD.CraftSelectRecipe(spellID) then return end
+        end
+    end
+    tries = (tries or 0) + 1
+    if tries > 25 or not (C_Timer and C_Timer.After) then return end
+    C_Timer.After(0.2, function() PD.CraftSelectLater(spellID, tries) end)
+end
+
+function PD.CraftSelectAndCast(spellID)
+    local api = _G.C_TradeSkillUI
+    local pf = _G.ProfessionsFrame
+    local cp = pf and pf.CraftingPage
+    if not (api and cp) then return false end
+    local okI, info = pcall(api.GetRecipeInfo, spellID)
+    if not okI or type(info) ~= "table" then return false end
+    if info.learned == false then return false end
+    if cp.SelectRecipe then
+        local okS = pcall(cp.SelectRecipe, cp, info)
+        if not okS then return false end
+    end
+    local form = cp.SchematicForm
+    local lv = form and form.GetCurrentRecipeLevel and form:GetCurrentRecipeLevel() or nil
+    if cp.CreateInternal then
+        local okC, res = pcall(cp.CreateInternal, cp, spellID, 1, lv)
+        if okC and res ~= false then return true end
+    end
+    return false
+end
+
+function PD.CraftNow(spellID)
+    spellID = tonumber(spellID)
+    if not spellID or spellID <= 0 then return false end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then return false end
+    local api = _G.C_TradeSkillUI
+    if not api then return false end
+    if PD.CraftPanelShown() then
+        local want = PD.CraftSlugOf(spellID)
+        local cur = PD.CraftPanelSlug()
+        if want == nil or cur == nil or cur == want then
+            if PD.CraftSelectAndCast(spellID) then return true end
+        end
+    end
+    local line = PD.CraftSkillLineOf(spellID)
+    if api.OpenRecipe then
+        if _G.ProfessionsFrame_LoadUI then pcall(_G.ProfessionsFrame_LoadUI) end
+        local okR, res = pcall(api.OpenRecipe, spellID)
+        if okR and res ~= false then return true end
+    end
+    if line and api.OpenTradeSkill then
+        if _G.ProfessionsFrame_LoadUI then pcall(_G.ProfessionsFrame_LoadUI) end
+        local okO, opened = pcall(api.OpenTradeSkill, line)
+        if okO and opened ~= false then
+            PD.CraftSelectLater(spellID, 0)
+            return true
+        end
+    end
+    return false
+end
+
 function PD.DropSrcLine(s)
     if not (s and type(s.drops) == "table") then return nil end
     if #s.drops == 0 then
@@ -13806,6 +14092,7 @@ function PD.EnchantSpec(en)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local slotKey = isV2 and ((type(en.enchantSlot) == "string" and en.enchantSlot ~= "") and en.enchantSlot or "other") or nil
     local slotRaw = slotKey and ds and ds.RawText and ds.RawText("category", slotKey)
     local slotLabel = (slotKey and ((type(slotRaw) == "string" and slotRaw ~= "" and slotRaw) or ENCH_SLOT_LABELS[slotKey] or slotKey))
@@ -13900,14 +14187,14 @@ function PD.EnchantSpec(en)
         vlines = vlines,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         sbdiff = colors,
         tipExtra = function()
-            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn() })
+            local tipLines = PD.PriceTipLines(outItem, mats, { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             tipLines = PD.RecipeSourceLines(tipLines, resolved)
             local favIsOn = PD.RecipeFavOn and PD.RecipeFavOn({ qItem = outItem, spell = tonumber(spell) })
             if favIsOn then
@@ -14457,9 +14744,9 @@ function PD.ProductTipLines(id, title)
     return tt and tt.ProductTipLines and tt.ProductTipLines(id, title) or nil
 end
 
-function PD.MatPriceLines(mats, costTxt, productID)
+function PD.MatPriceLines(mats, costTxt, productID, outputCount)
     local tt = getTT()
-    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID) or {}
+    return tt and tt.MatPriceLines and tt.MatPriceLines(mats, costTxt, productID, outputCount) or {}
 end
 
 function PD.PatternVendorCost(resolved)
@@ -14478,9 +14765,18 @@ end
 
 local AH_PCT_RED = { 1, 0.32, 0.28 }
 local AH_PCT_GREEN = { 0.36, 0.85, 0.55 }
-function PD.AhPct(ah, cost)
+PD.OutputCountOf = function(resolved)
+    if type(resolved) ~= "table" then return 1 end
+    local n = tonumber(resolved.count) or tonumber(resolved.outputMin) or tonumber(resolved.outputCountMin)
+    if type(n) ~= "number" or n <= 0 then return 1 end
+    return n
+end
+
+function PD.AhPct(ah, cost, count)
     if not ah or not cost or cost <= 0 then return nil end
-    local v = math.floor((ah - cost) / cost * 100 + 0.5)
+    local qty = tonumber(count) or 1
+    if qty <= 0 then qty = 1 end
+    local v = math.floor((ah * qty - cost) / cost * 100 + 0.5)
     if v == 0 then return { text = "0%", color = { 0.75, 0.75, 0.75 } } end
     if v > 0 then return { text = "+" .. v .. "%", color = AH_PCT_RED } end
     return { text = tostring(v) .. "%", color = AH_PCT_GREEN }
@@ -14596,9 +14892,10 @@ function PD.RecipeSpec(r)
         ah = ra.AHPriceOf(outItem)
         ahStr = ah and ra.MoneyStr(ah, "copper") or "—"
     end
+    local outQty = PD.OutputCountOf(resolved)
     local gapStr, gapColor
     if ah and total and total > 0 and ra and ra.MoneyStr then
-        local diff = ah - total
+        local diff = ah * outQty - total
         gapStr = ((unpriced and unpriced > 0) and "≈" or "") .. (diff < 0 and "-" or "+") .. ra.MoneyStr(math.abs(diff), "copper")
         if diff > 0 then gapColor = AH_PCT_RED elseif diff < 0 then gapColor = AH_PCT_GREEN else gapColor = { 0.75, 0.75, 0.75 } end
     end
@@ -14617,7 +14914,7 @@ function PD.RecipeSpec(r)
         text = rowName,
         tipExtra = function()
             local lines = PD.PriceTipLines(outItem, mats,
-                { recipe = true, matDetail = PD.MatPriceOn() })
+                { recipe = true, matDetail = PD.MatPriceOn(), outputCount = outQty })
             lines = PD.RecipeSourceLines(lines, resolved)
             if specLabel then lines[#lines + 1] = { format(L["需要专精：%s"], specLabel), 0.88, 0.78, 0.50 } end
             if not dval and dtip then
@@ -14655,11 +14952,11 @@ function PD.RecipeSpec(r)
         dcost = dcost,
         costStr = costStr,
         ahStr = ahStr,
-        pct = PD.AhPct(ah, total),
+        pct = PD.AhPct(ah, total, outQty),
         ahVal = ah,
         costVal = total,
         diffVal = tonumber(resolved.learn),
-        gapVal = (ah and total) and (ah - total) or nil,
+        gapVal = (ah and total) and (ah * outQty - total) or nil,
         gapStr = gapStr,
         gapColor = gapColor,
         sbdiff = colors,
@@ -16180,7 +16477,8 @@ function PD._ComputeLazySortKey(s, sortKind, ra)
             end
         end
         if sortKind == "cost" then return total end
-        return (ah and total) and (ah - total) or nil
+        local outN = (kind == "recipe" and PD.OutputCountOf(raw)) or 1
+        return (ah and total) and (ah * outN - total) or nil
     end
     return nil
 end
@@ -26088,6 +26386,9 @@ do
             WritTipLines = PD.WritTipLines,
             CrateNeedLines = PD.CrateNeedLines,
             WritNeedLines = PD.WritNeedLines,
+            CraftNow = PD.CraftNow,
+            CraftPanelShown = PD.CraftPanelShown,
+            CraftPanelSlug = PD.CraftPanelSlug,
         })
     end
 end

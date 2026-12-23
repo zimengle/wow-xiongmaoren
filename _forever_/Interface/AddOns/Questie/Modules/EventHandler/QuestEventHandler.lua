@@ -5,6 +5,8 @@ local QuestieCompat = QuestieLoader:ImportModule("QuestieCompat")
 local QuestEventHandler = QuestieLoader:CreateModule("QuestEventHandler")
 ---@class QuestEventHandlerPrivate
 local _QuestEventHandler = QuestEventHandler.private
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 
 ---@type QuestEventHandlerPrivate
 QuestEventHandler.private = QuestEventHandler.private or {}
@@ -14,6 +16,8 @@ local QuestLogCache = QuestieLoader:ImportModule("QuestLogCache")
 local QuestieQuest = QuestieLoader:ImportModule("QuestieQuest")
 ---@type QuestieJourney
 local QuestieJourney = QuestieLoader:ImportModule("QuestieJourney")
+---@type JourneyWindow
+local JourneyWindow = QuestieLoader:ImportModule("JourneyWindow")
 ---@type QuestieNameplate
 local QuestieNameplate = QuestieLoader:ImportModule("QuestieNameplate")
 ---@type QuestieLib
@@ -24,8 +28,8 @@ local QuestieDB = QuestieLoader:ImportModule("QuestieDB")
 local AutoQuesting = QuestieLoader:ImportModule("AutoQuesting")
 ---@type QuestieAnnounce
 local QuestieAnnounce = QuestieLoader:ImportModule("QuestieAnnounce")
----@type QuestiePlayer
-local QuestiePlayer = QuestieLoader:ImportModule("QuestiePlayer")
+---@type ActiveQuests
+local ActiveQuests = QuestieLoader:ImportModule("ActiveQuests")
 ---@type IsleOfQuelDanas
 local IsleOfQuelDanas = QuestieLoader:ImportModule("IsleOfQuelDanas")
 ---@type Expansions
@@ -50,6 +54,8 @@ local QuestiePartyObjectives = QuestieLoader:ImportModule("QuestiePartyObjective
 local AvailableQuests = QuestieLoader:ImportModule("AvailableQuests")
 ---@type BreadcrumbQuests
 local BreadcrumbQuests = QuestieLoader:ImportModule("BreadcrumbQuests")
+---@type CompletedQuests
+local CompletedQuests = QuestieLoader:ImportModule("CompletedQuests")
 
 local GetItemInfo = QuestieCompat.GetItemInfo
 
@@ -71,28 +77,6 @@ local questLogRetryTimer
 -- loads costs one scan every few minutes instead of every 20s for the whole session.
 local QUEST_LOG_RETRY_MAX_DELAY = 320 -- seconds; 20, 40, 80, 160, then 320
 local questLogRetryDelay = MARKER_EVENT_TIMEFRAME
-
--- QUEST_LOG_UPDATE can fire every second and the combat queue does not drain in combat.
--- Keep at most one queued update; it reads current data when it runs.
-local trackerUpdateQueued = false
-local trackerUpdateForced = false
-
----Queues one tracker update unless one is already waiting in the combat queue.
----@param onlyIfChanged boolean? See QuestieTracker:Update. A forced request sharing the queued update keeps it forced.
-local function _QueueTrackerUpdate(onlyIfChanged)
-    trackerUpdateForced = trackerUpdateForced or not onlyIfChanged
-    if trackerUpdateQueued then
-        return
-    end
-    trackerUpdateQueued = true
-    QuestieCombatQueue:Queue(function()
-        local forced = trackerUpdateForced
-        -- Clear first so events during the update can queue the next one.
-        trackerUpdateQueued = false
-        trackerUpdateForced = false
-        QuestieTracker:Update(not forced)
-    end)
-end
 
 -- One fallback for the whole quest log, not one timer per quest. Repeated requests keep the existing deadline.
 -- Re-enter the normal update path so cache reconciliation, notifications and combat-queued rendering stay together.
@@ -202,6 +186,7 @@ function QuestEventHandler:Initialize()
                 end
 
                 if foundQuestItem and quest and questName then
+                    TaintWatch.Note("StaticPopup text rewrite")
                     if StaticPopup_ForEachShownDialog then
                         -- MoP+
                         StaticPopup_ForEachShownDialog(function(dialog)
@@ -294,9 +279,9 @@ function QuestEventHandler.QuestAccepted(questLogIndex, questId)
     QuestieLib.RepairMissingItemNames(questId)
     _QuestEventHandler:HandleQuestAccepted(questId, false)
     -- The title can be displayed before objective data finishes loading.
-    _QueueTrackerUpdate()
+    QuestieTracker.QueueUpdate()
 
-    BreadcrumbQuests.CheckQuestBreadcrumbs(questId)
+    BreadcrumbQuests.CheckQuestAcceptance(questId)
 end
 
 ---@param questId number
@@ -338,6 +323,9 @@ function _QuestEventHandler:HandleQuestAccepted(questId, isRetry)
     QuestieQuest:SetObjectivesDirty(questId)
 
     QuestieJourney:AcceptQuest(questId)
+    if isRetry then
+        QuestieTracker.QueueUpdate()
+    end
     QuestieAnnounce:AcceptedQuest(questId)
 
     QuestieAPI.PropagateQuestUpdate(questId, {}, QuestieAPI.Enums.QuestUpdateTriggerReason.QUEST_ACCEPTED)
@@ -402,13 +390,14 @@ function QuestEventHandler.QuestTurnedIn(questId, xpReward, moneyReward)
         lastMarkerQuestEventTime = GetTime()
     end
 
-    QuestLogCache.RemoveQuest(questId)
-    QuestieQuest:SetObjectivesDirty(questId) -- is this necessary? should whole quest.Objectives be cleared at some point of quest removal?
+    -- Ends the acceptance before the quest leaves QuestLogCache, so no deferred work reads the cache for it after
     QuestLifecycle:CompleteQuest(questId)
+    QuestLogCache.RemoveQuest(questId)
     QuestieAPI.PropagateQuestUpdate(questId, {}, QuestieAPI.Enums.QuestUpdateTriggerReason.QUEST_TURNED_IN)
 
     QuestieJourney:CompleteQuest(questId)
     QuestieAnnounce:CompletedQuest(questId)
+    CompletedQuests.ScheduleUpdate()
 
     -- The local player no longer has this quest; a party member helping out may still need it.
     QuestiePartyObjectives:ScheduleUpdate(questId)
@@ -430,6 +419,8 @@ function QuestEventHandler.QuestRemoved(questId)
     if questLog[questId].state == QUEST_LOG_STATES.QUEST_TURNED_IN then
         Questie.Debug(Questie.DEBUG_INFO, "Quest:", questId, "was turned in before. Nothing do to.")
         questLog[questId] = nil
+        -- The game usually adds the quest to its completed ones only now. In the other order, QuestTurnedIn does this.
+        CompletedQuests.ScheduleUpdate()
         return
     end
 
@@ -440,6 +431,9 @@ function QuestEventHandler.QuestRemoved(questId)
         -- Kept when QUEST_TURNED_IN comes after: the quest has left the game's log, so a scan finding it there again
         -- has found a new acceptance.
         leftLog = true,
+        -- For the abandon check. Questie can learn from the game's list that the quest is completed before it, from
+        -- CompletedQuests if the quest is unknown to QuestieDB, or from SmoothReset.
+        wasCompletedBefore = Questie.db.char.complete[questId],
         timer = C_Timer.NewTicker(1, function()
             _QuestEventHandler:MarkQuestAsAbandoned(questId)
         end, 1)
@@ -451,9 +445,9 @@ function _QuestEventHandler:MarkQuestAsAbandoned(questId)
     Questie.Debug(Questie.DEBUG_DEVELOP, "QuestEventHandler:MarkQuestAsAbandoned")
     if questLog[questId] and questLog[questId].state == QUEST_LOG_STATES.QUEST_REMOVED then
         -- Forever can report QUEST_TURNED_IN seconds or a minute after QUEST_REMOVED, or not at all. The server flags a
-        -- turned-in quest completed by QUEST_REMOVED; an abandoned one stays unflagged. A quest Questie already counts
-        -- as complete cannot be told apart by the flag, so it keeps the abandon path.
-        if QuestieCompat.IsQuestFlaggedCompleted(questId) and not Questie.db.char.complete[questId] then
+        -- turned-in quest completed by QUEST_REMOVED; an abandoned one stays unflagged. A quest that was already completed
+        -- when it was removed cannot be told apart by the flag, so it keeps the abandon path.
+        if QuestieCompat.IsQuestFlaggedCompleted(questId) and not questLog[questId].wasCompletedBefore then
             Questie.Debug(Questie.DEBUG_INFO, "Quest:", questId, "is flagged completed: turned in")
             QuestEventHandler.QuestTurnedIn(questId)
             questLog[questId].lateTurnInExpected = true
@@ -462,15 +456,18 @@ function _QuestEventHandler:MarkQuestAsAbandoned(questId)
 
         Questie.Debug(Questie.DEBUG_INFO, "Quest:", questId, "was abandoned")
 
-        QuestLogCache.RemoveQuest(questId)
-        QuestieQuest:SetObjectivesDirty(questId)
+        -- As for a turn-in: the acceptance ends before the quest leaves QuestLogCache
         QuestLifecycle:AbandonQuest(questId)
+        QuestLogCache.RemoveQuest(questId)
         questLog[questId] = nil
 
         QuestieAPI.PropagateQuestUpdate(questId, {}, QuestieAPI.Enums.QuestUpdateTriggerReason.QUEST_ABANDONED)
 
         AvailableQuests.ResetLastNpcGuid()
         QuestieJourney:AbandonQuest(questId)
+        if Expansions.Current >= Expansions.Cata then
+            AutoCompleteFrame.HideIfShowing(questId)
+        end
         QuestieAnnounce:AbandonedQuest(questId)
 
         -- The local player no longer has this quest; a party member may still need it.
@@ -504,7 +501,7 @@ function QuestEventHandler.QuestLogUpdate()
 
     -- Native membership and loading titles can change even when no objective scan is needed.
     -- The tracker compares its quest data and skips the layout when nothing changed.
-    _QueueTrackerUpdate(true)
+    QuestieTracker.QueueUpdate(true)
 end
 
 --- Fires whenever a quest objective progressed
@@ -561,6 +558,31 @@ end
 --- This is for debugging of #6734
 function QuestEventHandler.GetQuestLogStates()
     return questLog
+end
+
+-- Combat does not drain the combat queue, so every objective change during a pull would add its own entry, and each
+-- entry starts its own timer when the queue drains. One pending request is enough: the tracker update reads current data.
+local trackerUpdatePending = false
+
+---Requests one tracker update shortly after objective changes, unless one is already pending.
+function _QuestEventHandler.QueueTrackerUpdate()
+    if trackerUpdatePending then
+        return
+    end
+
+    -- The combat queue drops entries before it is initialized. Nothing waits then, so the next request must queue again.
+    trackerUpdatePending = QuestieCombatQueue:Queue(function()
+        C_Timer.After(1.0, function()
+            -- Clear first so changes during the update can queue the next one.
+            trackerUpdatePending = false
+            -- Don't update tracker if we're in a pet battle
+            if Expansions.Current >= Expansions.MoP and Questie.db.profile.hideTrackerInPetBattles and C_PetBattles and C_PetBattles.IsInBattle() then
+                Questie.Debug(Questie.DEBUG_DEVELOP, "[Quest Event] Skipped UnitQuestLogChanged tracker update - in pet battle")
+                return
+            end
+            QuestieTracker.QueueUpdate()
+        end)
+    end)
 end
 
 --- Does a full scan of the quest log and updates every quest that is in the QUEST_ACCEPTED state and which hash changed
@@ -623,8 +645,10 @@ function _QuestEventHandler:UpdateAllQuests(doRetryWithoutChanges)
             QuestieQuest:SetObjectivesDirty(questId)
 
             QuestieNameplate:UpdateNameplate()
-            if QuestiePlayer.currentQuestlog[questId] then
+            if ActiveQuests.Get(questId) then
                 QuestLifecycle:UpdateQuest(questId)
+                -- Party members' objectives are drawn for the objectives the local player finished
+                QuestiePartyObjectives:ScheduleUpdate(questId)
             elseif QuestieDB.GetQuest(questId) then
                 -- Not in the player's quest log: adopted above, or not in the cache right after login (e.g. the API is
                 -- really slow). AdoptQuest adds and draws it as at login, completion included, so no UpdateQuest here.
@@ -639,16 +663,8 @@ function _QuestEventHandler:UpdateAllQuests(doRetryWithoutChanges)
 
             QuestieAPI.PropagateQuestUpdate(questId, objIds, QuestieAPI.Enums.QuestUpdateTriggerReason.QUEST_UPDATED)
         end
-        QuestieCombatQueue:Queue(function()
-            C_Timer.After(1.0, function()
-                -- Don't update tracker if we're in a pet battle
-                if Expansions.Current >= Expansions.MoP and Questie.db.profile.hideTrackerInPetBattles and C_PetBattles and C_PetBattles.IsInBattle() then
-                    Questie.Debug(Questie.DEBUG_DEVELOP, "[Quest Event] Skipped UnitQuestLogChanged tracker update - in pet battle")
-                    return
-                end
-                QuestieTracker:Update()
-            end)
-        end)
+        JourneyWindow.Refresh() -- A quest can be ready to turn in now
+        _QuestEventHandler.QueueTrackerUpdate()
     else
         Questie.Debug(Questie.DEBUG_INFO, "Nothing to update")
     end

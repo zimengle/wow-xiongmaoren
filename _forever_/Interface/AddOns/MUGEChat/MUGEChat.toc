@@ -1,0 +1,59 @@
+## Interface: 16001
+## Title: |cff66d9a2MUGE|r Chat
+## Notes: MUGEChat 纯插件版 · 频道栏、群聊、原生聊天与分区通知
+## Author: MUGE
+## Version: 0.7.42
+## SavedVariables: MUGEChatWelcome
+## SavedVariablesPerCharacter: MUGEChatDB
+
+ChatCore.lua
+ChatWidgets.lua
+ChatLinks.lua
+ChatUI.lua
+ChatCopy.lua
+ChatNotices.lua
+MessageRules.lua
+ChatActivity.lua
+ChatCombat.lua
+CombatView.lua
+CityGuide.lua
+NoticeHistory.lua
+ChatTimeline.lua
+ChatChannels.lua
+BattleFriends.lua
+BattleWhispers.lua
+ChatContacts.lua
+ChatLive.lua
+ChatMessages.lua
+ChatLoot.lua
+LootFeed.lua
+ChatTyping.lua
+ChatBridge.lua
+ChatPictures.lua
+ChatPictureView.lua
+ChatGroups.lua
+GroupTransport.lua
+GroupDelivery.lua
+PrivateGroups.lua
+GroupPanels.lua
+ChatInput.lua
+NativeChat.lua
+InputDock.lua
+NativeVisibility.lua
+GroundMarkers.lua
+ChannelBar.lua
+TeamTools.lua
+ChatAds.lua
+ChatHistory.lua
+ChatSettings.lua
+ChatVoice.lua
+ChatDictation.lua
+VoiceTerms.lua
+ChatNotes.lua
+VoiceSetup.lua
+ChatSound.lua
+Overlay.lua
+QuickReply.lua
+OverlaySettings.lua
+QuestUp.lua
+ChatEvents.lua

@@ -119,8 +119,8 @@ local SETTINGS_GEAR_GAP = ACTIVITY_TO_SEARCH_GAP
 local SETTINGS_GEAR_PRESS_X, SETTINGS_GEAR_PRESS_Y = 1, -1
 
 -- THE SECTION HEADERS END IN A TEXT LINK, not an icon: "Reset filters" on
--- "Find groups", "Clear chat" on "Messages from players", "Clear
--- player rating" on "Recent allies". Five icons were tried for Clear chat
+-- "Find groups", "Clear chat" on "Messages from players". Five icons were
+-- tried for Clear chat
 -- (common-search-clearbutton, GM-raidMarker-remove, transmog-icon-remove,
 -- communities-icon-redx, communities-chat-icon-minus) and none read right in
 -- the client, and Reset filters' funnel (Map-Filter-Button) said "open
@@ -135,7 +135,7 @@ LFGF.FILTER_TAB_STRIP_INSET_X = TAB_STRIP_INSET_X
 local TAB_STRIP_GAP = 0
 
 -- The least tab a label gets on each side, by the author's request (a
--- screenshot of the English Player ratings tab, its label all but touching
+-- screenshot of an English tab, its label all but touching
 -- both edges). About what Blizzard's Transmog top tabs give theirs: textPadding
 -- 17 plus the template's 10, halved (Blizzard_TransmogTemplates.xml:612,
 -- TabSystemTemplates.lua:233-235). See GiveTabLabelsRoom.
@@ -176,7 +176,10 @@ local RAID_MANAGER_SCROLL_BAR_ROOM = LFGF.RAID_MANAGER_SCROLL_BAR_ROOM
 --
 --   player -- 4 columns, shared by the role boxes and the class boxes
 --             (core/filterpanel_playerclass.lua), so a class sits under the
---             role above it; the widest item is ~100 ("Damage", "Warlock")
+--             role above it; the widest item is ~100 ("Damage", "Warlock").
+--             The fourth cell of the role row, No bosses defeated, is the
+--             one label not counted: it is the row's last, so its words run
+--             on into the free space to the content's edge (PLAYER_ROLE_ROWS)
 --   group  -- 3 columns; the widest item is ~184 ("Damage role available")
 --
 -- At 576 of usable width, 4x120 = 480 and 3x190 = 570 both fit.
@@ -264,10 +267,22 @@ LFGF.MY_FILTER_POPUP = "LFGFOREVER_SAVE_MY_FILTER"
 --   field -- the LFGRoles key the list panel tests, which is `dps` where the
 --            role token is DAMAGER. The mapping lives here, once, rather than
 --            being re-derived at the point of use.
+--
+-- Then, right of Damage, No bosses defeated: the players' twin of the Groups
+-- section's box under Has tank, with the same skull and a tooltip of its own
+-- (.claude/rules/bosses-defeated-filter.md). It is no role, so it is a set of
+-- its own ("players", panel.PlayerFilterChecks), and it starts UNTICKED
+-- among ticked roles (defaultChecked). Its words are wider than a column, so
+-- `spills`: MeasureLayout leaves it out of the column width and checks it
+-- against the content's width instead, and the class boxes keep their
+-- columns under the roles.
 local PLAYER_ROLE_ROWS = { {
 	{ set = "roles", field = "tank",   atlas = "groupfinder-icon-role-large-tank", label = L.ROLE_TANK },
 	{ set = "roles", field = "healer", atlas = "groupfinder-icon-role-large-heal", label = L.ROLE_HEALER },
 	{ set = "roles", field = "dps",    atlas = "groupfinder-icon-role-large-dps",  label = L.ROLE_DAMAGE },
+	{ set = "players", field = "noBossesDefeated", atlas = LFGF.BOSSES_DEFEATED_ATLAS,
+	  label = L.PLAYER_NO_BOSSES_DEFEATED, tooltip = L.PLAYER_NO_BOSSES_DEFEATED_TOOLTIP,
+	  defaultChecked = false, spills = true },
 } }
 
 -- The group criteria, as ROWS. The same three icons as above, asking a
@@ -276,12 +291,16 @@ local PLAYER_ROLE_ROWS = { {
 --
 --   row 1  "<role> role available" -- the group is SHORT of that role
 --   row 2  "Has <role>"            -- it already has enough
+--   row 3  "No bosses defeated"    -- it has killed no boss yet
 --
--- Two rows because three of these labels do not share one with the other two,
--- and because the split is the meaning: the first row is what a group still
--- wants, the second is what it already brings.
+-- The first two rows split by meaning: what a group still wants, then what it
+-- already brings. The third holds the one box that is not about roles, under
+-- Has tank, with the bosses-defeated skull a players-list row shows
+-- (LFGF.BOSSES_DEFEATED_ATLAS) and a tooltip, the only box here that needs
+-- one (.claude/rules/bosses-defeated-filter.md). Its row already existed for
+-- the "No groups with..." dropdown, so the section keeps its height.
 --
--- All five labels are OUR words (core/locale.lua); the client has no strings for
+-- All six labels are OUR words (core/locale.lua); the client has no strings for
 -- any of them.
 local GROUP_FILTER_ROWS = {
 	{
@@ -298,7 +317,16 @@ local GROUP_FILTER_ROWS = {
 		{ set = "group", field = "hasHealer", atlas = "groupfinder-icon-role-large-heal",
 		  label = L.GROUP_HAS_HEALER },
 	},
+	{
+		{ set = "group", field = "noBossesDefeated", atlas = LFGF.BOSSES_DEFEATED_ATLAS,
+		  label = L.GROUP_NO_BOSSES_DEFEATED, tooltip = L.GROUP_NO_BOSSES_DEFEATED_TOOLTIP },
+	},
 }
+
+-- The Has row: the two class dropdowns start in the cell after its last box
+-- (Has healer), "Has class" on it and "No groups with..." on the row under
+-- it, whatever the rows below hold.
+local GROUP_CLASS_ROW = 2
 
 -------------------------------------------------------
 ---------- Sections
@@ -306,7 +334,7 @@ local GROUP_FILTER_ROWS = {
 
 
 -- A text link at the right end of a section's title line (Reset filters,
--- Clear chat, Clear player rating): Shared.AddHeaderLink,
+-- Clear chat): Shared.AddHeaderLink,
 -- core/filterpanel_shared.lua.
 local AddHeaderLink = Shared.AddHeaderLink
 
@@ -438,7 +466,7 @@ local function BuildDungeonDistanceRow(panel, section)
 	label:SetText(L.DUNGEON_DISTANCE)
 	label:SetPoint("LEFT", section.Content, "TOPLEFT", x + LEVEL_LABEL_INSET_X, rowCentre)
 
-	local dropdown = CreateFrame("DropdownButton", nil, section.Content, "WowStyle1DropdownTemplate")
+	local dropdown = LFGF.CreateDropdown(section.Content, "WowStyle1DropdownTemplate")
 	dropdown:SetWidth(panel.Layout.dungeonDistanceDropdownWidth)
 	dropdown:SetPoint("LEFT", section.Content, "TOPLEFT",
 		controlX + LFGF.GROUP_CLASS_DROPDOWN_INSET, rowCentre)
@@ -499,6 +527,8 @@ local function FilterSnapshot(panel)
 	local minLevel, maxLevel = panel.LevelRange:GetLevelRange()
 	return {
 		playerRoles = RowSnapshot(panel.PlayerRoleChecks),
+		-- The Find players section's No bosses defeated, right of Damage.
+		playerFilters = RowSnapshot(panel.PlayerFilterChecks),
 		-- The class boxes (core/filterpanel_playerclass.lua), every class
 		-- named.
 		playerClasses = RowSnapshot(panel.PlayerClassChecks),
@@ -542,6 +572,7 @@ local function ApplyFilters(panel, filters)
 	for key, checks in pairs({
 		groupFilters = panel.GroupFilterChecks,
 		playerRoles = panel.PlayerRoleChecks,
+		playerFilters = panel.PlayerFilterChecks,
 		playerClasses = panel.PlayerClassChecks,
 	}) do
 		local section = filters and filters[key]
@@ -593,10 +624,8 @@ end
 -------------------------------------------------------
 ---------- The tabs
 -------------------------------------------------------
--- THREE TABS over one column: FILTERS, holding the filter sections; WHISPERS,
--- holding the log core/whisperlog.lua builds; and PLAYER RATINGS, holding
--- Blizzard's Recent Allies (core/playerratings.lua), shown only while its
--- setting is on.
+-- TABS over one column: FILTERS, holding the filter sections; WHISPERS,
+-- holding the log core/whisperlog.lua builds; and RAID MANAGER.
 --
 -- BLIZZARD'S TabSystem, not a pair of buttons of ours. Shared\TabSystem\ is
 -- gated only [ExcludeLoadGameType vanilla tbc] (Blizzard_SharedXML.toc:131-134),
@@ -799,8 +828,8 @@ local function BuildTabGlow(panel)
 	end, panel)
 end
 
---- Show or hide a tab that has a setting of its own (Player ratings, Raid
---- manager), by that setting.
+--- Show or hide a tab that has a setting of its own (Raid manager), by that
+--- setting.
 ---
 --- SetTabShown HIDES ONLY THE BUTTON (TabSystemTemplates.lua:328-331), as
 --- Blizzard's camelot Friends frame uses it for its own Recent Allies tab
@@ -821,7 +850,7 @@ end
 --- (92), or a label wider than that plus 10, which leaves it 5 px a side
 --- (UpdateTabWidth, TabSystemTemplates.lua:225-254). Its own knob,
 --- textPadding, is no way to promise a margin: it counts only once label and
---- padding pass 92, so a label near that width (the English "Player ratings")
+--- padding pass 92, so a label near that width
 --- gains nothing from it. So the width is set here, with the art mixin's own
 --- setter (:78-80), and only ever raised: a short label keeps Blizzard's 92.
 ---
@@ -830,7 +859,7 @@ end
 --- has already marked the strip dirty, and it lays out on the next frame
 --- (LayoutFrame.lua:78-100), with these widths.
 local function GiveTabLabelsRoom(panel)
-	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID, panel.ratingsTabID,
+	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID,
 			panel.raidManagerTabID }) do
 		local button = panel:GetTabButton(tabID)
 		local needed = button.Text:GetStringWidth() + 2 * TAB_LABEL_MARGIN
@@ -840,7 +869,7 @@ local function GiveTabLabelsRoom(panel)
 	end
 end
 
---- Build the strip and hand the four tabs their contents.
+--- Build the strip and hand the three tabs their contents.
 ---
 --- THE POOL IS REBUILT ON PURPOSE. TabSystemMixin:OnLoad reads self.tabTemplate
 --- when it creates the button pool (TabSystemTemplates.lua:281), and that field
@@ -900,21 +929,6 @@ local function BuildTabs(panel)
 	whispers:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ROW_PADDING, ROW_PADDING)
 	panel.WhisperLog = whispers
 
-	-- THE PLAYER RATINGS TAB: one section, "Recent allies", built and placed
-	-- exactly as the Whispers one, with the list under its rule.
-	local ratingsSection = BuildSection(panel, L.RECENT_ALLIES_SECTION_TITLE)
-	ratingsSection:SetHeight(ratingsSection.Title:GetStringHeight()
-		+ SECTION_TITLE_TO_RULE_GAP + SECTION_RULE_HEIGHT)
-	ratingsSection:SetPoint("TOPLEFT", panel.CategoryDropdown, "BOTTOMLEFT", 0,
-		-(FILTER_ROW_OVERHANG + SECTION_TOP_GAP))
-	panel.RatingsSection = ratingsSection
-
-	local ratings = LFGF.CreatePlayerRatings(panel)
-	ratings:SetPoint("TOPLEFT", ratingsSection.Divider, "BOTTOMLEFT", 0,
-		-SECTION_RULE_TO_CONTENT_GAP)
-	ratings:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -ROW_PADDING, ROW_PADDING)
-	panel.PlayerRatings = ratings
-
 	-- THE RAID MANAGER TAB: its content is built by its own file
 	-- (core/raidmanager.lua) and placed exactly where the Whispers section and
 	-- its log sit, the section's top to the log's bottom right.
@@ -934,7 +948,6 @@ local function BuildTabs(panel)
 		panel.MiscellaneousSection)
 	panel.whispersTabID = panel:AddNamedTab(LFGF.WHISPERS_TAB_TITLE,
 		whispersSection, whispers)
-	panel.ratingsTabID = panel:AddNamedTab(L.PLAYER_RATINGS, ratingsSection, ratings)
 	panel.raidManagerTabID = panel:AddNamedTab(L.RAID_MANAGER, raidManager)
 	GiveTabLabelsRoom(panel)
 
@@ -945,11 +958,6 @@ local function BuildTabs(panel)
 	BuildMyFilterControls(panel)
 	panel.ClearChatLink = AddHeaderLink(whispersSection,
 		LFGF.CLEAR_CHAT_LABEL, function() whispers:Clear() end)
-	-- Always on, by the author's decision (2026-11-14): with nobody rated the
-	-- popup still opens, and its Okay says why it is off. Looked up when
-	-- clicked; core/playerratings.lua owns the popup.
-	panel.ClearPlayerRatingLink = AddHeaderLink(ratingsSection,
-		L.CLEAR_PLAYER_RATING, function() LFGF.ShowClearPlayerRating() end)
 
 	BuildTabGlow(panel)
 
@@ -958,14 +966,9 @@ local function BuildTabs(panel)
 	-- element of every tab is left showing.
 	panel:SetTab(panel.filtersTabID)
 
-	-- The Player ratings and Raid manager tabs follow their settings, now and
-	-- on every change (core/settings.lua announces each). Owned by the panel,
-	-- whose other callbacks are on other events: one callback per owner per
-	-- event.
-	ShowOptionalTab(panel, panel.ratingsTabID, LFGF.ShowPlayerRatings())
-	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_RATINGS_CHANGED, function(_, shown)
-		ShowOptionalTab(panel, panel.ratingsTabID, shown == true)
-	end, panel)
+	-- The Raid manager tab follows its setting, now and on every change
+	-- (core/settings.lua announces it). Owned by the panel, whose other
+	-- callbacks are on other events: one callback per owner per event.
 	ShowOptionalTab(panel, panel.raidManagerTabID, LFGF.ShowRaidManager())
 	EventRegistry:RegisterCallback(LFGF.EVENT_RAID_MANAGER_CHANGED, function(_, shown)
 		ShowOptionalTab(panel, panel.raidManagerTabID, shown == true)
@@ -1187,15 +1190,35 @@ local function MeasureLayout(panel, headerRoom)
 
 	--- The column width a grid needs: its widest label's end, never below
 	--- `minimum`. Checkbox labels are GameFontNormalSmall, UICheckButtonTemplate's
-	--- own (CheckButtonTemplates.xml:54).
+	--- own (CheckButtonTemplates.xml:54). A cell that `spills` is left out: it
+	--- is measured by SpillEnd instead.
 	local function Column(rows, minimum)
 		local width = minimum
 		for _, row in ipairs(rows) do
 			for _, cell in ipairs(row) do
-				width = math.max(width, CHECK_LABEL_X + Width(cell.label, "GameFontNormalSmall"))
+				if not cell.spills then
+					width = math.max(width, CHECK_LABEL_X + Width(cell.label, "GameFontNormalSmall"))
+				end
 			end
 		end
 		return width
+	end
+
+	--- Where the words of a grid's spilling cells end, from the content's
+	--- left: the cells before it, then the box, the icon and the words. The
+	--- content must be at least this wide, so a longer translation widens the
+	--- panel rather than running past its edge.
+	local function SpillEnd(rows, column)
+		local finish = 0
+		for _, row in ipairs(rows) do
+			for index, cell in ipairs(row) do
+				if cell.spills then
+					finish = math.max(finish, (index - 1) * column + CHECK_LABEL_X
+						+ Width(cell.label, "GameFontNormalSmall"))
+				end
+			end
+		end
+		return finish
 	end
 
 	local function MostColumns(rows)
@@ -1247,8 +1270,7 @@ local function MeasureLayout(panel, headerRoom)
 	local separatorWidth = HEADER_LINK_GAP + Width(LFGF.SEPARATOR, separator) + HEADER_LINK_GAP
 	-- Every Filters-tab title starts after its +/- and the gap, and is followed
 	-- by room for the warning a collapsed section can show (BuildHeader,
-	-- core/filterpanel_shared.lua). The Whispers and Recent allies titles have
-	-- neither.
+	-- core/filterpanel_shared.lua). The Whispers title has neither.
 	local headerIcons = Shared.COLLAPSE_ICON_WIDTH + Shared.COLLAPSE_ICON_TO_TITLE_GAP
 		+ Shared.TITLE_TO_WARNING_GAP + Shared.WARNING_ICON_SIZE
 	local function TitleWidth(text) return headerIcons + Width(text, "GameFontNormalLarge") end
@@ -1258,8 +1280,6 @@ local function MeasureLayout(panel, headerRoom)
 		+ separatorWidth + Width(LFGF.RESET_FILTERS_LABEL, link)
 	local whispersTitleLine = Width(LFGF.WHISPERS_SECTION_TITLE, "GameFontNormalLarge")
 		+ MIN_ROW_GAP + Width(LFGF.CLEAR_CHAT_LABEL, link)
-	local ratingsTitleLine = Width(L.RECENT_ALLIES_SECTION_TITLE, "GameFontNormalLarge")
-		+ MIN_ROW_GAP + Width(L.CLEAR_PLAYER_RATING, link)
 	-- The Miscellaneous row (core/filterpanel_miscellaneous.lua): the Playstyle
 	-- label in the checkbox labels' font, the gap and its dropdown's fixed
 	-- width; then the least gap, and the Languages label, gap and dropdown,
@@ -1281,7 +1301,7 @@ local function MeasureLayout(panel, headerRoom)
 	for _, text in ipairs(LFGF.GroupClassFilterTexts()) do
 		groupClassText = math.max(groupClassText, Width(text, "GameFontHighlight"))
 	end
-	local groupClassRow = #GROUP_FILTER_ROWS[#GROUP_FILTER_ROWS] * groupColumn
+	local groupClassRow = #GROUP_FILTER_ROWS[GROUP_CLASS_ROW] * groupColumn
 		+ LFGF.GROUP_CLASS_DROPDOWN_INSET + Shared.DROPDOWN_TEXT_INSETS
 		+ groupClassText
 
@@ -1303,9 +1323,10 @@ local function MeasureLayout(panel, headerRoom)
 	local raidControlButtons = RAID_MANAGER_SCROLL_BAR_ROOM + LFGF.RaidControlsRowWidth(Width)
 
 	local content = math.max(MostColumns(PLAYER_ROLE_ROWS) * playerColumn,
+		SpillEnd(PLAYER_ROLE_ROWS, playerColumn),
 		MostColumns(classRows) * playerColumn,
 		MostColumns(GROUP_FILTER_ROWS) * groupColumn,
-		searchRow, groupTitleLine, whispersTitleLine, ratingsTitleLine, playstyleRow,
+		searchRow, groupTitleLine, whispersTitleLine, playstyleRow,
 		groupClassRow,
 		TitleWidth(LFGF.ROLE_SECTION_TITLE), TitleWidth(L.CLASS_SECTION_TITLE),
 		TitleWidth(LFGF.MISCELLANEOUS_SECTION_TITLE), raidTitles, raidLootChecks, raidControlButtons)
@@ -1319,7 +1340,7 @@ local function MeasureLayout(panel, headerRoom)
 	-- with every tab shown, the widest the strip can be.
 	local tabStrip = TAB_STRIP_INSET_X
 	for index, label in ipairs({ LFGF.FILTERS_TAB_TITLE, LFGF.WHISPERS_TAB_TITLE,
-			L.PLAYER_RATINGS, L.RAID_MANAGER }) do
+			L.RAID_MANAGER }) do
 		tabStrip = tabStrip + math.max(TAB_MIN_WIDTH,
 			Width(label, TAB_LABEL_FONT) + 2 * TAB_LABEL_MARGIN)
 		if index > 1 then
@@ -1381,15 +1402,6 @@ function LFGF.CreateFilterPanel(parent, headerRoom)
 		return false
 	end
 
-	--- Switch to the Player ratings tab, while its setting shows it. Called by
-	--- LFGF.OpenPlayerRatings (core/window.lua). SetTab, so the tab's list is
-	--- shown and the other tabs' content hidden (TabSystemOwner.lua:46-51).
-	function panel:ShowPlayerRatingsTab()
-		if LFGF.ShowPlayerRatings() then
-			self:SetTab(self.ratingsTabID)
-		end
-	end
-
 	--- Switch to the Raid manager tab, while its setting shows it, on Raid
 	--- controls (core/raidmanager.lua, ShowControls). Called by
 	--- LFGF.OpenRaidManager (core/window.lua).
@@ -1446,28 +1458,29 @@ function LFGF.CreateFilterPanel(parent, headerRoom)
 		GROUP_FILTER_ROWS, false, panel.Layout.groupColumn, "groups")
 	panel.GroupFilterChecks = groupChecks.group
 	-- The two class filters (core/filterpanel_groupclasses.lua): "Has class"
-	-- takes the cell after the last box ("Has healer"), beside the
-	-- boxes it reads like, and "No groups with..." the same cell of a THIRD
-	-- row, right under it. PLACED FROM THE ROWS, each centred on its row like
-	-- the boxes' labels. The section
-	-- then grows by that row, as the role section does for its Level row
-	-- (BuildLevelRow).
+	-- takes the cell after the Has row's last box ("Has healer"), beside the
+	-- boxes it reads like, and "No groups with..." the same cell of the THIRD
+	-- row, right under it, beside No bosses defeated. PLACED FROM THE ROWS,
+	-- each centred on its row like the boxes' labels. The section is as tall
+	-- as the lower of the two: the boxes' rows, or the dropdowns'.
 	do
-		local lastRow = #GROUP_FILTER_ROWS
-		local column = #GROUP_FILTER_ROWS[lastRow] + 1
-		local x, requiredTop = GridCell(column, lastRow, panel.Layout.groupColumn)
-		local _, excludedTop = GridCell(column, lastRow + 1, panel.Layout.groupColumn)
+		local column = #GROUP_FILTER_ROWS[GROUP_CLASS_ROW] + 1
+		local x, requiredTop = GridCell(column, GROUP_CLASS_ROW, panel.Layout.groupColumn)
+		local _, excludedTop = GridCell(column, GROUP_CLASS_ROW + 1, panel.Layout.groupColumn)
 		LFGF.BuildGroupClassFilters(panel, panel.GroupSection, x,
 			requiredTop - ROLE_ROW_HEIGHT / 2, excludedTop - ROLE_ROW_HEIGHT / 2)
-		SizeSection(panel.GroupSection, lastRow + 1)
+		SizeSection(panel.GroupSection, math.max(#GROUP_FILTER_ROWS, GROUP_CLASS_ROW + 1))
 	end
 
 	-- ALL ON for the players section: every role ticked means "show
 	-- everyone", which is the right start for a filter nobody has touched.
+	-- No bosses defeated, right of Damage, starts off (its own
+	-- defaultChecked): ticked, it would hide players.
 	local roleChecks
 	panel.RoleSection, roleChecks = BuildRoleCheckSection(panel, LFGF.ROLE_SECTION_TITLE,
 		PLAYER_ROLE_ROWS, true, panel.Layout.playerColumn, "roles")
 	panel.PlayerRoleChecks = roleChecks.roles
+	panel.PlayerFilterChecks = roleChecks.players
 	-- The Level row is the section's second row: it narrows the same solo
 	-- players the role boxes do, so it shares their heading.
 	BuildLevelRow(panel, panel.RoleSection)

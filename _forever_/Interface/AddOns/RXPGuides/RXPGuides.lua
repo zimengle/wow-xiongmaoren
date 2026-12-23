@@ -317,7 +317,7 @@ function addon.GetStepQuestReward(titleOrId)
     if not element then return 0 end
     if not addon.settings.profile.enableQuestChoiceRecommendation then return 0,element end
 
-    return (element.reward >= 0 and element.reward or 0), element
+    return math.max(element.reward or 0, 0), element
 end
 
 function addon.IsPlayerSpell(id)
@@ -2475,6 +2475,25 @@ function addon.v2.events:Setup()
     addon.v2.events:Register("QuestDataLoaded")
     addon.v2.events:Register("GuideStepsChanged")
     addon.v2.events:Register("GuideWindowRefresh")
+
+    if addon.tips and addon.tips:CanEmergencyActions() then
+        addon.v2.events:Register("InventoryUpdated")
+        addon.v2.events:Register("ActionBarsUpdated")
+        addon.v2.events:Register("SpellsUpdated")
+        addon.v2.events:RegisterEvent("BAG_UPDATE_DELAYED")
+        addon.v2.events:RegisterEvent("UNIT_INVENTORY_CHANGED")
+        addon.v2.events:BAG_UPDATE_DELAYED()
+        addon.v2.events:Trigger("ActionBarsUpdated")
+        addon.v2.events:RegisterEvent("ACTIONBAR_SLOT_CHANGED", function()
+            addon.v2.events:Trigger("ActionBarsUpdated")
+        end)
+        addon.v2.events:RegisterEvent("PLAYER_ENTERING_WORLD", function()
+            C_Timer.After(0, function() addon.v2.events:Trigger("ActionBarsUpdated") end)
+        end)
+        addon.v2.events:RegisterEvent("SPELLS_CHANGED", function()
+            addon.v2.events:Trigger("SpellsUpdated")
+        end)
+    end
 end
 
 function addon.v2.events:Register(key)
@@ -2488,6 +2507,25 @@ function addon.v2.events:Trigger(key, ...)
 
     self:SendMessage(self.messagePrefix .. key, ...)
 end
+
+function addon.v2.events:BAG_UPDATE_DELAYED()
+    self:Trigger("InventoryUpdated", addon.CatalogInventory())
+end
+
+function addon.v2.events:UNIT_INVENTORY_CHANGED(_, unit)
+    if unit == "player" then self:BAG_UPDATE_DELAYED() end
+end
+
+function addon.v2.events:InventoryUpdated(_, inventory)
+    addon.tips:UpdateEmergencyItems(inventory)
+end
+
+function addon.v2.events:ActionBarsUpdated()
+    addon.tips:CatalogActionBars()
+    addon.tips:UpdateEmergencySpells()
+end
+
+function addon.v2.events:SpellsUpdated() addon.tips:UpdateEmergencySpells() end
 
 function addon.v2.events:UpdateActiveSteps(_, activeSteps, name)
     if name == addon.player.name then

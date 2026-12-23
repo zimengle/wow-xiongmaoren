@@ -1535,7 +1535,7 @@ step
     .target 古尔弗
 step
     .goto Bloodmyst Isle,63.5,88.8
-	.zone Bloodmyst Isle >> 前往 秘血岛
+	.zone Bloodmyst Isle >> 前往秘血岛
 step
     .goto Bloodmyst Isle,63.426,88.787
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|t与 |cRXP_FRIENDLY_奥纳尔|r 对话

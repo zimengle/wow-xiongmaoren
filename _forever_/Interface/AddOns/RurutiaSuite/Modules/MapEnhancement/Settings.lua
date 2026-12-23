@@ -50,14 +50,14 @@ local function BuildPage(context, module)
     })
     general:Row():Checkbox("showZoneLevels", {
         text = "区域等级",
-        tooltip = "默认开启。大陆地图悬停区域时补充客户端组队推荐等级，按角色等级着色；已有等级或缺少已核实数据时保留原生显示。检测到地图冲突插件时暂停。",
+        tooltip = "鼠标指向大陆地图区域时显示推荐等级，并按当前等级着色。",
         getValue = function() return module:GetProfile().showZoneLevels ~= false end,
         onChange = function(_, value) module:SetOption("showZoneLevels", value) page:Refresh("option") end,
     })
     local revealRow = general:Row()
     revealRow:Checkbox("showUnexplored", {
         text = "显示未探索",
-        tooltip = "默认开启，使用原生地图素材显示未探索地形，缺少素材时保留迷雾。仅改变显示，不影响探索进度。",
+        tooltip = "显示大地图上还没探索过的区域，可点右侧齿轮调整压暗颜色。",
         getValue = function() return module:GetProfile().showUnexplored ~= false end,
         onChange = function(_, value) module:SetOption("showUnexplored", value) page:Refresh("option") end,
     })
@@ -137,14 +137,14 @@ local function BuildPage(context, module)
             },
         },
     })
-    general:Description("先开启导航中的总开关，移动与缩放设置才会生效。关闭单项操作会保留已保存的布局；停用模块恢复接管前的原生布局。")
-    page:Section("使用说明"):Description("仅调整窗口化世界地图（含任务面板）。地图内容区域保留原生平移、缩放与点击；最大化使用原生布局，返回窗口化后恢复保存的位置与比例。「显示未探索」补画未探索区域并叠加遮罩，已探索区域与探索进度保持原生。")
+    general:Description("开启左侧总开关后生效，关闭模块可恢复暴雪默认地图。")
+    page:Section("使用说明"):Description("拖动标题栏移动任务地图，拖动右下角调整大小，最大化地图保持原生样式。")
     page:Section("当前状态"):Description(function() return module:GetStatusText() or "" end)
 
     page:FooterActions({ columns = 3 })
         :Button("preview", { action = "preview",
             getText = function() return module.previewEnabled and "结束预览" or "预览地图" end,
-            tooltip = "打开真实地图；结束预览时，仅关闭由本次预览打开的地图。",
+            tooltip = "打开大地图查看位置和缩放效果。",
             onAction = function() module:TogglePreview(not module.previewEnabled) end,
             onDeactivate = function() if module.previewEnabled then module:TogglePreview(false) end end,
         })
@@ -153,12 +153,12 @@ local function BuildPage(context, module)
             onAction = function() return module:ResetPosition() end,
         })
         :Button("restoreDefaults", { action = "restoreDefaults",
-            text = "恢复默认", tooltip = "只恢复地图增强的设置与位置。",
+            text = "恢复默认", tooltip = "恢复本模块默认设置。",
             onAction = function()
                 page:ShowTextDialog({
                     title = "恢复地图增强默认设置", confirmLabel = "恢复默认",
-                    description = "仅恢复地图增强，不影响其他模块或第三方插件配置。",
-                    value = "开启地图增强，允许移动与缩放，任务地图水平居中、比例130%，默认位置下移10px；开启区域等级；开启显示未探索并使用黑色35%遮罩；最大化大地图保持原生比例。",
+                    description = "恢复本模块默认设置？",
+                    value = "将重置地图位置、缩放比例、区域等级及未探索遮罩设置。",
                     onConfirm = function()
                         local ok, reason = module:RestoreDefaults()
                         if ok == false then return false, reason end

@@ -111,6 +111,7 @@ local function TalentPageOn()
     return (tf and tf.IsShown and tf:IsShown()) and true or false
 end
 NP.TalentPageOn = TalentPageOn
+local PtsCopy
 local applyBtn, resetBtn, viewBtn, seqBtn, planHeader, skillHeader
 local needCard, needAmount, spentCard, spentAmount
 local LinkOK, LinkBlockName
@@ -149,9 +150,26 @@ local function NativeTabSkinned()
     local T = NP.frame or (_G.PlayerSpellsFrame and _G.PlayerSpellsFrame.TalentsFrame)
     local ts = T and T.TabSystem
     local t = ts and ts.tabs and ts.tabs[1]
-    if not (t and t.Left and t.Left.GetTexture) then return false end
-    local tex = t.Left:GetTexture()
-    return tex == nil or tex == '' or tex == 0
+    if not t then return false end
+    local Left = t.Left
+    if type(Left) == 'table' and type(Left.GetTexture) == 'function' then
+        local ok, tex = pcall(Left.GetTexture, Left)
+        return ok and (tex == nil or tex == '' or tex == 0)
+    end
+    local okFuncs = t.GetRegions
+    if type(okFuncs) == 'function' then
+        local ok, regions = pcall(t.GetRegions, t)
+        if ok and type(regions) == 'table' then
+            for i = 1, #regions do
+                local r = regions[i]
+                if type(r) == 'table' and type(r.GetTexture) == 'function' then
+                    local ok2, tex = pcall(r.GetTexture, r)
+                    if ok2 and (tex == nil or tex == '' or tex == 0) then return true end
+                end
+            end
+        end
+    end
+    return false
 end
 
 local function SkinTabEUI()
@@ -277,7 +295,7 @@ local function SaveSim()
             if n > 0 then pts[t][i] = n end
         end
     end
-    DB().sim = { cls = NP.cls, pts = pts, view = NP.viewMode }
+    DB().sim = { cls = NP.cls, pts = pts, view = NP.viewMode, pi = NP.planIdx }
 end
 
 local function AllocSame(a, b)
@@ -292,17 +310,6 @@ end
 local function RestoreSim()
     local s = DB().sim
     if type(s) ~= 'table' or s.cls ~= NP.cls then return false end
-    if s.pi and DB().cur == nil then
-        local pl = Plans() or {}
-        local hit = nil
-        if type(s.pts) == 'table' then
-            for i = 2, #pl do
-                if AllocSame(s.pts, pl[i].alloc or {}) then hit = i break end
-            end
-        end
-        if not hit then return false end
-        DB().cur = hit
-    end
     if s.view then NP.viewMode = s.view end
     if type(s.pts) ~= 'table' then return false end
     local pts, any = { {}, {}, {} }, false
@@ -317,7 +324,69 @@ local function RestoreSim()
     end
     if not any then return false end
     NP.pts = pts
+    local pl = Plans() or {}
+    local idx = DB().cur
+    if idx and pl[idx] then
+        NP.plan, NP.planIdx = pl[idx], idx
+        NP.curSeen = idx
+        NP.planVsBuild = nil
+        NP.selPts = PtsCopy(pts)
+        NP.seqFor, NP.seqCache = nil, nil
+        return true
+    end
+    if idx == nil then
+        for i = 1, #pl do
+            if SameAlloc(pts, pl[i].alloc or {}) then
+                DB().cur = i
+                NP.plan, NP.planIdx = pl[i], i
+                NP.curSeen = i
+                NP.planVsBuild = nil
+                NP.selPts = PtsCopy(pts)
+                NP.seqFor, NP.seqCache = nil, nil
+                return true
+            end
+        end
+    end
+    NP.plan, NP.planIdx = nil, nil
+    NP.planVsBuild = nil
     return true
+end
+
+local function PlanMatched()
+    local idx = NP.planIdx
+    local pl = idx and (Plans() or {})[idx]
+    if not pl then return nil end
+    if not AllocSame(NP.pts, pl.alloc) then return false end
+    return pl
+end
+
+local function SyncPlanTag()
+    if NP.planIdx then
+        local list = Plans() or {}
+        if not list[NP.planIdx] then
+            NP.plan, NP.planIdx, NP.planVsBuild = nil, nil, nil
+            DB().cur = nil
+            NP.curSeen = nil
+            NP.seqFor, NP.seqCache = nil, nil
+        end
+    end
+    local hit = PlanMatched()
+    if hit then
+        if NP.plan ~= hit or NP.planIdx ~= DB().cur or DB().cur ~= NP.planIdx then
+            NP.plan, NP.planIdx = hit, DB().cur
+            NP.curSeen = DB().cur
+            NP.planVsBuild = nil
+            NP.seqFor, NP.seqCache = nil, nil
+        end
+        return
+    end
+    if NP.plan and not NP.planVsBuild then
+        NP.planVsBuild = NP.plan
+        NP.seqFor, NP.seqCache = nil, nil
+    end
+end
+function NP.SyncPlanTag()
+    SyncPlanTag()
 end
 
 local function MaxPoints()
@@ -554,6 +623,8 @@ local function BuildNode(t, i, nd)
             if cur > 0 then
                 pts[self.idx] = cur - 1
                 if pts[self.idx] <= 0 then pts[self.idx] = nil end
+                if NP.plan and not NP.planVsBuild and not PlanMatched() then NP.planVsBuild = NP.plan end
+                if NP.plan then NP.selPts = PtsCopy(NP.pts) end
                 Refresh()
                 if ns.ReliveTalentTip then ns.ReliveTalentTip(pts[self.idx] or 0) end
             end
@@ -576,6 +647,8 @@ local function BuildNode(t, i, nd)
             return
         end
         pts[self.idx] = cur + 1
+        if NP.plan and not NP.planVsBuild and not PlanMatched() then NP.planVsBuild = NP.plan end
+        if NP.plan then NP.selPts = PtsCopy(NP.pts) end
         Refresh()
         if ns.ReliveTalentTip then ns.ReliveTalentTip(pts[self.idx] or 0) end
     end)
@@ -870,8 +943,12 @@ end
 local function PlanName()
     local p = NP.plan or NP.RecPlan()
     if not p then return L['未选择方案'] end
-    if p.name and p.name ~= '' then return p.name end
-    return string.format(L['方案%d'], NP.planIdx or 1)
+    local nm
+    if p.name and p.name ~= '' then nm = p.name else nm = string.format(L['方案%d'], NP.planIdx or 1) end
+    if NP.plan and (NP.planVsBuild or (NP.planIdx and not PlanMatched())) then
+        return nm .. ' |cffb0b0b0' .. L['（已修改）'] .. '|r'
+    end
+    return nm
 end
 
 local function BuildLists()
@@ -974,6 +1051,31 @@ local function PtsAlloc()
     return a
 end
 
+PtsCopy = function(src)
+    local a = { {}, {}, {} }
+    if type(src) ~= 'table' then return a end
+    for t = 1, 3 do
+        for i, v in pairs(src[t] or {}) do a[t][i] = v end
+    end
+    return a
+end
+
+local function SaveSelPts()
+    if NP.plan or NP.planIdx then
+        NP.selPts = PtsCopy(NP.pts)
+    else
+        NP.selPts = nil
+    end
+end
+
+local function RestoreSelPts()
+    if NP.selPts then
+        NP.pts = PtsCopy(NP.selPts)
+        return true
+    end
+    return false
+end
+
 local function SyncCur()
     local c = DB().cur
     if c == NP.curSeen then return end
@@ -981,9 +1083,12 @@ local function SyncCur()
     local pl = (type(c) == 'number') and (Plans() or {})[c] or nil
     if pl then
         NP.plan, NP.planIdx = pl, c
+        NP.planVsBuild = nil
         ApplyAlloc(pl.alloc)
+        NP.selPts = PtsCopy(NP.pts)
     else
         NP.plan, NP.planIdx = nil, nil
+        NP.selPts = nil
     end
     NP.seqFor, NP.seqCache = nil, nil
 end
@@ -1810,6 +1915,7 @@ end
 Refresh = function()
     if not body then return end
     SyncCur()
+    SyncPlanTag()
     NP.SyncPlan()
     local unspent = MaxPoints() - TotalSpent()
     local smap = NP.seqMap
@@ -1932,7 +2038,16 @@ local function SeedFromRead(read)
     return true
 end
 
+function NP.ResetSim()
+    NP.pts = { {}, {}, {} }
+    NP.seeded = true
+    if NP.plan and not NP.planVsBuild then NP.planVsBuild = NP.plan end
+    NP.selPts = NP.plan and PtsCopy(NP.pts) or nil
+    Refresh()
+end
+
 function NP.SyncFromLive()
+    if RestoreSelPts() then return true end
     return SeedFromRead(LiveRead())
 end
 
@@ -2280,9 +2395,12 @@ ShowPlanMenu = function(anchor)
         r:SetScript('OnClick', function()
             NP.plan = rows[i].plan or { name = rows[i].label, alloc = alloc }
             NP.planIdx = rows[i].idx
+            NP.planVsBuild = nil
             DB().cur = rows[i].plan and rows[i].idx or nil
             NP.curSeen = DB().cur
+            NP.seqFor, NP.seqCache = nil, nil
             ApplyAlloc(alloc)
+            NP.selPts = PtsCopy(NP.pts)
             f:Hide()
             Refresh()
         end)
@@ -2336,8 +2454,10 @@ local function ImportDialog()
                 ApplyAlloc(Decode(str))
                 NP.plan = { name = L['导入方案'], alloc = PtsAlloc() }
                 NP.planIdx = nil
+                NP.planVsBuild = nil
                 DB().cur = nil
                 NP.curSeen = nil
+                NP.selPts = PtsCopy(NP.pts)
                 Refresh()
             end
         end,
@@ -2423,12 +2543,14 @@ local function BuildStrip()
 
     local bGet = MakeButton(strip, 110, L['获取当前天赋'], 456, 0)
     bGet:SetScript('OnClick', function()
-        if NP.SyncFromLive() then
+        if SeedFromRead(LiveRead()) then
             NP.seeded = true
             NP.plan = { name = L['当前天赋'], alloc = PtsAlloc() }
             NP.planIdx = nil
+            NP.planVsBuild = nil
             DB().cur = nil
             NP.curSeen = nil
+            NP.selPts = PtsCopy(NP.pts)
             Refresh()
             print('|cff46bf72[天赋]|r ' .. L['已读取角色当前天赋'])
         else
@@ -2478,9 +2600,7 @@ local function BuildApplyButton(T)
     hl:SetPoint('CENTER')
     hl:SetBlendMode('ADD')
     resetBtn:SetScript('OnClick', function()
-        NP.pts = { {}, {}, {} }
-        NP.seeded = true
-        Refresh()
+        NP.ResetSim()
     end)
     resetBtn:SetScript('OnEnter', function(self)
         TipBegin(self, 'ANCHOR_RIGHT')
@@ -2645,7 +2765,7 @@ local function NativeTabsPaint(on)
             for _, r in ipairs({ tab:GetRegions() }) do
                 if r and r.GetAtlas then
                     local ok, a = pcall(r.GetAtlas, r)
-                    if ok and a then
+                    if ok and type(a) == 'string' then
                         if string.find(a, 'activetab', 1, true) then
                             pcall(r.SetShown, r, sel)
                         elseif string.find(a, 'uiframe-tab', 1, true) then
@@ -2713,12 +2833,44 @@ local function ApplyState(on)
     if not (T and body) then return end
     if on then
         if not NP.pts then NP.pts = { {}, {}, {} } end
-        if not NP.seeded then
+        local firstSeed = not NP.seeded
+        if firstSeed then
+            NP.seeded = true
+            local how = 'none'
             if InCombat() then
                 SeedFromRead(LiveCached())
+                how = 'combat'
             else
-                NP.seeded = NP.SyncFromLive() or true
+                NP.SyncFromLive()
+                how = 'sync'
             end
+            local pl = Plans() or {}
+            local idx = DB().cur
+            if idx and pl[idx] then
+                NP.plan, NP.planIdx, NP.curSeen = pl[idx], idx, idx
+                NP.planVsBuild = nil
+                if not AllocSame(NP.pts, pl[idx].alloc) then ApplyAlloc(pl[idx].alloc) end
+                NP.selPts = PtsCopy(NP.pts)
+            else
+                if idx ~= nil and not pl[idx] then
+                    DB().cur = nil
+                    NP.curSeen = nil
+                    NP.plan, NP.planIdx, NP.planVsBuild = nil, nil, nil
+                end
+                if not NP.plan then
+                    for i = 1, #pl do
+                        if AllocSame(NP.pts, pl[i].alloc or {}) then
+                            DB().cur = i
+                            NP.plan, NP.planIdx, NP.curSeen = pl[i], i, i
+                            NP.planVsBuild = nil
+                            break
+                        end
+                    end
+                end
+            end
+            NP.seededHow = how
+        else
+            SyncPlanTag()
         end
         body:Show()
         if NP.seqLayer then NP.seqLayer:Hide() end
@@ -2824,6 +2976,7 @@ function NP.Enter()
     end
     NP.ours = true
     NP.paintPending = nil
+    if NP.selPts then NP.pts = PtsCopy(NP.selPts) end
     ApplyState(true)
     Refresh()
 end
@@ -2844,9 +2997,12 @@ function NP.Build(T)
     NP.pts = { {}, {}, {} }
     NP.plan = nil
     NP.planIdx = nil
+    NP.planVsBuild = nil
     NP.curSeen = nil
+    NP.selPts = nil
     if RestoreSim() then NP.seeded = true end
     SyncCur()
+    SyncPlanTag()
 
     body = CreateFrame('Frame', 'DungeonsForeverTalentPage', _G.UIParent)
     body.__dfMine = true
@@ -2943,6 +3099,7 @@ function NP.Build(T)
     NP.SyncShow()
     if not Mine() then NP.SyncPlan() end
     NativeSeqWatch()
+    if NP.BuildTabHook then NP.BuildTabHook(T) end
 end
 
 local function TabLabel()
@@ -2975,9 +3132,45 @@ local function FitTab(btn, ts)
     local w = ref and ref.GetWidth and ref:GetWidth() or 150
     if w and w > 0 then
         btn:SetWidth(w)
-        if btn.Text then btn.Text:SetWidth(w - 10) end
+        local fs = btn.Text
+        if type(fs) == 'table' and fs.SetWidth then fs:SetWidth(w - 10) end
     end
 end
+
+local function PendingFit(btn)
+    if not (btn and NP.frame) then return end
+    local ts = NP.frame.TabSystem
+    if type(ts) ~= 'table' then return end
+    FitTab(btn, ts)
+end
+
+local function HookTalentTabs(T)
+    if NP.tabHooked or not T then return end
+    NP.tabHooked = true
+    local ts = T.TabSystem
+    if type(hooksecurefunc) == 'function' and type(ts) == 'table' and type(ts.SetTabVisuallySelected) == 'function' then
+        hooksecurefunc(ts, 'SetTabVisuallySelected', function()
+            if NP.tab then
+                local s, l = Layer()
+                pcall(NP.tab.SetFrameStrata, NP.tab, s)
+                pcall(NP.tab.SetFrameLevel, NP.tab, l + 20)
+                PendingFit(NP.tab)
+            end
+        end)
+    end
+    if type(T.HookScript) == 'function' then
+        pcall(T.HookScript, T, 'OnShow', function()
+            if NP.tab then
+                local s, l = Layer()
+                pcall(NP.tab.SetFrameStrata, NP.tab, s)
+                pcall(NP.tab.SetFrameLevel, NP.tab, l + 20)
+                PendingFit(NP.tab)
+            end
+        end)
+    end
+end
+NP.HookTalentTabs = HookTalentTabs
+NP.BuildTabHook = HookTalentTabs
 
 local function BuildTab(ts)
     local tmpl = ts.tabTemplate or 'TabSystemButtonTemplate'
@@ -2987,6 +3180,7 @@ local function BuildTab(ts)
     end
     if not (ok and btn) then return false end
     local layS, layL = Layer()
+    PendingFit(btn)
     btn:SetFrameStrata(layS)
     btn:SetFrameLevel(layL + 20)
     btn:SetPoint('LEFT', ts, 'RIGHT', 1, 0)
@@ -3005,6 +3199,36 @@ local function BuildTab(ts)
     SkinTabEUI()
     ScheduleTabSkin()
     return true
+end
+
+local function TabOn()
+    if NP.tab then
+        return NP.tab.IsShown and NP.tab:IsShown() and true or false
+    end
+    local T = NP.frame or (_G.PlayerSpellsFrame and _G.PlayerSpellsFrame.TalentsFrame)
+    local tf = T and T.IsShown and T:IsShown()
+    local ts = T and T.TabSystem
+    return (tf and ts) and true or false
+end
+
+local function TabShown()
+    if NP.tab then
+        local show = TalentPageOn()
+        if NP.tab:IsShown() ~= show then NP.tab:SetShown(show) end
+        if NP.catcher then
+            local cs = show or TabOn()
+            if NP.catcher:IsShown() ~= cs then NP.catcher:SetShown(cs) end
+        end
+        return
+    end
+    if not NP.tabRetry then NP.tabRetry = 0 end
+    local ok = false
+    if NP.Init then ok = NP.Init() end
+    if ok then
+        NP.tabRetry = nil
+    else
+        NP.tabRetry = NP.tabRetry + 1
+    end
 end
 
 local function Follow()
@@ -3041,8 +3265,7 @@ local function Follow()
             if tfShown and NP.SyncPlan then NP.SyncPlan() end
         end
         local shown = TalentPageOn()
-        if NP.tab and NP.tab:IsShown() ~= shown then NP.tab:SetShown(shown) end
-        if NP.catcher and NP.catcher:IsShown() ~= shown then NP.catcher:SetShown(shown) end
+        TabShown()
         if not shown then
             if body and body:IsShown() then body:Hide() end
             if NP.seqLayer and NP.seqLayer:IsShown() then NP.seqLayer:Hide() end
@@ -3067,7 +3290,12 @@ local function Init()
     if not NP.tab then
         local ts = T.TabSystem
         if ts then BuildTab(ts) end
-    elseif NP.catcher and T.TabSystem then
+    end
+    if not NP.tab then return false end
+    NP.tabRetry = nil
+    HookTalentTabs(T)
+    if not NP.tab:IsShown() then NP.tab:Show() end
+    if NP.catcher and T.TabSystem then
         local c = NP.catcher
         c:ClearAllPoints()
         c:SetPoint('TOPLEFT', T.TabSystem, 'TOPLEFT', -2, 8)

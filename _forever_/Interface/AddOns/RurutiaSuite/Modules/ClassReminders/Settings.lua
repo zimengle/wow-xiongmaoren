@@ -34,8 +34,8 @@ local function RegisterRestoreDefaults(page, module, key, title)
         onAction = function()
             page:ShowTextDialog({
                 title = "恢复" .. title .. "默认设置", confirmLabel = "恢复默认",
-                description = "恢复本页提醒选项及页面开关。共享文字样式、位置和其他页面设置保持不变。",
-                value = "确认后恢复本页默认提醒开关。", onConfirm = function()
+                description = "恢复本页默认设置？",
+                value = "确认后恢复本页默认提醒开关，不影响共享文字样式和位置。", onConfirm = function()
                     if not module:RestorePageDefaults(key) then return false end
                     page:Refresh("defaults")
                     return true
@@ -86,41 +86,81 @@ local function AddInfiniteOptions(row, module, key)
             end,
         }
     end
-    if key == "arcaneBlast" then
-        local strata = Option("dropdown", "blastFrameStrata", "显示层级")
+    if key == "importantAuras" then
+        local rows = {}
+        local function Monitor(option, label, spellID)
+            local icon = module.adapter:GetTexture(spellID) or 134400
+            local entry = Option("checkbox", option, "|T" .. icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. label)
+            entry.height = 28
+            rows[#rows + 1] = entry
+            return entry
+        end
+        local function RefreshOnChange(entry)
+            local change = entry.onChange
+            entry.onChange = function(control, value)
+                if not change(control, value) then return false end
+                control.settingsPopoverOwner:Refresh()
+                return true
+            end
+        end
+        if module.isMage then RefreshOnChange(Monitor("arcaneBlast", "奥冲层数", 400573)) end
+        for _, group in ipairs(module.burstGroups) do
+            local entry = Monitor(group.key, group.label, group.icon)
+            if group.key == "garrote" then entry.tooltip = "只显示你施加在当前目标上的锁喉，切换目标时同步更新。" end
+            if group.key == "burstPotion" then entry.tooltip = "法术爆破、狂乱和屠兽药水" end
+        end
+        local function FullRow(kind, option, text)
+            local entry = Option(kind, option, text)
+            entry.fullRow = true
+            rows[#rows + 1] = entry
+            return entry
+        end
+        local tank = FullRow("checkbox", "armorTankOnly", "灵感、先祖坚韧仅坦克显示")
+        tank.height = 28
+        tank.tooltip = "优先使用队伍职责，未分配时按当前天赋判断。关闭后所有职责都可显示这两项。"
+        if module.isMage then
+            local mode = FullRow("dropdown", "blastHighlightMode", "奥冲剩余时间高亮")
+            mode.options = {fixed = "手动设置", smart = "智能匹配读条", off = "关闭高亮"}
+            mode.order = {"fixed", "smart", "off"}
+            mode.getVisible = function() return module.db.profile.arcaneBlast end
+            mode.getEnabled = function()
+                return CanEdit(module) and module.db.profile.importantAuras and module.db.profile.arcaneBlast
+            end
+            RefreshOnChange(mode)
+            local seconds = FullRow("slider", "blastHighlightSeconds", "低于几秒")
+            seconds.min, seconds.max, seconds.step, seconds.valueSuffix = 0.1, 5, 0.01, " 秒"
+            seconds.sliderValueWidth = 84
+            seconds.getVisible = function()
+                return mode.getVisible() and module.db.profile.blastHighlightMode == "fixed"
+            end
+            seconds.getEnabled = function() return mode.getEnabled() and seconds.getVisible() end
+        end
+        local size = FullRow("slider", "auraIconSize", "图标大小")
+        size.min, size.max, size.step = 16, 80, 1
+        size.tooltip = "默认 40。输入 /rsm 解锁后可边调整边预览，未启用的图标不会占位。"
+        local columns = FullRow("slider", "auraColumns", "每行图标数")
+        columns.min, columns.max, columns.step = 1, 8, 1
+        columns.tooltip = "默认每行 5 个，包含奥冲或锁喉。图标从当前位置向右排列。"
+        local direction = FullRow("dropdown", "auraRowDirection", "换行方向")
+        direction.options = {UP = "向上（默认）", DOWN = "向下"}
+        direction.order = {"UP", "DOWN"}
+        local strata = FullRow("dropdown", "blastFrameStrata", "显示层级")
         strata.options = {LOW = "低", MEDIUM = "中", HIGH = "高（默认）", DIALOG = "对话框",
             FULLSCREEN = "全屏", FULLSCREEN_DIALOG = "全屏对话框"}
         strata.order = {"LOW", "MEDIUM", "HIGH", "DIALOG", "FULLSCREEN", "FULLSCREEN_DIALOG"}
-        local level = Option("slider", "blastFrameLevel", "同层顺序")
+        local level = FullRow("slider", "blastFrameLevel", "同层顺序")
         level.min, level.max, level.step = 1, 100, 1
         level.tooltip = "显示层级相同时，数字越大越靠前。默认 20。"
-        local mode = Option("dropdown", "blastHighlightMode", "剩余时间高亮")
-        mode.options = {fixed = "手动设置", smart = "智能匹配读条", off = "关闭高亮"}
-        mode.order = {"fixed", "smart", "off"}
-        local changeMode = mode.onChange
-        mode.onChange = function(control, value)
-            if not changeMode(control, value) then return false end
-            control.settingsPopoverOwner:Refresh()
-            return true
-        end
-        local seconds = Option("slider", "blastHighlightSeconds", "低于几秒")
-        seconds.min, seconds.max, seconds.step, seconds.valueSuffix = 0.1, 5, 0.01, " 秒"
-        seconds.sliderValueWidth = 84
-        seconds.getVisible = function() return module.db.profile.blastHighlightMode == "fixed" end
-        seconds.getEnabled = function()
-            local p = module.db.profile
-            return CanEdit(module) and p.arcaneBlast and p.blastHighlightMode == "fixed"
-        end
-        row:Popover("arcaneBlastOptions", {
-            attachTo = key, title = "奥冲层数", tooltip = "设置奥冲剩余时间高亮和图标层级",
+        row:Popover("importantAuraOptions", {
+            attachTo = key, title = "重要光环", columns = 2, rowGap = 4, rows = rows,
+            tooltip = "从当前位置向右排列，满行后默认向上换行，空位自动补齐。",
             getTitle = function()
                 local p = module.db.profile
-                if p.blastHighlightMode ~= "smart" then return "奥冲层数" end
+                if not module.isMage or not p.arcaneBlast or p.blastHighlightMode ~= "smart" then return "重要光环" end
                 local cast = module:BlastCastSeconds()
-                if cast then return string.format("奥冲层数（按当前急速约 %.3f 秒）", cast) end
-                return string.format("奥冲层数（急速未知，使用 %.2f 秒）", p.blastHighlightSeconds)
+                if cast then return string.format("重要光环（奥冲读条约 %.3f 秒）", cast) end
+                return string.format("重要光环（急速未知，使用 %.2f 秒）", p.blastHighlightSeconds)
             end,
-            rows = {mode, seconds, strata, level},
         })
     elseif key == "food" then
         local duration = Option("dropdown", "foodDuration", "提示时长")
@@ -168,7 +208,7 @@ local function BuildClassPage(context, module)
                     onChange = function(control, value)
                         local ok = module:SetSetting(key, value)
                         if not ok then control:SetValue(module.db.profile[key], true) end
-                        if ok and module.settingGroups and (key == "food" or key == "arcaneBlast" or weaponWarningOptions[key]) then
+                        if ok and module.settingGroups and (key == "food" or key == "importantAuras" or weaponWarningOptions[key]) then
                             page:Refresh("reminder-options")
                         end
                         return ok
@@ -196,7 +236,7 @@ local function BuildGeneralTextPage(context, module)
     local section = page:Section("通用文字提醒")
     section:QuadRow():Checkbox("feast", {
         text = "大餐提醒",
-        tooltip = "检测并显示队伍中的大餐通告；仅在支持该能力的客户端可用。",
+        tooltip = "队友放餐桌或大餐时在屏幕中央提醒。",
         value = module.db.profile.feast,
         getValue = function() return module.db.profile.feast end,
         getEnabled = function()
@@ -242,7 +282,9 @@ function Settings:Register(module)
         local keywords = classDefinition.searchKeywords
         keywords[#keywords + 1] = "奥冲层数"
         keywords[#keywords + 1] = "奥术冲击"
-        for _, keyword in ipairs({"怒吼", "食物", "毒药", "武器附魔", "萨满", "风怒", "火舌", "冰封", "石化"}) do
+        for _, keyword in ipairs({"重要光环", "图标大小", "每行图标数", "换行方向", "锁喉", "绞喉", "奥术强化", "能量灌注", "激活", "爆发药水", "真言术：盾",
+            "灵感", "先祖坚韧", "先祖治疗", "法术爆破", "狂乱药水", "屠兽药水",
+            "怒吼", "食物", "毒药", "武器附魔", "萨满", "风怒", "火舌", "冰封", "石化"}) do
             keywords[#keywords + 1] = keyword
         end
     end

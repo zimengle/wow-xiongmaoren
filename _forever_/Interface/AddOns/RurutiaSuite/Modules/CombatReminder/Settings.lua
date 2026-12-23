@@ -124,12 +124,12 @@ local function BuildPage(context, module)
     })
     actions:Button("defaults", { action = "restoreDefaults",
         text = "恢复默认",
-        tooltip = "恢复战斗提醒与计时的全部默认设置，不影响其他模块。",
+        tooltip = "恢复本模块默认设置。",
         onAction = function()
             page:ShowTextDialog({
                 title = "恢复战斗提醒与计时默认设置",
                 confirmLabel = "恢复默认",
-                description = "将恢复整个战斗提醒与计时模块的默认设置，不影响其他模块。",
+                description = "恢复本模块默认设置？",
                 value = "显示开关、外观和位置等设置均会重置。",
                 onConfirm = function()
                     if module:ResetDefaults() == false then

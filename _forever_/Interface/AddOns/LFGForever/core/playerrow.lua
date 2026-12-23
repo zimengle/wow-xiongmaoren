@@ -1,16 +1,12 @@
 -- LFGForever -- core/playerrow.lua
 --
--- The player rows the right column draws, in two shapes, both a name, a guild /
--- friend icon, a level, a class icon and a line of text:
---   * the ONE-LINE row, everything on one line: the Whispers tab's log
---     (core/whisperlog.lua) builds its rows on it and adds its action line;
---   * the LISTING row, a copy of a solo player's row in the players list, the
---     text on a grey second line: the Player ratings tab (core/playerratings.lua).
+-- The one-line player row the right column draws: a name, a guild / friend
+-- icon, a level, a class icon and a line of text. The Whispers tab's log
+-- (core/whisperlog.lua) builds its rows on it and adds its action line.
 --
--- Published on LFGF.PlayerRow: Build / Fill for the one-line row, BuildListing /
--- FillListing for the listing row (each Build once per pooled frame, each Fill
--- on every fill), with HEIGHT, LISTING_HEIGHT and NAME_INSET_X for a caller
--- that lays something out around a row.
+-- Published on LFGF.PlayerRow: Build / Fill (Build once per pooled frame,
+-- Fill on every fill), with HEIGHT and NAME_INSET_X for a caller that lays
+-- something out around a row.
 local _, LFGF = ...
 -- Every word this file shows, from core/locale.lua (loaded first).
 local L = LFGF.L
@@ -149,8 +145,8 @@ function Row.Build(row)
 	classIcon:SetPoint("LEFT", level, "RIGHT", LEVEL_TO_ICON_GAP, 0)
 	row.ClassIcon = classIcon
 
-	-- THE TEXT SLOT: the whisper on the Whispers tab, the newest activity on the
-	-- Player ratings tab. Message by name, for the whisper it first held.
+	-- THE TEXT SLOT: the whisper on the Whispers tab. Message by name, for the
+	-- whisper it first held.
 	--
 	-- No width: two opposite anchors determine the rect, so the text takes
 	-- whatever the panel's width leaves. See .claude/context/patterns-ui.md.
@@ -234,106 +230,10 @@ function Row.Fill(row, data)
 end
 
 -------------------------------------------------------
----------- The listing row
--------------------------------------------------------
--- A COPY OF A SOLO PLAYER'S ROW in the players list, by the author's decision:
--- Blizzard's LFGBrowseSearchEntryTemplate (Mainline/Blizzard_LFGVanilla_Browse.xml
--- :139-237) as core/listpanel.lua lays it out for a solo player. Copied, not
--- inherited, because that template is defined in the LoadOnDemand Group Finder
--- (Blizzard_GroupFinder_VanillaStyle), which may not be loaded when this row is
--- built, and its scripts reach into Blizzard's own Browse frame.
-
--- The template's height (:140).
-Row.LISTING_HEIGHT = 52
-
--- A solo player's name: the PartyIcon's slot at TOPLEFT (8, -14) (:150-154),
--- plus NameSoloOffsetX, 5 (:142), as core/listpanel.lua anchors it. With a
--- guild / friend icon the icon takes this anchor and the name follows it.
-local LISTING_NAME_ANCHOR = { point = "TOPLEFT", relativePoint = "TOPLEFT", x = 13, y = -14 }
-
--- NameMaxWidth (:146), the players list's own clamp.
-local LISTING_NAME_MAX_WIDTH = 200
-
--- The name and level are 14 tall, the activity line 15 (:156, :169, :188).
-local LISTING_NAME_HEIGHT = 14
-local LISTING_TEXT_HEIGHT = 15
-
--- The activity line runs from under the name to this far in from the row's
--- right edge, so a long line is cut off inside the band rather than past it.
-local LISTING_TEXT_INSET_RIGHT = 8
-
---- Build a listing row's regions, once per pooled frame. The view sizes the
---- row (LISTING_HEIGHT); nothing here sets a height on the row.
----
---- `rightReserved`, if given, is the width the caller keeps free at the row's
---- right end for a control of its own (the Player ratings stars): the second
---- line ends that much further in.
-function Row.BuildListing(row, rightReserved)
-	-- The template's band and blue hover bar (:213-236). The bar sits in the
-	-- HIGHLIGHT layer, so the engine shows it while the mouse is over the row,
-	-- with no script of ours (Blizzard's row shows a hidden one from OnEnter).
-	local bg = row:CreateTexture(nil, "BACKGROUND")
-	bg:SetAtlas("groupfinder-highlightbar")
-	bg:SetPoint("TOPLEFT", row, "TOPLEFT", 3, -2)
-	bg:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -3, 0)
-	row.ResultBG = bg
-
-	local highlight = row:CreateTexture(nil, "HIGHLIGHT")
-	highlight:SetAtlas(ROW_HIGHLIGHT_ATLAS)
-	highlight:SetBlendMode("ADD")
-	highlight:SetPoint("TOPLEFT", row, "TOPLEFT", 3, -3)
-	highlight:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -3, -1)
-	row.Highlight = highlight
-
-	-- PLACED IN FillListing (the guild / friend icon may stand before it).
-	local name = row:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-	name:SetJustifyH("LEFT")
-	name:SetWordWrap(false)
-	name:SetHeight(LISTING_NAME_HEIGHT)
-	row.Name = name
-
-	row.Relation = LFGF.CreateRelationIcon(row)
-
-	-- The level hangs off the name, as Blizzard hangs it whenever the Discord
-	-- icon is hidden (Browse.lua:464-469); the class icon off the level (:174-179).
-	local level = row:CreateFontString(nil, "ARTWORK", "GameFontDisableLeft")
-	level:SetHeight(LISTING_NAME_HEIGHT)
-	level:SetPoint("BOTTOMLEFT", name, "BOTTOMRIGHT", 4, 0)
-	row.Level = level
-
-	local classIcon = row:CreateTexture(nil, "ARTWORK")
-	classIcon:SetSize(CLASS_ICON_SIZE, CLASS_ICON_SIZE)
-	classIcon:SetPoint("BOTTOMLEFT", level, "BOTTOMRIGHT", 3, -5)
-	row.ClassIcon = classIcon
-
-	-- THE SECOND LINE, grey, under the name: the template's ActivityName
-	-- (:187-192), which holds "Deadmines | Westfall" on a solo player's row.
-	-- Two TOP corner anchors give it a width without a centre-bearing point:
-	-- the name's bottom is 14 + 14 = 28 down, and the line starts 2 below it.
-	local activity = row:CreateFontString(nil, "ARTWORK", "GameFontDisableLeft")
-	activity:SetJustifyH("LEFT")
-	activity:SetWordWrap(false)
-	activity:SetHeight(LISTING_TEXT_HEIGHT)
-	activity:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
-	activity:SetPoint("TOPRIGHT", row, "TOPRIGHT", -(LISTING_TEXT_INSET_RIGHT + (rightReserved or 0)),
-		LISTING_NAME_ANCHOR.y - LISTING_NAME_HEIGHT - 2)
-	row.Activity = activity
-end
-
---- Fill a listing row from one player: data = { name, guid, classFilename,
---- level, text }, as Fill takes it. The text is the second line.
-function Row.FillListing(row, data)
-	FillPlayer(row, data, LISTING_NAME_ANCHOR, LISTING_NAME_MAX_WIDTH)
-	row.Activity:SetText(data.text)
-end
-
-
--------------------------------------------------------
 ---------- The right-click menu
 -------------------------------------------------------
--- BOTH LISTS OPEN THE SAME MENU, Blizzard's own: the Whispers tab's log on a
--- whisper's sender, and the Player ratings tab on a recent ally (the author's
--- decision, 2026-11-13). .claude/rules/player-ratings.md
+-- THE WHISPERS TAB'S LOG OPENS BLIZZARD'S OWN MENU on a whisper's sender
+-- (the author's decision, 2026-11-13).
 
 -- The menu Blizzard opens for a player you are not grouped with, and the tag it
 -- carries: UnitPopupManager:OpenMenu tags every root description
@@ -378,10 +278,10 @@ local menuModifierRegistered = false
 --- that wrapper builds its own contextData (:202-217) with nowhere to put the
 --- marker, and without one the modifier below would change the friends list's
 --- menu too. Everything the wrapper sets is set here: the name, chatTarget the
---- same name, a chat frame (Whisper hands it to ChatFrameUtil.SendTell,
---- UnitPopupSharedButtonMixins.lua:512), and the caller's fields (a GUID, a
---- chat line). The owner is the ROW, not the chat frame, so the menu closes
---- when the row does.
+--- same name, a chat frame (Blizzard's Whisper hands it to
+--- ChatFrameUtil.SendTell, UnitPopupSharedButtonMixins.lua:512, while Whisper
+--- in a popup is off), and the caller's fields (a GUID, a chat line). The
+--- owner is the ROW, not the chat frame, so the menu closes when the row does.
 ---
 --- REFUSED OUTRIGHT WHEN THE NAME CANNOT BE READ. Blizzard's code works on it
 --- as a string: UnitPopupManager:OpenMenu splits it while regional unique names
@@ -392,13 +292,13 @@ local menuModifierRegistered = false
 ---
 --- ENTRIES OF A LIST'S OWN: addEntries, when given, is called with the menu's
 --- root description after Blizzard has built it, and may append to it (the
---- Player ratings tab's Rate a player). Appended, because Menu.ModifyMenu
+--- the Whispers tab's View character armory). Appended, because Menu.ModifyMenu
 --- runs after Blizzard's generator (Menu.lua:2751-2764), so they come last.
 ---
 --- TAINT, stated rather than hidden: the menu is built in our tainted stack,
---- as core/listpanel.lua's copy of Blizzard's search-entry menu is. The one
---- entry that breaks is Copy Character Name, which opens our copy popup
---- instead (below).
+--- as core/listpanel.lua's copy of Blizzard's search-entry menu is. Two
+--- entries break: Copy Character Name, which opens our copy popup instead, and
+--- Whisper, which opens our whisper popup instead (both below).
 function Row.OpenMenu(row, name, fields, addEntries)
 	name = LFGF.Readable(name, nil)
 	if name == nil then
@@ -438,8 +338,7 @@ end
 --- words, its place and its CanShow (not shown for yourself or a Battle.net
 --- account, UnitPopupSharedButtonMixins.lua:1529-1536), and opens our popup
 --- (LFGF.ShowCopyCharacterName, core/main.lua) with the name in a box, for the
---- player's own Ctrl+C. The popup is the same kind Rate a player opens from
---- this menu, and nothing new is written on Blizzard's side: the description
+--- player's own Ctrl+C. Nothing new is written on Blizzard's side: the description
 --- was built in our call, and the entry was greyed out the same way before
 --- (SetEnabled, :830).
 ---
@@ -510,8 +409,45 @@ local function AddWoWFriend(rootDescription, name)
 	end), 2)
 end
 
---- The one modifier: Copy Character Name opens our copy popup, Add WoW Friend
---- goes first, then the entries the list asked for.
+--- Make Blizzard's Whisper open LFG Forever's whisper popup, while Whisper in
+--- a popup is on.
+---
+--- BLIZZARD'S CLICK TAINTS THE CHAT. UnitPopupWhisperButtonMixin:OnClick calls
+--- ChatFrameUtil.SendTell (UnitPopupSharedButtonMixins.lua:494-514), and the
+--- menu was opened from our click, so the chat box opens in our tainted stack
+--- and Blizzard's chat-box state is left written by this addon: a player's
+--- whisper then failed in HistoryKeeper.lua:9 (.claude/rules/chat-box-taint.md,
+--- .claude/rules/whisper-popup.md).
+---
+--- THE SAME LEVER AS COPY CHARACTER NAME (above): a new responder, matched on
+--- Blizzard's own label (WHISPER), so the entry keeps its words, its place and
+--- its CanShow. The name is the list's own (MENU_FULL_NAME); one that cannot
+--- be keyed greys the entry out. The menu closes on the click.
+---
+--- WHILE THE SETTING IS OFF, nothing here runs and Blizzard's click stays, as
+--- the setting's tooltip says. Read each time a menu is built.
+local function OfferWhisperPopup(rootDescription, name)
+	if not LFGF.WhisperInPopup() then
+		return
+	end
+	for _, elementDescription in rootDescription:EnumerateElementDescriptions() do
+		if MenuUtil.GetElementText(elementDescription) == WHISPER then
+			if LFGF.PlayerKey(name) == nil then
+				elementDescription:SetEnabled(false)
+			else
+				elementDescription:SetResponder(function()
+					LFGF.ShowWhisperPopup(name)
+					return MenuResponse.Close
+				end)
+			end
+			return
+		end
+	end
+end
+
+--- The one modifier: Copy Character Name opens our copy popup, Whisper our
+--- whisper popup, Add WoW Friend goes first, then the entries the list asked
+--- for.
 ---
 --- SCOPED BY THE MARKER, and that is the important part. A modifier registered
 --- for this tag fires for EVERY FRIEND menu in the game -- the friends list, a
@@ -523,6 +459,7 @@ local function ModifyOurMenu(_, rootDescription, contextData)
 		return
 	end
 	OfferCopyCharacterName(rootDescription, contextData[MENU_FULL_NAME])
+	OfferWhisperPopup(rootDescription, contextData[MENU_FULL_NAME])
 	AddWoWFriend(rootDescription, contextData[MENU_FULL_NAME])
 	local addEntries = contextData[MENU_ENTRIES]
 	if addEntries then

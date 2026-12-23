@@ -134,6 +134,13 @@ function C.InviteUnit(target)
     return ok
 end
 
+function C.DeclineGroupInvite()
+    if type(_G.DeclineGroup) ~= "function" then return false end
+    local ok = pcall(_G.DeclineGroup)
+    if ok and type(_G.StaticPopup_Hide) == "function" then pcall(_G.StaticPopup_Hide, "PARTY_INVITE") end
+    return ok
+end
+
 function C.AcceptGroupInvite()
     if type(_G.AcceptGroup) ~= "function" then return false end
     local ok = pcall(_G.AcceptGroup)
@@ -239,4 +246,15 @@ function C.SaveBindings(scope)
     if type(SaveBindings) ~= "function" then return false end
     local ok, result = pcall(SaveBindings, scope)
     return ok and result ~= false
+end
+
+function C.ReportResult(id, leader, kind)
+    if kind ~= "advertisement" and kind ~= "listing" then return false end
+    local key = kind == "advertisement" and "LFGBrowseUtil_ReportAdvertisement" or "LFGBrowseUtil_ReportListing"
+    if type(_G[key]) ~= "function" then
+        if not C_AddOns or not C_AddOns.LoadAddOn then return false end
+        C_AddOns.LoadAddOn("Blizzard_GroupFinder_VanillaStyle")
+    end
+    if type(_G[key]) ~= "function" then return false end
+    return pcall(_G[key], id, leader)
 end

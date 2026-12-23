@@ -94,7 +94,7 @@ local function MeetingStoneTooltip(view)
     local label, action = MeetingStoneLabel(view)
     if action then return LeftRightTooltip(view, action, "预创建队伍") end
     if view.adapter.family ~= "retail" and view.adapter.buildId ~= "classic-infinite" then
-        return White("打开/关闭 ") .. ClassColor(view, label)
+        return White("左：") .. ClassColor(view, label)
     end
     return LeftRightTooltip(view, label, "队伍查找器")
 end
@@ -328,6 +328,20 @@ local function ShowQuestGuidePopup(key, text, accept, cancel, onAccept)
     return show(key, text, nil, onAccept) ~= nil
 end
 
+function View:ConfirmQuestGuideDisable(record, questGuide)
+    if self.adapter:IsInCombat() then return self.module:Print("战斗中无法禁用北极星。") end
+    local shown = ShowQuestGuidePopup("RURUTIASUITE_POLESTAR_DISABLE",
+        "仅为当前角色禁用北极星并重载界面？\n以后可左键点击顶栏的北极星重新开启。", "禁用并重载", "取消", function()
+            if not record.active then return end
+            local reload = _G.C_UI and _G.C_UI.Reload or _G.ReloadUI
+            if type(reload) ~= "function" then return self.module:Print("无法重载界面，未禁用北极星。") end
+            local ok, message = questGuide:TryDisable(self.adapter:IsInCombat())
+            if not ok then return self.module:Print(message) end
+            reload()
+        end)
+    if not shown then self.module:Print("无法打开北极星禁用确认。") end
+end
+
 function View:ConfirmQuestGuideLoad(record, questGuide)
     if self.adapter:IsInCombat() then return self.module:Print("战斗中无法加载北极星。") end
     local shown = ShowQuestGuidePopup("RURUTIASUITE_POLESTAR_LOAD", "是否加载任务指南插件「北极星」？", "是", "取消", function()
@@ -448,9 +462,16 @@ function View:RebindRecord(record, profile)
         local questGuide = ns.TopBarProviderRegistry.questGuide
         Call(frame, "SetScript", "OnClick", function(_, mouseButton)
             if mouseButton == "RightButton" then self:HideTooltip() end
-            if mouseButton == "LeftButton" and not questGuide:GetController() then
-                self:HideTooltip()
-                return self:ConfirmQuestGuideLoad(record, questGuide)
+            if mouseButton == "LeftButton" then
+                if _G.IsShiftKeyDown and _G.IsShiftKeyDown() then
+                    self:HideTooltip()
+                    if questGuide:GetController() then self:ConfirmQuestGuideDisable(record, questGuide) end
+                    return
+                end
+                if not questGuide:GetController() then
+                    self:HideTooltip()
+                    return self:ConfirmQuestGuideLoad(record, questGuide)
+                end
             end
             local _, message = questGuide:Click(frame, mouseButton)
             if message then self.module:Print(message) end
@@ -458,12 +479,14 @@ function View:RebindRecord(record, profile)
         end)
         Call(frame, "SetScript", "OnEnter", function()
             if not questGuide:GetController() then
-                return self:ShowTooltip(record, White("Polestar 任务指南") .. "\n北极星尚未加载，左键确认加载。")
+                return self:ShowTooltip(record, White("Polestar 任务指南") .. "\n"
+                    .. White("左：") .. ClassColor(self, "开启北极星"))
             end
             self:ShowTooltip(record, White("Polestar 任务指南") .. "\n"
                 .. White("左：") .. ClassColor(self, "指南窗口") .. "\n"
                 .. White("中：") .. ClassColor(self, "目标列表") .. "\n"
-                .. White("右：") .. ClassColor(self, "菜单设置"))
+                .. White("右：") .. ClassColor(self, "菜单设置") .. "\n"
+                .. White("Shift+左：") .. ClassColor(self, "禁用北极星"))
         end)
         Call(frame, "SetScript", "OnLeave", function() self:HideTooltip() end)
         return true

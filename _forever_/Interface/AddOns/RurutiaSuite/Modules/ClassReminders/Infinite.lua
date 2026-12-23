@@ -9,6 +9,9 @@ end
 
 local Definition = {defaultEnabled = true, defaults = {profile = {
     classEnabled = true, generalEnabled = false, intellect = true, frostArmor = true, hideResting = true, arcaneBlast = true,
+    importantAuras = true, garrote = true, arcanePower = true, powerInfusion = true, innervate = true, burstPotion = true,
+    shieldTest = false, inspiration = true, ancestralFortitude = true, armorTankOnly = true,
+    auraIconSize = 40, auraColumns = 5, auraRowDirection = "UP",
     blastHighlightMode = "fixed", blastHighlightSeconds = 1.45, blastFrameStrata = "HIGH", blastFrameLevel = 20,
     fortitude = true, innerFire = false, wild = true, righteousFury = true, warlockArmor = true, elementalShield = false,
     shout = true, food = false, foodDuration = 3, foodOwnedOnly = true,
@@ -66,11 +69,108 @@ local function ValidBlastLevel(value)
     return type(value) == "number" and value >= 1 and value <= 100 and value == math.floor(value)
 end
 
+-- 每组只有一个可见图标。职业组在前，通用组不限制施法者（尤其是队友的灌注）。
+local burstGroups = {
+    {key = "arcanePower", class = "MAGE", label = "奥术强化", icon = 12042, spells = {[12042] = true}},
+    -- 盗贼技能系的绞喉和锁喉各六级，排除同名 NPC 流血。
+    {key = "garrote", class = "ROGUE", target = true, label = "锁喉", icon = 703, spells = {
+        [703] = true, [8631] = true, [8632] = true, [8633] = true, [11289] = true, [11290] = true,
+        [462724] = true, [462726] = true, [462727] = true, [462728] = true, [462729] = true, [462730] = true,
+    }},
+    {key = "powerInfusion", label = "能量灌注", icon = 10060, spells = {[10060] = true}},
+    -- 同名“激活”还包含多个任务标记，只收有法力回复效果的两种。
+    {key = "innervate", label = "激活", icon = 29166, spells = {[29166] = true, [456195] = true}},
+    {key = "burstPotion", label = "爆发药水", icon = 1251932, spells = {
+        -- 无限服法术爆破、狂乱各六级，以及屠兽。使用增益 ID，不使用炼金配方 ID。
+        [1251919] = true, [1251922] = true, [1251923] = true, [1251924] = true, [1251931] = true, [1251932] = true,
+        [1251933] = true, [1251935] = true, [1251936] = true, [1251937] = true, [1251938] = true, [1251940] = true,
+        [1252559] = true,
+    }},
+    -- 保留原存档键，已关闭盾的角色不重新开启。
+    {key = "shieldTest", label = "真言术：盾", icon = 10901, spells = {[10901] = true}},
+    {key = "inspiration", armor = true, label = "灵感", icon = 14893, spells = {[14893] = true}},
+    {key = "ancestralFortitude", armor = true, label = "先祖坚韧", icon = 16177, spells = {[16177] = true}},
+}
+-- 原生按钮按固定设计尺寸初始化。只缩放普通父框，不在运行中重设受限按钮。
+local iconSize, iconGap = Definition.defaults.profile.auraIconSize, 0
+local function ValidIconSize(size)
+    return type(size) == "number" and size >= 16 and size <= 80 and size == math.floor(size)
+end
+
+local function AuraSize(module)
+    local size = module.db.profile.auraIconSize
+    return ValidIconSize(size) and size or iconSize
+end
+
+local function ValidColumns(n)
+    return type(n) == "number" and n >= 1 and n <= 8 and n == math.floor(n)
+end
+
+local function AuraEnabled(module, group)
+    return module.db.profile[group.key] == true and (not group.armor or module.showArmorAuras == true)
+end
+
+-- 已分配的职责优先。仅在未分配且脱战时解析已提交的天赋，队伍刷新复用结果。
+local function ArmorVisible(module)
+    local p = module.db.profile
+    if not p.armorTankOnly then return true end
+    if not p.inspiration and not p.ancestralFortitude then return false end
+    local state = module.armorRoleState
+    local assigned = Adapter:IsTank(state)
+    if assigned ~= nil then return assigned end
+    if Adapter:IsInCombat() or not module.tankCapable then return false end
+    local ok, role = pcall(TalentRole.GroupRole, module.playerClass)
+    state.tankPreset = ok and role == "TANK"
+    return state.tankPreset
+end
+
+local function RefreshArmorRole(module, invalidate)
+    if not module.watchBurst then return end
+    if invalidate then module.armorRoleState.tankPreset = nil end
+    local visible = ArmorVisible(module)
+    if visible == module.showArmorAuras then return end
+    module.showArmorAuras = visible
+    if module.blastUnlocked then module:RenderBlast() end
+    if not module.burstRunning or not module.playerAurasActive then return end
+    for _, group in ipairs(module.burstGroups) do
+        if group.armor and module.burstContainer:HasAuraGroup(group.key) then
+            local enabled = AuraEnabled(module, group)
+            module.burstContainer:SetAuraGroupEnabled(group.key, enabled)
+            if module.wrapActive and module.wrapContainer:HasAuraGroup(group.key) then
+                module.wrapContainer:SetAuraGroupEnabled(group.key, enabled)
+            end
+        end
+    end
+end
+
+local function FirstEnabledAura(module, preview)
+    local p = module.db.profile
+    for _, group in ipairs(module.burstGroups) do
+        if p[group.key] and (not preview or AuraEnabled(module, group)) then return group.icon end
+    end
+end
+
+local function CanMoveBurst(module)
+    local p = module.db.profile
+    return module.active and p.importantAuras and ((module.isMage and p.arcaneBlast)
+        or (module.watchBurst and FirstEnabledAura(module, true) ~= nil))
+end
+
+local function WantsBurst(module)
+    return module.db.profile.importantAuras and AnchorUtil and AnchorUtil.FlowLayoutAxis
+        and AnchorUtil.FlowDirection and FirstEnabledAura(module) ~= nil or false
+end
+
 function Definition:ApplyBlastLayer()
     local icon, p = self.blastIcon, self.db.profile
-    if not icon then return end
     local strata = blastStrata[p.blastFrameStrata] and p.blastFrameStrata or Definition.defaults.profile.blastFrameStrata
     local level = ValidBlastLevel(p.blastFrameLevel) and p.blastFrameLevel or Definition.defaults.profile.blastFrameLevel
+    local host = self.burstWindow
+    if host then
+        if host:GetFrameStrata() ~= strata then host:SetFrameStrata(strata) end
+        if host:GetFrameLevel() ~= level then host:SetFrameLevel(level) end
+    end
+    if not icon then return end
     -- 子框体继承图标的层级。先排好同层顺序，再让移动遮罩按最终高度定位。
     if icon:GetFrameLevel() ~= level then icon:SetFrameLevel(level) end
     if icon.cooldown:GetFrameLevel() ~= level + 1 then icon.cooldown:SetFrameLevel(level + 1) end
@@ -105,7 +205,269 @@ local function BlastPosition(module)
     return UIParent:GetWidth() * (236 / 2560), -UIParent:GetHeight() * (32 / 1440)
 end
 
+-- 奥冲由成功施法推算，独立于受保护的光环。只移动普通父框，绝不读取原生按钮显隐。
+local function PositionBurst(module)
+    local host = module.burstHost
+    if not host or not module.burstRunning then return end
+    local window = module.burstWindow
+    local scale = AuraSize(module) / iconSize
+    if window.auraScale ~= scale then
+        window:SetScale(scale)
+        window.auraScale = scale
+    end
+    if module.blastUnlocked then host:Hide(); return end
+    local x, y = BlastPosition(module)
+    -- 存档和拖动使用 UIParent 坐标，原生容器及裁剪窗口使用缩放后的局部坐标。
+    x, y = x / scale, y / scale
+    local up = module.db.profile.auraRowDirection ~= "DOWN"
+    if window.anchorX ~= x or window.anchorY ~= y or window.up ~= up then
+        window:ClearAllPoints()
+        window:SetPoint(up and "BOTTOMLEFT" or "TOPLEFT", UIParent, "CENTER",
+            x - iconSize / 2, y + (up and -iconSize or iconSize) / 2)
+        window.anchorX, window.anchorY, window.up = x, y, up
+    end
+    if module.blastStacks then x = x + iconSize + iconGap end
+    if module.wrapActive and module.isMage then
+        if module.blastStacks then module.wrapContainer:Show() else module.wrapContainer:Hide() end
+    end
+    if host.anchorX ~= x or host.anchorY ~= y then
+        host:ClearAllPoints()
+        host:SetPoint("CENTER", UIParent, "CENTER", x, y)
+        host.anchorX, host.anchorY = x, y
+    end
+    host:Show()
+end
+
+-- 初始化后子视觉随原生按钮池一起管理，不能在停用时再对受限子框调用 Hide/SetScript。
+local function NativeChildCleanup() end
+local function NativeChild(module, button, kind, template)
+    local child = module:CreateFrame(kind, nil, button, template, NativeChildCleanup, "Burst aura visual")
+    module:ReleaseFrame(child)
+    child:EnableMouse(false)
+    return child
+end
+
+-- 与饰品光环一致，交给客户端格式化受限的剩余时间。整排只创建一个格式器。
+local function CreateAuraFormatter()
+    local rounding = Enum and Enum.NumericRuleFormatRounding
+    if not rounding or not C_StringUtil or not C_StringUtil.CreateNumericRuleFormatter then return end
+    local formatter = C_StringUtil.CreateNumericRuleFormatter()
+    formatter:SetBreakpoints({
+        {threshold = 0, step = 1, rounding = rounding.Up, format = "%d"},
+        {threshold = 60, step = 1, rounding = rounding.Up, format = "%d:%02d", components = {
+            {div = 60, step = 1, rounding = rounding.Down},
+            {mod = 60, step = 1, rounding = rounding.Down},
+        }},
+    })
+    return formatter
+end
+
+local function InitBurstButton(module, button)
+    button:SetSize(iconSize, iconSize)
+    button:EnableMouse(false)
+    local border = button:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints(button)
+    border:SetColorTexture(0, 0, 0, 1)
+    local art = button:CreateTexture(nil, "ARTWORK")
+    art:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -1)
+    art:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
+    art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    button:SetIcon(art)
+    local template = "DisableUntrustedLayoutScriptsTemplate"
+    local sweep = NativeChild(module, button, "Cooldown", "CooldownFrameTemplate," .. template)
+    sweep:SetAllPoints(button)
+    sweep:SetFrameLevel(button:GetFrameLevel() + 1)
+    sweep:SetReverse(true)
+    sweep:SetDrawEdge(false)
+    sweep:SetDrawBling(false)
+    sweep.noCooldownCount = true
+    sweep:SetHideCountdownNumbers(true)
+    button:SetDurationCooldown(sweep)
+    local labels = NativeChild(module, button, "Frame", template)
+    labels:SetAllPoints(button)
+    labels:SetFrameLevel(sweep:GetFrameLevel() + 1)
+    local seconds = labels:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    seconds:SetPoint("CENTER", labels, "CENTER")
+    ns.Font:ApplyFontString(seconds, ns.Font:GetDefaultFontPath(), 16, "OUTLINE")
+    seconds:SetTextColor(1, 1, 1)
+    local formatter = module.auraFormatter
+    button:SetDurationText(seconds, formatter and {textFormatter = formatter} or nil)
+end
+
+local function DisableBurstContainer(container)
+    container:Hide()
+    if container.SetEnabled then container:SetEnabled(false) end
+end
+
+function Definition:RefreshTargetAuras()
+    -- 切换或清空目标时，单位标识仍为 target，不能靠重复 SetUnit 触发刷新。
+    if self.burstRunning and self.watchTargetAuras then self.targetContainer:UpdateAllAuras() end
+end
+
+local function EnsureAuraContainer(module, field)
+    local target = field == "targetContainer"
+    local unit = target and "target" or "player"
+    local container = module[field]
+    if container then
+        module:OwnFrame(container, DisableBurstContainer, "Important auras " .. unit)
+        return container
+    end
+    container = module:CreateFrame("AuraContainer", nil, module.burstHost, "CustomAuraContainerTemplate",
+        DisableBurstContainer, "Important auras " .. unit)
+    module[field] = container
+    container:EnableMouse(false)
+    container:SetUnit(unit)
+    container:SetFlowLayoutAxis(AnchorUtil.FlowLayoutAxis.Horizontal)
+    container:SetFlowLayoutPadding(0, 0, 0, 0)
+    return container
+end
+
+-- 暴雪每组预建一批按钮，即使只显示一个。关掉的项目等脱战勾选时再建；
+-- 已勾选的护甲增益保留池，战斗中切职责只改启用状态。
+local function SyncAuraGroup(module, container, group, index)
+    if not container:HasAuraGroup(group.key) then
+        if not module.db.profile[group.key] then return end
+        -- 空目标容器宽 1，锁喉生效时补回后排锚点回退的 1 点。
+        local width = group.target and iconSize + iconGap + 1 or iconSize
+        container:AddAuraGroup(group.key, group.target and "HARMFUL|PLAYER" or "HELPFUL", {
+            candidateFilters = {includeSpellIDs = group.spells}, maxFrameCount = 1,
+            initializeFrame = module.initBurstButton,
+            layout = {layoutIndex = index, elementWidth = width, elementHeight = iconSize,
+                groupSpacing = iconGap, forceNewLine = false},
+        })
+    end
+    container:SetAuraGroupEnabled(group.key, AuraEnabled(module, group))
+end
+
+-- 每行从同一列起排。奥冲和目标锁喉在玩家增益流之外，可能在战斗中占用第一格。
+-- 原生流每行等宽，整排右移一格后，最右一格需要折到下一行最左侧。
+-- 同一过滤和排序的第二个原生流向左偏移一行宽、纵向偏移一行高。
+-- 裁剪窗口只留下折回的一格；无须读受限的目标宽度、按钮显隐或倒计时。
+local function LayoutBurst(module)
+    local p = module.db.profile
+    local up = p.auraRowDirection ~= "DOWN"
+    local columns = ValidColumns(p.auraColumns) and p.auraColumns or Definition.defaults.profile.auraColumns
+    local edge = up and "BOTTOMLEFT" or "TOPLEFT"
+    local flow = AnchorUtil.FlowDirection
+    local stride = iconSize + iconGap
+    local width = columns * stride
+    local target = module.watchTargetAuras and module.targetContainer
+    local prefix = target or (module.isMage and p.arcaneBlast)
+    local count = 0
+    for _, group in ipairs(module.burstGroups) do
+        if not group.target and p[group.key] then count = count + 1 end
+    end
+    local rows = math.ceil((count + (prefix and 1 or 0)) / columns)
+    local window, host = module.burstWindow, module.burstHost
+    window:SetSize(width, math.max(1, rows) * stride)
+    if target then
+        target:ClearAllPoints()
+        target:SetPoint(edge, host, edge)
+        target:SetFlowLayoutAnchorPoint(edge)
+        target:SetFlowLayoutGrowthDirection(flow.Right, up and flow.Up or flow.Down)
+    end
+    local function Place(container, dx, dy)
+        container:SetFlowLayoutAnchorPoint(edge)
+        container:SetFlowLayoutGrowthDirection(flow.Right, up and flow.Up or flow.Down)
+        container:SetFlowLayoutMaximumLineSize(width)
+        container:ClearAllPoints()
+        if target then
+            container:SetPoint(edge, target, up and "BOTTOMRIGHT" or "TOPRIGHT", dx - 1, dy)
+        else
+            container:SetPoint(edge, host, edge, dx, dy)
+        end
+    end
+    if count > 0 then Place(module.burstContainer, 0, 0) end
+    if prefix and count >= columns then
+        local wrap = EnsureAuraContainer(module, "wrapContainer")
+        for index, group in ipairs(module.burstGroups) do
+            if not group.target then SyncAuraGroup(module, wrap, group, index) end
+        end
+        Place(wrap, -width, up and stride or -stride)
+        module.wrapActive = true
+        wrap:SetEnabled(true)
+        if target then wrap:Show() end
+    elseif module.wrapActive then
+        module:ReleaseFrame(module.wrapContainer)
+        module.wrapActive = false
+    end
+end
+
+local function SetupBurst(module)
+    local host = module.burstHost
+    if not host then
+        local window = module:CreateFrame("Frame", nil, UIParent, nil, nil, "Important aura bounds")
+        module.burstWindow = window
+        window:EnableMouse(false)
+        window:SetClipsChildren(true)
+        host = module:CreateFrame("Frame", nil, window, nil, nil, "Burst anchor")
+        module.burstHost = host
+        host:Hide()
+        host:SetSize(iconSize, iconSize)
+        host:EnableMouse(false)
+        module.initBurstButton = function(button) InitBurstButton(module, button) end
+        local ok, formatter = pcall(CreateAuraFormatter)
+        if ok then module.auraFormatter = formatter end
+    else
+        module:OwnFrame(module.burstWindow, nil, "Important aura bounds")
+        module:OwnFrame(host, nil, "Burst anchor")
+    end
+    local p = module.db.profile
+    local target, player
+    for _, group in ipairs(module.burstGroups) do
+        if p[group.key] then
+            if group.target then target = target or EnsureAuraContainer(module, "targetContainer")
+            else player = player or EnsureAuraContainer(module, "burstContainer") end
+        end
+    end
+    for index, group in ipairs(module.burstGroups) do
+        local container = player
+        if group.target then container = target end
+        if container then SyncAuraGroup(module, container, group, index) end
+    end
+    module:ApplyBlastLayer()
+    module.playerAurasActive = player ~= nil
+    module.watchTargetAuras = target ~= nil
+    LayoutBurst(module)
+    if target then
+        target:SetEnabled(true)
+        target:Show()
+        module:RegisterEvent("PLAYER_TARGET_CHANGED", module.RefreshTargetAuras)
+    end
+    if player then
+        player:SetEnabled(true)
+        player:Show()
+    end
+    module.burstWindow:Show()
+    module.burstRunning = true
+    PositionBurst(module)
+end
+
+local function StopBurst(module)
+    module.burstRunning, module.playerAurasActive = false, false
+    if module.watchTargetAuras then
+        module:UnregisterEvent("PLAYER_TARGET_CHANGED")
+        module.watchTargetAuras = false
+    end
+    module.wrapActive = false
+    if module.wrapContainer then module:ReleaseFrame(module.wrapContainer) end
+    if module.targetContainer then module:ReleaseFrame(module.targetContainer) end
+    if module.burstContainer then module:ReleaseFrame(module.burstContainer) end
+    if module.burstHost then module:ReleaseFrame(module.burstHost) end
+    if module.burstWindow then module:ReleaseFrame(module.burstWindow) end
+end
+
+function Definition:StartBurst()
+    if not self.watchBurst or self.burstRunning or self.burstError or Adapter:IsInCombat() then return end
+    local ok, err = pcall(SetupBurst, self)
+    if not ok then
+        self.burstError = tostring(err)
+        StopBurst(self)
+    end
+end
+
 function Definition:ApplyBlastPosition()
+    PositionBurst(self)
     if self.blastIcon then
         local record = self.blastIcon.__rsMoveOverlayRecord
         if record and record.dragActive then return end
@@ -122,7 +484,7 @@ function Definition:ResetBlastPosition()
 end
 
 function Definition:SetUnlocked(value)
-    if value and (not self.active or not self.isMage or not self.db.profile.arcaneBlast or Adapter:IsInCombat()) then return false end
+    if value and (not CanMoveBurst(self) or Adapter:IsInCombat()) then return false end
     self.blastUnlocked = value == true
     if not value then
         if self.blastOverlay then
@@ -143,7 +505,7 @@ function Definition:SetUnlocked(value)
     local function OpenSettings() return ns.UI:OpenMain("classreminders") end
     self.blastOverlay = ns.MoveOverlay:Ensure(self.blastIcon, {
         id = "ClassReminders",
-        label = "奥冲层数提醒",
+        label = "重要光环",
         createFrame = function(parent) return self:CreateFrame("Button", nil, parent, "BackdropTemplate") end,
         canInteract = function() return self.blastUnlocked and not Adapter:IsInCombat() end,
         onDragStop = function(icon)
@@ -156,7 +518,7 @@ function Definition:SetUnlocked(value)
         end,
         onSettings = OpenSettings,
         nudgeConfig = {
-            label = "奥冲层数提醒", resetPosition = function() return self:ResetBlastPosition() end,
+            label = "重要光环", resetPosition = function() return self:ResetBlastPosition() end,
             getPosition = function() return BlastPosition(self) end,
             setPosition = SetPosition, applyPosition = function() self:ApplyBlastPosition() end,
             onSettings = OpenSettings,
@@ -192,8 +554,56 @@ local function CreateBlastGlow(icon, labels)
     icon.blastGlow, icon.blastGlowLoop = glow, loop
 end
 
+-- 解锁时复用首格作为拖动手柄，其余格只画预览纹理，没有点击区域或计时。
+local function PreviewAuraRows(module, icon, blast)
+    local p = module.db.profile
+    local columns = ValidColumns(p.auraColumns) and p.auraColumns or Definition.defaults.profile.auraColumns
+    local size = AuraSize(module)
+    local stride = size + iconGap
+    local stepY = p.auraRowDirection == "DOWN" and -stride or stride
+    local n = blast and 1 or 0
+    icon.preview = icon.preview or {}
+    for _, group in ipairs(module.burstGroups) do
+        if AuraEnabled(module, group) then
+            if n > 0 then
+                local texture = icon.preview[n]
+                if not texture then
+                    texture = icon:CreateTexture(nil, "ARTWORK")
+                    texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    icon.preview[n] = texture
+                end
+                local insetSize = (iconSize - 2) * size / iconSize
+                if texture:GetWidth() ~= insetSize then texture:SetSize(insetSize, insetSize) end
+                texture:ClearAllPoints()
+                texture:SetPoint("CENTER", icon, "CENTER", (n % columns) * stride, math.floor(n / columns) * stepY)
+                texture:SetTexture(Adapter:GetTexture(group.icon))
+                texture:Show()
+            end
+            n = n + 1
+        end
+    end
+    for i = math.max(n, 1), #icon.preview do icon.preview[i]:Hide() end
+end
+
+local function ResizeBlastIcon(module)
+    local icon = module.blastIcon
+    if not icon then return end
+    local size = AuraSize(module)
+    if icon:GetWidth() == size then return end
+    -- 首格本身不缩放，保持 /rsm 拖动和微调的坐标不变。
+    icon:SetSize(size, size)
+    icon.labels:SetScale(size / iconSize)
+    if module.blastUnlocked and icon.__rsMoveOverlayRecord then
+        ns.MoveOverlay:Refresh(icon.__rsMoveOverlayRecord)
+    end
+end
+
 function Definition:RenderBlast()
+    PositionBurst(self)
     local icon = self.blastIcon
+    if not self.blastUnlocked and icon and icon.preview then
+        for _, texture in ipairs(icon.preview) do texture:Hide() end
+    end
     if not (self.blastStacks or self.blastUnlocked) then
         if icon and icon:IsShown() then icon:Hide() end
         return
@@ -201,7 +611,7 @@ function Definition:RenderBlast()
     if not icon then
         icon = self:CreateFrame("Frame", nil, UIParent, nil, nil, blastKey)
         self.blastIcon = icon
-        icon:SetSize(40, 40)
+        icon:SetSize(iconSize, iconSize)
         icon:SetMovable(true)
         icon:SetClampedToScreen(true)
         self:ApplyBlastPosition()
@@ -212,7 +622,7 @@ function Definition:RenderBlast()
         local art = icon:CreateTexture(nil, "ARTWORK")
         ns.UI.PixelBorder:SetInset(icon, art, 1)
         art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        art:SetTexture(Adapter:GetTexture(400573))
+        icon.art = art
         local cooldown = self:CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate", nil, "Arcane Blast sweep")
         icon.cooldown = cooldown
         cooldown:SetAllPoints(icon)
@@ -239,10 +649,19 @@ function Definition:RenderBlast()
         self:OwnFrame(icon.cooldown, nil, "Arcane Blast sweep")
         self:OwnFrame(icon.labels, nil, "Arcane Blast stacks")
     end
+    ResizeBlastIcon(self)
     if not self.blastOwned then self:ApplyBlastLayer() end
     self.blastOwned = true
     icon.labels:Show()
-    icon.stackText:SetText(self.blastStacks or 2)
+    local blast = self.isMage and self.db.profile.arcaneBlast
+    local first = blast and 400573 or FirstEnabledAura(self, true)
+    if not first then
+        if self.blastUnlocked then self:SetUnlocked(false) end
+        return
+    end
+    icon.art:SetTexture(Adapter:GetTexture(first))
+    if self.blastUnlocked then PreviewAuraRows(self, icon, blast) end
+    icon.stackText:SetText(self.blastStacks or (blast and 2 or ""))
     if self.blastStart then
         icon.cooldown:SetCooldown(self.blastStart, blastDuration)
         icon.cooldown:Show()
@@ -341,16 +760,25 @@ function Definition:Initialize()
     local class = Adapter:PlayerClass()
     self.buffRows = ClassRows[class] or {}
     self.isMage = class == "MAGE"
+    self.playerClass = class
+    self.tankCapable = class == "PALADIN" or class == "WARRIOR" or class == "DRUID"
+    self.armorRoleState = {}
     self.settingGroups = {}
     self.armorOwners = {}
     self.isRogue = class == "ROGUE"
     self.isShaman = class == "SHAMAN"
     self.weaponReminder = weaponReminders[class]
-    self.localSettings = {hideResting = true, arcaneBlast = self.isMage,
+    self.localSettings = {importantAuras = true, hideResting = true, arcaneBlast = self.isMage,
         food = true, foodDuration = true, foodOwnedOnly = true,
         poison = self.isRogue, poisonMain = self.isRogue, poisonOff = self.isRogue, poisonWarnMinutes = self.isRogue,
         shamanWeapon = self.isShaman, shamanWeaponMain = self.isShaman, shamanWeaponOff = self.isShaman,
         shamanWeaponWarnMinutes = self.isShaman}
+    self.burstGroups = {}
+    for _, group in ipairs(burstGroups) do
+        if not group.class or group.class == class then
+            self.burstGroups[#self.burstGroups + 1] = group
+        end
+    end
     for _, entry in ipairs({
         {"MAGE", "法师"}, {"WARLOCK", "术士"}, {"PRIEST", "牧师"},
         {"PALADIN", "圣骑士"}, {"DRUID", "德鲁伊"}, {"SHAMAN", "萨满"}, {"WARRIOR", "战士"},
@@ -365,19 +793,19 @@ function Definition:Initialize()
             end
             if classKey == class then self.localSettings[spec.setting] = true end
         end
-        if classKey == "MAGE" then options[#options + 1] = {"arcaneBlast", "奥冲层数"} end
         if classKey == "SHAMAN" then options[#options + 1] = {"shamanWeapon", "武器附魔"} end
         self.settingGroups[#self.settingGroups + 1] = {entry[2], options}
     end
     self.settingGroups[#self.settingGroups + 1] = {"盗贼", {{"poison", "毒药提醒"}}}
-    table.insert(self.settingGroups, 1, {"通用", {{"hideResting", "休息时不提醒"}, {"food", "食物提醒"}}})
+    table.insert(self.settingGroups, 1, {"通用", {{"hideResting", "休息时不提醒"}, {"food", "食物提醒"},
+        {"importantAuras", "重要光环"}}})
     self:MigratePageSwitches()
     self.states = nil
     ns.CenterTextGroup:RegisterSource("class", self)
     ns.ClassReminderSettings:Register(self)
-    if self.isMage and ns.RegisterMoveProvider then
+    if ns.RegisterMoveProvider then
         ns:RegisterMoveProvider({name = "ClassReminders", reset = "ResetBlastPosition",
-            isMovable = function(module) return module.active and module.db.profile.arcaneBlast end})
+            isMovable = CanMoveBurst})
     end
 end
 
@@ -418,8 +846,70 @@ function Definition:SetArmorSpellEnabled(id, enabled)
     return true
 end
 
+-- 复用正义之怒的职责/天赋事件。两种护甲都关闭或允许所有职责时撤掉额外订阅。
+local function SyncRoleEvents(module)
+    local p = module.db.profile
+    local armor = module.watchBurst and p.armorTankOnly and (p.inspiration or p.ancestralFortitude)
+    local fury = module.watchBuffs and module.buffRows[1].requiredTalent ~= nil
+    local roles = fury or armor
+    local talents = fury or (armor and module.tankCapable)
+    if roles ~= module.roleListening then
+        for _, event in ipairs({"PLAYER_ROLES_ASSIGNED", "ROLE_CHANGED_INFORM", "GROUP_ROSTER_UPDATE"}) do
+            if roles then module:RegisterEvent(event, module.OnRoleChanged) else module:UnregisterEvent(event) end
+        end
+        module.roleListening = roles
+    end
+    if talents ~= module.talentListening then
+        for event in pairs(TalentRole.talentEvents) do
+            if talents then module:RegisterEvent(event, module.OnTalentChanged) else module:UnregisterEvent(event) end
+        end
+        if not talents then module:CancelRefresh("talentRecheck") end
+        module.talentListening = talents
+    end
+    RefreshArmorRole(module, true)
+end
+
+-- 全部取消时不留占位。若同一轮 /rsm 又勾回首项，仅恢复本次已打开的移动对象。
+local function ResumeAuraPreview(module)
+    local manager = ns.MoveManager
+    if module.blastUnlocked or not manager or not manager.isMoveMode or not CanMoveBurst(module) then return end
+    for _, opened in ipairs(manager.opened) do
+        if opened == module then return module:SetUnlocked(true) end
+    end
+end
+
 function Definition:SetSetting(key, value)
     if Adapter:IsInCombat() or self.db.profile[key] == nil then return false end
+    if key == "auraIconSize" then
+        if not ValidIconSize(value) then return false end
+        self.db.profile.auraIconSize = value
+        if self.blastUnlocked then
+            self:RenderBlast()
+        else
+            ResizeBlastIcon(self)
+            PositionBurst(self)
+        end
+        return true
+    end
+    if key == "armorTankOnly" then
+        self.db.profile.armorTankOnly = value == true
+        if self.active and self.watchBurst then
+            SyncRoleEvents(self)
+            ResumeAuraPreview(self)
+        end
+        return true
+    end
+    if key == "auraColumns" or key == "auraRowDirection" then
+        if key == "auraColumns" and not ValidColumns(value) then return false end
+        if key == "auraRowDirection" and value ~= "UP" and value ~= "DOWN" then return false end
+        self.db.profile[key] = value
+        if self.burstRunning then
+            LayoutBurst(self)
+            PositionBurst(self)
+        end
+        if self.blastUnlocked then self:RenderBlast() end
+        return true
+    end
     if key == "blastFrameStrata" or key == "blastFrameLevel" then
         if key == "blastFrameStrata" and not blastStrata[value] then return false end
         if key == "blastFrameLevel" and not ValidBlastLevel(value) then return false end
@@ -437,6 +927,33 @@ function Definition:SetSetting(key, value)
         self.db.profile[key] = value
         self:RefreshBlastThreshold()
         return true
+    end
+    -- 改动原生组不重置奥冲的首层时间。只有整排开始或停止工作时才重建事件。
+    for index, group in ipairs(self.burstGroups) do
+        if group.key == key then
+            local p = self.db.profile
+            p[key] = value == true
+            if not self:IsEnabled() or not p.classEnabled or not p.importantAuras then return true end
+            local wanted = WantsBurst(self)
+            -- 盗贼可单独开关前后两种单位，脱战切换时复用两池并重新连接锚点。
+            if self.isRogue or (wanted ~= self.watchBurst and not (self.isMage and p.arcaneBlast)) then
+                self:Restart()
+                return true
+            end
+            self.watchBurst = wanted
+            if group.armor then SyncRoleEvents(self) end
+            if not wanted then
+                StopBurst(self)
+            elseif self.burstRunning then
+                SyncAuraGroup(self, self.burstContainer, group, index)
+                LayoutBurst(self)
+                PositionBurst(self)
+            else
+                self:StartBurst()
+            end
+            if self.blastUnlocked then self:RenderBlast() else ResumeAuraPreview(self) end
+            return true
+        end
     end
     local options = numericSettings[key]
     if options then
@@ -659,7 +1176,13 @@ function Definition:Refresh()
     self:Render()
 end
 
+function Definition:OnRoleChanged()
+    RefreshArmorRole(self, false)
+    if self.watchBuffs and self.buffRows[1].requiredTalent then self:Refresh() end
+end
+
 local function RefreshTalents(module)
+    RefreshArmorRole(module, true)
     module.states = nil
     module:Refresh()
 end
@@ -667,12 +1190,16 @@ end
 function Definition:OnTalentChanged(event, unit)
     if event == "PLAYER_SPECIALIZATION_CHANGED" and not TalentRole.IsSecret(unit) and unit ~= nil and unit ~= "player" then return end
     RefreshTalents(self)
-    if self:IsWatching() then
+    if self:IsWatching() or (self.watchBurst and self.tankCapable and not Adapter:IsInCombat()) then
         self:RequestRefresh("talentRecheck", RefreshTalents, TalentRole.recheckDelay)
     end
 end
 
 function Definition:OnContextChanged(event)
+    if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
+        RefreshArmorRole(self, event == "PLAYER_ENTERING_WORLD")
+    end
+    if event == "PLAYER_REGEN_ENABLED" then self:StartBurst() end
     if event == "PLAYER_DEAD" and self.blastStacks then self:ClearBlast() end
     if self.blastUnlocked and event == "PLAYER_REGEN_DISABLED" then self:SetUnlocked(false) end
     if event == "PLAYER_REGEN_DISABLED" and self:CancelRefresh("talentRecheck") then self.states = nil end
@@ -702,8 +1229,8 @@ function Definition:StartWork()
             break
         end
     end
-    local watchBlast = self.isMage and self.db.profile.arcaneBlast
     local p = self.db.profile
+    local watchBlast = self.isMage and p.importantAuras and p.arcaneBlast
     if p.classEnabled ~= false and p.food and not self.foodItems then
         self.foodItems, self.foodBuffs = Adapter:GetAttributeFood()
     end
@@ -712,8 +1239,11 @@ function Definition:StartWork()
     self.watchShamanWeapon = self.isShaman and p.shamanWeapon == true and (p.shamanWeaponMain or p.shamanWeaponOff) == true
     local watchWeapon = self.watchPoison or self.watchShamanWeapon
     if p.classEnabled ~= false and self.watchPoison then self.poisonItems = Adapter:GetPoisonItems() end
-    self.active = p.classEnabled ~= false and (self.watchBuffs or self.watchFood or watchWeapon or watchBlast)
+    self.watchBurst = WantsBurst(self)
+    self.active = p.classEnabled ~= false and (self.watchBuffs or self.watchFood or watchWeapon or watchBlast or self.watchBurst)
     if not self.active then return end
+    SyncRoleEvents(self)
+    self:StartBurst()
     if watchBlast then
         self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", self.OnBlastCast)
     end
@@ -727,12 +1257,6 @@ function Definition:StartWork()
         self:RegisterEvent("PLAYER_CONTROL_GAINED", self.OnMovementChanged)
         self:RegisterEvent("PLAYER_ALIVE", self.OnContextChanged)
         self:RegisterEvent("PLAYER_UNGHOST", self.OnContextChanged)
-        if self.watchBuffs and self.buffRows[1].requiredTalent then
-            for event in pairs(TalentRole.talentEvents) do self:RegisterEvent(event, self.OnTalentChanged) end
-            self:RegisterEvent("PLAYER_ROLES_ASSIGNED", self.OnContextChanged)
-            self:RegisterEvent("ROLE_CHANGED_INFORM", self.OnContextChanged)
-            self:RegisterEvent("GROUP_ROSTER_UPDATE", self.OnContextChanged)
-        end
     end
     self.states = nil
     for _, event in ipairs({"PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED",
@@ -743,6 +1267,9 @@ function Definition:StartWork()
 end
 
 function Definition:StopWork()
+    StopBurst(self)
+    self.watchBurst, self.roleListening, self.talentListening = false, false, false
+    self.armorRoleState.tankPreset = nil
     self:UnregisterAllEvents()
     self:CancelRefresh("talentRecheck")
     Cancel(self, "refreshTimer")
@@ -768,7 +1295,12 @@ end
 
 function Definition:Enable() self:StartWork() end
 function Definition:Disable() self:StopWork() end
-function Definition:Restart() self:StopWork(); self:StartWork() end
+function Definition:Restart()
+    local preview = self.blastUnlocked
+    self:StopWork()
+    self:StartWork()
+    if preview and CanMoveBurst(self) then self:SetUnlocked(true) else ResumeAuraPreview(self) end
+end
 function Definition:OnCenterStateChanged(active)
     if not self:IsEnabled() then return end
     self.preview = false

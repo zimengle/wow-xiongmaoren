@@ -10,6 +10,8 @@ local QuestieDB = QuestieLoader:ImportModule("QuestieDB");
 local QuestieComms = QuestieLoader:ImportModule("QuestieComms");
 ---@type QuestieLib
 local QuestieLib = QuestieLoader:ImportModule("QuestieLib");
+---@type SecretUnitTooltipCache
+local SecretUnitTooltipCache = QuestieLoader:ImportModule("SecretUnitTooltipCache")
 
 local GetItemInfo = QuestieCompat.GetItemInfo
 
@@ -29,6 +31,15 @@ function QuestieComms.data:KeyExists(tooltipKey)
     else
         return false;
     end
+end
+
+---@return string[] @Every key with party tooltip data, like "m_1337"
+function QuestieComms.data:GetKeys()
+    local keys = {}
+    for tooltipKey in pairs(commsTooltipLookup) do
+        keys[#keys + 1] = tooltipKey
+    end
+    return keys
 end
 
 ---Builds remote objective rows for an entity key; callers must check KeyExists first.
@@ -75,8 +86,7 @@ function QuestieComms.data:GetTooltip(tooltipKey)
                         local npc = QuestieDB:GetNPC(objective.id)
                         row.text = npc and npc.name
                     elseif (not row.text) and (objective.type == "object" or objective.type == "o") and objective.id then
-                        local object = QuestieDB:GetObject(objective.id)
-                        row.text = object and object.name
+                        row.text = QuestieDB.QueryObjectSingle(objective.id, "name")
                     elseif (not row.text) and (objective.type == "item" or objective.type == "i") and objective.id then
                         local dbItem = QuestieDB:GetItem(objective.id);
                         if(dbItem and dbItem.name and (not dbItem.Hidden)) then
@@ -108,6 +118,8 @@ function QuestieComms.data:GetTooltip(tooltipKey)
                                 end
                                 row.text = text
                                 row.nativeText = questObjective.text
+                                -- Prepared secret unit text still holds the interim wording.
+                                SecretUnitTooltipCache.Invalidate()
                             end
                         end
                     end)
@@ -155,6 +167,7 @@ function QuestieComms.data:RegisterTooltip(questId, playerName, objectives)
             end
         end
     end
+    SecretUnitTooltipCache.Invalidate()
 
     -- Prime Blizzard's cache before the first hover; GetTooltip reads and validates the result later.
     C_QuestLog.GetQuestObjectives(questId)
@@ -211,6 +224,7 @@ function QuestieComms.data:RemoveQuestFromPlayer(questId, playerName)
             end
         end
         playerRegisteredTooltips[playerName][questId] = nil;
+        SecretUnitTooltipCache.Invalidate()
     end
 end
 
@@ -218,4 +232,5 @@ end
 function QuestieComms.data:ResetAll()
     commsTooltipLookup = {}
     playerRegisteredTooltips = {}
+    SecretUnitTooltipCache.Invalidate()
 end

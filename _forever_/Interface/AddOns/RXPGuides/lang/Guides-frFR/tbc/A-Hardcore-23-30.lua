@@ -44,7 +44,7 @@ step
 step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .target Innkeeper Helbrek
     .bindlocation 2104
 step
@@ -1007,7 +1007,7 @@ step
     .isQuestTurnedIn 174
 step
 	#completewith HistoryBook1
-    >>|cRXP_WARN_Keep an eye out for |T133741:0|t[|cRXP_LOOT_An Old History Book|r]. This is a zone-wide drop in Duskwood|r
+    >>|cRXP_WARN_Gardez un oeil sur |T133741:0|t[|cRXP_LOOT_Un vieux livre d'histoire|r]. Il peut tomber sur n'importe quel ennemi du Bois de la Pénombre|r
     >>|cRXP_WARN_Don't start the quest it begins yet|r
 	.collect 2794,1,337,1 --An Old History Book (1)
 	--.accept 337 >> Accept An Old History Book
@@ -1535,7 +1535,7 @@ step
     .target Blind Mary
 step
 	#completewith next
-    >>|cRXP_WARN_Keep an eye out for |T133741:0|t[|cRXP_LOOT_An Old History Book|r]. This is a zone-wide drop in Duskwood|r
+    >>|cRXP_WARN_Gardez un oeil sur |T133741:0|t[|cRXP_LOOT_Un vieux livre d'histoire|r]. Il peut tomber sur n'importe quel ennemi du Bois de la Pénombre|r
     >>|cRXP_WARN_Don't start the quest it begins yet|r
 	.collect 2794,1,337,1 --An Old History Book (1)
 	--.accept 337 >> Accept An Old History Book
@@ -1872,7 +1872,7 @@ step
     .target Felicia Maline
 step
 	#completewith HistoryB3
-    >>|cRXP_WARN_Keep an eye out for |T133741:0|t[|cRXP_LOOT_An Old History Book|r]. This is a zone-wide drop in Duskwood|r
+    >>|cRXP_WARN_Gardez un oeil sur |T133741:0|t[|cRXP_LOOT_Un vieux livre d'histoire|r]. Il peut tomber sur n'importe quel ennemi du Bois de la Pénombre|r
     >>|cRXP_WARN_Don't start the quest it begins yet|r
 	.collect 2794,1,337,1 --An Old History Book (1)
 	--.accept 337 >> Accept An Old History Book
@@ -2920,7 +2920,7 @@ step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
     .target Innkeeper Helbrek
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .bindlocation 2104
 step
     #optional
@@ -3586,7 +3586,7 @@ step
     .use 23777 >>Utilisez les [|cRXP_LOOT_Diabolical Plans|r] pour commencer la quête
     >>Cette objet a peu de chance de tomber, ne changez pas vos plans pour l'obtenir
     .collect 23777,1,9520
-    .accept 9520 >> Accept Diabolical Plans
+    .accept 9520 >> Acceptez la quête Les plans diaboliques
     .mob Roaming Felguard
     .mob Searing Infernal
     .mob Mannoroc Lasher
@@ -3624,7 +3624,7 @@ step
 #optional
     .use 23777 >>Utilisez les [|cRXP_LOOT_Diabolical Plans|r] pour commencer la quête
     .collect 23777,1,9520
-    .accept 9520 >> Accept Diabolical Plans
+    .accept 9520 >> Acceptez la quête Les plans diaboliques
     .itemcount 23777,1
 step
 #requires dirtmound
@@ -3694,12 +3694,12 @@ step
     .goto 1440/1,-3285.700,2995.100
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Vindicator Vedaar|r
     .target Vindicator Vedaar
-    .turnin 9516 >>Turn in Destroy the Legion
+    .turnin 9516 >>Rendez la quête Détruire la Légion
 step
     .goto 1440/1,-3285.700,2995.100
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Vindicator Vedaar|r
     .target Vindicator Vedaar
-    .turnin 9520 >>Turn in Diabolical Plans
+    .turnin 9520 >>Rendez la quête Les plans diaboliques
     .isOnQuest 9520
 step
     .goto 1440/1,-3154.100,2898.400
@@ -5153,7 +5153,7 @@ step
 step
     .goto Wetlands,10.69,60.95
     >>|Tinterface/worldmap/chatbubble_64grey.blp:20|tParlez à |cRXP_FRIENDLY_Innkeeper Helbrek|r
-    .home >> Liez votre Pierre de foyer au Port de Menethil
+    .home >> Liez votre Pierre de Foyer au Port de Menethil
     .target Innkeeper Helbrek
     .bindlocation 2104
 step

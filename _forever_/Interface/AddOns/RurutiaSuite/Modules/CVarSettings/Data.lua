@@ -121,7 +121,7 @@ local function CreateRetailMetadata()
 return {
     autoLootDefault = {
         name = "自动拾取",
-        description = "自动拾取怪物掉落物品；直接读写系统设置，不随登录覆盖。关闭时会同步关闭绕过系统的第三方快速拾取。",
+        description = "自动拾取怪物掉落物品，直接修改游戏设置。关闭时会同时关闭其他插件的快速拾取。",
         category = "interface",
         type = "toggle",
         default = 1,
@@ -163,7 +163,7 @@ return {
     },
     nameplateShowFriendlyPlayers = {
         name = "友方姓名板",
-        description = "只控制友方玩家姓名板的开关，不参与登录自动应用，也不检查友方NPC。",
+        description = "开关友方玩家姓名板。",
         category = "nameplate",
         type = "toggle",
         default = 0,
@@ -328,7 +328,7 @@ function Factory:Build(policy)
     if policy.supportsChannelCameraTracking then
         metadata.cameraSmoothTrackingStyle = {
             name = "禁用引导自动转向",
-            description = "禁用引导法术自动转向（cameraSmoothTrackingStyle = 0）。开启后，释放引导类法术时镜头不再自动旋转。取消勾选恢复游戏默认镜头追踪设置。",
+            description = "释放引导法术时镜头不再自动转向，取消勾选恢复游戏默认。",
             category = "combat",
             type = "toggle",
             default = 0,

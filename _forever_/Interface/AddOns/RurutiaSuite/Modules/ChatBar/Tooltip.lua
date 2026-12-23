@@ -29,7 +29,6 @@ local classicLinesByKey = {
     roll = { Text("ROLL点") },
     macro = { Text("宏面板") },
     loot = LootLines(),
-    combat = { Text("打开/关闭战斗日志") },
     goldLedger = { Text("金团表格") },
 }
 
@@ -48,7 +47,6 @@ local retailLinesByKey = {
     roll = { "ROLL点" },
     macro = { "打开宏面板" },
     loot = { "打开掉落拾取面板" },
-    combat = { "打开/关闭战斗日志" },
     mdt = { "打开MDT" },
     keystone = {
         Prefix("左：") .. Action("BW钥匙面板"),
@@ -59,21 +57,82 @@ local retailLinesByKey = {
 local linesByKey = Adapter and Adapter:GetTooltipVariant() == "retail"
     and retailLinesByKey or classicLinesByKey
 
+local function LoggingState(active, onText, offText)
+    if active == nil then return "|cffffd700未启用|r" end
+    if active then return "|cff00ff00" .. (onText or "已开启") .. RESET end
+    return "|cffff4040" .. (offText or "已关闭") .. RESET
+end
+
+local function IsAdvancedCombatLogging()
+    local cvar = _G.C_CVar
+    if type(cvar) == "table" then
+        if type(cvar.GetCVarBool) == "function" then
+            local ok, value = pcall(cvar.GetCVarBool, "advancedCombatLogging")
+            if ok and value ~= nil then return value and true or false end
+        end
+        if type(cvar.GetCVar) == "function" then
+            local ok, value = pcall(cvar.GetCVar, "advancedCombatLogging")
+            if ok and value ~= nil then return value == "1" or value == 1 or value == true end
+        end
+    end
+    if type(_G.GetCVarBool) == "function" then
+        local ok, value = pcall(_G.GetCVarBool, "advancedCombatLogging")
+        if ok and value ~= nil then return value and true or false end
+    end
+    if type(_G.GetCVar) == "function" then
+        local ok, value = pcall(_G.GetCVar, "advancedCombatLogging")
+        if ok and value ~= nil then return value == "1" or value == 1 or value == true end
+    end
+    return nil
+end
+
+function Definition:GetCombatLogStatus(recording)
+    if recording == nil then recording = self:IsCombatLogging() end
+    return { recording = recording, tr = Adapter:GetTranscriptorState() }
+end
+
+function Definition:ReportCombatLogStatus()
+    -- Share this read with the hovered tooltip, including an unavailable TR.
+    local status = self:GetCombatLogStatus()
+    Adapter:Notify("|cffffd700[日志状态]|r 战斗日志：" .. LoggingState(status.recording)
+        .. " ｜ 高级战斗日志：" .. LoggingState(IsAdvancedCombatLogging())
+        .. " ｜ TR：" .. LoggingState(status.tr))
+    self.view:RefreshCombatButton(false, status)
+    return true
+end
+
+local function CombatLines(recording, tr)
+    local auto = Adapter:GetAutoLoggingState()
+    local lines = {
+        Prefix("左：") .. "|cffffffff战斗日志|r " .. LoggingState(recording, "开", "关"),
+        Prefix("中：") .. "|cffffffff当前记录状态|r",
+    }
+    if auto ~= nil then
+        lines[#lines + 1] = Prefix("右：") .. "|cffffffffMRT自动记录|r " .. LoggingState(auto, "开", "关")
+    end
+    if tr ~= nil then lines[#lines + 1] = Prefix("TR：") .. LoggingState(tr, "开启", "关闭") end
+    return lines
+end
+
 function Definition:HasButtonTooltip(key)
+    if key == "combat" then return true end
     return type(key) == "string" and type(linesByKey[key]) == "table"
 end
 
-function Definition:GetButtonTooltipText(key)
+function Definition:GetButtonTooltipText(key, status)
     local lines = linesByKey[key]
-    if key == "loot" and Adapter and Adapter.GetLootLabels then
+    if key == "combat" then
+        if type(status) ~= "table" then status = self:GetCombatLogStatus(status) end
+        lines = CombatLines(status.recording, status.tr)
+    elseif key == "loot" and Adapter and Adapter.GetLootLabels then
         lines = LootLines(Adapter:GetLootLabels())
     end
     if type(lines) ~= "table" or #lines == 0 then return nil end
     return table.concat(lines, "\n")
 end
 
-function Definition:ShowButtonTooltip(owner, key)
-    local text = self:GetButtonTooltipText(key)
+function Definition:ShowButtonTooltip(owner, key, status)
+    local text = self:GetButtonTooltipText(key, status)
     return text and self.adapter:ShowTooltip(owner, text) or false
 end
 

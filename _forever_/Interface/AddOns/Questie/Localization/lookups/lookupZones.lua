@@ -41,7 +41,7 @@ l10n.zoneLookup = {
         [12]="Elwynn Forest",
         [13]="The World Tree",
         [18]="Crystal Lake",
-        --[19]="Zul'Gurub",
+        [19]="Zul'Gurub",
         [20]="Moonbrook",
         [21]="Kul Tiras",
         [23]="Northshire River",
@@ -668,6 +668,7 @@ l10n.zoneLookup = {
         [6454]="Deathknell",
         [6455]="Sunstrider Isle",
         [6457]="New Tinkertown",
+        [16591]="Riverglades",
     },
     [1]={
         [14]="Durotar",
@@ -864,7 +865,7 @@ l10n.zoneLookup = {
         [607]="Valley of Spears",
         [608]="Nijel's Point",
         [609]="Kolkar Village",
-        [616]="Hyjal",
+        [616]="Mount Hyjal",
         [618]="Winterspring",
         [636]="Blackwolf River",
         [637]="Kodo Rock",
@@ -939,7 +940,7 @@ l10n.zoneLookup = {
         [1156]="Southern Barrens",
         [1157]="Southern Gold Road",
         --[1176]="Zul'Farrak",
-        [1216]="Timbermaw Hold",
+        [1216]="Blackmaw Hold", -- only used in Forever
         [1217]="Vanndir Encampment",
         [1218]="TESTAzshara",
         [1219]="Legash Encampment",
@@ -1244,6 +1245,7 @@ l10n.zoneLookup = {
         [6452]="Camp Narache",
         [6453]="Echo Isles",
         [6456]="Ammen Vale",
+        [16651]="Shen'dralas",
     },
     [13]={
         [3817]="Test Dungeon",
@@ -2888,14 +2890,32 @@ l10n.zoneLookup = {
     [1135]={
         [6716]="Thunder King's Citadel",
     },
+    [1136]={
+        [6738]="Siege of Orgrimmar",
+    },
     [2959]={
         [16544]="City of Dalaran",
+    },
+    [2970]={
+        [16550]="The Drowned City",
+    },
+    [2974]={
+        [16554]="Blackmaw Hold",
+    },
+    [2994]={
+        [16620]="Alcaz Prison",
     },
     [2998]={
         [16732]="Excavation Site: Wetlands",
     },
     [2999]={
         [16611]="Ruins of Lordaeron",
+    },
+    [3001]={
+        [16667]="The Shaper's Terrace",
+    },
+    [3039]={
+        [16842]="Krol'dok Stronghold",
     },
     [3065]={
         [16919]="The Hall of Thanes",
@@ -3042,8 +3062,13 @@ l10n.zoneCategoryLookup = {
         [6622] = "Throne of Thunder",
         [6738] = "Siege of Orgrimmar",
         [16544] = "City of Dalaran",
+        [16550] = "The Drowned City",
+        [16554] = "Blackmaw Hold",
         [16611] = "Ruins of Lordaeron",
+        [16620] = "Alcaz Prison",
+        [16667] = "The Shaper's Terrace",
         [16732] = "Excavation Site: Wetlands",
+        [16842] = "Krol'dok Stronghold",
         [16919] = "The Hall of Thanes",
     },
     [10] = {
@@ -3055,6 +3080,7 @@ l10n.zoneCategoryLookup = {
         [4384] = "Strand of the Ancients",
         [4710] = "Isle of Conquest",
         [9999] = "The Ring of Trials",
+        [16606] = "Darkspear Islands",
     },
     [11] = {
         [-61] = "Warlock",
@@ -3084,6 +3110,7 @@ l10n.zoneCategoryLookup = {
         [-500] = "Skinning", -- Dummy ID
         [-501] = "Mining", -- Dummy ID
         [-502] = "Enchanting", -- Dummy ID
+        [16941] = "Crafting",
     },
     [13] = {
         [-1] = "Epic",

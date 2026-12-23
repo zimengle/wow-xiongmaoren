@@ -176,8 +176,8 @@ function Appearance:BuildPage(context)
         onAction = function()
             page:ShowTextDialog({
                 title = "恢复界面样式默认设置", confirmLabel = "恢复默认",
-                description = "仅恢复本页的透明度、边框和字体，不影响模块开关、位置或其他配置。",
-                value = "主界面透明度、容器背景、黑色边框及本页字体将恢复默认。",
+                description = "恢复本页默认设置？",
+                value = "主界面透明度、背景、边框和本页字体将恢复默认。",
                 onConfirm = function()
                     local appearance = GetAppearanceProfile()
                     if appearance then

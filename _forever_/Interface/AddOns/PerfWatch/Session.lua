@@ -6,7 +6,9 @@ local P = ns.Profiler
 local S = {
   rows = {},     -- one per addon, or per suite when grouping is on
   totals = {},   -- fps, all addons together, stutter count
-  stutters = {}, -- newest first
+  -- newest first. frames over 50 ms: an addon's, several addons', or the game's with no addon behind it.
+  -- kept between sessions: after Restore this is the table in the saved settings
+  stutters = {},
   timeline = { ms = {}, hit = {} }, -- one entry per second of play, newest last: addon time and whether it stuttered
   fights = {},   -- the last boss fights, newest first: name, how long, stutters during it
 }
@@ -24,6 +26,7 @@ local MAX_LOG = 50
 local MAX_FIGHTS = 5
 local TIMELINE = 60  -- seconds the chart goes back
 local ALL = "*all*"  -- all addons together, kept next to the per-addon numbers
+local GAME = "*game*" -- the whole game: every frame, whatever it was busy with. the profiler counts those too
 local WATCHED = { 50, 100, 500, 1000 }
 
 -- [name] = its counters when counting last started. what's in there doesn't count:
@@ -35,6 +38,8 @@ local peakAtStart = {}
 local playRecord = {}
 -- [name] = counters at the last look, to tell who just stuttered
 local seen = {}
+-- frames in which all addons together took over 10 ms, as counted at the last look
+local addons10
 local leaveSnap, loading, firstLoadDone, loadGen = nil, true, false, 0
 local played, playingSince = 0, nil -- seconds of play counted, and when the current stretch began
 local stutteredNow = false          -- something went in the log since the last timeline entry
@@ -46,6 +51,7 @@ local boss                          -- the boss fight that's on: name, at, n, wo
 
 local function Read(name, m)
   if name == ALL then return P.Overall(m) end
+  if name == GAME then return P.Application(m) end
   return P.AddOn(name, m)
 end
 
@@ -80,7 +86,7 @@ local function Counts(name)
 end
 
 local function Snapshot()
-  local t = { [ALL] = Counts(ALL) }
+  local t = { [ALL] = Counts(ALL), [GAME] = Counts(GAME) }
   for _, name in ipairs(P.Loaded()) do t[name] = Counts(name) end
   return t
 end
@@ -119,7 +125,9 @@ end
 
 local function Sync()
   wipe(seen)
+  addons10 = P.Overall(OVER[10])
   seen[ALL] = Look(ALL)
+  seen[GAME] = Look(GAME)
   for _, name in ipairs(P.Loaded()) do seen[name] = Look(name) end
 end
 
@@ -128,7 +136,7 @@ local function Stutters(name, was, now)
   local d = {}
   for _, ms in ipairs(WATCHED) do d[ms] = now[ms] - (was and was[ms] or 0) end
   if d[50] <= 0 then return nil, 0 end
-  local who = name ~= ALL and name or nil
+  local who = name ~= ALL and name ~= GAME and name or nil
   local list = {}
   -- how many fell in each range, straight from the counters
   for i, ms in ipairs(WATCHED) do
@@ -141,17 +149,54 @@ local function Stutters(name, was, now)
   return list, d[50]
 end
 
+-- the list is full: the oldest line with no addon on it goes first, so those don't push the addons' lines out
+local function Trim()
+  local log = S.stutters
+  if #log <= MAX_LOG then return end
+  for i = #log, 1, -1 do
+    if log[i].game then
+      remove(log, i)
+      return
+    end
+  end
+  log[#log] = nil
+end
+
+-- the list as it was saved, at login and after a /reload. those lines are from an earlier session
+-- (e.old): they're shown with their day, and this session's counts and reports leave them out.
+-- only what a line is made of is taken over, so a damaged file can't break the list
+local function Text(v) return type(v) == "string" and v or nil end
+local function Flag(v) return type(v) == "boolean" and v or nil end
+function S.Restore(db)
+  local kept = {}
+  for _, e in ipairs(type(db.stutters) == "table" and db.stutters or kept) do
+    if #kept < MAX_LOG and type(e) == "table" and Text(e.time) and type(e.n) == "number" and e.n >= 1
+      and type(e.floor) == "number" then
+      kept[#kept + 1] = {
+        old = true, time = e.time, day = Text(e.day), n = e.n, floor = e.floor,
+        ms = type(e.ms) == "number" and e.ms or nil, name = Text(e.name), zone = Text(e.zone), boss = Text(e.boss),
+        combat = Flag(e.combat), open = Flag(e.open), game = Flag(e.game), clear = Flag(e.clear),
+      }
+    end
+  end
+  db.stutters = kept
+  S.stutters = kept
+end
+
+-- e.game: a stutter no addon took over 50 ms of. it's listed, and that's all: the chart, the boss fight's
+-- count and chat are about addons. e.clear: all addons together took 10 ms of it at most
 local function Log(e)
-  e.time = date("%H:%M:%S")
+  e.time, e.day = date("%H:%M:%S"), date("%d %b")
   -- it's noticed up to a second late. only say where you were if that was the same a second ago
   local combat, zone = InCombat(), Zone()
   if combat == lastCombat then e.combat = combat end
   if zone == lastZone then e.zone = zone end
   insert(S.stutters, 1, e)
-  S.stutters[MAX_LOG + 1] = nil
+  Trim()
+  if boss then e.boss = boss.name end
+  if e.game then return end
   stutteredNow = true
   if boss then
-    e.boss = boss.name
     boss.n = boss.n + e.n
     if not S.Quiet(e.name) then boss.heard = true end
     if not boss.worst or (e.ms or e.floor) > (boss.worst.ms or boss.worst.floor) then boss.worst = e end
@@ -189,7 +234,37 @@ local function Callout(e)
   end
 end
 
-local function Detect()
+-- frames since the last look in which all addons together took over 10 ms. nil when that can't be told:
+-- no number, or a counter that has never counted
+local function Ten()
+  local now, was = P.Overall(OVER[10]), addons10
+  addons10 = now
+  if not now or not was or now <= 0 then return nil end
+  return now - was
+end
+
+-- the whole game's frames over 50 ms since the last look. addons: how many of them addons took over 50 ms
+-- of, those are in the log already. clear: in the others the addons took 10 ms at most, all of them
+-- together. only then a line says it wasn't an addon
+local function DetectGame(addons, clear)
+  local now = Look(GAME)
+  local was, frames, total = seen[GAME], nil, 0
+  seen[GAME] = now
+  if was then frames, total = Stutters(GAME, was, now) end
+  clear = clear or nil
+  if frames and addons == 0 then
+    for _, e in ipairs(frames) do
+      e.game, e.clear = true, clear
+      Log(e)
+    end
+  elseif frames and total > addons then
+    -- some were addons, the rest not. how long those took can't be told apart
+    Log({ n = total - addons, floor = 50, open = true, game = true, clear = clear })
+  end
+end
+
+-- over10: what Ten() gave for the same stretch
+local function Detect(over10)
   local found, worst = 0, nil
   local function Add(e)
     Log(e)
@@ -215,13 +290,20 @@ local function Detect()
     -- some were one addon, the rest several adding up. how long those took can't be told apart
     Log({ n = n - found, floor = 50, open = true })
   end
+  -- the addons' frames over 10 ms were the stutters just logged and no others: in the game's other long
+  -- frames they took 10 ms at most
+  DetectGame(n > 0 and n or found, over10 ~= nil and over10 == n and (n > 0 or found == 0))
   Callout(worst)
 end
 
--- brings the log up to date: one read, more only if something stuttered since the last look
+-- brings the log up to date: three reads, more only if a frame went over 50 ms since the last look.
+-- when the addons' own counter of those hasn't moved, the addons aren't asked one by one
 local function Catch()
+  local over10 = Ten()
   local total, last = P.Overall(OVER[50]), seen[ALL]
-  if not (total and last and total == last[50]) then Detect() end
+  if not (total and last and total == last[50]) then return Detect(over10) end
+  local frames, lastFrames = P.Application(OVER[50]), seen[GAME]
+  if frames and lastFrames and frames ~= lastFrames[50] then DetectGame(0, over10 == 0) end
 end
 
 -- boss fights. what's caught between the pull and the end belongs to the fight, so both ends look first
@@ -252,7 +334,7 @@ function S:FightEnd()
   ns.Print(line)
 end
 
--- once a second, window open or not: two profiler reads. more only after a stutter, and for the history
+-- once a second, window open or not: four profiler reads. more only after a frame over 50 ms, and for the history
 function S:Poll()
   if loading then return end
   if P.Available() then
@@ -419,6 +501,13 @@ function S:Collect()
   local all = P.Overall(OVER[50])
   all = all and Counted(ALL, 50, all)
   t.stutters = (all and all >= topOver50) and all or sumOver50
+  -- every frame over 50 ms, the game's own count: addons or not. it's only shown when that counter has
+  -- counted anything since login (a client that leaves it at 0 would read "no frames"), and not when it's
+  -- lower than what addons alone are counted for, which can't be right
+  local raw = P.Application(OVER[50])
+  local frames = raw and raw > 0 and Counted(GAME, 50, raw)
+  t.frames = (frames and frames >= t.stutters) and frames or nil
+  if raw and not loading and seen[GAME] and raw > seen[GAME][50] then behind = true end
   t.fps = GetFramerate() or 0
   -- the addons' part of everything the game does per frame. both numbers are the profiler's, over the same 60 frames
   local game = P.Application(P.RECENT)
@@ -427,7 +516,7 @@ function S:Collect()
   t.load = t.share or t.recent * t.fps / 1000
   t.played = PlayTime()
 
-  if behind then Detect() end
+  if behind then Detect(Ten()) end
 end
 
 -- just the two numbers at the top. while an fps test is on the window reads nothing else,
@@ -462,8 +551,9 @@ function S:Detail(row)
   return d
 end
 
--- two facts, each with how serious it is ("good" | "warn" | "bad"): what addons take right now,
--- and the stutters so far. nothing guessed. the second is missing until counting has started
+-- three facts, each with how serious it is ("good" | "warn" | "bad"): what addons take right now, the
+-- stutters they caused so far, and every frame over 50 ms the game counted in that time. nothing guessed.
+-- the second and third are missing until counting has started, the third when the game doesn't count them
 function S:Status()
   if not P.Available() then return "bad", "This client has no addon profiler, so there is nothing to measure." end
   if P.Off() then return "bad", "The game's addon profiler is switched off, so every number reads 0." end
@@ -477,11 +567,16 @@ function S:Status()
     now = format("Addons take %.2f ms of each frame right now.", t.recent)
   end
   if not t.played then return level, now end
+  local all
+  if t.frames then
+    all = t.frames == 0 and "The game didn't stutter in that time."
+      or format("In all, the game stuttered %d time%s in that time.", t.frames, t.frames == 1 and "" or "s")
+  end
   if t.stutters > 0 then
     return level, now, "bad", format("They made the game stutter %d time%s in %s of play.", t.stutters,
-      t.stutters == 1 and "" or "s", S.Span(t.played))
+      t.stutters == 1 and "" or "s", S.Span(t.played)), all and "good", all
   end
-  return level, now, "good", format("No stutters from them in %s of play.", S.Span(t.played))
+  return level, now, "good", format("No stutters from them in %s of play.", S.Span(t.played)), all and "good", all
 end
 
 function S.HowLong(e)
@@ -494,8 +589,26 @@ function S.HowLong(e)
 end
 
 function S.Who(e)
-  local who = e.name or "several addons"
+  local who = e.game and (e.clear and "Not an addon" or "Can't tell") or e.name or "several addons"
   return e.n > 1 and (who .. " x" .. e.n) or who
+end
+
+-- what is known about the addons' part in a stutter no addon is named for
+function S.Part(e)
+  if not e.game then return nil end
+  return e.clear and "All your addons together took 10 ms of it at most."
+    or "Your addons took under 50 ms of it. How much can't be told."
+end
+
+-- when: the time, or the day when it's a line kept from another day
+function S.When(e)
+  if e.old and e.day and e.day ~= date("%d %b") then return e.day end
+  return e.time
+end
+
+-- the same in full, for a tooltip or a report
+function S.Stamp(e)
+  return e.old and e.day and (e.day .. " " .. e.time) or e.time
 end
 
 function S.Where(e)
@@ -529,16 +642,24 @@ function S:Report(short)
   lines[4] = format("Stutters over 50 ms in %s of play, loading screens left out: %d. By addon: %s",
     S.Span(t.played or 0), t.stutters, Top(rows, "over50", "%d", 1))
   if not short then
-    for i = 1, #self.stutters do
-      local e = self.stutters[i]
-      if i > 8 then
-        lines[#lines + 1] = format("  and %d more", #self.stutters - 8)
-        break
+    -- this session's, the addons' ones. the frames no addon was behind are in the count under them
+    local shown, more = 0, 0
+    for _, e in ipairs(self.stutters) do
+      if not e.game and not e.old then
+        if shown < 8 then
+          shown = shown + 1
+          local where = S.Where(e)
+          lines[#lines + 1] = format("  %s %s, %s%s", e.time, S.Who(e), S.HowLong(e),
+            where ~= "" and (" (" .. where .. ")") or "")
+        else
+          more = more + 1
+        end
       end
-      local where = S.Where(e)
-      lines[#lines + 1] = format("  %s %s, %s%s", e.time, S.Who(e), S.HowLong(e),
-        where ~= "" and (" (" .. where .. ")") or "")
     end
+    if more > 0 then lines[#lines + 1] = format("  and %d more", more) end
+  end
+  if t.frames then
+    lines[#lines + 1] = format("Frames over 50 ms in that time, the game's own count, addons or not: %d.", t.frames)
   end
   if not short and #self.fights > 0 then
     local parts = {}
@@ -586,7 +707,8 @@ function S:AuthorReport(row)
       if shown > 8 then break end
       local where = S.Where(e)
       -- a suite's line says which module it was
-      lines[#lines + 1] = format("  %s %s%s%s%s", e.time, #row.members > 1 and (e.name .. ", ") or "",
+      -- with its day when it's from an earlier session
+      lines[#lines + 1] = format("  %s %s%s%s%s", S.Stamp(e), #row.members > 1 and (e.name .. ", ") or "",
         S.HowLong(e), e.n > 1 and (" x" .. e.n) or "", where ~= "" and (" (" .. where .. ")") or "")
     end
   end

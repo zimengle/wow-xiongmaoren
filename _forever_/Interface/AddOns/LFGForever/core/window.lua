@@ -131,10 +131,12 @@ local window
 
 -- COMPACT MODE: the filter column hidden and the window that much narrower,
 -- Category, Activity and Search at the top of the players list instead
--- (SetCompact, below). IN MEMORY ONLY, by the author's decision: closing and
--- opening the window keeps it, a /reload opens the full window. Its SIZE is
--- saved, apart from the full window's (compactWindowWidth / Height); its
--- PLACE is the full window's, sharing the top-left corner.
+-- (SetCompact, below). SAVED PER CHARACTER (compactMode), by the author's
+-- decision: every switch writes it, and the window is built in the mode this
+-- character last left it. Its SIZE is saved, apart from the full window's
+-- (compactWindowWidth / Height); its PLACE is the full window's, sharing the
+-- top-left corner. This flag is what the window is in now; false until the
+-- window is built.
 -- .claude/rules/compact-mode.md
 local compact = false
 -- What Compact mode takes off the window, in its own units: the filter
@@ -579,17 +581,44 @@ local function SaveSize(frame)
 	SavePosition(frame)
 end
 
---- Scale the window down if it would not fit the screen, then put it where it
---- was saved, or at the default. In that order: the saved offset is divided by
---- the scale, and the default's clamp measures the scaled height.
+--- The scale chosen on the settings page, Window scale: the saved value from
+--- 0.5 to 1.5 (LFGF.SavedSetting checks the type and the range), else 100%.
+--- A NaN passes the range checks, and must not reach SetScale
+--- (LFGF.IsFiniteNumber). .claude/rules/window-scale.md
+local function ChosenScale()
+	local scale = LFGF.SavedSetting("windowScale")
+	if LFGF.IsFiniteNumber(scale) then
+		return scale
+	end
+	return LFGF.SavedDefault("windowScale")
+end
+
+--- Give the window its scale, then put it where it was saved, or at the
+--- default. In that order: the saved offset is divided by the scale, and the
+--- default's clamp measures the scaled height.
 ---
---- FrameUtil.UpdateScaleForFit is what the panel manager's checkFit calls
---- (FrameUtil.lua:162-179, via UIParentPanelManager.lua:245-246, :983-985):
---- SetScale(1), then the smaller of the two fit ratios if the window is too
---- big. `element_check.py global FrameUtil` -> Blizzard_SharedXMLBase, loads
---- on camelot.
+--- The scale is the one chosen (ChosenScale), made smaller, never bigger,
+--- when the window would not fit the screen with FIT_EXTRA_WIDTH / _HEIGHT to
+--- spare. That is Blizzard's own fit, FrameUtil.UpdateScaleForFit, the one
+--- the panel manager's checkFit calls (FrameUtil.lua:162-179, via
+--- UIParentPanelManager.lua:245-246, :983-985), with the chosen scale where
+--- Blizzard's has 1: it starts again from SetScale(1) and only shrinks, so
+--- it would undo any scale above 100%. Measured against UIParent, the
+--- window's parent (Blizzard's measures GetAppropriateTopLevelParent(),
+--- UIParent unless an alternate top-level parent is shown,
+--- FrameUtil.lua:304-310). A size
+--- that cannot be read (GetSize is SecretWhenAnchoringSecret) leaves the
+--- chosen scale.
 local function FitAndPlace(frame)
-	FrameUtil.UpdateScaleForFit(frame, FIT_EXTRA_WIDTH, FIT_EXTRA_HEIGHT)
+	local scale = ChosenScale()
+	local width, height = LFGF.ReadableNumbers(frame:GetSize())
+	local screenWidth, screenHeight = LFGF.ReadableNumbers(UIParent:GetSize())
+	if width ~= nil and screenWidth ~= nil then
+		scale = math.min(scale,
+			screenWidth / (width + FIT_EXTRA_WIDTH),
+			screenHeight / (height + FIT_EXTRA_HEIGHT))
+	end
+	frame:SetScale(scale)
 	Restore(frame)
 end
 
@@ -846,11 +875,16 @@ end
 --- moves to the list's top, ROW_PADDING in, as it sits on the panel; the list
 --- starts below it. Then the window takes the mode's size and is fitted and
 --- placed again, so the top-left corner stays where the full window has it.
+---
+--- Every switch is saved for this character, whoever makes it: the toggle,
+--- the "Raid manager: ON" line, Reset (the author's decision).
+--- True while compact, nil otherwise, as Auto-respond's is saved.
 local function SetCompact(frame, on)
 	if compact == on then
 		return
 	end
 	compact = on
+	LFGF.SaveValue("compactMode", on and true or nil)
 
 	local content = frame.Content
 	local filter, list, row = content.FilterPanel, content.ListPanel, content.FilterPanel.SearchRow
@@ -1060,6 +1094,14 @@ local function BuildWindow()
 	BuildCompactToggle(frame, content)
 	ClampToScreen(frame)
 
+	-- Compact mode as this character last left it. Built full, then switched,
+	-- so SetCompact alone lays it out, as a click on the toggle does; with no
+	-- sound, which only a click plays. Before the window first shows: OnShow
+	-- fits and places it at the compact size.
+	if LFGF.SavedValue("compactMode") == true then
+		SetCompact(frame, true)
+	end
+
 	-- Enable advanced messaging changes the full window's height
 	-- (FullHeight): the minimum follows in either mode, then the size (a
 	-- saved one is kept when it is taller) and the place, as Reset does.
@@ -1067,6 +1109,13 @@ local function BuildWindow()
 	EventRegistry:RegisterCallback(LFGF.EVENT_ADVANCED_MESSAGING_CHANGED, function()
 		ApplyMinimumSize(frame)
 		frame:SetSize(ModeSize())
+		FitAndPlace(frame)
+	end, frame)
+
+	-- Window scale (the settings page, or Blizzard's Defaults) applies at
+	-- once, open or closed: the scale and the place, as on every open, so the
+	-- window keeps its place on the screen. Allowed in combat, as above.
+	EventRegistry:RegisterCallback(LFGF.EVENT_WINDOW_SCALE_CHANGED, function()
 		FitAndPlace(frame)
 	end, frame)
 
@@ -1087,20 +1136,28 @@ local function Prepare()
 	return window
 end
 
---- Forget the saved position and both saved sizes, the full window's and
---- Compact mode's, and put the window back at its default size, scale and
+--- Forget the saved position, both saved sizes, the full window's and
+--- Compact mode's, and this character's Compact mode, put Window scale back
+--- to 100%, and put the window back in full at its default size, scale and
 --- place if it exists -- open or closed, in combat or not (a plain frame's
---- SetSize and SetPoint are not refused). Compact mode stays as it is, at its
---- default size. The fit runs again because a big saved size may have scaled
---- the window down. A window not built yet needs nothing more: it opens that
---- way. Called by the settings page's Reset button and on Blizzard's Defaults
+--- SetSize, SetScale and SetPoint are not refused). Ending Compact mode and
+--- the scale are the author's decisions: the window goes back to how it first
+--- opened. The fit runs again because a big saved size may have scaled the
+--- window down. A window not built yet needs nothing more: it opens that way.
+--- Called by the settings page's Reset button and on Blizzard's Defaults
 --- (core/settings.lua).
 function LFGF.ResetWindowPosition()
 	for _, key in ipairs({ "windowX", "windowY", "windowWidth", "windowHeight",
-		"compactWindowWidth", "compactWindowHeight" }) do
+		"compactWindowWidth", "compactWindowHeight", "compactMode" }) do
 		LFGF.SaveValue(key, nil)
 	end
+	-- Written, not forgotten: Window scale is a setting Blizzard's page reads,
+	-- and nil would hand its slider no value. Written straight to the saved
+	-- table, so no Blizzard code runs from this click; the slider shows 100%
+	-- the next time the page is drawn (.claude/rules/window-scale.md, S3).
+	LFGF.SaveValue("windowScale", LFGF.SavedDefault("windowScale"))
 	if window then
+		SetCompact(window, false)
 		window:SetSize(ModeSize())
 		FitAndPlace(window)
 	end
@@ -1146,22 +1203,10 @@ function LFGF.OpenForListing(activityIDs)
 	frame.Content.FilterPanel:FollowListing(activityIDs)
 end
 
---- Open the window on the Player ratings tab, building it if needed. Used by
---- the "rate players who left" chat link (core/rateleavers.lua). Compact mode
---- hides the tabs, so it ends first (the author's decision), before the
---- window shows, so a closed window opens once, full. Shown before the tab
---- switch, so the tab's list is shown once, when the switch reaches it.
-function LFGF.OpenPlayerRatings()
-	local frame = Prepare()
-	SetCompact(frame, false)
-	frame:Show()
-	frame.Content.FilterPanel:ShowPlayerRatingsTab()
-end
-
 --- Open the window on the Raid manager's Raid controls, building it if
 --- needed: expanded and scrolled to the top (the filter panel's
 --- ShowRaidManagerTab). Used by the header's "Raid manager: ON" line. Compact
---- mode hides the tabs, so it ends first, as for LFGF.OpenPlayerRatings.
+--- mode hides the tabs, so it ends first.
 --- While Raid manager is turned off the window opens and the tab stays.
 function LFGF.OpenRaidManager()
 	local frame = Prepare()

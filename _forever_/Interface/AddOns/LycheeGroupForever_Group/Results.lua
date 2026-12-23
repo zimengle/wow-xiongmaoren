@@ -10,7 +10,7 @@ local Wipe = wipe or function(t)
     return t
 end
 
-local records = {}
+local records, modeIDs = {}, {}
 local visible, visibleAlt = {}, {}
 local visibleByID, visibleByIDAlt = {}, {}
 local prevPos, nextPos = {}, {}
@@ -25,13 +25,14 @@ local rolePrefsKeys = { TANK = "tank", HEALER = "healer", DAMAGER = "dps" }
 local roleRemKeys = { TANK = "TANK_REMAINING", HEALER = "HEALER_REMAINING", DAMAGER = "DAMAGER_REMAINING" }
 local soloRoleKeys = { TANK = "LEADER_ROLE_TANK", HEALER = "LEADER_ROLE_HEALER", DAMAGER = "LEADER_ROLE_DAMAGER" }
 local bulkInterval = 0.2
+local rereading = false
 local revisionCounter = 0
 
 local rowPool, memberPool, countsPool, setPool = {}, {}, {}, {}
 local MAX_ROW_POOL, MAX_MEMBER_POOL, MAX_SET_POOL = 256, 1024, 768
 local scratchSeen, scratchNames, scratchPlayer, scratchLiveIDs = {}, {}, {}, {}
-local appendRows, delistedGUIDs = {}, {}
-local viewCache = { rows = visible, byID = visibleByID, changedKeys = changed, total = 0 }
+local appendRows, delistedGUIDs, removedVisible = {}, {}, {}
+local viewCache = { rows = visible, byID = visibleByID, changedKeys = changed, total = 0, modeTotal = 0 }
 
 local function Pop(pool)
     local n = #pool
@@ -69,15 +70,16 @@ end
 local function RecycleRow(row)
     if not row then return end
     if row.rosterMembers then RecycleMembers(row.rosterMembers) end
+    if row.raidMembers then RecycleMembers(row.raidMembers) end
     if row.rosterCounts then Push(countsPool, row.rosterCounts, MAX_ROW_POOL) end
     if row.memberCounts and type(row.memberCounts) == "table" and row.memberCounts ~= row.rosterCounts then
         Push(countsPool, row.memberCounts, MAX_ROW_POOL)
     end
     if row.activityIDs then Wipe(row.activityIDs) end
     if row.activities then Wipe(row.activities) end
-    local savedIDs, savedActs, savedMembers = row.activityIDs, row.activities, row.rosterMembers
+    local savedIDs, savedActs, savedMembers, savedRaid = row.activityIDs, row.activities, row.rosterMembers, row.raidMembers
     Wipe(row)
-    row.activityIDs, row.activities, row.rosterMembers = savedIDs, savedActs, savedMembers
+    row.activityIDs, row.activities, row.rosterMembers, row.raidMembers = savedIDs, savedActs, savedMembers, savedRaid
     if #rowPool < MAX_ROW_POOL then rowPool[#rowPool + 1] = row end
 end
 
@@ -150,14 +152,8 @@ local function ReadEncounters(id)
     return names
 end
 
-local function CaptureCompactRoster(id, numMembers, maxNumPlayers, leaderKey, reuseMembers, reuseCounts)
-    if (maxNumPlayers or 5) > 5 or (numMembers or 0) > 5 then
-        if reuseMembers then RecycleMembers(reuseMembers) end
-        return nil, ReadCounts(id, reuseCounts, numMembers == 1)
-    end
-    if reuseCounts then Push(countsPool, reuseCounts, MAX_ROW_POOL) end
+local function CaptureMemberSlots(id, limit, leaderKey, reuseMembers)
     local members = reuseMembers or {}
-    local limit = math.min(numMembers or 0, 5)
     local outCount = 0
     for index = 1, limit do
         local info = PublicTable(C_LFGList.GetSearchResultPlayerInfo(id, index))
@@ -165,6 +161,7 @@ local function CaptureCompactRoster(id, numMembers, maxNumPlayers, leaderKey, re
             local name = PublicString(info.name)
             local class = PublicString(info.classFilename)
             local specName = PublicString(info.specName)
+            local level = PublicNumber(info.level)
             outCount = outCount + 1
             local slot = members[outCount]
             if not slot then
@@ -172,20 +169,40 @@ local function CaptureCompactRoster(id, numMembers, maxNumPlayers, leaderKey, re
                 members[outCount] = slot
             end
             local key = slot.rawName == name and slot.nameKey or I.CanonicalKey(name)
+            if slot.rawName ~= name then slot.keywordName = nil end
+            slot.name = name
             slot.rawName = name
             slot.nameKey = key
             slot.class = class
+            slot.localizedClass = PublicString(info.className)
             slot.specName = specName
             slot.specID = specName and W.FindSpec(class, specName) or nil
+            slot.level = level and level > 0 and level or nil
+            slot.areaName = PublicString(info.areaName)
             slot.assignedRole = PublicString(info.assignedRole)
             slot.isLeader = C.CleanValue(info.isLeader) == true or (leaderKey ~= nil and key == leaderKey)
+            slot.isLeaver = C.CleanValue(info.isLeaver) == true
+            slot.factionGroup = PublicNumber(info.factionGroup)
         end
     end
     for index = #members, outCount + 1, -1 do
         Push(memberPool, members[index], MAX_MEMBER_POOL)
         members[index] = nil
     end
-    return members, nil
+    return members
+end
+
+local function CaptureCompactRoster(id, numMembers, maxNumPlayers, leaderKey, reuseMembers, reuseCounts, reuseRaidMembers)
+    if (maxNumPlayers or 5) > 5 or (numMembers or 0) > 5 then
+        if reuseMembers then RecycleMembers(reuseMembers) end
+        local limit = math.min(numMembers or 0, 40)
+        local raidMembers = limit > 0 and CaptureMemberSlots(id, limit, leaderKey, reuseRaidMembers) or nil
+        if not raidMembers and reuseRaidMembers then RecycleMembers(reuseRaidMembers) end
+        return nil, ReadCounts(id, reuseCounts, numMembers == 1), raidMembers
+    end
+    if reuseCounts then Push(countsPool, reuseCounts, MAX_ROW_POOL) end
+    if reuseRaidMembers then RecycleMembers(reuseRaidMembers) end
+    return CaptureMemberSlots(id, math.min(numMembers or 0, 5), leaderKey, reuseMembers), nil, nil
 end
 
 local function Capture(id, existing, forceRoster)
@@ -231,6 +248,7 @@ local function Capture(id, existing, forceRoster)
         local catalog = G.Catalog
         complete = true
         local nameCount = 0
+        local sawForeign = false
         for _, activityID in ipairs(nativeIDs) do
             local act = catalog:GetActivity(activityID)
             if act and act.categoryID == category then
@@ -242,6 +260,7 @@ local function Capture(id, existing, forceRoster)
                     scratchSeen[act.name] = true
                 end
             else
+                if act then sawForeign = true end
                 complete = false
             end
         end
@@ -249,7 +268,7 @@ local function Capture(id, existing, forceRoster)
         if not activity then
             row.activityIDs, row.activities = activityIDs, activities
             if not existing then RecycleRow(row) end
-            return nil, nil
+            return nil, nil, sawForeign
         end
         fullActivityName = nameCount == 1 and scratchNames[1] or table.concat(scratchNames, " / ", 1, nameCount)
         compactActivityName = fullActivityName
@@ -284,7 +303,7 @@ local function Capture(id, existing, forceRoster)
     local prevCountH = existing and existing.rosterCounts and existing.rosterCounts.LEADER_ROLE_HEALER
     local prevCountD = existing and existing.rosterCounts and existing.rosterCounts.LEADER_ROLE_DAMAGER
     local leaderName, leaderKey, leaderClass, leaderSpecName, leaderSpecID, leaderLevel, leaderRole
-    local rosterMembers, rosterCounts
+    local rosterMembers, rosterCounts, raidMembers
     if canReuseRoster then
         local prevMemberCounts = row.memberCounts
         if prevMemberCounts and type(prevMemberCounts) == "table" and prevMemberCounts ~= existing.rosterCounts then
@@ -299,6 +318,7 @@ local function Capture(id, existing, forceRoster)
         leaderRole = existing.leaderRole
         rosterMembers = existing.rosterMembers
         rosterCounts = existing.rosterCounts
+        raidMembers = existing.raidMembers
     else
         local leader = PublicTable(C_LFGList.GetSearchResultLeaderInfo(id))
         if not leader and members == 1 then leader = PublicTable(C_LFGList.GetSearchResultPlayerInfo(id, 1)) end
@@ -326,8 +346,8 @@ local function Capture(id, existing, forceRoster)
         if prevMemberCounts and type(prevMemberCounts) == "table" and prevMemberCounts ~= prevCounts then
             Push(countsPool, prevMemberCounts, MAX_ROW_POOL)
         end
-        rosterMembers, rosterCounts = CaptureCompactRoster(id, members, activity.maxNumPlayers, leaderKey,
-            row.rosterMembers, prevCounts)
+        rosterMembers, rosterCounts, raidMembers = CaptureCompactRoster(id, members, activity.maxNumPlayers, leaderKey,
+            row.rosterMembers, prevCounts, row.raidMembers)
     end
     row.rawLeaderName = leaderName
     local voiceMode = PublicNumber(info.voiceMode)
@@ -407,6 +427,7 @@ local function Capture(id, existing, forceRoster)
     row.partyGUID = pGUID
     row.numMembers = members
     row.rosterMembers = rosterMembers
+    row.raidMembers = raidMembers
     row.rosterCounts = rosterCounts
     row.memberCounts = nil
     row.name = name
@@ -424,6 +445,7 @@ local function Capture(id, existing, forceRoster)
     row.voiceMode = voiceMode
     row.generalPlaystyle = generalPlaystyle
     row.isLychee = isLychee
+    row.isSolo = members == 1 and not isLychee
     return row, nil
 end
 
@@ -446,6 +468,10 @@ local function TrackLeader(id, key, add)
 end
 
 local function RemoveRecord(id, row)
+    if modeIDs[id] then
+        modeIDs[id] = nil
+        viewCache.modeTotal = viewCache.modeTotal - 1
+    end
     TrackLeader(id, row.leaderKey, false)
     ReleasePartyFacts(id)
     RecycleRow(row)
@@ -597,19 +623,45 @@ local function SetMismatch(row, mismatch)
     row.rev = revisionCounter
 end
 
+local function ContainsBlockedName(row, words)
+    local leader = row.leaderKeyLower or row.leaderName
+    if leader then
+        for word in pairs(words) do
+            if leader:find(word, 1, true) then return true end
+        end
+    end
+    local members = row.raidMembers or row.rosterMembers
+    if members then
+        for i = 1, #members do
+            local member = members[i]
+            if member.name then
+                local name = member.keywordName or member.name:lower()
+                member.keywordName = name
+                for word in pairs(words) do
+                    if name:find(word, 1, true) then return true end
+                end
+            end
+        end
+    end
+end
+
 local function Rebuild()
     local needRoles, needParty, needClassRoles, notes = PrepareDecorateContext()
+    local words = A.BlockedLeaders and A.BlockedLeaders.Keywords:GetSet()
     for _, row in pairs(records) do
+        row.keywordBlocked = words and ContainsBlockedName(row, words)
         SetMismatch(row, nil)
         DecorateRow(row, needRoles, needParty, needClassRoles, notes)
     end
 
     local blockedSet = A.BlockedLeaders and A.BlockedLeaders:GetSet() or nil
-    visible, visibleAlt = F.Select(records, filters, scratchPlayer, visibleAlt, blockedSet), visible
+    visibleAlt, viewCache.modeTotal = F.Select(records, filters, scratchPlayer, visibleAlt, blockedSet, Wipe(modeIDs))
+    visible, visibleAlt = visibleAlt, visible
     visibleByID, visibleByIDAlt = Wipe(visibleByIDAlt), visibleByID
     Wipe(nextPos)
     Wipe(nextRev)
     Wipe(nextChanged)
+    Wipe(removedVisible)
     for index = 1, #visible do
         local row = visible[index]
         local id = row.id
@@ -629,6 +681,7 @@ local function Rebuild()
 end
 
 function R:Suspend()
+    rereading = false
     readMode, viewMode = nil, nil
     Wipe(dirtyIDs)
     stale = category ~= nil
@@ -643,7 +696,9 @@ function R:Resume()
 end
 
 function R:Reset(nextCategory)
-    total, category = 0, nextCategory
+    local previousTotal = viewCache.modeTotal
+    Wipe(modeIDs)
+    total, category, viewCache.modeTotal = 0, nextCategory, 0
     if nextCategory then filters = P.Normalize(filters, nextCategory) end
     for id, row in pairs(records) do
         ReleasePartyFacts(id)
@@ -659,9 +714,10 @@ function R:Reset(nextCategory)
     Wipe(visibleByID)
     Wipe(prevPos)
     Wipe(prevRev)
+    Wipe(removedVisible)
     changed, nextChanged = nextChanged, changed
     viewCache.rows, viewCache.byID, viewCache.changedKeys, viewCache.total = visible, visibleByID, changed, total
-    if next(changed) then G:Notify("results", changed) end
+    if next(changed) or viewCache.modeTotal ~= previousTotal then G:Notify("results", changed) end
 end
 
 function R:SetFilters(source)
@@ -677,6 +733,7 @@ end
 
 function R:QueueFull()
     if not category or readMode == "full" or readMode == "resume" then return end
+    rereading = false
     readMode, viewMode = "full", "rebuild"
     G.Game:Schedule("groupResults", bulkInterval)
 end
@@ -717,6 +774,16 @@ function R:NoteChanged(key)
     if key == nil or leaderIDs[key] then self:QueueDecorations() end
 end
 
+function R:ClassForLeader(key)
+    local ids = leaderIDs[key]
+    if ids then
+        for id in pairs(ids) do
+            local row = self:GetRawResult(id)
+            if row and row.leaderClass then return row.leaderClass end
+        end
+    end
+end
+
 function R:GetIDsForNote(key)
     local out = {}
     for id in pairs(leaderIDs[key] or {}) do out[id] = true end
@@ -725,17 +792,9 @@ end
 
 local function Delist(id, row, guid)
     if row then
-        if row.isDelisted then return end
         guid = guid or row.partyGUID
-        if visibleByID[id] then
-            ReleasePartyFacts(id)
-            row.classes, row.specs = nil, nil
-            row.isDelisted, row.filterMismatch = true, nil
-            revisionCounter = revisionCounter + 1
-            row.rev = revisionCounter
-        else
-            RemoveRecord(id, row)
-        end
+        if visibleByID[id] then removedVisible[id] = true end
+        RemoveRecord(id, row)
     end
     if guid and G.Apply then delistedGUIDs[#delistedGUIDs + 1] = guid end
 end
@@ -743,49 +802,75 @@ end
 local function SyncRow(id, forceRoster, refresh)
     local prev = records[id]
     if prev and prev.isDelisted then
-        if not refresh then return end
+        if not refresh then return false, false end
         RemoveRecord(id, prev)
         prev = nil
     end
     local prevLeaderKey = prev and prev.leaderKey
-    local row, guid = Capture(id, prev, forceRoster)
+    local row, guid, foreign = Capture(id, prev, forceRoster)
     if not row then
-        Delist(id, prev, guid)
-        return
+        if not foreign then Delist(id, prev, guid) end
+        return false, foreign == true
     end
     if prevLeaderKey ~= row.leaderKey then
         TrackLeader(id, prevLeaderKey, false)
         TrackLeader(id, row.leaderKey, true)
     end
     records[id] = row
+    return true, false
 end
 
 local function SyncResults(mode, pending)
     if not mode then
         for id in pairs(pending) do SyncRow(id, true, false) end
-        return
+        return true
     end
     stale = nil
     local count, ids = C_LFGList.GetSearchResults()
-    total = PublicNumber(count) or (mode == "background" and total or 0)
+    local idList = PublicTable(ids)
+    if mode == "full" and not rereading and (not idList or #idList == 0) then
+        rereading = true
+        readMode, viewMode = "full", "rebuild"
+        G.Game:Schedule("groupResults", 0.5)
+        return false
+    end
+    if mode == "background" and (not idList or #idList == 0) and next(records) ~= nil then
+        return false
+    end
     G.Catalog:GetGroups(category)
     Wipe(scratchLiveIDs)
-    local idList = PublicTable(ids)
+    local refreshRoster = mode ~= "background" or (A.BlockedLeaders and A.BlockedLeaders.Keywords:GetSet() ~= nil)
+    local matchedAny, sawForeign = false, false
     if idList then
         for index = 1, #idList do
             local id = C.CleanValue(idList[index])
             if P.PositiveID(id) and not scratchLiveIDs[id] then
                 scratchLiveIDs[id] = true
-                SyncRow(id, mode == "resume" or pending[id], mode ~= "background")
+                local ok, foreign = SyncRow(id, refreshRoster or pending[id], mode ~= "background")
+                if ok then matchedAny = true
+                elseif foreign then sawForeign = true end
             end
         end
     end
-    for id, row in pairs(records) do
-        if not scratchLiveIDs[id] then
-            if mode == "background" and visibleByID[id] then Delist(id, row)
-            else RemoveRecord(id, row) end
+    if not matchedAny then
+        if sawForeign then
+            if mode == "full" and G.Search and G.Search.RetryIfHijacked and G.Search:RetryIfHijacked() then
+                return false
+            end
+            if mode == "background" and next(records) ~= nil then
+                return false
+            end
+        elseif mode == "full" and G.Search and G.Search.RetryIfEmpty and G.Search:RetryIfEmpty() then
+            return false
         end
     end
+    total = PublicNumber(count) or (mode == "background" and total or 0)
+    for id, row in pairs(records) do
+        if not scratchLiveIDs[id] then
+            Delist(id, row)
+        end
+    end
+    return true
 end
 
 local function PurgeDelistedRecords()
@@ -798,21 +883,55 @@ local function ByID(left, right)
     return left.id < right.id
 end
 
-local function PublishStableUpdates(onlyIDs)
+local function PublishStableUpdates(onlyIDs, previousTotal)
     local needRoles, needParty, needClassRoles, notes = PrepareDecorateContext()
     local blockedSet = A.BlockedLeaders and A.BlockedLeaders:GetSet() or nil
     Wipe(nextChanged)
+    local words = A.BlockedLeaders and A.BlockedLeaders.Keywords:GetSet()
+    if words then
+        for id in pairs(onlyIDs or records) do
+            local row = records[id]
+            if row then
+                row.keywordBlocked = ContainsBlockedName(row, words)
+                if row.keywordBlocked and visibleByID[id] then removedVisible[id] = true end
+            end
+        end
+    end
+    if next(removedVisible) then
+        Wipe(visibleAlt)
+        Wipe(visibleByIDAlt)
+        Wipe(nextPos)
+        Wipe(nextRev)
+        local count = 0
+        for index = 1, #visible do
+            local row = visible[index]
+            local id = row.id
+            if id and records[id] == row and not row.keywordBlocked then
+                count = count + 1
+                visibleAlt[count], visibleByIDAlt[id], nextPos[id], nextRev[id] = row, row, count, prevRev[id]
+                if prevPos[id] ~= count then nextChanged[id] = true end
+            end
+        end
+        for id in pairs(removedVisible) do nextChanged[id] = true end
+        Wipe(removedVisible)
+        visible, visibleAlt = visibleAlt, visible
+        visibleByID, visibleByIDAlt = visibleByIDAlt, visibleByID
+        prevPos, nextPos = nextPos, prevPos
+        prevRev, nextRev = nextRev, prevRev
+    end
     for id in pairs(onlyIDs or records) do
         local row = records[id]
         if row then
-            if not row.isDelisted then
-                DecorateRow(row, needRoles, needParty, needClassRoles, notes)
-                local matches = F.Matches(row, filters, scratchPlayer, blockedSet)
-                if visibleByID[id] then
-                    SetMismatch(row, not matches or nil)
-                elseif matches then
-                    appendRows[#appendRows + 1] = row
-                end
+            DecorateRow(row, needRoles, needParty, needClassRoles, notes)
+            local matches, eligible = F.Matches(row, filters, scratchPlayer, blockedSet)
+            if modeIDs[id] ~= (eligible or nil) then
+                modeIDs[id] = eligible or nil
+                viewCache.modeTotal = viewCache.modeTotal + (eligible and 1 or -1)
+            end
+            if visibleByID[id] then
+                SetMismatch(row, not matches or nil)
+            elseif matches then
+                appendRows[#appendRows + 1] = row
             end
             if visibleByID[id] and prevRev[id] ~= row.rev then
                 prevRev[id], nextChanged[id] = row.rev, true
@@ -827,8 +946,8 @@ local function PublishStableUpdates(onlyIDs)
         nextChanged[id], appendRows[index] = true, nil
     end
     changed, nextChanged = nextChanged, changed
-    viewCache.changedKeys, viewCache.total = changed, total
-    if next(changed) then G:Notify("results", changed) end
+    viewCache.rows, viewCache.byID, viewCache.changedKeys, viewCache.total = visible, visibleByID, changed, total
+    if next(changed) or viewCache.modeTotal ~= previousTotal then G:Notify("results", changed) end
 end
 
 function R:IsSyncing()
@@ -845,12 +964,13 @@ function R:Flush()
         if mode == "full" or mode == "resume" then G:Notify("search") end
         return
     end
-    SyncResults(mode, pending)
+    local previousTotal = viewCache.modeTotal
+    if not SyncResults(mode, pending) then return end
     if publish == "rebuild" then
         PurgeDelistedRecords()
         Rebuild()
     else
-        PublishStableUpdates(not mode and not publish and pending or nil)
+        PublishStableUpdates(not mode and not publish and pending or nil, previousTotal)
     end
     while #delistedGUIDs > 0 do
         local index = #delistedGUIDs
@@ -899,18 +1019,42 @@ function R:GetRawResult(id)
     if P.PositiveID(id) then return visibleByID[id] end
 end
 
+local function CloneMember(slot)
+    return {
+        name = slot.name, nameKey = slot.nameKey, class = slot.class, localizedClass = slot.localizedClass,
+        specName = slot.specName, specID = slot.specID, level = slot.level, areaName = slot.areaName,
+        assignedRole = slot.assignedRole, isLeader = slot.isLeader, isLeaver = slot.isLeaver,
+        factionGroup = slot.factionGroup,
+    }
+end
+
 function R:GetDetails(id)
     if not P.PositiveID(C.CleanValue(id)) or C.InChatLockdown() then return end
     local row = records[id]
-    if not row then return end
+    if not row or row.isDelisted then return end
     local info = PublicTable(C_LFGList.GetSearchResultInfo(id))
-    if not info or C.CleanValue(info.isDelisted) ~= false or not row.partyGUID
-        or PublicString(info.partyGUID) ~= row.partyGUID then return end
-    local encounters = row.categoryID == 114 and ReadEncounters(id) or nil
-    local details, notes = { members = {}, counts = ReadCounts(id), encounters = encounters }, NotesService()
-    for index = 1, PublicNumber(info.numMembers) or 0 do
-        local member = CaptureMember(C_LFGList.GetSearchResultPlayerInfo(id, index))
-        if member then
+    local notes = NotesService()
+    if info then
+        if C.CleanValue(info.isDelisted) ~= false or not row.partyGUID
+            or PublicString(info.partyGUID) ~= row.partyGUID then return end
+        local encounters = row.categoryID == 114 and ReadEncounters(id) or nil
+        local details = { members = {}, counts = ReadCounts(id), encounters = encounters }
+        for index = 1, PublicNumber(info.numMembers) or 0 do
+            local member = CaptureMember(C_LFGList.GetSearchResultPlayerInfo(id, index))
+            if member then
+                G.Relations:Decorate(member, member.nameKey)
+                DecorateNote(member, member.nameKey, notes)
+                details.members[#details.members + 1] = member
+            end
+        end
+        return details
+    end
+    local cached = row.raidMembers or row.rosterMembers
+    if not (cached and #cached > 0) and not row.rosterCounts then return end
+    local details = { members = {}, counts = row.rosterCounts }
+    if cached then
+        for index = 1, #cached do
+            local member = CloneMember(cached[index])
             G.Relations:Decorate(member, member.nameKey)
             DecorateNote(member, member.nameKey, notes)
             details.members[#details.members + 1] = member

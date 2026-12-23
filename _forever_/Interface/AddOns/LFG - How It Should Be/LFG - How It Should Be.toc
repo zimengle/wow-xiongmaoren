@@ -1,0 +1,45 @@
+## OptionalDeps: ClassicUIForever, EllesmereUIBlizzardSkin, EllesmereUIGroupFinder
+## Interface: 16001
+## Title: LFG - How It Should Be
+## Category: Group Finder
+## Author: Always Fourth
+## IconTexture: Interface\AddOns\LFG - How It Should Be\Logo.tga
+## Notes: Compact filters, player actions, and whispers inside Group Finder Browse.
+## Notes-zhCN: 在队伍查找器浏览界面中提供紧凑筛选、玩家操作与密语功能。
+## Version: 1.9.21
+## SavedVariables: LFGEnhancedAccountDB
+## SavedVariablesPerCharacter: LFGEnhancedCharacterDB, LFGEnhancedWhisperDB
+
+Filters.lua
+Locale.lua
+Theme.lua
+ActivityAliases.lua
+Options.lua
+Gamepad.lua
+Appearance.lua
+WhisperInbox.lua
+RosterWho.lua
+Requests.lua
+AutoSearch.lua
+ActivityMenu.lua
+ZoneConnections.lua
+DungeonLocations.lua
+SubzoneLocations.lua
+InstanceLocations.lua
+ActivityProximity.lua
+Details.lua
+InviteContext.lua
+InviteLayout.lua
+InvitePopup.lua
+Listings.lua
+RaidCompData.lua
+RaidCompPlan.lua
+RaidCompShare.lua
+RaidCompChat.lua
+RaidCompTooltip.lua
+RaidComp.lua
+WhoList.lua
+Browse.lua
+CreateListing.lua
+Tutorial.lua
+WhatsNew.lua

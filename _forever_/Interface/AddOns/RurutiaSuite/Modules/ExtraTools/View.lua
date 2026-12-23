@@ -47,92 +47,94 @@ local function ResolveFont()
     return Adapter:GetFontPath()
 end
 
-function View:EnsureLayoutHint(module, visible)
-    if not visible then
-        if module.layoutHint and module.layoutHint.Hide then module.layoutHint:Hide() end
-        if module.layoutTitle and module.layoutTitle.Hide then module.layoutTitle:Hide() end
-        return false
+if Adapter.features.editMode then
+    function View:EnsureLayoutHint(module, visible)
+        if not visible then
+            if module.layoutHint and module.layoutHint.Hide then module.layoutHint:Hide() end
+            if module.layoutTitle and module.layoutTitle.Hide then module.layoutTitle:Hide() end
+            return false
+        end
+        local manager = Adapter:GetEditModeManager()
+        local dropdown = manager and manager.LayoutDropdown
+        if not dropdown or type(dropdown.CreateFontString) ~= "function" then return false end
+        if module.layoutHint then module.layoutHint:Show() module.layoutTitle:Show() return true end
+        local title = dropdown:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+        title:SetPoint("TOPRIGHT", manager, "TOPLEFT", -10, -30)
+        title:SetJustifyH("RIGHT")
+        title:SetText("|cffff559a重要提醒|r")
+        title:SetFont(ResolveFont(), 20, "OUTLINE")
+        local hint = dropdown:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        hint:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -8)
+        hint:SetJustifyH("RIGHT")
+        hint:SetSpacing(4)
+        hint:SetText("如果你的布局不正确\n注意在右侧下拉菜单选择|cffff559a露露|r布局\n推荐用 RSS 一键导入全部预设\n输入 /rs 打开设置")
+        hint:SetFont(ResolveFont(), 15, "OUTLINE")
+        module.layoutTitle, module.layoutHint = title, hint
+        return true
     end
-    local manager = Adapter:GetEditModeManager()
-    local dropdown = manager and manager.LayoutDropdown
-    if not dropdown or type(dropdown.CreateFontString) ~= "function" then return false end
-    if module.layoutHint then module.layoutHint:Show() module.layoutTitle:Show() return true end
-    local title = dropdown:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    title:SetPoint("TOPRIGHT", manager, "TOPLEFT", -10, -30)
-    title:SetJustifyH("RIGHT")
-    title:SetText("|cffff559a重要提醒|r")
-    title:SetFont(ResolveFont(), 20, "OUTLINE")
-    local hint = dropdown:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    hint:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 0, -8)
-    hint:SetJustifyH("RIGHT")
-    hint:SetSpacing(4)
-    hint:SetText("如果你的布局不正确\n注意在右侧下拉菜单选择|cffff559a露露|r布局\n推荐用 RSS 一键导入全部预设\n输入 /rs 打开设置")
-    hint:SetFont(ResolveFont(), 15, "OUTLINE")
-    module.layoutTitle, module.layoutHint = title, hint
-    return true
-end
 
-function View:EnsureImportCopyButton(module, dialog, onClick)
-    if not dialog or not Adapter:IsShown(dialog) then return nil end
-    local button = module.importCopyButton
-    if not button then
-        button = module:CreateFrame("Button", "RS_ExtraTools_ImportCopyButton", Adapter:GetRootFrame(),
-            "UIPanelButtonTemplate", CleanupFrame, "ExtraTools import copy button")
-        button:SetText("复制 露露 16:9")
-        button:SetFrameStrata("FULLSCREEN_DIALOG")
-        module.importCopyButton = button
-    else
-        ReownFrame(module, button, "ExtraTools retained import copy button")
+    function View:EnsureImportCopyButton(module, dialog, onClick)
+        if not dialog or not Adapter:IsShown(dialog) then return nil end
+        local button = module.importCopyButton
+        if not button then
+            button = module:CreateFrame("Button", "RS_ExtraTools_ImportCopyButton", Adapter:GetRootFrame(),
+                "UIPanelButtonTemplate", CleanupFrame, "ExtraTools import copy button")
+            button:SetText("复制 露露 16:9")
+            button:SetFrameStrata("FULLSCREEN_DIALOG")
+            module.importCopyButton = button
+        else
+            ReownFrame(module, button, "ExtraTools retained import copy button")
+        end
+        button:SetScript("OnClick", function() onClick() end)
+        button:SetSize(LAYOUT.copyButtonWidth, LAYOUT.copyButtonHeight)
+        button:ClearAllPoints()
+        local importBox = dialog.ImportBox
+        if importBox and type(importBox.GetObjectType) == "function" and importBox:GetObjectType() == "Frame" then
+            button:SetPoint("TOP", importBox, "TOP", 0, 6)
+        else
+            button:SetPoint("TOP", dialog, "TOP", 0, -90)
+        end
+        button:SetFrameLevel((type(dialog.GetFrameLevel) == "function" and dialog:GetFrameLevel() or 0)
+            + LAYOUT.copyButtonDialogLevel)
+        button:Show()
+        return button
     end
-    button:SetScript("OnClick", function() onClick() end)
-    button:SetSize(LAYOUT.copyButtonWidth, LAYOUT.copyButtonHeight)
-    button:ClearAllPoints()
-    local importBox = dialog.ImportBox
-    if importBox and type(importBox.GetObjectType) == "function" and importBox:GetObjectType() == "Frame" then
-        button:SetPoint("TOP", importBox, "TOP", 0, 6)
-    else
-        button:SetPoint("TOP", dialog, "TOP", 0, -90)
-    end
-    button:SetFrameLevel((type(dialog.GetFrameLevel) == "function" and dialog:GetFrameLevel() or 0)
-        + LAYOUT.copyButtonDialogLevel)
-    button:Show()
-    return button
-end
 
-function View:ShowCopyWindow(module, text, anchor)
-    if type(text) ~= "string" or text == "" then return false end
-    local frame = module.copyWindow
-    if not frame then
-        frame = module:CreateFrame("Frame", "RSExtraToolsCopyWindow", Adapter:GetRootFrame(),
-            "BasicFrameTemplateWithInset", CleanupFrame, "ExtraTools copy window")
-        frame:SetSize(LAYOUT.copyWindowWidth, LAYOUT.copyWindowHeight)
-        frame:SetFrameStrata("FULLSCREEN_DIALOG")
-        local edit = module:CreateFrame("EditBox", nil, frame, "InputBoxTemplate",
-            CleanupFrame, "ExtraTools copy edit box")
-        edit:SetMultiLine(true)
-        edit:SetAutoFocus(false)
-        edit:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -36)
-        edit:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 16)
-        frame.__rsEditBox = edit
-        module.copyWindow = frame
-    else
-        ReownFrame(module, frame, "ExtraTools retained copy window")
-        ReownFrame(module, frame.__rsEditBox, "ExtraTools retained copy edit box")
+    function View:ShowCopyWindow(module, text, anchor)
+        if type(text) ~= "string" or text == "" then return false end
+        local frame = module.copyWindow
+        if not frame then
+            frame = module:CreateFrame("Frame", "RSExtraToolsCopyWindow", Adapter:GetRootFrame(),
+                "BasicFrameTemplateWithInset", CleanupFrame, "ExtraTools copy window")
+            frame:SetSize(LAYOUT.copyWindowWidth, LAYOUT.copyWindowHeight)
+            frame:SetFrameStrata("FULLSCREEN_DIALOG")
+            local edit = module:CreateFrame("EditBox", nil, frame, "InputBoxTemplate",
+                CleanupFrame, "ExtraTools copy edit box")
+            edit:SetMultiLine(true)
+            edit:SetAutoFocus(false)
+            edit:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -36)
+            edit:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -16, 16)
+            frame.__rsEditBox = edit
+            module.copyWindow = frame
+        else
+            ReownFrame(module, frame, "ExtraTools retained copy window")
+            ReownFrame(module, frame.__rsEditBox, "ExtraTools retained copy edit box")
+        end
+        frame.__rsEditBox:SetText(text)
+        frame.__rsEditBox:SetFocus()
+        frame.__rsEditBox:HighlightText(0, string.len(text))
+        frame:ClearAllPoints()
+        if anchor and Adapter:IsShown(anchor) then frame:SetPoint("TOP", anchor, "BOTTOM", 0, -8)
+        else frame:SetPoint("CENTER", Adapter:GetRootFrame(), "CENTER", 0, 0) end
+        frame:Show()
+        return true
     end
-    frame.__rsEditBox:SetText(text)
-    frame.__rsEditBox:SetFocus()
-    frame.__rsEditBox:HighlightText(0, string.len(text))
-    frame:ClearAllPoints()
-    if anchor and Adapter:IsShown(anchor) then frame:SetPoint("TOP", anchor, "BOTTOM", 0, -8)
-    else frame:SetPoint("CENTER", Adapter:GetRootFrame(), "CENTER", 0, 0) end
-    frame:Show()
-    return true
-end
 
-function View:HideRetailUI(module)
-    self:EnsureLayoutHint(module, false)
-    if module.importCopyButton then module.importCopyButton:Hide() end
-    if module.copyWindow then module.copyWindow:Hide() end
+    function View:HideRetailUI(module)
+        self:EnsureLayoutHint(module, false)
+        if module.importCopyButton then module.importCopyButton:Hide() end
+        if module.copyWindow then module.copyWindow:Hide() end
+    end
 end
 
 function View:ConfigureLFGButton(module, button, info)
@@ -305,6 +307,9 @@ function View:PositionLFGMover(mover, x, y, width)
     mover:SetPoint("TOPRIGHT", Adapter:GetRootFrame(), "TOPRIGHT", x, y)
     mover:SetSize(width, Data.LFG.buttonHeight)
 end
+
+ns.ExtraToolsView = View
+if not Adapter.features.celestialBar then return end
 
 function View:BindCelestialBar(module, bar)
     local tooltip = Adapter:GetTooltip()
@@ -496,5 +501,3 @@ function View:EnsureCelestialMover(module, profile)
     overlay:Show()
     return mover
 end
-
-ns.ExtraToolsView = View

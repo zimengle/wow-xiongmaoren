@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.12.0
+
+- Translated LFG Forever's new texts: the whisper popup and its setting, and Window scale.
+
+## 3.11.0
+
+- Translated LFG Forever's new texts: Export and Import ratings and notes, and their popups.
+
+## 3.10.0
+
+- Translated LFG Forever's new texts: the 1-star warning popup and its setting, and the No bosses defeated filter for players.
+
+## 3.9.0
+
+- Translated LFG Forever's new texts: the No bosses defeated filter and the list of defeated bosses on a row.
+
+## 3.8.0
+
+- Translated LFG Forever's new texts in the Raid manager and the Dungeons search box.
+
 ## 3.7.0
 
 - Translated the title of LFG Forever's restored class section, "Find players by class" (in English).

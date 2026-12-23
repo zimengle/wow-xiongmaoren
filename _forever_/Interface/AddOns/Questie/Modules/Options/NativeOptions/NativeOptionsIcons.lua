@@ -1,5 +1,5 @@
----@type QuestieOptions
-local QuestieOptions = QuestieLoader:ImportModule("QuestieOptions")
+---@type TaintWatch
+local TaintWatch = QuestieLoader:ImportModule("TaintWatch")
 ---@type QuestieOptionsEngine
 local QuestieOptionsEngine = QuestieLoader:ImportModule("QuestieOptionsEngine")
 ---@type QuestieOptionsDefaults
@@ -14,8 +14,12 @@ local QuestieMap = QuestieLoader:ImportModule("QuestieMap")
 local l10n = QuestieLoader:ImportModule("l10n")
 ---@type QuestieQuest
 local QuestieQuest = QuestieLoader:ImportModule("QuestieQuest")
----@type QuestiePlayer
-local QuestiePlayer = QuestieLoader:ImportModule("QuestiePlayer")
+---@type MapIconVisibility
+local MapIconVisibility = QuestieLoader:ImportModule("MapIconVisibility")
+---@type QuestiePartyObjectives
+local QuestiePartyObjectives = QuestieLoader:ImportModule("QuestiePartyObjectives")
+---@type ActiveQuests
+local ActiveQuests = QuestieLoader:ImportModule("ActiveQuests")
 ---@type QuestieTooltips
 local QuestieTooltips = QuestieLoader:ImportModule("QuestieTooltips")
 ---@type QuestieMenu
@@ -96,20 +100,65 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                             Questie.db.profile.hideUntrackedQuestsMapIcons = value
                             ThreadLib.ThreadInstant(function()
                                 if value then
-                                    QuestieQuest:HideQuestIcons()
+                                    MapIconVisibility.HideQuestIcons()
                                 else
-                                    QuestieQuest:ShowQuestIcons()
+                                    MapIconVisibility.ShowQuestIcons()
                                 end
                                 if value == true then
-                                    for _, quest in pairs(QuestiePlayer.currentQuestlog) do
-                                        if type(quest) == "table" and (not QuestieQuest:ShouldShowQuestNotes(quest.Id)) then
-                                            QuestieTooltips:RemoveQuest(quest.Id)
+                                    for questId, acceptance in ActiveQuests.Iterate() do
+                                        if acceptance.quest and (not QuestieQuest:ShouldShowQuestNotes(questId)) and not QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                                            QuestieTooltips:RemoveQuest(questId)
                                         end
                                     end
                                 else
-                                    for _, quest in pairs(QuestiePlayer.currentQuestlog) do
-                                        if type(quest) == "table" then
-                                            QuestieQuest:PopulateObjectiveNotes(quest)
+                                    for _, acceptance in ActiveQuests.Iterate() do
+                                        if acceptance.quest then
+                                            QuestieQuest:PopulateObjectiveNotes(acceptance.quest)
+                                        end
+                                    end
+                                end
+                            end)
+                        end,
+                    },
+                    hideUnfocusedQuestObjectiveIcons = {
+                        type = "checkbox",
+                        order = 1.4,
+                        title = "Only show focused quest objective icons",
+                        tooltip = "When a quest is focused, hide other quests' objective icons.",
+                        width = "full",
+                        enabled = _IsEnabled,
+                        get = function() return Questie.db.profile.hideUnfocusedQuestObjectiveIcons end,
+                        set = function(_, value)
+                            Questie.db.profile.hideUnfocusedQuestObjectiveIcons = value
+                            MapIconVisibility.ToggleQuestNotes(true)
+                        end,
+                    },
+                    showUntrackedTurnInIconsToggle = {
+                        type = "checkbox",
+                        order = 1.31,
+                        title = "Show completed turn-in icons",
+                        tooltip = "Keep turn-in pins visible for completed quests that are not tracked.",
+                        width = "full",
+                        enabled = function()
+                            return Questie.db.profile.enabled and Questie.db.profile.hideUntrackedQuestsMapIcons
+                        end,
+                        get = function() return Questie.db.profile.showUntrackedTurnInIcons end,
+                        set = function(_, value)
+                            Questie.db.profile.showUntrackedTurnInIcons = value
+                            ThreadLib.ThreadInstant(function()
+                                if value then
+                                    MapIconVisibility.ShowQuestIcons()
+                                    for questId, acceptance in ActiveQuests.Iterate() do
+                                        if acceptance.quest and QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                                            QuestieQuest:PopulateObjectiveNotes(acceptance.quest)
+                                        end
+                                    end
+                                else
+                                    MapIconVisibility.HideQuestIcons()
+                                    for questId, acceptance in ActiveQuests.Iterate() do
+                                        if acceptance.quest and QuestieQuest.IsReadyToTurnIn(acceptance.quest) and (not QuestieQuest:ShouldShowQuestNotes(questId))
+                                            and not QuestieQuest.KeepsUntrackedTurnIn(questId) then
+                                            QuestieTooltips:RemoveQuest(questId)
                                         end
                                     end
                                 end
@@ -245,6 +294,8 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         set = function(_, value)
                             Questie.db.profile.enableObjectives = value
                             QuestieQuest:ToggleNotes(value)
+                            -- Party members' objectives are drawn without icons while the objectives are disabled
+                            QuestiePartyObjectives:ScheduleUpdate()
                             QuestieOptionsUtils.DetermineTheme()
                         end,
                     },
@@ -254,7 +305,7 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         title = "Available AQ War Effort Quests",
                         tooltip = "If checked, the locations of the AQ War Effort quests will be shown on the map/minimap.",
                         width = "half",
-                        visible = Questie.IsClassic,
+                        visible = Expansions.Current == Expansions.Era,
                         enabled = _IsEnabled,
                         get = function() return Questie.db.profile.showAQWarEffortQuests end,
                         set = function(_, value)
@@ -267,7 +318,7 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         order = 2.20,
                         title = "Season of Discovery Runes",
                         width = "full",
-                        visible = false,
+                        visible = Questie.IsSoD,
                     },
                     showSoDRunes = {
                         type = "checkbox",
@@ -287,7 +338,7 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         type = "container",
                         order = 2.22,
                         title = "",
-                        visible = false,
+                        visible = Questie.IsSoD,
                         enabled = function() return _IsEnabled() and Questie.db.profile.showSoDRunes end,
                         items = {
                             phase1 = {
@@ -355,8 +406,8 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         width = "third",
                         align = "CENTER",
                         enabled = _IsEnabled,
-                        func = function()
-                            QuestieMenu:ShowTownsfolk(1)
+                        func = function(button)
+                            QuestieMenu:ShowTownsfolk(button)
                         end,
                     },
                     professionOptions = {
@@ -368,8 +419,8 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         width = "third",
                         align = "CENTER",
                         enabled = _IsEnabled,
-                        func = function()
-                            QuestieMenu:ShowProfessions(1)
+                        func = function(button)
+                            QuestieMenu:ShowProfessions(button)
                         end,
                     },
                     vendorOptions = {
@@ -381,8 +432,8 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         width = "third",
                         align = "CENTER",
                         enabled = _IsEnabled,
-                        func = function()
-                            QuestieMenu:ShowVendors(1)
+                        func = function(button)
+                            QuestieMenu:ShowVendors(button)
                         end,
                     },
                 },
@@ -564,6 +615,19 @@ function QuestieOptionsEngine.tabs.icons:Initialize()
                         get = function() return Questie.db.profile.fadeOverPlayerLevel end,
                         set = function(_, value)
                             Questie.db.profile.fadeOverPlayerLevel = value
+                        end,
+                    },
+                    floatIconsOnMinimapEdge = {
+                        type = "checkbox",
+                        order = 4.8,
+                        title = "Float Icons on Minimap Edge",
+                        tooltip = "Pin icons that are outside of the minimap range to the edge of the minimap.\n\nNOTE: Changing this setting will reload the UI.",
+                        width = "full",
+                        enabled = function() return _IsMinimapEnabled() and (not InCombatLockdown()) end,
+                        get = function() return Questie.db.profile.floatIconsOnMinimapEdge end,
+                        set = function(_, value)
+                            Questie.db.profile.floatIconsOnMinimapEdge = value
+                            ReloadUI()
                         end,
                     },
                 },
@@ -1082,7 +1146,7 @@ _GetIconTypesSort = function()
 end
 
 _GetIconThemes = function()
-    if Expansions.Current >= Expansions.Wotlk then
+    if Expansions.Current >= Expansions.Wotlk or Questie.IsForever then
         return {
             ["questie"] = "|T" .. Questie.icons["slay"] .. ":14|t Questie",
             ["blizzard"] = "|TInterface/buttons/adventureguidemicrobuttonalert.blp:20:20:0:0:32:32:2:28:2:28|t Blizzard",
@@ -1099,7 +1163,7 @@ _GetIconThemes = function()
 end
 
 _GetIconThemesSort = function()
-    if Expansions.Current >= Expansions.Wotlk then
+    if Expansions.Current >= Expansions.Wotlk or Questie.IsForever then
         return {
             "questie",
             "blizzard",
@@ -1113,37 +1177,6 @@ _GetIconThemesSort = function()
             "custom",
         }
     end
-end
-
-function QuestieOptionsUtils.SetPfQuestIcons(info, value)
-    Questie.db.profile.usePfQuestIcons = value
-    if value then
-        Questie.db.profile.ICON_SLAY = Questie.icons["node"]
-        Questie.db.profile.ICON_LOOT = Questie.icons["node"]
-        Questie.db.profile.ICON_EVENT = Questie.icons["node"]
-        Questie.db.profile.ICON_OBJECT = Questie.icons["node"]
-        Questie.db.profile.ICON_TALK = Questie.icons["node"]
-        Questie.db.profile.ICON_INTERACT = Questie.icons["node"]
-        Questie.db.profile.questObjectiveColors = true
-        Questie.db.profile.alwaysGlowMap = false
-        Questie.db.profile.questMinimapObjectiveColors = true
-        Questie.db.profile.alwaysGlowMinimap = false
-        Questie.db.profile.objectiveFilterDistance = 0
-    else
-        Questie.db.profile.ICON_SLAY = Questie.icons["slay"]
-        Questie.db.profile.ICON_LOOT = Questie.icons["loot"]
-        Questie.db.profile.ICON_EVENT = Questie.icons["event"]
-        Questie.db.profile.ICON_OBJECT = Questie.icons["object"]
-        Questie.db.profile.ICON_TALK = Questie.icons["talk"]
-        Questie.db.profile.ICON_INTERACT = Questie.icons["interact"]
-        Questie.db.profile.questObjectiveColors = false
-        Questie.db.profile.alwaysGlowMap = true
-        Questie.db.profile.questMinimapObjectiveColors = false
-        Questie.db.profile.alwaysGlowMinimap = false
-        Questie.db.profile.objectiveFilterDistance = optionsDefaults.profile.objectiveFilterDistance
-    end
-    Questie:SetIcons()
-    QuestieQuest:SmoothReset()
 end
 
 function QuestieOptionsUtils.DetermineTheme()
@@ -1186,8 +1219,10 @@ end
 
 function QuestieOptionsUtils.ExecuteTheme(info, value)
     Questie.db.profile.iconTheme = value
+    local currentQuestPOI = GetCVar("questPOI")
     if value == "questie" then
-        if GetCVar("questPOI") then
+        if currentQuestPOI and currentQuestPOI ~= "0" then
+            TaintWatch.Note("SetCVar questPOI", "0")
             SetCVar("questPOI", "0")
         end
         if WorldMapQuestShowObjectives then
@@ -1206,7 +1241,8 @@ function QuestieOptionsUtils.ExecuteTheme(info, value)
         Questie.db.profile.alwaysGlowMinimap = optionsDefaults.profile.alwaysGlowMinimap
         Questie.db.profile.objectiveFilterDistance = optionsDefaults.profile.objectiveFilterDistance
     elseif value == "pfquest" then
-        if GetCVar("questPOI") then
+        if currentQuestPOI and currentQuestPOI ~= "0" then
+            TaintWatch.Note("SetCVar questPOI", "0")
             SetCVar("questPOI", "0")
         end
         if WorldMapQuestShowObjectives then
@@ -1225,7 +1261,8 @@ function QuestieOptionsUtils.ExecuteTheme(info, value)
         Questie.db.profile.alwaysGlowMinimap = false
         Questie.db.profile.objectiveFilterDistance = 2
     elseif value == "blizzard" then
-        if GetCVar("questPOI") then
+        if currentQuestPOI and currentQuestPOI ~= "1" then
+            TaintWatch.Note("SetCVar questPOI", "1")
             SetCVar("questPOI", "1")
         end
         if WorldMapQuestShowObjectives then

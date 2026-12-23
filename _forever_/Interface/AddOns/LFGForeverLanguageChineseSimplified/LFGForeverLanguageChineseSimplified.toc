@@ -9,7 +9,7 @@
 ## AllowAddOnTableAccess: 1
 ## X-LFGForever-LanguagePack: 1
 ## Author: Artefius
-## Version: 3.7.0
+## Version: 3.12.0
 ## X-License: GPLv3
 ## X-Category: Chat/Communication
 ## X-Curse-Project-ID: 1757947

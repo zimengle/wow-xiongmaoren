@@ -215,12 +215,12 @@ local function BuildPage(context, module, data, features)
         })
         :Button("resetDefaults", { action = "restoreDefaults",
             text = "恢复默认",
-            tooltip = "恢复经验条的全部默认设置，不影响其他模块。",
+            tooltip = "恢复本模块默认设置。",
             onAction = function()
                 page:ShowTextDialog({
                     title = "恢复经验条默认设置",
                     confirmLabel = "恢复默认",
-                    description = "将恢复整个经验条模块的默认设置，不影响其他模块。",
+                    description = "恢复本模块默认设置？",
                     value = "显示开关、外观和位置等设置均会重置。",
                     onConfirm = function()
                         if module:ResetDefaults() == false then
@@ -267,9 +267,9 @@ function Settings:Register(module, data, features)
                 if not available then
                     out.reason = "当前客户端不支持经验条。"
                 elseif module.runtimeState == "max_level" then
-                    out.reason = "角色已满级；配置保持启用，经验条暂不运行。"
+                    out.reason = "角色已满级，经验条自动隐藏。"
                 elseif module.runtimeState == "xp_disabled" then
-                    out.reason = "角色已锁定经验；配置保持启用，经验条暂不运行。"
+                    out.reason = "角色已锁定经验，经验条自动隐藏。"
                 else
                     out.reason = nil
                 end

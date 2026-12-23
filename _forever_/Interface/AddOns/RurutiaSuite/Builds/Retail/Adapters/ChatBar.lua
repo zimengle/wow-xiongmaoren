@@ -86,48 +86,30 @@ function Adapter:GetInputText(frame)
     local editBox = frame and frame.editBox
     return editBox and type(editBox.GetText) == "function" and editBox:GetText() or ""
 end
-local chatCommandTypes = {
-    ["say"] = "SAY", ["yell"] = "YELL", ["g"] = "GUILD", ["o"] = "OFFICER",
-    ["p"] = "PARTY", ["i"] = "INSTANCE_CHAT", ["bg"] = "INSTANCE_CHAT",
-    ["ra"] = "RAID", ["rw"] = "RAID_WARNING",
-}
-
-function Adapter:OpenChat(command, frame)
-    if type(_G.ChatFrame_OpenChat) ~= "function" then return false end
-    -- OpenChat activates (and renders) the OLD whisper header before parsing
-    -- the slash command. Select our explicit destination first, so a secret
-    -- whisper target never reaches that header's geometry arithmetic.
-    local token = type(command) == "string" and command:match("^/([^%s]+)%s")
-    local chatType = token and chatCommandTypes[token]
-    local channelID = token and tonumber(token)
-    if channelID and channelID > 0 then chatType = "CHANNEL" end
-    local override = _G.CHAT_FOCUS_OVERRIDE
-    if chatType and not (frame == nil and override and override.supportsSlashCommands) then
-        local util = _G.ChatFrameUtil
-        local chooseBox = type(util) == "table" and util.ChooseBoxForSend or _G.ChatEdit_ChooseBoxForSend
-        if type(chooseBox) ~= "function" then return false end
-        local editBox = chooseBox(frame)
-        if not editBox or type(editBox.SetChatType) ~= "function" then return false end
-        if chatType == "CHANNEL" then
-            if type(editBox.SetChannelTarget) ~= "function" then return false end
-            editBox:SetChannelTarget(channelID)
-        end
-        editBox:SetChatType(chatType)
-    end
-    _G.ChatFrame_OpenChat(command or "", frame)
-    return true
-end
 function Adapter:GetChannel(name)
     if type(_G.GetChannelName) ~= "function" then return nil, nil end
     return _G.GetChannelName(name)
 end
-function Adapter:JoinChannel(name, frame)
+function Adapter:JoinChannel(name)
+    local frame = _G.ChatFrame1 or self:GetChatFrame()
     local frameID = frame and type(frame.GetID) == "function" and frame:GetID() or 1
+    local targetName = name
     if type(_G.JoinPermanentChannel) == "function" then
-        _G.JoinPermanentChannel(name, nil, frameID, 1)
+        local channelType, channelName = _G.JoinPermanentChannel(name, nil, frameID, 1)
+        if channelType == false or (type(channelType) == "number" and channelType == 0
+            and (type(channelName) ~= "string" or channelName == "")) then
+            return false
+        end
+        if type(channelName) == "string" and channelName ~= "" then
+            targetName = channelName
+        end
     end
-    if type(_G.ChatFrame_AddChannel) == "function" and frame then
-        _G.ChatFrame_AddChannel(frame, name)
+    if frame and targetName and targetName ~= "" then
+        if type(frame.AddChannel) == "function" then
+            frame:AddChannel(targetName)
+        elseif type(_G.ChatFrame_AddChannel) == "function" then
+            _G.ChatFrame_AddChannel(frame, targetName)
+        end
     end
     return true
 end

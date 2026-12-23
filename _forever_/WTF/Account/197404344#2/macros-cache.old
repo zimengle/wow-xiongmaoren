@@ -1,9 +1,9 @@
 VER 3 0000000000000002 "Decursive" "INV_MISC_QUESTIONMARK"
 /stopcasting
-/cast [@mouseover,nomod,exists] 驱散魔法;  [@mouseover,exists,mod:ctrl] 驱除疾病; [@mouseover,exists,mod:shift] 驱散魔法
+/cast [@mouseover,nomod,exists] 消毒术;  [@mouseover,exists,mod:ctrl] 祛病术; [@mouseover,exists,mod:shift] 净化术
 END
 VER 3 0000000000000001 "RXPTargeting" "Ability_eyeoftheowl"
-/targetexact 雷克萨
+/targetexact Kibler
 /tm !7
 /targetlasttarget [dead]
 END

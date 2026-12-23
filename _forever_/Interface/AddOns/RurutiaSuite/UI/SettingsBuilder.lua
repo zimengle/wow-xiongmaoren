@@ -57,6 +57,7 @@ local DEFAULTS = {
 local CONTROL_KINDS = {
     button = true,
     checkbox = true,
+    choicegroup = true,
     color = true,
     dropdown = true,
     editbox = true,
@@ -67,6 +68,8 @@ local CONTROL_KINDS = {
 local KIND_ALIASES = {
     checkbox = "checkbox",
     checkbutton = "checkbox",
+    choice = "choicegroup",
+    choicegroup = "choicegroup",
     color = "color",
     colour = "color",
     colorpicker = "color",
@@ -294,7 +297,7 @@ local function PrepareControlOptions(page, entry)
     -- Rows provide the shared card/background.  Switches and sliders should
     -- read as settings inside that row, not as a second full-width button.
     if entry.kind == "checkbox" or entry.kind == "slider" or entry.kind == "dropdown"
-        or entry.kind == "color" then
+        or entry.kind == "color" or entry.kind == "choicegroup" then
         if prepared.backgroundToken == nil then
             prepared.backgroundToken = "color.transparent"
         end
@@ -467,6 +470,7 @@ local function NewDryRunComponent(kind, options)
         label = DUMMY_FRAME,
         checkBox = DUMMY_FRAME,
         checkBorder = DUMMY_FRAME,
+        choices = options.choices,
         text = options.text or "",
         value = options.value,
         visible = not options.hidden,
@@ -841,9 +845,19 @@ function Page:ShowTextDialog(options)
     return self.textDialog:Show(options)
 end
 
+function Page:ShowConfirmDialog(options)
+    self:ClosePopovers()
+    if not self.confirmDialog then
+        if not UI.ConfirmDialog then return nil, "ConfirmDialog is unavailable" end
+        self.confirmDialog = UI.ConfirmDialog:New(self)
+    end
+    return self.confirmDialog:Show(options)
+end
+
 function Page:ClosePopovers()
     if self.keyBindingDialog then self.keyBindingDialog:Hide() end
     if self.textDialog then self.textDialog:Hide() end
+    if self.confirmDialog then self.confirmDialog:Hide() end
     local index = 1
     while index <= #self.popoverOrder do
         self.popoverOrder[index]:Hide()
@@ -855,6 +869,7 @@ end
 function Page:ReleasePopovers()
     if self.keyBindingDialog then self.keyBindingDialog:Release(); self.keyBindingDialog = nil end
     if self.textDialog then self.textDialog:Release(); self.textDialog = nil end
+    if self.confirmDialog then self.confirmDialog:Release(); self.confirmDialog = nil end
     local index = #self.popoverOrder
     while index >= 1 do
         self.popoverOrder[index]:Release()
@@ -1434,21 +1449,308 @@ function Section:FieldRow(options)
     )
 end
 
+local ChoiceGroup = {}
+ChoiceGroup.__index = ChoiceGroup
+
+local function ToggleLabelUnits(text)
+    text = tostring(text or "")
+    if text:find("|", 1, true) then
+        -- Texture/atlas markup renders one icon; asset paths are not visible label text.
+        text = text:gsub("|T.-|t", "■"):gsub("|A.-|a", "■")
+            :gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    end
+    text = text:gsub("%s", "")
+    local _, ascii = text:gsub("[%z\1-\127]", "")
+    local _, wide = text:gsub("[\194-\244]", "")
+    return wide + ascii * 0.5
+end
+
+local function NormalizeChoiceItems(source)
+    local result = {}
+    local list = type(source.choices) == "table" and source.choices
+        or (type(source.items) == "table" and source.items)
+        or (type(source.options) == "table" and #source.options > 0 and type(source.options[1]) == "table" and source.options)
+    if list then
+        for index = 1, #list do
+            local raw = list[index]
+            if type(raw) == "table" then
+                local val = raw.value
+                if val == nil then val = raw.key end
+                if val ~= nil then
+                    result[#result + 1] = {
+                        value = val,
+                        text = tostring(raw.text or raw.label or val),
+                        tooltip = raw.tooltip,
+                        enabled = raw.enabled ~= false,
+                    }
+                end
+            elseif raw ~= nil then
+                result[#result + 1] = {
+                    value = raw,
+                    text = tostring(raw),
+                    enabled = true,
+                }
+            end
+        end
+        return result
+    end
+    if type(source.options) == "table" then
+        local order = type(source.order) == "table" and source.order or {}
+        if #order == 0 then
+            for key in pairs(source.options) do order[#order + 1] = key end
+            table.sort(order, function(a, b) return tostring(a) < tostring(b) end)
+        end
+        for index = 1, #order do
+            local key = order[index]
+            local label = source.options[key]
+            if key ~= nil and label ~= nil then
+                result[#result + 1] = {
+                    value = key,
+                    text = tostring(label),
+                    enabled = true,
+                }
+            end
+        end
+    end
+    return result
+end
+
+function ChoiceGroup:New(page, parent, prepared, defaultHeight)
+    local items = NormalizeChoiceItems(prepared)
+    if #items == 0 then
+        return nil, "choice group requires at least one choice"
+    end
+    local container, reason = page.context:Create("group", parent, {
+        height = tonumber(prepared.buttonHeight) or tonumber(prepared.height) or defaultHeight or 30,
+        backgroundToken = "color.transparent",
+        borderToken = "color.transparent",
+        noBackdrop = true,
+        noBorder = true,
+        hidden = prepared.hidden,
+    })
+    if not container then return nil, reason end
+
+    local instance = setmetatable({
+        kind = "choicegroup",
+        page = page,
+        container = container,
+        frame = GetFrame(container),
+        options = prepared,
+        choices = {},
+        buttons = {},
+        buttonsByValue = {},
+        value = prepared.value,
+        enabled = prepared.enabled ~= false,
+        visible = not prepared.hidden,
+        defaultHeight = tonumber(prepared.buttonHeight) or tonumber(prepared.height) or defaultHeight or 30,
+        onChange = type(prepared.onChange) == "function" and prepared.onChange or nil,
+    }, self)
+
+    for index = 1, #items do
+        local spec = items[index]
+        local choice = {
+            value = spec.value,
+            text = spec.text,
+            tooltip = spec.tooltip,
+            enabled = spec.enabled ~= false,
+        }
+        local button, btnReason = page.context:Create("button", container, {
+            text = choice.text,
+            tooltip = choice.tooltip,
+            height = instance.defaultHeight,
+            textToken = prepared.textToken,
+            selectedBackgroundToken = prepared.selectedBackgroundToken or "color.navigation.selected",
+            selectedBorderToken = prepared.selectedBorderToken or "color.accent",
+            enabled = instance.enabled and choice.enabled,
+            onAction = function()
+                if not instance.enabled or not choice.enabled then return end
+                if instance.value == choice.value then
+                    if instance.options.allowDeselect then instance:SetValue(nil) end
+                    return
+                end
+                instance:SetValue(choice.value)
+            end,
+        })
+        if not button then return nil, btnReason end
+        choice.button = button
+        instance.choices[index] = choice
+        instance.buttons[index] = button
+        instance.buttonsByValue[choice.value] = button
+    end
+    instance:SetValue(prepared.value, true)
+    return instance
+end
+
+function ChoiceGroup:GetFrame()
+    return self.frame
+end
+
+function ChoiceGroup:GetValue()
+    return self.value
+end
+
+function ChoiceGroup:GetButton(value)
+    return self.buttonsByValue[value]
+end
+
+function ChoiceGroup:GetText()
+    for index = 1, #self.choices do
+        local choice = self.choices[index]
+        if choice.value == self.value then return choice.text end
+    end
+    return self.options.text or ""
+end
+
+function ChoiceGroup:SetText(text)
+    self.options.text = text or ""
+end
+
+function ChoiceGroup:SetOnChange(callback)
+    self.onChange = type(callback) == "function" and callback or nil
+end
+
+function ChoiceGroup:RefreshValueVisual()
+    for index = 1, #self.choices do
+        local choice = self.choices[index]
+        if choice.button and choice.button.SetSelected then
+            choice.button:SetSelected(choice.value == self.value)
+        end
+    end
+end
+
+function ChoiceGroup:SetValue(value, silent)
+    local previous = self.value
+    self.value = value
+    self:RefreshValueVisual()
+    if not silent and previous ~= value and type(self.onChange) == "function" then
+        self.onChange(self, value, previous)
+    end
+end
+
+function ChoiceGroup:SetEnabled(enabled)
+    enabled = enabled and true or false
+    self.enabled = enabled
+    for index = 1, #self.choices do
+        local choice = self.choices[index]
+        if choice.button and choice.button.SetEnabled then
+            choice.button:SetEnabled(enabled and choice.enabled)
+        end
+    end
+end
+
+function ChoiceGroup:IsEnabled()
+    return self.enabled ~= false
+end
+
+function ChoiceGroup:SetVisible(visible)
+    self.visible = visible and true or false
+    if self.container and self.container.SetVisible then
+        self.container:SetVisible(self.visible)
+    end
+end
+
+function ChoiceGroup:IsVisible()
+    if self.container and self.container.IsVisible then
+        return self.container:IsVisible()
+    end
+    return self.visible ~= false
+end
+
+function ChoiceGroup:RefreshTheme()
+    for index = 1, #self.choices do
+        local button = self.choices[index].button
+        if button then
+            if self.options.textToken ~= nil and button.options then
+                button.options.textToken = self.options.textToken
+            end
+            if button.RefreshTheme then button:RefreshTheme() end
+        end
+    end
+    self:RefreshValueVisual()
+end
+
+local function MeasureChoiceButtonWidth(choice, availableWidth, resolvedFontSize, minWidth, paddingX, fixedWidth)
+    local button = choice.button
+    local label = button and button.label
+    local measure = label and (label.GetUnboundedStringWidth or label.GetStringWidth)
+    if label and label.SetWidth then label:SetWidth(0) end
+    local measured = measure and tonumber(measure(label)) or 0
+    local textWidth = measured > 0 and measured or (ToggleLabelUnits(choice.text) * resolvedFontSize)
+    return math.min(availableWidth, math.max(minWidth, fixedWidth or (textWidth + paddingX)))
+end
+
+function ChoiceGroup:MeasureWidth(maxWidth)
+    maxWidth = math.max(1, tonumber(maxWidth) or 1)
+    local gap = tonumber(self.options.gap) or (self.page and self.page.metrics.spacing) or 6
+    local minWidth = tonumber(self.options.minButtonWidth) or 56
+    local paddingX = tonumber(self.options.paddingX) or 24
+    local fixedWidth = tonumber(self.options.buttonWidth)
+    local _, fontSize = self.page and self.page.system and self.page.system.theme:ResolveFont("body")
+    local resolvedFontSize = tonumber(fontSize) or 17
+
+    local total = 0
+    for index = 1, #self.choices do
+        local buttonWidth = MeasureChoiceButtonWidth(
+            self.choices[index], maxWidth, resolvedFontSize, minWidth, paddingX, fixedWidth
+        )
+        total = total + buttonWidth + (index > 1 and gap or 0)
+    end
+    return math.min(maxWidth, math.max(1, total))
+end
+
+function ChoiceGroup:Layout(availableWidth)
+    availableWidth = math.max(1, tonumber(availableWidth) or 1)
+    local gap = tonumber(self.options.gap) or (self.page and self.page.metrics.spacing) or 6
+    local rowGap = tonumber(self.options.rowGap) or (self.page and self.page.metrics.rowGap) or 4
+    local buttonHeight = tonumber(self.options.buttonHeight) or tonumber(self.options.height) or self.defaultHeight or 30
+    local minWidth = tonumber(self.options.minButtonWidth) or 56
+    local paddingX = tonumber(self.options.paddingX) or 24
+    local fixedWidth = tonumber(self.options.buttonWidth)
+    local _, fontSize = self.page and self.page.system and self.page.system.theme:ResolveFont("body")
+    local resolvedFontSize = tonumber(fontSize) or 17
+
+    local x, y, inLine = 0, 0, 0
+    local containerFrame = self.frame
+    for index = 1, #self.choices do
+        local choice = self.choices[index]
+        local button = choice.button
+        local buttonWidth = MeasureChoiceButtonWidth(
+            choice, availableWidth, resolvedFontSize, minWidth, paddingX, fixedWidth
+        )
+        if inLine > 0 and x + buttonWidth > availableWidth + 0.01 then
+            x, y, inLine = 0, y + buttonHeight + rowGap, 0
+        end
+        local child = GetFrame(button)
+        if child then
+            if child.ClearAllPoints then child:ClearAllPoints() end
+            if child.SetPoint then child:SetPoint("TOPLEFT", containerFrame, "TOPLEFT", x, -y) end
+            if child.SetSize then child:SetSize(buttonWidth, buttonHeight) end
+        end
+        x, inLine = x + buttonWidth + gap, inLine + 1
+    end
+    local totalHeight = y + buttonHeight
+    if containerFrame and containerFrame.SetSize then
+        containerFrame:SetSize(availableWidth, totalHeight)
+    end
+    self.layoutHeight = totalHeight
+    return totalHeight
+end
+
 function Row:Add(kind, key, options)
     kind = NormalizeKind(kind)
     if not kind or not CONTROL_KINDS[kind] then
         return self, nil, "unknown settings control kind"
     end
-    if self.kind == "field" and kind ~= "dropdown" and kind ~= "button" then
+    if self.kind == "field" and kind ~= "dropdown" and kind ~= "button" and kind ~= "choicegroup" then
         return self, nil, "field rows support dropdown and button controls"
     end
     if self.kind == "toggle" and kind ~= "checkbox" then
         return self, nil, "toggle rows support checkbox controls"
     end
     local mixedToolbar = self.kind == "action" and self.options.allowMixed == true
-        and (kind == "button" or kind == "checkbox" or kind == "editbox")
+        and (kind == "button" or kind == "checkbox" or kind == "editbox" or kind == "choicegroup")
         and (not self.controlKind or self.controlKind == "button" or self.controlKind == "checkbox"
-            or self.controlKind == "editbox" or self.controlKind == "mixed")
+            or self.controlKind == "editbox" or self.controlKind == "choicegroup" or self.controlKind == "mixed")
     local mixedActions = mixedToolbar or self.kind == "grid" and self.options.allowMixed == true
         and (kind == "button" or kind == "checkbox")
         and (not self.controlKind or self.controlKind == "button"
@@ -1521,7 +1823,12 @@ function Row:Add(kind, key, options)
         controlParent = wrapper
     end
 
-    local component, reason = self.page.context:Create(kind, controlParent, prepared)
+    local component, reason
+    if kind == "choicegroup" then
+        component, reason = ChoiceGroup:New(self.page, controlParent, prepared, self.itemHeight)
+    else
+        component, reason = self.page.context:Create(kind, controlParent, prepared)
+    end
     if not component then
         return self, nil, reason
     end
@@ -1576,6 +1883,10 @@ end
 
 function Row:ColorPicker(key, options)
     return self:Add("color", key, options)
+end
+
+function Row:ChoiceGroup(key, options)
+    return self:Add("choicegroup", key, options)
 end
 
 -- Page actions are data, not per-page button frames. MainWindow owns the three
@@ -1634,6 +1945,7 @@ function Page:DeactivateActions()
     if shell and shell.actionPage == self then shell:BindPageActions(nil) end
     if self.keyBindingDialog then self.keyBindingDialog:Hide() end
     if self.textDialog then self.textDialog:Hide() end
+    if self.confirmDialog then self.confirmDialog:Hide() end
     for _, entry in ipairs(self.pageActions or {}) do
         if entry.options.onDeactivate then entry.options.onDeactivate() end
     end
@@ -1951,19 +2263,6 @@ function Page:_ToggleGrid(innerWidth, row)
     return columns, gap
 end
 
-local function ToggleLabelUnits(text)
-    text = tostring(text or "")
-    if text:find("|", 1, true) then
-        -- Texture/atlas markup renders one icon; asset paths are not visible label text.
-        text = text:gsub("|T.-|t", "■"):gsub("|A.-|a", "■")
-            :gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-    end
-    text = text:gsub("%s", "")
-    local _, ascii = text:gsub("[%z\1-\127]", "")
-    local _, wide = text:gsub("[\194-\244]", "")
-    return wide + ascii * 0.5
-end
-
 function Page:_LayoutCheckboxRow(row, innerWidth, entries, count)
     local columns, gap = self:_ToggleGrid(innerWidth, row)
     local cellWidth = (innerWidth - (columns - 1) * gap) / columns
@@ -2048,6 +2347,10 @@ function Page:_LayoutFieldEntry(row, entry, columnWidth)
         paddingX,
         -(paddingTop + labelHeight + controlGap)
     )
+    if entry.kind == "choicegroup" and type(entry.component.Layout) == "function" then
+        local laidOutHeight = entry.component:Layout(controlWidth)
+        return true, paddingTop + labelHeight + controlGap + laidOutHeight + 4
+    end
     control:SetSize(controlWidth, controlHeight)
     return true
 end
@@ -2093,20 +2396,31 @@ function Page:_LayoutRow(row, innerWidth, remainingHeight)
         local maxInLine = 0
         local columnLimit = row.options.autoWrap and visibleCount or row.requestedColumns
         local _, fontSize = self.system.theme:ResolveFont("body")
-        local standardWidth = (tonumber(fontSize) or 17) * 6 + 28
+        local resolvedFontSize = tonumber(fontSize) or 17
+        local standardWidth = resolvedFontSize * 6 + 28
+        local minButtonWidth = tonumber(row.options.minButtonWidth) or 84
         local equalWidth = tonumber(row.options.buttonWidth)
         local widths = row.itemWidths or {}
         row.itemWidths = widths
         for itemIndex, entry in ipairs(visibleEntries) do
             local component = entry.component
-            local label = component.label
-            local measure = label and (label.GetUnboundedStringWidth or label.GetStringWidth)
-            -- Remove the previous wrapped width before measuring on older clients.
-            if label and label.SetWidth and entry.options.variant ~= "settings" then label:SetWidth(0) end
-            local textWidth = measure and measure(label) or #(component:GetText() or "") * 8
-            local buttonWidth = math.min(innerWidth, math.max(96,
-                tonumber(entry.options.width) or equalWidth
-                or (row.options.widthPolicy == "content" and (textWidth + 28)) or standardWidth))
+            local buttonWidth
+            if entry.kind == "choicegroup" and type(component.MeasureWidth) == "function" then
+                buttonWidth = math.min(innerWidth,
+                    tonumber(entry.options.width) or component:MeasureWidth(innerWidth))
+            else
+                local label = component.label
+                local measure = label and (label.GetUnboundedStringWidth or label.GetStringWidth)
+                -- Remove the previous wrapped width before measuring on older clients.
+                if label and label.SetWidth and entry.options.variant ~= "settings" then label:SetWidth(0) end
+                local measuredWidth = measure and tonumber(measure(label)) or 0
+                local textWidth = measuredWidth > 0 and measuredWidth
+                    or (ToggleLabelUnits(component:GetText()) * resolvedFontSize)
+                local itemMinWidth = tonumber(entry.options.minButtonWidth) or minButtonWidth
+                buttonWidth = math.min(innerWidth, math.max(itemMinWidth,
+                    tonumber(entry.options.width) or equalWidth
+                    or (row.options.widthPolicy == "content" and (textWidth + 28)) or standardWidth))
+            end
             if entry.options.matchToggleColumn then
                 buttonWidth = self:_SettingsColumnWidth(row, innerWidth) or buttonWidth
             end
@@ -2140,16 +2454,23 @@ function Page:_LayoutRow(row, innerWidth, remainingHeight)
             end
             local child = GetFrame(component)
             child:ClearAllPoints()
-            local settingsButton = entry.options.variant == "settings"
-            local itemHeight = settingsButton and (tonumber(entry.options.height) or baseHeight) or baseHeight
-            child:SetPoint("TOPLEFT", GetFrame(row.component), "TOPLEFT", x,
-                -y - math.max(0, (baseHeight - itemHeight) / 2))
-            child:SetSize(buttonWidth, itemHeight)
-            if not settingsButton then
-                if label and label.SetWidth then label:SetWidth(math.max(1, buttonWidth - 16)) end
-                if label and label.GetStringHeight then
-                    itemHeight = math.max(itemHeight, label:GetStringHeight() + 8)
-                    child:SetHeight(itemHeight)
+            local itemHeight
+            if entry.kind == "choicegroup" and type(component.Layout) == "function" then
+                itemHeight = component:Layout(buttonWidth) or baseHeight
+                child:SetPoint("TOPLEFT", GetFrame(row.component), "TOPLEFT", x,
+                    -y - math.max(0, (baseHeight - itemHeight) / 2))
+            else
+                local settingsButton = entry.options.variant == "settings"
+                itemHeight = settingsButton and (tonumber(entry.options.height) or baseHeight) or baseHeight
+                child:SetPoint("TOPLEFT", GetFrame(row.component), "TOPLEFT", x,
+                    -y - math.max(0, (baseHeight - itemHeight) / 2))
+                child:SetSize(buttonWidth, itemHeight)
+                if not settingsButton then
+                    if label and label.SetWidth then label:SetWidth(math.max(1, buttonWidth - 16)) end
+                    if label and label.GetStringHeight then
+                        itemHeight = math.max(itemHeight, label:GetStringHeight() + 8)
+                        child:SetHeight(itemHeight)
+                    end
                 end
             end
             lineHeight = math.max(lineHeight, itemHeight)
@@ -2164,6 +2485,10 @@ function Page:_LayoutRow(row, innerWidth, remainingHeight)
         return height
     end
     local columns = self:_ResolveColumns(row, innerWidth, visibleCount)
+    if row.controlKind == "choicegroup" and row.kind == "row" and visibleCount == 1
+        and row.options.columns == nil then
+        columns = 1
+    end
     local gap = tonumber(row.options.columnGap) or self.metrics.columnGap
     if row.controlKind == "checkbox" then columns, gap = self:_ToggleGrid(innerWidth, row) end
     local rowHeight = tonumber(row.options.rowHeight) or row.itemHeight or self.metrics.rowHeight
@@ -2187,12 +2512,21 @@ function Page:_LayoutRow(row, innerWidth, remainingHeight)
         rowSpacing = verticalGap,
         columnWidth = columnWidth,
     })
+    local choiceHeight = rowHeight
     local sizeIndex = 1
     while sizeIndex <= visibleCount do
         local entry = visibleEntries[sizeIndex]
         local options = entry.options or {}
         if row.kind == "field" then
-            self:_LayoutFieldEntry(row, entry, columnWidth)
+            local _, fieldHeight = self:_LayoutFieldEntry(row, entry, columnWidth)
+            if fieldHeight and fieldHeight > choiceHeight then choiceHeight = fieldHeight end
+        elseif entry.kind == "choicegroup" and type(entry.component.Layout) == "function" then
+            local width = tonumber(options.width)
+            local ratio = tonumber(options.widthRatio)
+            if not width and ratio then width = innerWidth * Clamp(ratio, 0.05, 1) end
+            local targetWidth = width and math.min(math.max(1, width), columnWidth) or columnWidth
+            local laidOutHeight = entry.component:Layout(targetWidth)
+            if laidOutHeight and laidOutHeight > choiceHeight then choiceHeight = laidOutHeight end
         else
             local width = options.matchToggleColumn and self:_SettingsColumnWidth(row, innerWidth) or tonumber(options.width)
             local ratio = tonumber(options.widthRatio)
@@ -2221,6 +2555,15 @@ function Page:_LayoutRow(row, innerWidth, remainingHeight)
             end
         end
         sizeIndex = sizeIndex + 1
+    end
+    if choiceHeight > rowHeight then
+        rowHeight = choiceHeight
+        height = lineCount * rowHeight + math.max(0, lineCount - 1) * verticalGap
+        if frame.SetHeight then frame:SetHeight(height) end
+        self.system.layout:Apply("grid", row.component, visibleItems, {
+            columns = columns, padding = 0, spacing = gap, rowSpacing = verticalGap,
+            rowHeight = rowHeight, columnWidth = columnWidth,
+        })
     end
     if row.controlKind == "checkbox" then
         local fittedHeight = rowHeight
@@ -2702,6 +3045,14 @@ function SettingsBuilder:ExtractSearchEntries(page, pageId)
             if liveText then AppendSearchEntry(entries, seen, resolvedPageId, "control", 1, liveText, fields) end
             if staticText and staticText ~= liveText then
                 AppendSearchEntry(entries, seen, resolvedPageId, "control", 1, staticText, fields)
+            end
+            if entry.kind == "choicegroup" and entry.component and type(entry.component.choices) == "table" then
+                for _, choice in ipairs(entry.component.choices) do
+                    local choiceText = CleanSearchText(choice.text)
+                    if choiceText then
+                        AppendSearchEntry(entries, seen, resolvedPageId, "control", 1, choiceText, fields)
+                    end
+                end
             end
         end
     end

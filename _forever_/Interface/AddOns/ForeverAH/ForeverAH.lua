@@ -77,6 +77,229 @@ local function stop(message)
     say(message .. "。已保留上次快照。")
 end
 
+local syncedSession
+local auctionatorSource = {}
+local PRICE_ROW = "^(%d+),[^,]*,[^,]*,[^,]*,([^,]*),[^,]*,[^,]*,[^,]*,([^,]*)"
+
+local function parsePriceRow(line)
+    local idStr, unitsStr, minStr = line:match(PRICE_ROW)
+    if not idStr then return end
+    local id = tonumber(idStr)
+    local rawPrice = tonumber(minStr)
+    if not (id and id > 0 and rawPrice and rawPrice > 0 and rawPrice < math.huge) then return end
+    local price = math.max(1, math.floor(rawPrice))
+    local available = tonumber(unitsStr) or 0
+    if not (available >= 0 and available < math.huge) then
+        available = 0
+    else
+        available = math.floor(available)
+    end
+    return idStr, price, available
+end
+
+local function samplePresent(store, blocks, prefix, dayKey)
+    local n = #blocks
+    if n == 0 then return false end
+    local checked = 0
+    for _, idx in ipairs({1, math.floor((n + 1) / 2), n}) do
+        local block = blocks[idx]
+        if type(block) == "string" and block:sub(1, #prefix) == prefix then
+            for line in block:sub(#prefix + 1):gmatch("[^;]+") do
+                local idStr = parsePriceRow(line)
+                if idStr then
+                    local rec = store[idStr]
+                    if type(rec) ~= "table" or type(rec.h) ~= "table" or rec.h[dayKey] == nil then
+                        return false
+                    end
+                    checked = checked + 1
+                    break
+                end
+            end
+        end
+    end
+    return checked > 0
+end
+
+local function markSyncedPersisted()
+    if not (db and syncedSession) then return end
+    local key = market().key
+    local entry = db.markets and db.markets[key]
+    if syncedSession.key == key and entry and entry.meta and entry.meta.observedAt == syncedSession.at then
+        db.auctionatorSynced = db.auctionatorSynced or {}
+        db.auctionatorSynced[key] = syncedSession.at
+    end
+end
+
+local function notifyAuctionator(A)
+    local bus = A.EventBus
+    local ev = (A.IncrementalScan and A.IncrementalScan.Events and A.IncrementalScan.Events.PricesProcessed)
+        or (A.Search and A.Search.Events and A.Search.Events.PricesProcessed)
+    if not (bus and ev and bus.Fire) then return end
+    pcall(function()
+        if bus.IsSourceRegistered and not bus:IsSourceRegistered(auctionatorSource) and bus.RegisterSource then
+            bus:RegisterSource(auctionatorSource, "ForeverAH")
+        end
+        bus:Fire(auctionatorSource, ev)
+    end)
+end
+
+local function syncAuctionator(force, verbose)
+    local function note(msg)
+        if verbose then say(msg) end
+    end
+    local A = _G.Auctionator
+    if not (A and A.State and A.State.Loaded and A.Database and type(A.Database.db) == "table") then
+        note("未检测到已就绪的 Auctionator，已跳过同步。")
+        return 0
+    end
+    local cfg = A.Config
+    if cfg and cfg.Get and cfg.Options and cfg.Options.NO_PRICE_DATABASE and cfg.Get(cfg.Options.NO_PRICE_DATABASE) then
+        note("Auctionator 已禁用价格数据库，已跳过同步。")
+        return 0
+    end
+    local realm = A.State.CurrentRealm
+    local root = _G.AUCTIONATOR_PRICE_DATABASE
+    local store = A.Database.db
+    local day0 = A.Constants and A.Constants.SCAN_DAY_0
+    if type(realm) ~= "string" or type(root) ~= "table" or root[realm] ~= store or type(day0) ~= "number" then
+        note("Auctionator 当前服务器价格库尚未就绪，已跳过同步。")
+        return 0
+    end
+    local m = market()
+    if m.ruleset == "Unknown" or m.faction == "Unknown" then
+        note("当前市场标识未知，已跳过同步 Auctionator。")
+        return 0
+    end
+    local entry = db and db.markets and db.markets[m.key]
+    local meta = entry and entry.meta
+    if not (entry and meta and meta.complete and meta.key == m.key
+        and type(meta.observedAt) == "number" and type(entry.prices) == "table") then
+        note("当前市场暂无完整快照，请先在拍卖行执行 /fah。")
+        return 0
+    end
+    local observedAt = meta.observedAt
+    local nowLocal = time()
+    local serverNow = now()
+    local drift = (type(serverNow) == "number" and serverNow > 1000000000) and (nowLocal - serverNow) or 0
+    local today = math.floor((nowLocal - day0) / 86400)
+    local snapDay = math.floor((observedAt + drift - day0) / 86400)
+    if snapDay > today then snapDay = today end
+    local historyDays = (cfg and cfg.Get and cfg.Options and cfg.Options.PRICE_HISTORY_DAYS
+        and cfg.Get(cfg.Options.PRICE_HISTORY_DAYS)) or 21
+    local cutoff = today - historyDays
+    if snapDay <= cutoff then
+        note("当前快照已超过 Auctionator 历史保留天数，已跳过同步。")
+        return 0
+    end
+    local dayKey = tostring(snapDay)
+    local prefix = "FAH1|" .. tostring(observedAt) .. "|prices|"
+    if not force and db.auctionatorSynced and db.auctionatorSynced[m.key] == observedAt
+        and samplePresent(store, entry.prices, prefix, dayKey) then
+        return 0
+    end
+
+    local updated = 0
+    for _, block in ipairs(entry.prices) do
+        if type(block) == "string" and block:sub(1, #prefix) == prefix then
+            for line in block:sub(#prefix + 1):gmatch("[^;]+") do
+                local idStr, price, available = parsePriceRow(line)
+                if idStr then
+                    local rec = store[idStr]
+                    if type(rec) ~= "table" then
+                        rec = {l = {}, h = {}, a = {}, m = 0}
+                        store[idStr] = rec
+                    end
+                    local h = rec.h
+                    local l = rec.l
+                    local a = rec.a
+                    if type(h) ~= "table" then h = {}; rec.h = h end
+                    if type(l) ~= "table" then l = {}; rec.l = l end
+                    if type(a) ~= "table" then a = {}; rec.a = a end
+
+                    local latestDay
+                    for d in pairs(h) do
+                        local dn = tonumber(d)
+                        if dn and dn <= cutoff then
+                            h[d] = nil
+                        elseif dn and (latestDay == nil or dn > latestDay) then
+                            latestDay = dn
+                        end
+                    end
+                    for d in pairs(l) do
+                        local dn = tonumber(d)
+                        if dn and dn <= cutoff then l[d] = nil end
+                    end
+                    for d in pairs(a) do
+                        local dn = tonumber(d)
+                        if dn and dn <= cutoff then a[d] = nil end
+                    end
+
+                    if latestDay == nil or snapDay >= latestDay then
+                        rec.m = price
+                    end
+                    local highest = h[dayKey]
+                    if highest == nil or price > highest then
+                        h[dayKey] = price
+                        highest = price
+                    end
+                    if price < highest then
+                        local lowest = l[dayKey]
+                        if lowest == nil or price < lowest then
+                            l[dayKey] = price
+                        end
+                    end
+                    if available > 0 then
+                        local prev = a[dayKey]
+                        if prev == nil or available > prev then
+                            a[dayKey] = available
+                        end
+                    end
+                    updated = updated + 1
+                end
+            end
+        end
+    end
+
+    if updated > 0 then
+        -- Auctionator keeps its pre-login serialized table in readyParts until
+        -- AUCTION_HOUSE_SHOW; only mark persisted while the AH is open.
+        syncedSession = {key = m.key, at = observedAt}
+        db.auctionatorSynced = db.auctionatorSynced or {}
+        if open then
+            db.auctionatorSynced[m.key] = observedAt
+        else
+            db.auctionatorSynced[m.key] = nil
+        end
+        notifyAuctionator(A)
+        say(format("已同步 %d 种物品价格到 Auctionator（快照 %s）。", updated, date("%m-%d %H:%M", observedAt)))
+    else
+        note("当前快照中没有有效一口价物品，未写入 Auctionator。")
+    end
+    return updated
+end
+
+local function runSync(force, verbose)
+    local ok, err = pcall(syncAuctionator, force, verbose)
+    if not ok then say("同步 Auctionator 失败，" .. tostring(err)) end
+end
+
+local function scheduleSync(attempt)
+    if not (C_Timer and C_Timer.After) then
+        runSync(false, false)
+        return
+    end
+    C_Timer.After(attempt == 1 and 0 or 0.5, function()
+        if not db then return end
+        local A = _G.Auctionator
+        if not A then return end
+        if not (A.State and A.State.Loaded and A.Database and type(A.Database.db) == "table") then
+            if attempt < 10 then scheduleSync(attempt + 1) end
+            return
+        end
+        runSync(false, false)
+    end)
+end
+
 local function commit(job)
     local result = ns.Seal(job.work)
     local m = result.meta
@@ -96,6 +319,7 @@ local function commit(job)
     frame:SetScript("OnUpdate", nil)
     say(notice .. format("。已读取 %d/%d，含 %d 条纯竞拍，%d 条缺链接。", m.rows, m.expected, m.bidOnlyCount, m.missingLinks))
     say("点「重载保存」或输入 |cffffffff/reload|r，游戏会将数据写入 WTF。")
+    if m.complete then runSync(true, false) end
 end
 
 -- The active scan owns all scratch data. Nothing replaces a published
@@ -315,9 +539,10 @@ SlashCmdList.FOREVERAH = function(message)
     local cmd = message:lower():match("^%s*(%S*)")
     if cmd == "" or cmd == "scan" then ns.Start()
     elseif cmd == "stop" then ns.Cancel()
+    elseif cmd == "sync" then runSync(true, true)
     elseif cmd == "price" then vendorCheck(tonumber(message:match("^%s*%S+%s+(%d+)%s*$")), 0)
     elseif cmd == "status" or cmd == "check" then report(cmd == "check")
-    else say("/fah 扫描   /fah stop 停止   /fah status 进度   /fah check 诊断   /fah price 物品ID 查卖店价   /reload 写盘") end
+    else say("/fah 扫描   /fah stop 停止   /fah sync 同步到 Auctionator   /fah status 进度   /fah check 诊断   /fah price 物品ID 查卖店价   /reload 写盘") end
 end
 
 frame:RegisterEvent("ADDON_LOADED")
@@ -333,10 +558,15 @@ frame:SetScript("OnEvent", function(self, event, name)
         self:RegisterEvent("AUCTION_HOUSE_SHOW")
         self:RegisterEvent("AUCTION_HOUSE_CLOSED")
         self:RegisterEvent("PLAYER_LOGOUT")
+        self:RegisterEvent("PLAYER_LOGIN")
         local ok, registered = pcall(self.RegisterEvent, self, "REPLICATE_ITEM_LIST_UPDATE")
         ns.eventOK = ok and registered ~= false
+        if IsLoggedIn and IsLoggedIn() then scheduleSync(1) end
+    elseif event == "PLAYER_LOGIN" then
+        scheduleSync(1)
     elseif event == "AUCTION_HOUSE_SHOW" then
         open = true
+        markSyncedPersisted()
         lastCount = count() or 0
         showPanel()
     elseif event == "AUCTION_HOUSE_CLOSED" then

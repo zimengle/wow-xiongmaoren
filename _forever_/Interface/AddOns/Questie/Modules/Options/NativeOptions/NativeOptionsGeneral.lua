@@ -1,5 +1,3 @@
----@type QuestieOptions
-local QuestieOptions = QuestieLoader:ImportModule("QuestieOptions");
 ---@type QuestieOptionsEngine
 local QuestieOptionsEngine = QuestieLoader:ImportModule("QuestieOptionsEngine");
 ---@type QuestieOptionsDefaults
@@ -41,6 +39,7 @@ local _IsAnnounceDisabled
 local _GetQuestSoundChoices
 local _GetObjectiveSoundChoices
 local _GetObjectiveProgressSoundChoices
+local _GetQuestItemLootedSoundChoices
 local _GetSortedOptions
 
 function QuestieOptionsEngine.tabs.general:Initialize()
@@ -252,12 +251,24 @@ function QuestieOptionsEngine.tabs.general:Initialize()
                     minimapButtonEnabled = {
                         type = "checkbox",
                         order = 5.3,
-                        title = "Enable Minimap Button",
+                        title = "Show Minimap Button",
                         tooltip = "Enable or disable the Questie minimap button. You can still access the options menu with /questie.",
                         width = "half",
                         get = function() return not Questie.db.profile.minimap.hide; end,
                         set = function(info, value)
                             MinimapIcon.Toggle(value)
+                        end,
+                    },
+                    compartmentButtonEnabled = {
+                        type = "checkbox",
+                        order = 5.35,
+                        title = "Show Questie in addon compartment",
+                        tooltip = "Enable or disable the Questie button in the addon compartment. You can still access the options menu with /questie.",
+                        width = "half",
+                        visible = _G.AddonCompartmentFrame ~= nil,
+                        get = function() return Questie.db.profile.minimap.showInCompartment; end,
+                        set = function(info, value)
+                            MinimapIcon.ToggleCompartment(value)
                         end,
                     },
                     mapCoordinatesEnabled = {
@@ -506,6 +517,18 @@ function QuestieOptionsEngine.tabs.general:Initialize()
                             Questie.db.profile.enableTooltipsNextInChain = value
                         end
                     },
+                    showNextInChainOnActiveQuests = {
+                        type = "checkbox",
+                        order = 8.505,
+                        title = "Also for active quests",
+                        tooltip = "If checked, the next quests in the chain will also show in the expanded map tooltips of active quests.",
+                        width = "half",
+                        enabled = function() return Questie.db.profile.enableTooltipsNextInChain; end,
+                        get = function() return Questie.db.profile.enableTooltipsNextInChainOnActiveQuests; end,
+                        set = function(info, value)
+                            Questie.db.profile.enableTooltipsNextInChainOnActiveQuests = value
+                        end
+                    },
                     showBreadcrumbQuests = {
                         type = "checkbox",
                         order = 8.51,
@@ -662,6 +685,38 @@ function QuestieOptionsEngine.tabs.general:Initialize()
                             Questie.db.profile.objectiveProgressSoundChoiceName = value
                         end,
                     },
+                    questItemLootedSound = {
+                        type = "checkbox",
+                        order = 9.11,
+                        title = "Quest starting item looted",
+                        tooltip = "Play a short sound when you loot an item that starts a quest.",
+                        width = 0.5,
+                        newline = true,
+                        get = function() return Questie.db.profile.soundOnQuestItemLooted; end,
+                        set = function(info, value)
+                            Questie.db.profile.soundOnQuestItemLooted = value
+                        end,
+                    },
+                    questItemLootedSoundButton = {
+                        order = 9.12,
+                        type = "soundButton",
+                        width = 0.08,
+                        func = function() PlaySoundFile(Sounds.GetSelectedSoundFile(Questie.db.profile.questItemLootedSoundChoiceName), Questie.db.profile.soundChannel) end,
+                    },
+                    questItemLootedSoundChoice = {
+                        type = "dropdown",
+                        order = 9.13,
+                        options = _GetQuestItemLootedSoundChoices,
+                        sortOrder = _GetSortedOptions(_GetQuestItemLootedSoundChoices),
+                        title = "Quest Starting Item Sound Selection",
+                        width = 0.4,
+                        tooltip = "The sound you hear when you loot an item that starts a quest",
+                        get = function() return Questie.db.profile.questItemLootedSoundChoiceName; end,
+                        enabled = function() return (Questie.db.profile.soundOnQuestItemLooted); end,
+                        set = function(value)
+                            Questie.db.profile.questItemLootedSoundChoiceName = value
+                        end,
+                    },
                     soundDelay = {
                         type = "slider",
                         order = 10.0,
@@ -779,11 +834,18 @@ _GetObjectiveSoundChoices = function()
     return options
 end
 
+_GetQuestItemLootedSoundChoices = function()
+    local options = _GetObjectiveProgressSoundChoices()
+    options["ObjectiveProgress"] = DEFAULT
+    options["Map Ping"] = l10n("Map Ping")
+    return options
+end
+
 _GetObjectiveProgressSoundChoices = function()
     local options = {
-        ["ObjectiveProgress"]  = DEFAULT,
+        ["ObjectiveProgress"]  = l10n("Window Open"),
         ["ObjectiveDefault"]   = l10n("Objective Complete"),
-        ["Map Ping"]           = l10n("Map Ping"),
+        ["Map Ping"]           = DEFAULT,
         ["Window Close"]       = l10n("Window Close"),
         ["Window Open"]        = l10n("Window Open"),
         ["Boat Docked"]        = l10n("Boat Docked"),

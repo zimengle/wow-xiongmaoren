@@ -33,11 +33,11 @@ local function Translate(reason)
         ["combat-lockdown"] = "请脱离战斗后再操作。",
         ["addon-not-loaded"] = "未安装或无法加载AT时间轴（AbilityTimeline）。",
         ["payload-missing"] = "请先粘贴分享字符串。",
-        ["payload-too-large"] = "分享字符串超过安全体积限制。",
+        ["payload-too-large"] = "分享字符串太长，无法导入。",
         ["unsupported-codec"] = "不是受支持的AT时间轴分享字符串。",
-        ["readback-mismatch"] = "导入回读不一致，已恢复原配置。",
-        ["service-unavailable"] = "配置迁移服务不可用，请 /reload 后重试。",
-        ["service-error"] = "配置迁移服务调用失败，请 /reload 后重试。",
+        ["readback-mismatch"] = "导入校验失败，已恢复原配置。",
+        ["service-unavailable"] = "导入导出功能暂不可用，请 /reload 后重试。",
+        ["service-error"] = "导入导出出错，请 /reload 后重试。",
     }
     return map[reason] or tostring(reason or "未知错误")
 end

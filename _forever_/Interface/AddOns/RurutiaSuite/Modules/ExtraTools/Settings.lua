@@ -1,4 +1,6 @@
 local _, ns = ...
+local adapter = ns.ExtraToolsAdapter
+if not adapter then return end
 
 local Data = ns.ExtraToolsData
 local PTRFeedback = ns.ExtraToolsPTRFeedback
@@ -28,7 +30,7 @@ local function GetFastLootTooltip(module)
         .. "背包满、锁定或需要确认的物品仍由原生界面处理。"
     local status = module:GetFastLootStatus()
     if status.reason == "unsupported" then
-        return text .. "|n|cffff5555当前客户端缺少必需接口，快速拾取不可用。|r"
+        return text .. "|n|cffff5555当前游戏版本暂不支持快速拾取。|r"
     end
     if status.reason == "conflict" then
         return text .. "|n|cffffaa00" .. tostring(status.message or "") .. "|r"
@@ -368,7 +370,7 @@ local function BuildPluginsEllesmere(page, module)
     if petWidth then
         ellesmere:Row():Slider("ellesmerePartyPetWidth", {
             text = "宠物额外宽度", min = petWidth.minOffset, max = petWidth.maxOffset, step = 1,
-            tooltip = "只调小队宠物框。负数缩窄，0 使用队员框宽度。低于 -50 时以 RS 的读数为准。",
+            tooltip = "调整小队宠物框宽度：负数缩窄，0 与队员框同宽。",
             getValue = function() return petWidth:GetValue() end,
             getEnabled = function() return module.runtimeActive and petWidth:IsAvailable() end,
             onChange = function(control, value)
@@ -503,8 +505,8 @@ local function BuildCelestial(page, module, tab, actions, visible)
             page:ClosePopovers()
             page:ShowTextDialog({
                 title = "恢复天神条默认设置", confirmLabel = "恢复默认",
-                description = "仅作用于天神条。",
-                value = "恢复该工具的显示、位置与外观；不影响本页其他工具。",
+                description = "恢复天神条默认设置？",
+                value = "将重置天神条的显示、位置和外观。",
                 onConfirm = function()
                     module:ResetCelestialBarDefaults()
                     page:Refresh("reset-celestial-defaults")
@@ -807,8 +809,8 @@ local function BuildLFG(page, module)
             page:ClosePopovers()
             page:ShowTextDialog({
                 title = "恢复组队工具默认设置", confirmLabel = "恢复默认",
-                description = "仅作用于组队工具。",
-                value = "恢复该工具的显示、位置与外观；不影响本页其他工具。",
+                description = "恢复组队工具默认设置？",
+                value = "将重置组队工具的显示、位置和外观。",
                 onConfirm = function()
                     module:ResetLFGToolsDefaults()
                     page:Refresh("reset-lfg-defaults")
@@ -830,6 +832,7 @@ local function BuildPluginsClassic(page, module)
         })
     end
     if module.adapter.features.minimapVolume then BuildPluginsEllesmere(page, module) end
+    if ns.EllesmereTargetType then ns.EllesmereTargetType:Settings(page, module) end
     if ns.QuestieUpdateBlocker then
         page:Section("Questie"):QuadRow():Checkbox("questieUpdateBlocker", {
             text = "屏蔽普通更新提醒", value = module:GetProfile().questieUpdateBlocker,
@@ -924,6 +927,13 @@ local function FeatureSwitch(module)
     }
 end
 
+-- Only keep builders available on this client. Hidden routes still register
+-- their original visibility and navigation callbacks.
+local BuildPlugins = adapter.family == "retail" and BuildPluginsRetail or BuildPluginsClassic
+local BuildCelestialPage = adapter.features.celestialBar and function(page, module)
+    BuildCelestial(page, module, page, page:FooterActions({ columns = 3 }), function() return true end)
+end
+
 function Settings:Register(module, features)
     if self.registered then return true end
     local system = ns.UI and ns.UI.GetSystem and ns.UI:GetSystem()
@@ -1000,9 +1010,7 @@ function Settings:Register(module, features)
             order = 80,
             description = "显示、移动并调整天神能量条外观。",
             searchKeywords = { "天神能量条", "天神条", "天神", "简洁模式", "体验优化" },
-            builder = function(page, module)
-                BuildCelestial(page, module, page, page:FooterActions({ columns = 3 }), function() return true end)
-            end,
+            builder = BuildCelestialPage,
             visible = function()
                 return features.celestialBar == true
             end,
@@ -1021,14 +1029,9 @@ function Settings:Register(module, features)
                 "Details", "TinyInspect", "集合石", "国服符文兼容",
                 "小地图音量", "角色属性字号", "面板位置清理", "更新屏蔽", "钥匙扣",
                 ns.QuestieUpdateBlocker and "Questie" or nil,
+                ns.EllesmereTargetType and "目标类型 亡灵 精英" or nil,
             },
-            builder = function(page, module)
-                if module.adapter.family == "retail" then
-                    BuildPluginsRetail(page, module)
-                else
-                    BuildPluginsClassic(page, module)
-                end
-            end,
+            builder = BuildPlugins,
             onHide = function(context)
                 if ns.EUIPanelCleanup then ns.EUIPanelCleanup:HideSettings(context.extraToolsSettingsPage) end
             end,

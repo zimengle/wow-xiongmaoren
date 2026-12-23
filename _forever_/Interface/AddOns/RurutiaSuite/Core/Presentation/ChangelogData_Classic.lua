@@ -7,14 +7,121 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "classic-infinite" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-infinite",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "none:forever-product-starts-at-4.x",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.5",
-            date = "2026-12-16",
-            noticeKey = "5.1.5:16807a019c31441bb3bf",
-            content = [=[%sv5.1.5（2026-12-16）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:b0e62f63ac78dc6565e4",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[人物属性]|r
+• 修复牧师法术命中未计入「暗影集中」天赋加成的问题。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.4（2026-12-22）|r
+
+%s[聊天条]|r
+• 修复回复密语后切换频道失效或报错的问题。
+
+%sv5.2.3（2026-12-22）|r
+
+%s[姓名板目标]|r
+• 修复使用 NDui 时敌方姓名板不显示目标名字的问题。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.1（2026-12-22）|r
+
+%s[性能优化]|r
+• 精简设置界面、额外工具和消耗品目录，降低登录时的内存占用。
+
+%s[消耗品动作条]|r
+• 「其他」组可跟随玩家头像，切回屏幕定位时恢复原位。
+
+%s[姓名板目标]|r
+• 支持 NDui 姓名板，目标名字跟随血条显示。
+
+%s[职业提醒]|r
+• 新增「重要光环」，监控能量灌注、激活和爆发药水。
+• 法师可监控奥术强化，盗贼可监控自己给当前目标上的锁喉。
+• 真言术：盾默认关闭，灵感和先祖坚韧默认仅坦克显示。
+• 重要光环默认每行 5 个，向右排列，满行向上换行。
+• 点齿轮可选监控项，调整图标大小、每行数量和换行方向。
+• 解锁时只预览已启用的图标，调整大小后预览同步变化。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[插件增强]|r
+• EllesmereUI 聊天框，修复副本内打开输入框可能报错的问题。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%s[消耗品动作条]|r
+• 投掷类炸弹，左键正常丢出，右键直接丢脚下。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未加载荔枝组队时，按钮和左键提示显示「集结号」。
+
+%sv5.1.7（2026-12-18）|r
+
+%s[聊天条]|r
+• 「RS」菜单新增荔枝百科和荔枝工具箱快捷入口。
+
+%s[顶部菜单]|r
+• 北极星，Shift+左键可为当前角色禁用，左键可重新开启。
+
+%s[插件增强]|r
+• 脱战时，EllesmereUI 目标头像默认显示各类精英的生物类型。
+• 可切换为仅亡灵，自选角落和偏移。
+• 图标默认 17 像素，与精英金龙并排。
+• 野兽用绿色爪印，机械用加厚的银色齿轮。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%s[解锁移动]|r
+• Ekkles 团队增减益，支持全部解锁和单独解锁。
+• EllesmereUI、Capping，支持单独解锁和全部解锁。
+• BigWigs，单独解锁时一起显示计时条、信息和倒数锚点。
+
+%sv5.1.5（2026-12-16）|r
 
 %s[设置菜单]|r
 • 非战斗时，点击「副本模块」直接打开副本语音设置。
@@ -1262,14 +1369,64 @@ end
 if buildID == "classic-era" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-era",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:f96ddfec892d53be83e1",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 「隐藏友方蓝名」默认改为关闭。
@@ -1976,14 +2133,64 @@ end
 if buildID == "classic-anniversary" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-anniversary",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:f96ddfec892d53be83e1",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 「隐藏友方蓝名」默认改为关闭。
@@ -2690,14 +2897,64 @@ end
 if buildID == "classic-wrath-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-wrath-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:f96ddfec892d53be83e1",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 「隐藏友方蓝名」默认改为关闭。
@@ -3374,14 +3631,64 @@ end
 if buildID == "classic-cata-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-cata-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:f96ddfec892d53be83e1",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 「隐藏友方蓝名」默认改为关闭。
@@ -4068,14 +4375,64 @@ end
 if buildID == "classic-mists" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-mists",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:f96ddfec892d53be83e1",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 「隐藏友方蓝名」默认改为关闭。
@@ -4773,14 +5130,64 @@ end
 if buildID == "classic-titan" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-titan",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:c19f59fa34f0a45f3e06f3fce230c8d134ef16b73e0cf936424eed2d77146edd",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.1.4",
-            date = "2026-12-13",
-            noticeKey = "5.1.4:f96ddfec892d53be83e1",
-            content = [=[%sv5.1.4（2026-12-13）|r
+            version = "5.2.5",
+            date = "2026-12-23",
+            noticeKey = "5.2.5:4f92bba523f87af34e94",
+            content = [=[%sv5.2.5（2026-12-23）|r
+
+%s[设置界面]|r
+• 精简各模块提示与弹窗说明，改为更直观的表述。
+
+%s[预设安装器]|r
+• 精简导入、检查与配置管理提示，改用更直观的表述。
+
+%sv5.2.2（2026-12-22）|r
+
+%s[独立插件]|r
+• 「职业语音模块」改名为「职业语音」，「饰品模块」改名为「饰品特效」。
+• 副本模块和轻量时间轴排在最前，饰品特效移至末尾。
+
+%s[聊天条]|r
+• 战场发言按钮改为与团队发言按钮相同的橙色。
+
+%sv5.2.0（2026-12-21）|r
+
+%s[鼠标提示]|r
+• 物品提示和设置中的「叠堆上限」更正为「堆叠上限」。
+• Elles 物品提示中的 Max Stack 改为「堆叠上限」。
+
+%sv5.1.9（2026-12-20）|r
+
+%s[聊天条]|r
+• 右键加入大脚世界频道时，自动勾选到综合频道。
+
+%s[鼠标提示]|r
+• 物品提示新增「叠堆上限」，大于 1 时显示。
+
+%s[游戏设置]|r
+• 「仅主城」改为出城或进本自动显示友方玩家蓝名。
+• 手动隐藏友方玩家名字时，可按提示停用自动控制。
+
+%s[小手册]|r
+• 职业宏，新增法师 1 级火球术宏。
+
+%sv5.1.8（2026-12-19）|r
+
+%s[顶部菜单]|r
+• 未装集合石或集结号时，左键改为打开暴雪队伍查找器。
+
+%sv5.1.6（2026-12-17）|r
+
+%s[聊天条]|r
+• 「战」按钮，记录战斗日志时为绿色，未记录时为红色。
+• 「战」按钮，悬停查看MRT自动记录开关，右键切换。
+• 「战」按钮，中键在聊天框查看战斗日志、高级战斗日志和TR的记录状态。
+
+%sv5.1.4（2026-12-13）|r
 
 %s[游戏设置]|r
 • 「隐藏友方蓝名」默认改为关闭。

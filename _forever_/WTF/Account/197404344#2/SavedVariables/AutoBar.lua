@@ -425,13 +425,13 @@ AutoBarDB2 = {
 ["buttonKey"] = "AutoBarButtonShields",
 ["defaultButtonIndex"] = 11,
 },
-["AutoBarButtonInterrupt"] = {
+["AutoBarButtonTrap"] = {
 ["barKey"] = "AutoBarClassBarHunter",
-["buttonClass"] = "AutoBarButtonInterrupt",
+["buttonClass"] = "AutoBarButtonTrap",
 ["square_popups"] = true,
 ["enabled"] = true,
-["buttonKey"] = "AutoBarButtonInterrupt",
-["defaultButtonIndex"] = 12,
+["buttonKey"] = "AutoBarButtonTrap",
+["defaultButtonIndex"] = 4,
 },
 ["AutoBarButtonDebuff"] = {
 ["barKey"] = "AutoBarClassBarHunter",
@@ -449,6 +449,14 @@ AutoBarDB2 = {
 ["buttonKey"] = "AutoBarButtonClassPet",
 ["defaultButtonIndex"] = 7,
 },
+["AutoBarButtonInterrupt"] = {
+["barKey"] = "AutoBarClassBarHunter",
+["buttonClass"] = "AutoBarButtonInterrupt",
+["square_popups"] = true,
+["enabled"] = true,
+["buttonKey"] = "AutoBarButtonInterrupt",
+["defaultButtonIndex"] = 12,
+},
 ["AutoBarButtonCharge"] = {
 ["barKey"] = "AutoBarClassBarHunter",
 ["buttonClass"] = "AutoBarButtonCharge",
@@ -456,14 +464,6 @@ AutoBarDB2 = {
 ["enabled"] = true,
 ["buttonKey"] = "AutoBarButtonCharge",
 ["defaultButtonIndex"] = 2,
-},
-["AutoBarButtonTrap"] = {
-["barKey"] = "AutoBarClassBarHunter",
-["buttonClass"] = "AutoBarButtonTrap",
-["square_popups"] = true,
-["enabled"] = true,
-["buttonKey"] = "AutoBarButtonTrap",
-["defaultButtonIndex"] = 4,
 },
 ["AutoBarButtonClassPets3"] = {
 ["barKey"] = "AutoBarClassBarHunter",
@@ -747,7 +747,7 @@ AutoBarDB2 = {
 },
 ["player_has_toy_cache"] = {
 },
-["whatsnew_version"] = "1.60.1.05",
+["whatsnew_version"] = "1.60.1.06",
 ["settings"] = {
 ["hack_PetActionBarFrame"] = false,
 ["fade_out"] = false,

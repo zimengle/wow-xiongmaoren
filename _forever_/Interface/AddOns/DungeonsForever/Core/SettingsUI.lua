@@ -24,6 +24,8 @@ local PAD = 14
 local GAP = 26
 local SCROLL_W = WIN_W - LEFT_W - 30
 local PAGE_H = WIN_H - 96 - FOOT_H - 8
+local SIDE_GAP = 16
+local TIP_PREVIEW_H = WIN_H - 96 - 4 - FOOT_H - SIDE_GAP
 
 local win, sidebar, contentScroll, contentChild, titleFS, subFS, tabBar, searchBox, searchHolder
 local pages = {}
@@ -112,6 +114,27 @@ function H.zone()
     return (ns.ZoneHint and ns.ZoneHint.CFG and ns.ZoneHint.CFG()) or {}
 end
 
+function H.zoneCountOn(key)
+    local Z = ns.ZoneHint
+    if Z and Z.CountOn then
+        local ok, v = pcall(Z.CountOn, key)
+        if ok then return v and true or false end
+    end
+    return true
+end
+
+function H.zoneCounted(key)
+    local Z = ns.ZoneHint
+    if not Z then return false end
+    local ok, t = pcall(function() return Z.COUNTED end)
+    return ok and type(t) == "table" and t[key] and true or false
+end
+
+function H.zoneSetCountOn(key, on)
+    local Z = ns.ZoneHint
+    if Z and Z.SetCountOn then pcall(Z.SetCountOn, key, on) end
+end
+
 function H.applyQuick()
     if ns.QuickBar and ns.QuickBar.Apply then pcall(ns.QuickBar.Apply, ns.QuickBar) end
     if ns.ApplyTabVisibility then pcall(ns.ApplyTabVisibility) end
@@ -174,25 +197,56 @@ function H.toggle(card, spec, w)
     end)
     r.__cb = cb
     if spec.onCheckButton then spec.onCheckButton(cb) end
+    if spec.countKey then
+        local bt = ns.CreateButton(r)
+        bt:SetSize(52, 22)
+        bt:SetPoint("RIGHT", cb, "LEFT", -6, 0)
+        local bfs = bt.GetFontString and bt:GetFontString()
+        if bfs then bfs:SetFont(FONT, 12, ""); bfs:SetText((ns.L and ns.L["计数"]) or "计数") end
+        local function paintCnt()
+            local sel = H.zoneCountOn(spec.countKey)
+            if ns.hui and ns.hui.SetButtonSelected then pcall(ns.hui.SetButtonSelected, bt, sel, "tab") end
+        end
+        paintCnt()
+        bt:SetScript("OnClick", function()
+            ping()
+            H.zoneSetCountOn(spec.countKey, not H.zoneCountOn(spec.countKey))
+            paintCnt()
+            if ns.ZoneOrb and ns.ZoneOrb.Refresh then pcall(ns.ZoneOrb.Refresh) end
+        end)
+        r.__cntBt = bt
+    end
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
+        local reserve = spec.countKey and 108 or 52
         if spec.inlineHelp then
             hl:SetPoint("LEFT", l, "RIGHT", 8, 0)
             hl:SetJustifyH("LEFT")
             if hl.SetWordWrap then hl:SetWordWrap(false) end
             local lw = tonumber(l:GetStringWidth()) or 0
-            local maxw = (w - 52) - lw - 8
+            local maxw = (w - reserve) - lw - 8
             if maxw < 20 then maxw = 20 end
             hl:SetWidth(maxw)
         else
             hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
-            hl:SetWidth(w - 52)
+            hl:SetWidth(w - reserve)
             hl:SetJustifyH("LEFT")
         end
         hl:SetText(spec.help)
+        if spec.countKey and not spec.inlineHelp then
+            local hh = hl.GetStringHeight and hl:GetStringHeight() or 0
+            if hh > 14 then
+                local nh = 5 + 14 + 3 + hh + 6
+                if nh > h then
+                    h = nh
+                    r:SetHeight(h)
+                    r.__h = h
+                end
+            end
+        end
     end
     r.__labelFS = l
     return r
@@ -277,22 +331,91 @@ function H.stepper(card, spec, w)
     local minus = ns.CreateButton(r)
     minus:SetSize(22, 24)
     minus:SetPoint("RIGHT", r, "RIGHT", -92, 0)
+    local edit = CreateFrame("EditBox", nil, r)
+    edit:SetSize(44, 22)
+    edit:SetPoint("CENTER", valFS, "CENTER", 0, 0)
+    edit:SetFont(FONT, 14, "")
+    edit:SetAutoFocus(false)
+    edit:SetNumeric(true)
+    edit:SetMaxLetters(6)
+    edit:SetTextInsets(0, 0, 0, 0)
+    edit:SetJustifyH("CENTER")
+    edit:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    edit:EnableMouse(true)
+    edit:Hide()
+    if ns.hui and ns.hui.BuildRoundedBG then
+        ns.hui.BuildRoundedBG(edit, 6, (ns.hui.layer and ns.hui.layer.L2) or { 0.10, 0.12, 0.15, 0.95 }, "both", false)
+    end
+    valFS:EnableMouse(true)
+    valFS:SetScript("OnEnter", function()
+        valFS:SetTextColor(C.hdr[1], C.hdr[2], C.hdr[3])
+    end)
+    valFS:SetScript("OnLeave", function()
+        valFS:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    end)
     local function setText(bt, s)
         local fs = bt:GetFontString()
         if fs then fs:SetFont(FONT, 14, ""); fs:SetText(s) end
     end
     setText(plus, "+")
     setText(minus, "-")
-    local function paint() valFS:SetText(tostring(spec.get and spec.get() or 0) .. (spec.unit or "")) end
+    local function clamp(v)
+        v = tonumber(v)
+        if v == nil then return nil end
+        v = math.floor(v + 0.5)
+        if spec.min and v < spec.min then v = spec.min end
+        if spec.max and v > spec.max then v = spec.max end
+        return v
+    end
+    local function commit(v)
+        v = clamp(v)
+        if v == nil then return false end
+        if spec.set then spec.set(v) end
+        H.__last = spec; if H.onChange then H.onChange() end
+        return true
+    end
+    local function paint()
+        local v = tonumber(spec.get and spec.get() or 0) or 0
+        valFS:SetText(tostring(v) .. (spec.unit or ""))
+    end
     local function step(d)
-        local v = (spec.get and spec.get() or 0) + d * spec.step
-        v = math.max(spec.min, math.min(spec.max, v))
+        local v = (tonumber(spec.get and spec.get() or 0) or 0) + d * spec.step
+        if spec.min and v < spec.min then v = spec.min end
+        if spec.max and v > spec.max then v = spec.max end
         if spec.set then spec.set(v) end
         H.__last = spec; if H.onChange then H.onChange() end
         paint()
     end
     minus:SetScript("OnClick", function() ping(); step(-1) end)
     plus:SetScript("OnClick", function() ping(); step(1) end)
+    local ending = false
+    local function beginEdit()
+        local cur = spec.get and spec.get() or 0
+        edit:SetText(tostring(tonumber(cur) or 0))
+        valFS:Hide()
+        edit:Show()
+        edit:SetFocus()
+        edit:HighlightText()
+    end
+    local function endEdit(commitValue)
+        if ending then return end
+        if edit:IsShown() then
+            ending = true
+            if commitValue then
+                local v = commit(edit:GetText())
+                if not v then ping() end
+            end
+            edit:ClearFocus()
+            edit:Hide()
+            valFS:Show()
+            paint()
+            ending = false
+        end
+    end
+    valFS:SetScript("OnMouseUp", function() beginEdit() end)
+    edit:SetScript("OnEnterPressed", function() endEdit(true) end)
+    edit:SetScript("OnEscapePressed", function() endEdit(false) end)
+    edit:SetScript("OnEditFocusLost", function() endEdit(false) end)
     paint()
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
@@ -765,18 +888,45 @@ end
 
 function H.buildIndex()
     if H.indexReady then return end
-    H.indexReady = true
+    if H.indexBuilding then return end
+    H.indexBuilding = true
     H.indexing = true
-    local sandbox = CreateFrame("Frame", nil, win)
-    sandbox:Hide()
+    local sandbox = H.__indexSandbox
+    if not sandbox then
+        sandbox = CreateFrame("Frame", nil, win)
+        sandbox:Hide()
+        H.__indexSandbox = sandbox
+    end
+    local tasks = {}
     for _, p in ipairs(pages) do
         for ti = 1, #p.tabs do
-            pcall(captureTab, p, ti, sandbox, SCROLL_W)
+            tasks[#tasks + 1] = { p, ti }
         end
     end
-    H.indexing = nil
-    H.__indexSandbox = sandbox
-    sandbox:Hide()
+    local pos = 0
+    local n = #tasks
+    local function step()
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while pos < n do
+            if debugprofilestop and (debugprofilestop() - t0) > 2 then break end
+            pos = pos + 1
+            local tk = tasks[pos]
+            pcall(captureTab, tk[1], tk[2], sandbox, SCROLL_W)
+        end
+        if pos < n then
+            if C_Timer and type(C_Timer.After) == "function" then
+                C_Timer.After(0, step)
+            else
+                step()
+            end
+        else
+            H.indexing = nil
+            H.indexBuilding = nil
+            H.indexReady = true
+            if ns and type(ns.__settingsIndexDone) == "function" then pcall(ns.__settingsIndexDone) end
+        end
+    end
+    step()
 end
 
 function H.dropShown()
@@ -1638,7 +1788,7 @@ function H.previewArea(body, x, y, w, ids, pageFrame, cardH)
     lab:SetWidth(w - 28)
     lab:SetJustifyH("LEFT")
     lab:SetText("以上为客户端原生提示框；开启右侧对应开关后，会在真实物品提示里追加相应行。")
-    return y - cardH - 14
+    return y - cardH
 end
 
 function H.tipSampleId(kind)
@@ -2046,8 +2196,8 @@ function H.resetTab(pageKey, ti)
     elseif pageKey == "tooltip" then
         local c = H.tip()
         local keys
-        if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly" }
-        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "disenchant", "vendorRec", "quest" }
+        if ti == 1 then keys = { "matPrice", "prodPrice", "prodOwnOnly", "disenchant", "disenchantEnchOnly" }
+        elseif ti == 2 then keys = { "ilvl", "bis", "bisScore", "wish", "src", "vendorRec", "quest" }
         elseif ti == 3 then keys = { "price" }
         elseif ti == 4 then keys = { "need" } end
         if keys then
@@ -2160,6 +2310,15 @@ function H.applyMapFlags()
     M2.hideQuestPins = d.mapQuestHidden and true or false
     M2.hideNotePins = d.mapNoteHidden and true or false
     M2.hideOtherPins = d.mapOtherHidden and true or false
+    M2.hideSelf = d.mapSelfHidden and true or false
+    local MC = ns.MapCalib
+    if MC and MC.Keep then
+        if M2.hideSelf then
+            pcall(MC.Keep, false)
+        elseif ns.MapPlayer and ns.MapPlayer.armDriver then
+            pcall(ns.MapPlayer.armDriver)
+        end
+    end
 end
 
 function H.drawSelf(inner, w, h)
@@ -2852,6 +3011,7 @@ P.enhance = function(pf, w)
           onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end end, repaint = true },
         { kind = "toggle", label = "拍卖行扫描", get = function() return ns.AHScanOn and ns.AHScanOn() end, set = function(v) if ns.SetAHScan then ns.SetAHScan(v) end end },
         { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示拍卖行价/成本/收益", inlineHelp = true, get = function() return ns.TradePriceOn and ns.TradePriceOn() end, set = function(v) if ns.SetTradePrice then ns.SetTradePrice(v) end end },
+        { kind = "toggle", label = "专业页·材料单价", help = "材料行右侧显示 数量×单价=总价", inlineHelp = true, get = function() return ns.TradeMatPriceOn and ns.TradeMatPriceOn() end, set = function(v) if ns.SetTradeMatPrice then ns.SetTradeMatPrice(v) end end },
     } })
     return -y + 6
 end
@@ -2861,7 +3021,7 @@ P.tooltipProf = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 12360, 14526 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
@@ -2869,9 +3029,11 @@ P.tooltipProf = function(body, w)
         H.tipToggle("matPrice", "配方·材料 价格", pageFrame),
         H.tipToggle("prodPrice", "产物·材料 价格", pageFrame),
         H.tipToggle("prodOwnOnly", "只显示已学专业", pageFrame),
+        H.tipToggle("disenchant", "分解预测", pageFrame),
+        H.tipToggle("disenchantEnchOnly", "仅学会附魔专业时显示", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "专业", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipGear = function(body, w)
@@ -2879,14 +3041,13 @@ P.tooltipGear = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 276072 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("ilvl", "物品等级", pageFrame),
         H.tipToggle("wish", "心愿标记", pageFrame),
         H.tipToggle("src", "掉落来源", pageFrame),
-        H.tipToggle("disenchant", "分解预测", pageFrame),
         H.tipToggle("vendorRec", "推荐直接卖商人", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "装备", rows = rows, single = true }, xr)
@@ -2896,7 +3057,7 @@ P.tooltipGear = function(body, w)
         H.tipToggle("bisScore", "装备评分", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "BIS 推荐", rows = bisRows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipCrate = function(body, w)
@@ -2904,14 +3065,14 @@ P.tooltipCrate = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 248683, 264038 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("price", "板条箱·工匠文书 价格", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "板条箱 · 工匠文书", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipOther = function(body, w)
@@ -2919,14 +3080,14 @@ P.tooltipOther = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 9240, 17191 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
         H.tipToggle("need", "材料用处", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "其他", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipQuest = function(body, w)
@@ -2934,7 +3095,7 @@ P.tooltipQuest = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 6181, 12219 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 6181, 12219 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
@@ -2946,7 +3107,7 @@ P.tooltipQuest = function(body, w)
         H.tipToggle("questPotion", "显示药水相关任务", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "任务", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.tooltipAH = function(body, w)
@@ -2954,7 +3115,7 @@ P.tooltipAH = function(body, w)
     local leftW = math.floor(w * 0.56)
     local rightW = w - leftW - 8
     local xr = leftW + 8
-    local yL = H.previewArea(body, 0, -2, leftW, { 7078, 12359 }, pageFrame, 300)
+    local yL = H.previewArea(body, 0, -2, leftW, { 7078, 12359 }, pageFrame, TIP_PREVIEW_H)
     local y = -2
     y = H.tipShared(body, pageFrame, y, rightW, xr)
     local rows = {
@@ -2965,7 +3126,7 @@ P.tooltipAH = function(body, w)
         H.tipToggle("vendorPrice", "商人卖价", pageFrame),
     }
     y = H.section(body, y, rightW, { title = "拍卖行", rows = rows, single = true }, xr)
-    return -math.min(yL, y) + 6
+    return -math.min(yL, y)
 end
 
 P.modules = function(pf, w)
@@ -3224,7 +3385,10 @@ P.reminders2 = function(pf, w)
             set = function(v) H.zone()[k] = v; H.zRefresh() end }
     end
     y = H.section(pf, y, w, { title = "探索", rows = { zt("book", "书籍提醒"), zt("turnin", "书籍上交提醒"), zt("bag", "睡袋提醒"), zt("torch", "火炬提醒"), zt("banner", "旗帜提醒") } })
-    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒") } })
+    y = H.section(pf, y, w, { title = "职业 / 专业", rows = { zt("spell", "技能提醒"), zt("weapon", "武器技能提醒"), zt("talent", "天赋提醒"), zt("profcd", "冷却可做提醒"), zt("legacycd", "传承技能冷却"),
+        { kind = "stepper", label = "传承冷却提醒阈值（分钟）", min = 1, max = 1440, step = 5,
+          get = function() return tonumber(H.zone().legacyWarnMin) or 30 end,
+          set = function(v) H.zone().legacyWarnMin = v; H.zRefresh() end } } })
     y = H.section(pf, y, w, { title = "副本", rows = {
         zt("keyitem", "必备物品提醒"), zt("mapCard", "副本地图快捷入口"), zt("instCard", "显示副本追踪卡"),
         zt("instToast", "新副本提示"), zt("realToast", "雷亚尔拾取提示"),
@@ -3239,7 +3403,7 @@ P.reminders2 = function(pf, w)
     y = H.section(pf, y, w, { title = "其它", rows = {
         zt("statusCard", "显示标记目标卡"), zt("rareTarget", "副本稀有目标"), zt("carrot", "胡萝卜提醒"), zt("argent", "银色黎明徽章提醒"),
         zt("onlyTodo", "仅有待办时显示", nil, false), zt("noZonePopup", "进新场景不弹窗"),
-        { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4,
+        { kind = "stepper", label = "待办图标大小", min = 12, max = 40, step = 4,
           get = function() return H.zone().icon or 32 end, set = function(v) H.zone().icon = v end },
     } })
     return -y + 6
@@ -3469,8 +3633,14 @@ H.REM = {
     },
     job = {
         { key = "spell", label = "技能提醒", desc = "主城有训练师且技能可学时提示", short = "技", color = { 0.55, 0.72, 0.95 } },
+        { key = "weapon", label = "武器技能提醒", desc = "本城有武器训练师且还有武器技能可学时提示", short = "武", color = { 0.60, 0.80, 0.50 } },
         { key = "talent", label = "天赋提醒", desc = "有未分配的天赋点时提示", short = "天", color = { 0.70, 0.60, 0.95 } },
         { key = "profcd", label = "冷却可做提醒", desc = "任意角色冷却配方可再做时在待办提示", short = "冷", color = { 0.85, 0.70, 0.40 }, item = 12360 },
+        { key = "legacycd", label = "传承技能冷却", desc = "冷却结束前会在待办里提示可施放", short = "研", color = { 0.85, 0.70, 0.40 }, spellId = 1225469, pvName = "潜心研究", pvSub = "圆圆 骑 · 剩余 2 小时 40 分", pvChip = "冷却中",
+          extra = { kind = "stepper", label = "传承冷却提醒阈值（分钟）", min = 1, max = 1440, step = 5,
+            help = "当任意已学「潜心研究」角色的冷却剩余时间小于该值时，在待办里提醒。",
+            get = function() return tonumber(H.zone().legacyWarnMin) or 30 end,
+            set = function(v) H.zone().legacyWarnMin = v; if H.zRefresh then pcall(H.zRefresh) end end } },
     },
     dungeon = {
         { key = "keyitem", label = "必备物品提醒", desc = "在副本里且背包没有要用的物品时提示", short = "物", color = { 0.55, 0.72, 0.95 } },
@@ -3479,6 +3649,7 @@ H.REM = {
         { key = "instToast", label = "新副本提示", desc = "进入新副本时在待办圆球上方提示", short = "新", color = { 0.85, 0.40, 0.40 }, toast = true },
         { key = "realToast", label = "雷亚尔拾取提示", desc = "击杀雷亚尔首领后提示拾取", short = "雷", color = { 0.70, 0.60, 0.95 }, toast = true },
         { key = "bossDrop", label = "Boss 详情", desc = "副本追踪卡里显示 Boss 头像与掉落详情", short = "Boss", color = { 0.60, 0.80, 0.50 } },
+        { key = "bossWin", label = "独立窗口", desc = "副本追踪卡下方的按钮打开独立的副本追踪窗口（内容与卡片一致）", short = "窗", color = { 0.60, 0.80, 0.50 }, noPreview = true },
     },
     quest = {
         { key = "quest", label = "未接任务提醒", desc = "本图有可接的副本任务时提示", short = "未", color = { 0.55, 0.72, 0.95 }, pvName = "寻找背包（怒焰裂谷）", discTex = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc", discCol = { 1, 0.82, 0, 1 }, sym = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkAsk" },
@@ -3631,9 +3802,49 @@ function H.coinText(c)
     return o
 end
 
+function H.remPreviewRow(parent, it, w, y)
+    local iconSz = tonumber(H.zone().icon) or 32
+    if iconSz < 12 then iconSz = 12 end
+    if iconSz > 44 then iconSz = 44 end
+    local O = ns.ZoneOrb
+    if not (O and type(O.PreviewRow) == "function") then
+        local c, hh = H.remItemInline(parent, it, w, y)
+        return c, hh
+    end
+    local s = {}
+    s.name = it.pvName or it.label
+    s.sub = it.pvSub or it.desc
+    if it.pvChip ~= nil then s.actLabel = it.pvChip end
+    if it.btns and not it.pvChip then s.actLabel = it.btns[1] end
+    local iconTex
+    if it.discTex then
+        s.discTex = it.discTex
+        s.discCol = it.discCol
+        s.sym = it.sym
+        s.symCol = it.symCol
+    elseif it.item and C_Item and C_Item.GetItemInfoInstant then
+        local ok, tex = pcall(function() return select(5, C_Item.GetItemInfoInstant(it.item)) end)
+        if ok and tex then iconTex = tex end
+    end
+    if not iconTex and it.spellId and C_Spell and C_Spell.GetSpellTexture then
+        local ok, tex = pcall(C_Spell.GetSpellTexture, it.spellId)
+        if ok and tex then iconTex = tex end
+    end
+    if not (s.discTex or iconTex) then
+        local fallback = it.iconTex or (H.ICONTEX and H.ICONTEX[it.key])
+        if fallback then iconTex = fallback end
+    end
+    s.icon = iconTex or "Interface\\Icons\\INV_Misc_QuestionMark"
+    if it.foodID then s.foodID = it.foodID end
+    if it.useMacro then s.useMacro = it.useMacro end
+    local r, hh = O.PreviewRow(parent, s, { kind = it.key }, 8, y, w, iconSz)
+    if r then r.__st = nil end
+    return r, hh
+end
+
 function H.remItemInline(parent, it, w, y)
     local iconSz = tonumber(H.zone().icon) or 32
-    if iconSz < 20 then iconSz = 20 end
+    if iconSz < 12 then iconSz = 12 end
     if iconSz > 44 then iconSz = 44 end
     local textLeft = iconSz + 16
     local rowH = math.max(44, iconSz + 12)
@@ -4019,7 +4230,7 @@ function H.renderLiveTodo(pf, x, y, w)
     line:SetHeight(1)
     local ry = -34
     local iconSz = tonumber(H.zone().icon) or 32
-    if iconSz < 20 then iconSz = 20 end
+    if iconSz < 12 then iconSz = 12 end
     if iconSz > 44 then iconSz = 44 end
     local textLeft = iconSz + 16
     for _, sec in ipairs(items) do
@@ -4259,7 +4470,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         elseif it.key == "statusCard" then
             c, hh = H.targetCard(panel, panelW - 16, ry - 2)
         else
-            c, hh = H.remItemInline(panel, it, panelW - 16, ry - 2)
+            c, hh = H.remPreviewRow(panel, it, panelW - 16, ry - 2)
         end
         if c then cards[it.key] = c end
         ry = ry - hh - (hh > 0 and 8 or 0)
@@ -4319,7 +4530,9 @@ function H.reminderTab(pf, w, items, title, extraRows)
             kind = "toggle", label = it.label, help = it.desc,
             get = getv,
             set = function(v) H.zone()[it.key] = v; H.zRefresh(); H.remAlpha(cards[it.key], v) end,
+            countKey = H.zoneCounted(it.key) and it.key or nil,
         }
+        if it.extra then rows[#rows + 1] = it.extra end
     end
     if extraRows then for _, r in ipairs(extraRows) do rows[#rows + 1] = r end end
     local yb = H.section(pf, -2, rightW, { title = "提醒开关", rows = rows, single = true }, rightX)
@@ -4395,9 +4608,9 @@ H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的
             { key = "noZonePopup", label = "进新场景不弹窗", desc = "进入新场景时不自动弹出待办窗口", short = "场", color = { 0.60, 0.80, 0.50 }, noPreview = true },
             { key = "noAutoPopup", label = "永久不弹窗", desc = "任何情况下都不自动弹出待办窗口（含新副本提示、蹭帐篷卡片、掉落提醒），只手动点圆球查看", short = "永", color = { 0.85, 0.45, 0.40 }, noPreview = true },
         }, "待办 · 外观和提醒", {
-            { kind = "stepper", label = "待办图标大小", min = 24, max = 40, step = 4,
+            { kind = "stepper", label = "待办图标大小", min = 12, max = 40, step = 4,
               get = function() return H.zone().icon or 32 end,
-              set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end end },
+              set = function(v) H.zone().icon = v; if H.zRefresh then pcall(H.zRefresh) end; if ns.ZoneOrb and ns.ZoneOrb.Refresh then pcall(ns.ZoneOrb.Refresh) end; if H.rebuildCurrentTab and C_Timer and C_Timer.After then C_Timer.After(0, function() pcall(H.rebuildCurrentTab) end) end end },
         })
     end },
 })
@@ -4729,8 +4942,8 @@ local function buildWindow()
     sidebar:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", 0, FOOT_H)
 
     contentScroll = CreateFrame("ScrollFrame", nil, win)
-    contentScroll:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 16, -96)
-    contentScroll:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -14, FOOT_H + 8)
+    contentScroll:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + SIDE_GAP, -96)
+    contentScroll:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -14, FOOT_H + SIDE_GAP)
     contentScroll:EnableMouseWheel(true)
     contentScroll:SetScript("OnMouseWheel", function(self, delta)
         local maxr = self:GetVerticalScrollRange() or 0
@@ -4813,6 +5026,14 @@ end
 function SW.SearchSettings(q)
     H.buildIndex()
     return H.search(q or "")
+end
+
+function SW.PrewarmIndex()
+    H.buildIndex()
+end
+
+function SW.IsIndexReady()
+    return H.indexReady == true
 end
 
 function SW.JumpSetting(rec)

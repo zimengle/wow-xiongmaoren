@@ -1,1 +1,8 @@
 Version: 1
+Frame: DcrMUFsContainer
+FrameLevel: 1
+Anchor: TOPLEFT
+X: 13
+Y: -156
+W: 20
+H: 20

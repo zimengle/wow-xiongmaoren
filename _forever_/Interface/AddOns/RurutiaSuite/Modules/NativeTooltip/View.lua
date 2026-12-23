@@ -22,7 +22,8 @@ end
 
 function View:AddIDs(tooltip, data)
     local profile = self.module:GetProfile()
-    if not (profile.showSpellID or profile.showItemID or profile.showIconID or profile.showNPCID) then return false end
+    if not (profile.showSpellID or profile.showItemID or profile.showIconID
+        or profile.showNPCID or profile.showItemStackCount) then return false end
     local npcID = profile.showNPCID and Adapter:GetNPCID(tooltip)
     local kind, id, icon
     if npcID then kind, id = "npc", npcID
@@ -32,7 +33,19 @@ function View:AddIDs(tooltip, data)
         or kind == "item" and profile.showItemID and "ItemID:"
         or kind == "npc" and "NPCID:"
     local iconLabel = profile.showIconID and icon and "IconID:"
-    if not label and not iconLabel then return false end
+    local maxStack, stackLabel
+    if kind == "item" and profile.showItemStackCount then
+        local itemLink = type(data) == "table" and Adapter:Safe(data.hyperlink)
+        if type(itemLink) ~= "string" and tooltip.GetItem then
+            local _, link = tooltip:GetItem()
+            itemLink = Adapter:Safe(link)
+        end
+        maxStack = Adapter:GetItemMaxStackSize(id, itemLink)
+        if type(maxStack) == "number" and maxStack > 1 then
+            stackLabel = Adapter:GetStackCountLabel()
+        end
+    end
+    if not label and not iconLabel and not stackLabel then return false end
     local name, count = tooltip:GetName(), Adapter:Safe(tooltip:NumLines())
     if not name or type(count) ~= "number" then return false end
     for i = 1, count do
@@ -41,13 +54,15 @@ function View:AddIDs(tooltip, data)
         if type(text) == "string" then
             if text == label then label = nil end
             if text == iconLabel then iconLabel = nil end
+            if text == stackLabel then stackLabel = nil end
         end
     end
-    if not label and not iconLabel then return false end
+    if not label and not iconLabel and not stackLabel then return false end
     -- NDui Titan TooltipID.lua: one spacer, gold labels, InfoColor #99ccff values.
     tooltip:AddLine(" ")
     if label then tooltip:AddDoubleLine(label, tostring(id), 1, 0.82, 0, 0.6, 0.8, 1) end
     if iconLabel then tooltip:AddDoubleLine(iconLabel, tostring(icon), 1, 0.82, 0, 0.6, 0.8, 1) end
+    if stackLabel then tooltip:AddDoubleLine(stackLabel, tostring(maxStack), 1, 0.82, 0, 0.6, 0.8, 1) end
     return true
 end
 

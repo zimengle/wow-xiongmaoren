@@ -471,14 +471,14 @@ function Definition:Refresh()
 end
 
 function Definition:GetStatusText()
-    if self.recovery and self.recovery:IsEnabled() then return "等待脱战恢复原按钮；受保护目标暂不改动。" end
+    if self.recovery and self.recovery:IsEnabled() then return "等待脱战后还原图标位置。" end
     if not self.active then return "已关闭。启用后左键 RS 图标展开或收起，右键打开设置。" end
-    if self.panel and not Adapter:IsSafe(self.panel, true) then return "收纳框受保护，暂不能展开或收起。" end
+    if self.panel and not Adapter:IsSafe(self.panel, true) then return "战斗中暂不能展开或收起收纳框。" end
     if self.blocker then return "RS 已自动避让：" .. self.blocker end
     if self.pending and (not self.panel or (self.count or 0) == 0) then return "等待脱战准备收纳图标。" end
     if self.pending then return "图标变更等待脱战同步；已收纳图标可正常展开或收起。" end
     if self.conflict then return "已强制开启，可能冲突：" .. self.conflict .. " 已收纳 " .. tostring(self.count or 0) .. " 个图标。" end
-    return "已收纳 " .. tostring(self.count or 0) .. " 个图标。收纳插件图标；隐藏、受保护及其他收纳器占用的按钮保留原位。"
+    return "已收纳 " .. tostring(self.count or 0) .. " 个图标。"
 end
 
 function Definition:Toggle()

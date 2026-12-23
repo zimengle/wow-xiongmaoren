@@ -9,7 +9,7 @@ local SECTIONS = {
     {
         title = "插件简介",
         lines = {
-            "RurutiaSuite（RS）是适配多种主流界面的轻量化工具箱，EllesmereUI、NDui、ElvUI和暴雪原生界面都可以使用。插件采用模块化结构，各项功能独立开关，可搭配RSS预设安装器使用。",
+            "RurutiaSuite（RS）是一款轻量工具箱，EllesmereUI、NDui、ElvUI和暴雪原生界面都可以使用。各项功能均可独立开关，也可搭配 RSS 预设安装器使用。",
         },
     },
     {
@@ -27,7 +27,7 @@ local SECTIONS = {
         lines = {
             "/rs - 打开工具箱",
             "/rsm - 解锁或锁定 RS 模块位置",
-            "/rsm all - 解锁或锁定 RS 与支持的外部插件",
+            "/rsm all - 同时解锁或锁定 RS 与其他兼容插件",
             "/rs help - 查看全部命令",
         },
     },
