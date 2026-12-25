@@ -40,6 +40,47 @@ function Adapter.WriteRole(role)
     return ok and not secret(result) and result ~= false
 end
 
+function Adapter.Now()
+    local now = GetTime and GetTime()
+    if not secret(now) and type(now) == "number" then return now end
+    return 0
+end
+
+function Adapter.ExternalLoaded()
+    local query = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+    if not query then return false end
+    local loaded = query("BigWigs")
+    return not secret(loaded) and loaded ~= false and loaded ~= nil
+end
+
+function Adapter.ConflictingExternalRole(desired)
+    if not desired or not Adapter.ExternalLoaded() then return nil end
+    local stub = LibStub
+    if secret(stub) or (type(stub) ~= "table" and type(stub) ~= "function") then return nil end
+    local okLib, lib = pcall(stub, "LibSpecialization", true)
+    if not okLib or secret(lib) or type(lib) ~= "table" then return nil end
+    local getSpec = lib.MySpecialization
+    if secret(getSpec) or type(getSpec) ~= "function" then return nil end
+    local okRole, _, externalRole = pcall(getSpec)
+    if not okRole or secret(externalRole) or type(externalRole) ~= "string" then return nil end
+    if readableRoles[externalRole] and externalRole ~= "NONE" and externalRole ~= desired then
+        return externalRole
+    end
+end
+
+function Adapter.ExternalWritePending()
+    -- BigWigs AutoRole only defers a mismatched role in a home group.
+    if LE_PARTY_CATEGORY_INSTANCE and IsInGroup then
+        local instance = IsInGroup(LE_PARTY_CATEGORY_INSTANCE)
+        if secret(instance) or instance then return false end
+    end
+    if UnitLevel then
+        local level = UnitLevel("player")
+        if secret(level) or (type(level) == "number" and level <= 30) then return false end
+    end
+    return Adapter.ConflictingExternalRole(Adapter.CurrentRole()) ~= nil
+end
+
 function Adapter.DesiredRole()
     if not UnitClass then return end
     local _, class = UnitClass("player")

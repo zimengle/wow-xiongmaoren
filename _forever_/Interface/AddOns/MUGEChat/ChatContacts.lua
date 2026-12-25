@@ -114,7 +114,7 @@ function M.listItems(term)
         end
     end
     local inbox=M.Live.inbox
-    if M.Live.latest(inbox) and (mode=="chat" or mode=="whispers" and (not M.bnOnly or M.Live.latestPrivate("bn")) or mode=="bell" and M.Live.unread(inbox)>0)
+    if M.Live.latest(inbox) and (mode=="chat" or mode=="whispers" and (not M.bnOnly or M.Live.latestPrivate(true)) or mode=="bell" and M.Live.unread(inbox)>0)
         and (M.matches(inbox.name,term) or M.matches(inbox.desc,term)) then items[#items+1]=inbox end
     table.sort(items,sortThreads)
     return items

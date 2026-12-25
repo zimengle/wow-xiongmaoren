@@ -316,7 +316,7 @@ local function paint(c,e)
     c.text:SetShown(not m.live)
     if c.SetHyperlinksEnabled then c:SetHyperlinksEnabled(not m.live) end
     local yellow=m.channel=="SYSTEM" and W.systemYellow
-    c.replyText:SetText(e.preview=="area" and "关闭" or (m.live or m.system or M.attachmentKind(m)) and "查看" or "回复")
+    c.replyText:SetText(e.preview=="area" and "关闭" or (m.live and e.t.kind~="WHISPER" or m.system or M.attachmentKind(m)) and "查看" or "回复")
     c.open:SetShown(not e.preview and not m.system and not m.live)
     c.open.tip="打开完整会话  ·  "..M.chatTitle(e.t)
     local accent=m.mention and W.gold or e.t.kind=="WHISPER" and W.mint or m.leader and W.gold or {0.54,0.75,0.99}
@@ -388,7 +388,7 @@ function O:openConversation(c)
     if not e or e.preview or self.moving then return end
     local t=e.t
     if t==M.Live.inbox then
-        M.Live.open(t,e.m.channel:sub(1,3)=="BN_" and "bn" or "character")
+        M.Live.open(t,e.m.liveSerial)
         return
     end
     if M.db.threads[t.id]~=t then self:remove(c) return end
@@ -409,6 +409,7 @@ function O:openConversation(c)
     u.search.hint:SetText("搜索玩家或频道")
     M.listOffset=0
     if M.db.hidden or M.compact then M.expand(true) else M.render() end
+    if e.m.live and t.kind=="WHISPER" then M.focusInput() end
     return true
 end
 

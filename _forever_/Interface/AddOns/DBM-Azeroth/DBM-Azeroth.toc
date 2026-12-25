@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504
-## X-DBM-Forever-Pack: 12.1.30.2
+## X-DBM-Forever-Pack: 12.1.30.3
 ## ExcludeLoadGameType: standard
 ## Category: DBM
 

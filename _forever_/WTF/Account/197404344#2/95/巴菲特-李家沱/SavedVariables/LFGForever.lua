@@ -19,7 +19,7 @@ LFGForeverCharDB = {
 ["roles"] = true,
 ["miscellaneous"] = true,
 },
-["raidListingSize"] = 20,
+["raidListingSize"] = 5,
 ["filters"] = {
 ["playerRoles"] = {
 ["tank"] = true,
@@ -50,10 +50,10 @@ LFGForeverCharDB = {
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
-["Learning"] = true,
-["FunRelaxed"] = true,
-["FunSerious"] = true,
 ["Expert"] = true,
+["Learning"] = true,
+["FunSerious"] = true,
+["FunRelaxed"] = true,
 },
 ["playerFilters"] = {
 ["noBossesDefeated"] = false,

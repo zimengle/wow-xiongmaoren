@@ -1,6 +1,6 @@
 # RurutiaSuite
 
-**Version:** 5.2.4
+**Version:** 5.2.8
 
 露露的多客户端魔兽世界工具箱。一个插件包同时覆盖 Retail 与 TOC 中列出的 Classic 客户端，并按客户端能力装配对应模块。
 

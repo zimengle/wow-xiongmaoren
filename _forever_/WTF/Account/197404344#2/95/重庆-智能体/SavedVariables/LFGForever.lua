@@ -4,7 +4,7 @@ LFGForeverCharDB = {
 ["raidManagerMembers"] = {
 ["重庆 智能体"] = {
 ["guid"] = "Player-6750-0800D8CA",
-["slot"] = 1,
+["slot"] = 3,
 },
 },
 ["searchSelection"] = {
@@ -14,7 +14,7 @@ LFGForeverCharDB = {
 ["category"] = 114,
 },
 ["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
-["raidListingSize"] = 20,
+["raidListingSize"] = 5,
 ["filters"] = {
 ["playerRoles"] = {
 ["tank"] = true,
@@ -29,8 +29,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
 ["groupRequiredClasses"] = {
 ["HUNTER"] = false,
@@ -40,8 +40,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = true,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
@@ -50,8 +50,9 @@ LFGForeverCharDB = {
 ["FunSerious"] = true,
 ["Expert"] = true,
 },
-["playerFilters"] = {
-["noBossesDefeated"] = false,
+["playerLevels"] = {
+["min"] = 0,
+["max"] = 0,
 },
 ["languages"] = {
 ["zhCN"] = true,
@@ -72,12 +73,11 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
-["playerLevels"] = {
-["min"] = 0,
-["max"] = 0,
+["playerFilters"] = {
+["noBossesDefeated"] = false,
 },
 },
 }

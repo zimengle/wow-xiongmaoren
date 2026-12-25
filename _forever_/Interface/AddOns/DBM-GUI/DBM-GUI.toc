@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120107, 120200
-## X-DBM-Forever-Pack: 12.1.30.2
+## X-DBM-Forever-Pack: 12.1.30.3
 ## Category: DBM
 ## Group: DBM-Core
 ## Title:|cffffe00a<|r|cffff7d0aDBM Core|r|cffffe00a>|r |cff69ccf0Options GUI|r

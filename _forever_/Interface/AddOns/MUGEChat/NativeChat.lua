@@ -182,21 +182,34 @@ end
 
 -- Blizzard chooses the most recent *incoming* tell. Never pass a protected
 -- name here or copy a draft meant for someone else into this editor.
-function M.nativeRecentTell()
+function M.nativeRecentTell(expected)
     local box,frame=M.nativeEditor()
     local api=ChatFrameUtil
     local reply=api and api.ReplyTell or ChatFrame_ReplyTell
     local key=M.read(GetBindingKey,"REPLY")
     local fallback="请用游戏回复键"..(type(key)=="string" and " "..key or "").."，核对收件人"
-    if not box or not reply then return fallback end
-    local chosen=api and api.ChooseBoxForSend and M.read(api.ChooseBoxForSend,frame) or box
-    if chosen~=box or activeBox() or M.read(box.GetText,box)~="" or M.read(box.IsInIMECompositionMode,box) then
-        return "请先关闭原生输入或处理草稿"
+    if not box or not reply then return nil,fallback end
+    local chosen=box
+    if api and api.ChooseBoxForSend then chosen=M.read(api.ChooseBoxForSend,frame) end
+    local active=activeBox()
+    if chosen~=box or (active and active~=box) or M.read(box.GetText,box)~="" or M.read(box.IsInIMECompositionMode,box) then
+        return nil,"请先关闭原生输入或处理草稿"
     end
-    if not pcall(reply,frame) or not box:IsVisible() or activeBox()~=box then return fallback end
-    local kind=M.read(box.GetChatType,box) or M.read(box.GetAttribute,box,"chatType")
-    if kind~="WHISPER" and kind~="BN_WHISPER" then return fallback end
-    return "游戏最近来信 · 请核对抬头后再输入"
+    local name,kind=M.read(api and api.GetLastTellTarget or ChatEdit_GetLastTellTarget)
+    if kind and kind~=expected then return nil,"游戏回复对象已变化" end
+    if active and (not name or kind~=expected) then return nil,"请先关闭原生输入" end
+    if not pcall(reply,frame) or not box:IsVisible() or activeBox()~=box then return nil,fallback end
+    local actual=M.read(box.GetChatType,box) or M.read(box.GetAttribute,box,"chatType")
+    local target=M.read(box.GetTellTarget,box) or M.read(box.GetAttribute,box,"tellTarget")
+    if actual~=expected or (name and target and name~=target) or target=="" then
+        -- Only dismiss the untouched editor we just opened. Never clear text.
+        if not active and M.read(box.GetText,box)=="" and not M.read(box.IsInIMECompositionMode,box) then
+            local deactivate=api and api.DeactivateChat or ChatEdit_DeactivateChat or box.Deactivate or box.ClearFocus
+            if deactivate then pcall(deactivate,box) end
+        end
+        return nil,"游戏回复对象已变化"
+    end
+    return box
 end
 
 function M.nativeDraft(t,recipient,text,emptyOnly)
@@ -249,7 +262,7 @@ function M.nativeCompose(text)
 end
 
 function M.focusInput()
-    if M.Live.view then M.Live.view.hint:SetText("请点击「回复最近来信」或选择左侧会话") return end
+    if M.Live.view then M.Live.focusReply() return end
     local box
     if u.worldDraft:IsVisible() then box=u.worldDraft box:SetFocus()
     elseif M.useNative() then box=M.nativeCompose()

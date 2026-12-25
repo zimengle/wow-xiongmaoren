@@ -689,7 +689,7 @@ local function BuildBlizzard(page, module, features)
         blizzardUI:Row():Checkbox("hideMinimapEventButton", {
             text = "隐藏小地图活动按钮",
             tooltip = module.adapter.buildId == "classic-titan" and "仅国服时光服生效"
-                or "隐藏小地图上的活动链接，关闭后随活动显示。",
+                or "隐藏小地图上的活动链接（仅存在该按钮时生效），关闭后随活动显示。",
             value = blizzard.hideMinimapEventButton,
             getValue = function() return module:GetBlizzardUIDB().hideMinimapEventButton end,
             onChange = function(_, value)
@@ -823,6 +823,19 @@ end
 
 local function BuildPluginsClassic(page, module)
     AddModuleStatus(page, module)
+    local mh = ns.MeetingHornIntegration
+    if mh and type(mh.SupportsFloatingFrameHide) == "function" and mh:SupportsFloatingFrameHide() then
+        page:Section("集结号"):QuadRow():Checkbox("meetingHornHideFloating", {
+            text = "登录隐藏悬浮窗", value = module:GetProfile().meetingHornHideFloating,
+            getValue = function() return module:GetProfile().meetingHornHideFloating end,
+            tooltip = "每次登录或重载时检查集结号悬浮窗，未隐藏则自动隐藏并保存设置。关闭后由集结号自行管理。",
+            onChange = function(_, value)
+                if SetRootBoolean(module, "meetingHornHideFloating", value) and value and module:IsEnabled() then
+                    module:ApplyMeetingHornHide()
+                end
+            end,
+        })
+    end
     if ns.EnableMailLoggerWhisper then
         page:Section("MailLogger"):QuadRow():Checkbox("mailLoggerLoginWhisper", {
             text = "登录开启交易密语", value = module:GetProfile().mailLoggerLoginWhisper,
@@ -1028,6 +1041,8 @@ function Settings:Register(module, features)
                 "管理工具", "插件增强", "EllesmereUI", "ElvUI", "BigWigs",
                 "Details", "TinyInspect", "集合石", "国服符文兼容",
                 "小地图音量", "角色属性字号", "面板位置清理", "更新屏蔽", "钥匙扣",
+                ns.MeetingHornIntegration and type(ns.MeetingHornIntegration.SupportsFloatingFrameHide) == "function"
+                    and ns.MeetingHornIntegration:SupportsFloatingFrameHide() and "集结号 悬浮窗" or nil,
                 ns.QuestieUpdateBlocker and "Questie" or nil,
                 ns.EllesmereTargetType and "目标类型 亡灵 精英" or nil,
             },

@@ -310,7 +310,7 @@ local TalentRole = {
     talentEvents = {
         PLAYER_TALENT_UPDATE = true, CHARACTER_POINTS_CHANGED = true, ACTIVE_TALENT_GROUP_CHANGED = true,
         PLAYER_SPECIALIZATION_CHANGED = true, ACTIVE_PLAYER_SPECIALIZATION_CHANGED = true,
-        TRAIT_CONFIG_UPDATED = true,
+        TRAIT_CONFIG_UPDATED = true, ACTIVE_COMBAT_CONFIG_CHANGED = true,
     },
     IsSecret = secret,
 }
@@ -486,8 +486,13 @@ function TalentRole.GroupRole(class)
         if not (state and state.hasBear and state.hasCat) then return end
         local bear, cat = state.bear == true, state.cat == true
         fingerprint = fingerprint .. (bear and ":B1" or ":B0") .. (cat and ":C1" or ":C0")
-        if bear == cat then return nil, fingerprint end
-        role = bear and "TANK" or "DAMAGER"
+        if bear then
+            role = "TANK"
+        elseif cat or middle >= 31 then
+            role = "DAMAGER"
+        else
+            return nil, fingerprint
+        end
     end
     return role or nil, fingerprint
 end

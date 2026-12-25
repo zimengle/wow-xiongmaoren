@@ -278,10 +278,9 @@ end
 function B:activate(key,mouse)
     self.menu:Hide()
     if key=="WHISPER" then
-        if mouse=="RightButton" and M.Live.latestUnknown then
-            return M.Live.open(M.Live.inbox,M.Live.latestUnknown.bn and "bn" or "character")
+        if M.Live.latestUnknown and (mouse=="RightButton" or not M.Live.latestUnknown.seen) then
+            return M.Live.open(M.Live.inbox,M.Live.latestUnknown.serial)
         end
-        if mouse~="RightButton" and M.Live.unread(M.Live.inbox)>0 then return M.Live.open(M.Live.inbox) end
         local newest
         for _,t in pairs(M.db.threads) do
             if t.kind=="WHISPER" and M.Live.unread(t)>0 and not t.muted
@@ -291,6 +290,7 @@ function B:activate(key,mouse)
             local t=M.db.threads[M.lastWhisper] or (M.lastPeer and M.private(M.lastPeer))
             if t then open(t) end
         elseif newest then open(newest)
+        elseif M.Live.unread(M.Live.inbox)>0 then M.Live.open(M.Live.inbox)
         else
             M.showWhispers()
         end

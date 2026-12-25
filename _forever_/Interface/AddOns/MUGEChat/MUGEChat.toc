@@ -2,7 +2,7 @@
 ## Title: |cff66d9a2MUGE|r Chat
 ## Notes: MUGEChat 纯插件版 · 频道栏、群聊、原生聊天与分区通知
 ## Author: MUGE
-## Version: 0.7.42
+## Version: 0.7.43
 ## SavedVariables: MUGEChatWelcome
 ## SavedVariablesPerCharacter: MUGEChatDB
 

@@ -126,7 +126,8 @@ function M.select(id, mode, passive, lootOnly)
     local t = M.db.threads[id]
     if not t then return end
     local u = M.ui
-    if M.active~=id and not M.Dock:canSwitch(t) then
+    if (M.active~=id or M.Live.view) and not M.Dock:canSwitch(t) then
+        if M.Live.view then M.Live.view.hint:SetText("请先处理当前草稿") end
         u.status:SetText("请先处理当前草稿")
         return false
     end

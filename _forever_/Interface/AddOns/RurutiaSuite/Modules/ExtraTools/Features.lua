@@ -127,6 +127,92 @@ Register("BlizzardEnhancements", {
     end,
 })
 
+local function LoggedIn()
+    return type(_G.IsLoggedIn) == "function" and _G.IsLoggedIn()
+end
+
+local function ShouldHideMeetingHornFloating(self)
+    local mh = ns.MeetingHornIntegration
+    return mh and type(mh.SupportsFloatingFrameHide) == "function"
+        and mh:SupportsFloatingFrameHide()
+        and self:GetProfile().meetingHornHideFloating == true
+end
+
+local function NeedsRegenEvent(self)
+    local p = self:GetProfile()
+    return ns.EllesmereTargetType ~= nil or ns.EllesmereKeyringOption ~= nil
+        or (ns.QuestieUpdateBlocker ~= nil and p.questieUpdateBlocker == true)
+        or self._meetingHornHidePending == true
+end
+
+local function StopMeetingHornWait(self)
+    self:CancelRefresh("meetingHornReady")
+    self._meetingHornWaiting = nil
+    if self._meetingHornOwnLoad then self:UnregisterEvent("ADDON_LOADED") end
+    if self._meetingHornOwnWorld then self:UnregisterEvent("PLAYER_ENTERING_WORLD") end
+    self._meetingHornOwnLoad, self._meetingHornOwnWorld = nil, nil
+end
+
+local function RetryMeetingHorn(self)
+    self:ApplyMeetingHornHide("ready")
+end
+
+local function WaitForMeetingHorn(self, phase)
+    self._meetingHornWaiting = phase
+    if phase == "ready" or phase == "ready-world" then
+        -- AceAddon can finish initializing later in the same event dispatch.
+        self:RequestRefresh("meetingHornReady", RetryMeetingHorn, 0)
+    end
+    if phase == "login" or phase == "load" then
+        if not self._watchAddon then
+            self._meetingHornOwnLoad = true
+            self:RegisterEvent("ADDON_LOADED", self.Apply)
+        end
+    elseif self._meetingHornOwnLoad then
+        self:UnregisterEvent("ADDON_LOADED")
+        self._meetingHornOwnLoad = nil
+    end
+    if phase == "login" or phase == "ready-world" or phase == "world" then
+        if not self._watchWorld then
+            self._meetingHornOwnWorld = true
+            self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply)
+        end
+    elseif self._meetingHornOwnWorld then
+        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        self._meetingHornOwnWorld = nil
+    end
+end
+
+local function ApplyMeetingHornHide(self, event)
+    if not (self.runtimeActive and ShouldHideMeetingHornFloating(self)) then
+        self._meetingHornHidePending = nil
+        return false
+    end
+    local _, reason = ns.MeetingHornIntegration:HideFloatingFrame()
+    local phase = self._meetingHornWaiting
+    if reason == "not-ready" and event == "ADDON_LOADED" then
+        WaitForMeetingHorn(self, phase == "login" and "ready-world" or "ready")
+    elseif reason == "not-ready" and event == "ready" then
+        if phase == "ready-world" then WaitForMeetingHorn(self, "world")
+        else StopMeetingHornWait(self) end
+    elseif reason == "not-ready" and event == "PLAYER_ENTERING_WORLD" then
+        if phase == "ready-world" then WaitForMeetingHorn(self, "ready")
+        elseif ns.MeetingHornIntegration:CanLoadLater() then WaitForMeetingHorn(self, "load")
+        else StopMeetingHornWait(self) end
+    elseif reason == "not-ready" then
+        WaitForMeetingHorn(self, event or "login")
+    elseif phase then
+        StopMeetingHornWait(self)
+    end
+    if reason == "combat" then
+        self._meetingHornHidePending = true
+        self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED)
+        return false
+    end
+    self._meetingHornHidePending = nil
+    return true
+end
+
 Register("PluginEnhancements", {
     "GetMeetingStoneShown", "ApplyMeetingStoneChoice", "SetMeetingStoneShown",
     "IsTinyInspectRiskyGroupState", "UpdateTinyInspectYellowSpamFix",
@@ -134,6 +220,7 @@ Register("PluginEnhancements", {
     "HideBWHideDungeonNames", "RestoreBWHideDungeonNames", "CancelMinimapVolumeRetry",
     "ApplyMinimapVolumeState", "IsExternalUpdateText", "ShouldBlockExternalUpdatePopup", "ApplyExternalUpdateBlockers",
 }, {
+    ApplyMeetingHornHide = ApplyMeetingHornHide,
     GetPendingReloadReason = function()
         if ns.IsEllesmereWowSimsSkinApplied and ns.IsEllesmereWowSimsSkinApplied() then
             return "WowSims 按钮将在重载后恢复。"
@@ -141,6 +228,16 @@ Register("PluginEnhancements", {
     end,
     Apply = function(self, event, addonName)
         if not self.runtimeActive then return false end
+        if self._meetingHornWaiting then
+            local onlyHorn = (event == "ADDON_LOADED" and self._meetingHornOwnLoad)
+                or (event == "PLAYER_ENTERING_WORLD" and self._meetingHornOwnWorld)
+            local phase = self._meetingHornWaiting
+            if (event == "PLAYER_ENTERING_WORLD" and phase ~= "load" and phase ~= "ready")
+                or (event == "ADDON_LOADED" and addonName == "MeetingHorn" and (phase == "login" or phase == "load")) then
+                ApplyMeetingHornHide(self, event)
+            end
+            if onlyHorn then return end
+        end
         local p = self:GetProfile()
         if Adapter.family == "retail" then
             if p.tinyInspectYellowSpamFix then self:UpdateTinyInspectYellowSpamFix() end
@@ -163,6 +260,12 @@ Register("PluginEnhancements", {
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Detach(self, false) end
     end,
     PLAYER_REGEN_ENABLED = function(self)
+        if self._meetingHornHidePending then
+            ApplyMeetingHornHide(self)
+            if not self._meetingHornHidePending and not NeedsRegenEvent(self) then
+                self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+            end
+        end
         if ns.EllesmereTargetType then ns.EllesmereTargetType:Sync(self) end
         if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Sync(self) end
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
@@ -172,6 +275,7 @@ Register("PluginEnhancements", {
         self:UnregisterEvent("PLAYER_LOGIN")
         self._loginApplied = true
         if ns.RegisterEllesmereWowSimsSkin then ns.RegisterEllesmereWowSimsSkin(self) end
+        ApplyMeetingHornHide(self)
         if ns.EnableMailLoggerWhisper then
             if self.runtimeActive and self:GetProfile().mailLoggerLoginWhisper then ns.EnableMailLoggerWhisper() end
             return
@@ -185,9 +289,10 @@ Register("PluginEnhancements", {
         local p = self:GetProfile()
         -- WowSimsExporter creates its button during addon initialization, before PLAYER_LOGIN.
         local registerWowSims = ns.RegisterEllesmereWowSimsSkin
-        local waitForWowSims = registerWowSims and not registerWowSims(self) and not IsLoggedIn()
-        if not self._loginApplied and (waitForWowSims or Adapter.family == "retail" or
-            (ns.EnableMailLoggerWhisper and p.mailLoggerLoginWhisper and not IsLoggedIn())) then
+        local waitForWowSims = registerWowSims and not registerWowSims(self) and not LoggedIn()
+        local waitForMeetingHorn = ShouldHideMeetingHornFloating(self) and not LoggedIn()
+        if not self._loginApplied and (waitForWowSims or Adapter.family == "retail" or waitForMeetingHorn or
+            (ns.EnableMailLoggerWhisper and p.mailLoggerLoginWhisper and not LoggedIn())) then
             self:RegisterEvent("PLAYER_LOGIN", self.PLAYER_LOGIN)
         end
         if ns.EllesmereTrainAll then
@@ -202,19 +307,27 @@ Register("PluginEnhancements", {
         if ns.EllesmereTargetType or ns.EllesmereKeyringOption or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker) then
             self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED)
         end
-        if wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText or ns.EllesmereTargetType then
-            self:RegisterEvent("ADDON_LOADED", self.Apply)
-            self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply)
-        elseif ns.EllesmereStatFonts and p.ellesmereStatFont ~= "follow" then
-            self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply)
-        end
+        self._watchAddon = wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText or ns.EllesmereTargetType
+        self._watchWorld = self._watchAddon or (ns.EllesmereStatFonts and p.ellesmereStatFont ~= "follow")
+        if self._watchAddon then self:RegisterEvent("ADDON_LOADED", self.Apply) end
+        if self._watchWorld then self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply) end
         if Adapter.features.tinyInspect and p.tinyInspectYellowSpamFix then
             self:RegisterEvent("GROUP_ROSTER_UPDATE", self.UpdateTinyInspectYellowSpamFix)
         end
         self:Apply()
+        -- Reconfiguration rebuilds Runtime subscriptions. Resume only an
+        -- unfinished login action, never hide a bar the user reopened.
+        local resume = self._meetingHornResume
+        self._meetingHornResume = nil
+        if resume and ShouldHideMeetingHornFloating(self) then
+            ApplyMeetingHornHide(self, type(resume) == "string" and resume or nil)
+        end
     end,
     Disable = function(self)
-        self.runtimeActive, self._meetingStonePending, self._bagSortPending = false, nil, nil
+        self._meetingHornResume = self._meetingHornWaiting or self._meetingHornHidePending
+        self.runtimeActive, self._meetingStonePending, self._bagSortPending, self._meetingHornHidePending = false, nil, nil, nil
+        self._meetingHornWaiting, self._meetingHornOwnLoad, self._meetingHornOwnWorld = nil, nil, nil
+        self._watchAddon, self._watchWorld = nil, nil
         self:CancelMinimapVolumeRetry()
         if ns.EllesmereStatFonts then ns.EllesmereStatFonts:Detach(self) end
         if ns.EllesmerePartyPetText then ns.EllesmerePartyPetText:Detach(self) end
@@ -265,7 +378,8 @@ Register("LootTools", {
     "GetAutoLootTooltip", "GetAutoLootConflictText",
     "GetAutoRepairOwner", "CancelAutoRepairWatch", "OnRepairErrorMessage", "OnRepairPlayerMoney",
     "OnMerchantJunkSaleFinished", "StartAutoRepair",
-    "MERCHANT_SHOW", "MERCHANT_CLOSED", "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED",
+    "SetUIErrorMessageWatch", "SyncUIErrorMessageWatch", "OnSharedUIErrorMessage",
+    "MERCHANT_SHOW", "MERCHANT_CLOSED", "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "LOOT_CLOSED",
 }, {
     Apply = function(self, event, addonName)
         if not self.runtimeActive then return false end
@@ -320,6 +434,7 @@ Register("LootTools", {
         self.runtimeActive = false
         self:MERCHANT_CLOSED()
         if ns.ExtraToolsFastLoot then ns.ExtraToolsFastLoot:Detach() end
+        self._uiErrorWatchers = nil
     end,
 })
 

@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120105, 120107
-## X-DBM-Forever-Pack: 12.1.30.2
+## X-DBM-Forever-Pack: 12.1.30.3
 ## Category: DBM
 ## Title:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r
 ## Title-deDE:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff0000PvP|r

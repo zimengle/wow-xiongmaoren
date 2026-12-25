@@ -46,13 +46,6 @@ function M.showWhispers()
     u.search:SetFocus()
 end
 
-function M.showBattleFriends()
-    navigate({"contacts"})
-    M.battleOnly=true
-    M.bnetList(true)
-    M.render()
-end
-
 local function members()
     if M.Groups.active(M.current()) then M.popup("clubMembers",M.current()) return end
     if u.root:GetWidth()<760 then
@@ -172,6 +165,9 @@ end
 local function makeRow(parent)
     local r=W.button(parent,nil,function(b,button)
         local v=b.value
+        local pressed=b.pressedWhisper
+        b.pressedWhisper=nil
+        if pressed and (not v or pressed~=(b.liveSerial or v.id)) then return end
         if not v then return end
         if button=="RightButton" and v.kind=="WHISPER" and (v==M.Live.inbox or M.db.threads[v.id]==v) then
             if GameTooltip then GameTooltip:Hide() end
@@ -182,7 +178,7 @@ local function makeRow(parent)
             M.popup("playerActions",{thread=v,player=player and M.playerContact(player)})
             return
         end
-        if v==M.Live.inbox then M.Live.open(v,M.bnOnly and "bn" or "all") return end
+        if v==M.Live.inbox then M.Live.open(v,b.liveSerial) return end
         if v.bnet and M.battleOnly and button~="RightButton" then M.BN.openFriend(v) return end
         if v.locked then u.status:SetText(v.locked.." · 暂不可邀请") return end
         if button=="RightButton" or v.remote then
@@ -205,6 +201,10 @@ local function makeRow(parent)
         if v.id then
             chooseConversation(v.id,M.mode)
         else M.whisper(v.name) end
+    end)
+    r:SetScript("OnMouseDown",function(b)
+        local v=b.value
+        b.pressedWhisper=v and v.kind=="WHISPER" and (b.liveSerial or v.id) or nil
     end)
     r:RegisterForClicks("LeftButtonUp","RightButtonUp")
     r.avatar=W.avatar(r)
@@ -235,7 +235,7 @@ local function renderRows(area,items,offsetKey)
             local t=v.id and v
             local last=t and M.Ads.latest(t)
             local live=t and M.Live.latest(t)
-            if t==M.Live.inbox and M.bnOnly then live=M.Live.latestPrivate("bn") end
+            if t==M.Live.inbox then live=M.Live.latestPrivate(M.bnOnly) end
             if live and (not last or live.after>=(last.seq or 0)) then last=live end
             local n=t and M.Live.unread(t) or 0
             W.at(r,0,(i-1)*53,w,53):Show()
@@ -243,6 +243,7 @@ local function renderRows(area,items,offsetKey)
             W.color(r,active and W.line or v.pinned and W.incoming or W.list)
             local icon,c
             if t then icon,c=W.channelArt(t) end
+            if t==M.Live.inbox then icon,c="whispers",live and live.bn and {.38,.85,1} or W.mint end
             W.showAvatar(r.avatar,v.name,icon,c,v.class)
             W.at(r.avatar,9,10,33,33)
             W.at(r.name,51,7,w-(last and 94 or 58)-(v.pinned and 10 or 0),18)
@@ -256,13 +257,11 @@ local function renderRows(area,items,offsetKey)
             W.at(r.preview,51,27,w-59-(v.muted and 14 or 0),math.max(17,size+5))
             local restricted=last and last.liveRow
             local preview=restricted and (v.kind=="WHISPER" and "本次登录可见" or "临时消息 · 仅本场可见")
-            if restricted and v==M.Live.inbox then
-                preview=(last.bn and "战网" or "角色")..(last.suffix:find("_INFORM",1,true) and "发出" or "来信").." · 查看记录"
-            end
+            M.Live.listPreview(r,v==M.Live.inbox and live or nil)
             M.Links:write(r,r.preview,preview or last and M.preview(last,t) or v.detail or v.desc or "")
             r.tip=v.kind=="CHANNEL" and M.groupName(v.name) and (M.chatTitle(v).."  ·  "..v.name) or (#v.name>18 or v.detail) and (v.name.."  "..(v.detail or v.desc or "")) or nil
             if v.kind=="WHISPER" then
-                r.tip=(r.tip and r.tip.."\n" or "")..(v==M.Live.inbox and "右键清空未归档的战场私聊" or "右键管理或删除会话")
+                r.tip=(r.tip and r.tip.."\n" or "")..(v==M.Live.inbox and "右键清空未归档的私聊" or "右键管理或删除会话")
             elseif not v.locked and not v.id and M.key(v.name)~=M.key(M.player) then
                 r.tip=(r.tip and r.tip.."\n" or "").."右键邀请入队或邀请进群"
             end

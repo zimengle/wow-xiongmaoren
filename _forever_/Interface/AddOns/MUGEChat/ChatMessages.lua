@@ -172,6 +172,9 @@ function M.receive(event,...)
         return
     end
     if line then M.Live.forgetLine(line) end
+    -- Once a newer incoming tell exists, the game's reply command no
+    -- longer belongs to any earlier row, even if this event is filtered.
+    if kind=="WHISPER" and not outgoing then M.Live.latestUnknown=nil end
     if (not hiddenBody and (type(body)~="string" or body=="" or #body>4096))
         or (sys and hiddenBody)
         or (not sys and not bn and not hiddenPeer and (type(peer)~="string" or peer==""))
@@ -200,7 +203,6 @@ function M.receive(event,...)
         if kind=="WHISPER" and t~=M.Live.inbox then
             if outgoing then M.nativeEcho(t)
             else
-                M.Live.latestUnknown=nil
                 M.lastPeer,M.lastWhisper=not bn and t.name or nil,t.id
             end
         end
@@ -274,7 +276,6 @@ function M.receive(event,...)
         return
     end
     if kind=="WHISPER" and not outgoing then
-        M.Live.latestUnknown=nil
         t.class=class or t.class
         M.lastPeer,M.lastWhisper=not bn and peer or nil,t.id
     end

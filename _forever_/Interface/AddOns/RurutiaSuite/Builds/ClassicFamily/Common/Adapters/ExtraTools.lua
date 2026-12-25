@@ -279,6 +279,32 @@ function Adapter:LootSlot(slot)
     return _G.LootSlot(slot)
 end
 
+function Adapter:GetTime()
+    if type(_G.GetTime) == "function" then
+        local ok, now = pcall(_G.GetTime)
+        if ok and type(now) == "number" then return now end
+    end
+    return 0
+end
+
+function Adapter:IsLootStopError(errorType, message)
+    if errorType ~= nil then
+        local invFullCode = _G.LE_GAME_ERR_INV_FULL
+        if invFullCode ~= nil and errorType == invFullCode then return true end
+        if type(_G.GetGameMessageInfo) == "function" then
+            local ok, errorName = pcall(_G.GetGameMessageInfo, errorType)
+            if ok and errorName == "ERR_INV_FULL" then return true end
+        end
+    end
+    if type(message) == "string" and message ~= "" then
+        local invFullText = _G.ERR_INV_FULL
+        if type(invFullText) == "string" and invFullText ~= "" and message == invFullText then
+            return true
+        end
+    end
+    return false
+end
+
 function Adapter:CanControlSystemAutoLoot()
     local cvarApi = _G.C_CVar
     local getter = (cvarApi and cvarApi.GetCVarBool) or _G.GetCVarBool

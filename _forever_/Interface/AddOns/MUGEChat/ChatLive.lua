@@ -5,7 +5,7 @@ local u,W=M.ui,M.W
 -- Never read back these FontStrings, including their dimensions.
 local L={stats={}}
 M.Live=L
-local inbox={id="live:private",kind="WHISPER",name="战场私聊",desc="战网与角色 · 本次登录",messages={},unread=0}
+local inbox={id="live:private",kind="WHISPER",name="私聊",desc="私聊记录",messages={},unread=0}
 L.inbox=inbox
 local lists,pools={},{}
 local limits={private=150,direct=150,social=24,world=48,group=24,other=32}
@@ -72,6 +72,7 @@ local function recycle(e)
         L.latestUnknown=nil
         M.lastPeer,M.lastWhisper=nil,nil
     end
+    if e.summary then e.summary:Hide() L.erase(e.summary) end
     if e.line then L.forgetLine(e.line) end
     e.crossed,e.suffix,e.guid,e.notified=nil,nil,nil,nil
     if e.t then
@@ -114,7 +115,14 @@ local function take(t)
     if not e and #pool>=limits[key] then e=recycle(table.remove(pool,1)) end
     local canvas=t==inbox and (L.pane or makePane()).canvas or u.canvas
     if not e then
-        e=W.round(W.frame(canvas),6,W.incoming)
+        e=W.round(W.button(canvas,nil,nil),6,W.incoming)
+        e:SetScript("OnMouseDown",function(row) row.pressedSerial=row.serial end)
+        e:SetScript("OnClick",function(row)
+            local pressed=row.pressedSerial
+            row.pressedSerial=nil
+            if pressed and pressed~=row.serial then return end
+            if row.t and row.t.kind=="WHISPER" then L.open(row.t,row.serial) end
+        end)
         e.liveRow=true
         e:Hide()
         e.stamp=W.text(e,10,W.muted,"RIGHT")
@@ -127,6 +135,7 @@ local function take(t)
         e:ClearAllPoints()
         e:SetParent(canvas)
     end
+    e:EnableMouse(t.kind=="WHISPER")
     pool[#pool+1]=e
     serial=serial+1
     e.serial=serial
@@ -168,26 +177,52 @@ function L.size(e,w)
     return h+29
 end
 
--- Only the game's reply action knows the latest sender when identity is
--- protected. Keep the previous thread's editor completely out of this view.
-local function accepts(e,filter)
-    return filter=="all" or filter==(e.bn and "bn" or "character")
-end
-function L.latestPrivate(filter)
+-- Only the displayed contact receives a click. An outgoing event never
+-- replaces the last incoming sender, including when the two channels differ.
+function L.latestPrivate(bnOnly)
     local rows=lists[inbox] or {}
-    for i=#rows,1,-1 do if accepts(rows[i],filter) then return rows[i] end end
+    local sent
+    for i=#rows,1,-1 do
+        local e=rows[i]
+        if not bnOnly or e.bn then
+            if not e.outgoing then return e end
+            sent=sent or e
+        end
+    end
+    return sent
 end
+
+-- The display widgets move with the list row. They are never passed to
+-- search, link parsing, text measurement, the contact store or the editor.
+function L.listPreview(r,e)
+    if r.summary and r.summary:GetParent()==r and r.summary~=(e and e.summary) then r.summary:Hide() end
+    r.summary=e and e.summary
+    r.liveSerial=e and e.serial
+    r.name:SetShown(not r.summary)
+    r.preview:SetShown(not r.summary)
+    if not r.summary then return end
+    local s=r.summary
+    if s:GetParent()~=r then
+        s:SetParent(r)
+    end
+    s:ClearAllPoints()
+    s:SetAllPoints(r)
+    s.liveName:ClearAllPoints()
+    s.liveName:SetAllPoints(r.name)
+    s.liveText:ClearAllPoints()
+    s.liveText:SetAllPoints(r.preview)
+    s:Show()
+end
+
 function L.hideInbox()
-    if not L.view then return end
-    L.view:Hide()
-    L.view=nil
-    M.invalidate(true)
-end
-local function filterBy(filter)
     local p=L.view
     if not p then return end
-    p.filter,p.offset=filter,0
-    L.renderInbox()
+    L.view=nil
+    M.Dock:release(true,p.slot)
+    p:Hide()
+    u.compose:Show()
+    u.timeline:Show()
+    M.invalidate(true)
 end
 
 function makePane()
@@ -195,13 +230,8 @@ function makePane()
     p:SetFrameLevel(u.chat:GetFrameLevel()+13)
     p:EnableMouse(true)
     p:Hide()
-    p.tabs={}
-    for i,v in ipairs({{"all","全部"},{"bn","战网"},{"character","角色"}}) do
-        local filter=v[1]
-        local b=W.round(W.button(p,v[2],function() filterBy(filter) end),5,W.line)
-        b.filter=filter
-        p.tabs[i]=b
-    end
+    p.title=W.text(p,14,W.white)
+    p.title:SetText("私聊")
     p.close=W.button(p,"返回会话",L.hideInbox,"close")
     p.scroll=W.frame(p,nil,"ScrollFrame")
     p.canvas=W.frame(p.scroll)
@@ -211,15 +241,13 @@ function makePane()
         p.offset=p.offset+delta*56
         L.renderInbox()
     end)
-    p.latest=W.round(W.button(p,"最新",function() filterBy(p.filter) end),5,W.active)
-    p.hint=W.text(p,11,W.muted,"CENTER")
-    p.empty=W.text(p,12,W.muted,"CENTER")
-    p.friends=W.round(W.button(p,"选战网好友",M.showBattleFriends),5,W.line)
-    p.reply=W.round(W.button(p,"回复最近来信",function()
-        p.hint:SetText(M.nativeRecentTell())
+    p.latest=W.round(W.button(p,"最新",function()
+        p.offset=0
+        L.renderInbox()
     end),5,W.active)
-    p.reply.tip="打开游戏最近一位来信人的输入框，可能与当前筛选不同。请核对抬头。"
-    W.tint(p.reply.text,W.mint)
+    p.slot=W.round(W.button(p,nil,function() L.focusReply() end),6,W.dark)
+    p.slot.hint=W.text(p.slot,12,W.muted)
+    p.hint=W.text(p,10,W.subtle,"RIGHT")
     L.pane=p
     return p
 end
@@ -229,55 +257,38 @@ function L.renderInbox()
     if not p or not u.root:IsVisible() then return end
     local w,h=u.chat:GetWidth(),u.chat:GetHeight()
     W.at(p,0,0,w,h)
-    local width=math.floor((w-96)/3)
-    local height=h-110
+    local height=math.max(45,h-121)
+    W.at(p.title,13,6,w-115,27)
     W.at(p.close,w-33,8,25,25)
     W.at(p.latest,w-83,7,47,27)
     W.at(p.scroll,0,40,w,height)
-    W.at(p.hint,6,h-66,w-12,20)
-    W.at(p.friends,9,h-40,math.floor(w*.44)-11,30)
-    W.at(p.reply,math.floor(w*.44)+3,h-40,w-math.floor(w*.44)-12,30)
-    W.at(p.empty,5,h/2-22,w-10,25)
-    local y,counts=0,{all=0,bn=0,character=0}
+    W.at(p.slot,9,h-73,w-18,42)
+    W.at(p.slot.hint,10,1,w-38,40)
+    W.at(p.hint,10,h-27,w-20,21)
+    local y,revealBottom=0,nil
     local list=lists[inbox] or {}
     local shown={}
     for _,e in ipairs(list) do
-        if accepts(e,p.filter) then
-            local rowHeight=L.size(e,w-18)
-            W.at(e,9,y,w-18,rowHeight):Show()
-            shown[e]=y
-            y=y+rowHeight+5
-        else e:Hide() end
+        local rowHeight=L.size(e,w-18)
+        W.at(e,9,y,w-18,rowHeight):Show()
+        shown[e]=y
+        if p.reveal==e.serial then revealBottom=y+rowHeight+5 end
+        y=y+rowHeight+5
     end
+    p.reveal=nil
     p.canvas:SetSize(w,math.max(height,y))
+    if revealBottom then p.offset=y-revealBottom end
     p.offset=M.clamp(p.offset,0,math.max(0,y-height))
     local top=math.max(0,y-height-p.offset)
     p.scroll:SetVerticalScroll(top)
     p.latest:SetShown(p.offset>0)
-    p.empty:SetText(#list==0 and "来信已归入左侧私聊" or "暂无这类私聊")
-    p.empty:SetShown(y==0)
     local read={}
     for _,e in ipairs(list) do
-        -- Mark only the visible rows. Scrolling back or switching filters
-        -- must not acknowledge someone else's incoming whisper.
-        if not e.seen and shown[e] and shown[e]+24>=top and shown[e]+32<top+height then
+        if not e.seen and shown[e]+24>=top and shown[e]+32<top+height then
             e.seen=true
             list.unread=math.max(0,list.unread-1)
             read[e.serial]=true
         end
-        if not e.seen then
-            local key=e.bn and "bn" or "character"
-            counts[key]=counts[key]+1
-            counts.all=counts.all+1
-        end
-    end
-    for i,b in ipairs(p.tabs) do
-        local selected=p.filter==b.filter
-        W.at(b,8+(i-1)*width,7,width-4,27)
-        W.color(b,selected and W.active or W.line)
-        W.tint(b.text,selected and W.mint or W.white)
-        local n=counts[b.filter]
-        b.text:SetText(b.caption..(n>0 and " "..n or ""))
     end
     if next(read) then
         for _,c in ipairs(M.Overlay.cards) do
@@ -287,31 +298,92 @@ function L.renderInbox()
     end
 end
 
-function L.open(t,filter)
-    if t==inbox then
-        if not L.latest(inbox) then return end
-        if not M.Dock:canSwitch(inbox) or M.Overlay.selected or M.read(u.input.IsInIMECompositionMode,u.input) then
-            M.print("请先处理当前输入或快捷回复。")
-            return
+local function findRow(id)
+    for _,e in ipairs(lists[inbox] or {}) do
+        if e.serial==id then return e end
+    end
+end
+
+-- A click opens an empty Blizzard editor. No macro, key or message is sent.
+-- A new whisper must never redirect an open draft or a click on an older row.
+function L.focusReply(id)
+    local p=L.view
+    if not p then return end
+    id=id or p.selected
+    local e=findRow(id)
+    local d=M.Dock.live
+    if d and d.slot==p.slot and d.box:IsVisible() and d.replySerial==id then
+        pcall(d.box.SetFocus,d.box)
+        return
+    end
+    if not M.Dock:canSwitch(inbox) then
+        p.hint:SetText("请先处理当前草稿")
+        return
+    end
+    if d and d.slot==p.slot then M.Dock:release(true,p.slot) end
+    p.selected=id
+    p.hint:SetText("")
+    if not e or e.outgoing or e~=L.latestUnknown then
+        p.slot.hint:SetText(e and e.outgoing and "这是你发出的消息" or "暂时无法确认这条消息的发信人")
+        return
+    end
+    p.slot.hint:SetText("点击继续回复")
+    local box,why=M.nativeRecentTell(e.bn and "BN_WHISPER" or "WHISPER")
+    if not box then
+        p.slot.hint:SetText(why)
+        return
+    end
+    if M.Dock:attach(box,p.slot,nil) then
+        M.Dock.live.replySerial=id
+        p.hint:SetText("回车发送    ·    Esc 取消")
+    else
+        p.slot.hint:SetText("请在游戏输入框回复")
+    end
+end
+
+function L.open(t,id)
+    if t~=inbox then
+        if M.db.threads[t.id]==t and M.select(t.id,"whispers") then
+            if M.db.hidden or M.compact then M.expand(true) end
+            M.focusInput()
         end
+        return
+    end
+    local e
+    if id then e=findRow(id) else e=L.latestPrivate() end
+    if not e then return end
+    id=e.serial
+    if L.view and L.view.selected==id and M.Dock.live and M.Dock.live.slot==L.view.slot then
+        return L.focusReply(id)
+    end
+    if not M.Dock:canSwitch(inbox) or M.Overlay.selected or M.read(u.input.IsInIMECompositionMode,u.input) then
+        M.print("请先处理当前输入或快捷回复。")
+        return
+    end
+    -- A line may have unlocked between its arrival and this click.
+    local resolved=L.restoreWhispers(false,id)
+    if resolved then return L.open(resolved) end
+    if not L.view then
         M.Dock:release(true)
         M.Copy:close()
         if M.NoticeHistory.kind then M.NoticeHistory:close() end
         u.input:ClearFocus()
         u.find:ClearFocus()
+        u.worldDraft:ClearFocus()
         if M.db.hidden or M.compact then M.expand(true) end
         M.showWhispers()
         u.search:ClearFocus()
-        local p=L.pane or makePane()
-        L.view=p
-        p.hint:SetText("解除限制后尝试归档 · 未归档内容重载后清除")
-        p:Show()
-        filterBy(filter or "all")
-        M.requestWhispers()
-        M.invalidate()
-    elseif M.db.threads[t.id]==t and M.select(t.id) and M.db.hidden then
-        M.expand()
+        L.view=L.pane or makePane()
+        u.timeline:Hide()
+        u.compose:Hide()
+        L.view:Show()
     end
+    local p=L.view
+    p.offset,p.reveal=0,id
+    L.renderInbox()
+    L.focusReply(id)
+    M.requestWhispers()
+    M.invalidate()
 end
 
 function L.push(t,suffix,peer,body,active,watching,outgoing,line,guid)
@@ -325,7 +397,7 @@ function L.push(t,suffix,peer,body,active,watching,outgoing,line,guid)
         pending[line]=e
     end
     local bn=suffix:sub(1,3)=="BN_"
-    e.bn=bn
+    e.bn,e.outgoing=bn,outgoing
     if t==inbox and not outgoing then L.latestUnknown=e end
     local label=bn and "战网" or t.kind=="WHISPER" and "角色" or "临时"
     if t==inbox then label=(outgoing and "发给" or "来自")..label end
@@ -334,8 +406,22 @@ function L.push(t,suffix,peer,body,active,watching,outgoing,line,guid)
     -- “战网好友” or “我发出” when the account ID cannot be inspected.
     if bn and t.bn and not outgoing and t.name~="战网好友" then peer=t.name end
     L.paint(e,peer,body)
+    if t==inbox then
+        if not e.summary then
+            e.summary=W.frame(u.list)
+            e.summary:EnableMouse(false)
+        end
+        local s=e.summary
+        s:Hide()
+        L.paint(s,peer,body)
+        W.tint(s.liveName,bn and {.38,.85,1} or W.white)
+        W.tint(s.liveText,W.muted)
+        W.font(s.liveText,M.clamp(M.db.fontSize-2,10,16))
+        s.liveText:SetWordWrap(false)
+    end
     local p=t==inbox and L.view
-    if p and accepts(e,p.filter) and p:IsVisible() then
+    if p and p:IsVisible() then
+        if not outgoing and p.selected~=e.serial then p.slot.hint:SetText("点击来信回复") end
         watching=p.offset==0
         if not watching then p.offset=p.offset+L.size(e,u.chat:GetWidth()-18)+5 end
     elseif active and M.mode~="stars" and u.find:GetText()=="" and (M.offset>0 or M.scrollPixels and M.scrollPixels>0) then
@@ -416,6 +502,7 @@ local function attachPeer(e,t,outgoing)
     while i>1 and target[i-1].serial>e.serial do i=i-1 end
     table.insert(target,i,e)
     lists[t]=target
+    if e.summary then e.summary:Hide() L.erase(e.summary) end
     e.t=t
     e:Hide()
     e:ClearAllPoints()
@@ -488,27 +575,28 @@ function L.whisperCount()
     return (pools.private and #pools.private or 0)+(pools.direct and #pools.direct or 0)
 end
 
-function L.restoreWhispers(leaving)
+function L.restoreWhispers(leaving,clicked)
     if not next(pending) then return end
     local api=C_ChatInfo
     if not api or not api.GetChatLineSenderName or not api.IsValidChatLine
         or M.read(api.InChatMessagingLockdown or InChatMessagingLockdown)~=false then return end
     if u.dialog:IsVisible() and not leaving then L.retryOnClose=true return end
     local changed=false
-    local visiblePeer
+    local visiblePeer,clickedPeer
     for _,key in ipairs({"private","direct"}) do
         local pool=pools[key]
         for i=pool and #pool or 0,1,-1 do
             local e=pool[i]
             if e.line then
-                local visible=L.view and e.t==inbox and accepts(e,L.view.filter)
+                local visible=L.view and e.t==inbox and e.serial==L.view.selected
                 local t,m=restore(api,e)
                 if t then
                     if L.latestUnknown==e then
                         L.latestUnknown=nil
                         M.lastPeer,M.lastWhisper=not t.bn and t.name or nil,t.id
                     end
-                    if visible and not visiblePeer then visiblePeer=t end
+                    if visible then visiblePeer=t end
+                    if clicked==e.serial then clickedPeer=t end
                     if m then
                         M.Overlay:restoreWhisper(e.serial,t,m)
                         L.erase(e)
@@ -520,10 +608,11 @@ function L.restoreWhispers(leaving)
             end
         end
     end
-    if visiblePeer and L.view and not L.latestPrivate(L.view.filter) and not leaving then
+    if visiblePeer and L.view and not leaving and not clicked and M.Dock:canSwitch(visiblePeer) then
         -- Follow the visible row, without focusing a different editor,
         -- clearing unread counts or updating the recent reply target.
         M.select(visiblePeer.id,"whispers",true)
     end
     if changed then M.invalidate(true,true) end
+    return clickedPeer
 end

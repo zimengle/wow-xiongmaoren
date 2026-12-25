@@ -13,7 +13,7 @@ local formats = { int = { "%.0f", "%.0f %+.0f", "%.0f %+.0f %+.0f" }, level = { 
     speed = { "%.2f", "%.2f/%.2f" }, pct = {} }
 for digits = 0, 2 do
     local fmt = "%." .. digits .. "f%%"
-    formats.pct[digits] = { fmt, fmt .. "+" .. fmt }
+    formats.pct[digits] = { fmt, fmt .. "+" .. fmt, fmt .. "/" .. fmt }
 end
 local lastClean = {}
 
@@ -68,6 +68,11 @@ function View.Render(text, card, digits, sources)
         if Present(b) and (secret(b) or (type(b) == "number" and b > 0)) then
             return text:SetFormattedText(fmt[2], a, b)
         end
+        return text:SetFormattedText(fmt[1], a)
+    end
+    if card.operation == "pctDual" then
+        if not Present(a) then return text:SetText("—") end
+        if Present(b) then return text:SetFormattedText(fmt[3], a, b) end
         return text:SetFormattedText(fmt[1], a)
     end
     if card.operation == "regenDual" then
@@ -374,6 +379,19 @@ function View.Layout(module, measuredWidth)
     local valueLeft = p.layoutDirection == "value-left"
     local colGap = p.columnGap ~= nil and p.columnGap or 8
     local valueWidth = valueLeft and math.max(normalValueSize * 5, math.floor(row1ValueSize * 3.5)) or size * 5
+    local maxPctDualSize
+    for index = 1, #module.visible do
+        local card = cards.byID[module.visible[index]]
+        if card and card.operation == "pctDual" then
+            local rowSize = index == 1 and row1ValueSize or normalValueSize
+            maxPctDualSize = maxPctDualSize and math.max(maxPctDualSize, rowSize) or rowSize
+        end
+    end
+    if maxPctDualSize then
+        local d = ClampDigits(p.digits)
+        local factor = d == 2 and 6.5 or (d == 1 and 5.8 or 5)
+        valueWidth = math.max(valueWidth, math.floor(maxPctDualSize * factor))
+    end
     local labelAlign = p.labelAlign == "RIGHT" and "RIGHT" or "LEFT"
     local valueAlign = valueLeft and "RIGHT" or "LEFT"
     local row1ValueDrop = boost > 0 and math.min(4, math.floor(boost * 0.12)) or 0

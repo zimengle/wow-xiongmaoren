@@ -16,7 +16,7 @@ local Adapter = {
         backpack = true,
         windowDrag = true,
         minimapVolume = true,
-        minimapEventButton = type(_G.GetCurrentRegion) == "function" and _G.GetCurrentRegion() == 5,
+        minimapEventButton = true,
         lfgTools = false,
         celestialBar = false,
     },

@@ -24,7 +24,24 @@ local AUTO_LOOT_TOGGLE_KEY = "AUTOLOOTTOGGLE"
 -- 因此 Integrations 采用“插件已加载即保守暂停”，并如实给出需要重载的提示。
 local DEFAULT_CONFLICT_ACTION = "关闭该插件的快速拾取功能后重载界面，再核对这里的状态。"
 
-local session = { id = 0 }
+-- 单窗口保护阈值：保留正常分批掉落（staged drops），同时阻断满包、唯一上限、
+-- 拾取绑定或服务端持续拒收触发的 LOOT_READY/OPENED 无限重发循环。
+local MAX_WINDOW_LOOT_SLOTS = 64
+local MAX_STALLED_RETRIES = 1
+local STALL_COOLDOWN_SECONDS = 0.20
+
+local session = {
+    id = 0,
+    lootOpen = false,
+    nativeOnly = false,
+    blocked = false,
+    busy = false,
+    slotCalls = 0,
+    stalledPasses = 0,
+    lastSubmitAt = nil,
+    progress = false,
+    watchingWindow = false,
+}
 
 local function GetAdapter()
     return ns.ExtraToolsAdapter
@@ -66,11 +83,79 @@ local function IsUserEnabled()
     return profile ~= nil and profile.fastLoot == true
 end
 
--- 模块停用、profile 切换或功能关闭时必须释放会话状态，
--- 否则残留的 lootOpen 会让之后的拾取批次被当成同一批。
+local function SetWindowWatch(active)
+    local module = FastLoot.module
+    if active then
+        if session.watchingWindow then return end
+        if not (module and module.runtimeActive == true) then return end
+        session.watchingWindow = true
+        if type(module.RegisterEvent) == "function" and type(module.LOOT_SLOT_CLEARED) == "function" then
+            module:RegisterEvent("LOOT_SLOT_CLEARED", module.LOOT_SLOT_CLEARED)
+        end
+        if type(module.SetUIErrorMessageWatch) == "function" then
+            module:SetUIErrorMessageWatch("fastLoot", true)
+        end
+    else
+        if not session.watchingWindow then return end
+        session.watchingWindow = false
+        if module then
+            if type(module.UnregisterEvent) == "function" then
+                module:UnregisterEvent("LOOT_SLOT_CLEARED")
+            end
+            if type(module.SetUIErrorMessageWatch) == "function" then
+                module:SetUIErrorMessageWatch("fastLoot", false)
+            end
+        end
+    end
+end
+
+-- 模块停用、profile 切换、功能关闭或拾取窗口结束时必须释放会话状态与动态监听，
+-- 否则残留状态会影响下一轮拾取或遗留事件订阅。
 local function ClearSession()
+    SetWindowWatch(false)
     session.id = session.id + 1
     session.lootOpen = false
+    session.nativeOnly = false
+    session.blocked = false
+    session.busy = false
+    session.slotCalls = 0
+    session.stalledPasses = 0
+    session.lastSubmitAt = nil
+    session.progress = false
+end
+
+local function EnsureWindowOpen(watchErrors)
+    if not session.lootOpen then
+        session.id = session.id + 1
+        session.lootOpen = true
+        session.nativeOnly = false
+        session.blocked = false
+        session.busy = false
+        session.slotCalls = 0
+        session.stalledPasses = 0
+        session.lastSubmitAt = nil
+        session.progress = false
+    end
+    if watchErrors and not session.nativeOnly and not session.blocked then
+        SetWindowWatch(true)
+    end
+end
+
+local function HaltWindow()
+    session.blocked = true
+    SetWindowWatch(false)
+end
+
+local function GetNow(adapter)
+    if adapter and type(adapter.GetTime) == "function" then
+        local ok, now = pcall(adapter.GetTime, adapter)
+        if ok and type(now) == "number" then return now end
+    end
+    if type(_G.GetTime) == "function" then
+        local ok, now = pcall(_G.GetTime)
+        if ok and type(now) == "number" then return now end
+    end
+    return 0
 end
 
 function FastLoot:GetConflictInfo()
@@ -150,8 +235,8 @@ function FastLoot:Reset()
 end
 
 function FastLoot:Detach()
-    FastLoot.module = nil
     ClearSession()
+    FastLoot.module = nil
     return true
 end
 
@@ -187,84 +272,145 @@ function FastLoot:IsLootSessionValid(token)
     if not (module and module.runtimeActive) then return false end
     if session.id ~= token then return false end
     if not self:ShouldHandleLoot() then return false end
-    if not session.lootOpen then return false end
+    if not session.lootOpen or session.nativeOnly or session.blocked then return false end
     return true
+end
+
+function FastLoot:OnLootSlotCleared()
+    if not session.lootOpen or session.nativeOnly or session.blocked then return end
+    session.progress = true
+    session.stalledPasses = 0
+end
+
+function FastLoot:OnUIErrorMessage(errorType, message)
+    if not session.lootOpen or session.blocked then return end
+    local adapter = GetAdapter()
+    if adapter and type(adapter.IsLootStopError) == "function"
+        and adapter:IsLootStopError(errorType, message) == true then
+        HaltWindow()
+    end
 end
 
 function FastLoot:OnLootReady(flag)
     local module = FastLoot.module
     if not (module and module.runtimeActive) then return end
     if not self:ShouldHandleLoot() then return end
+    if session.busy or session.nativeOnly or session.blocked then return end
 
-    -- 同一窗口内可能连发多次 LOOT_READY，其中既可能有同批重复事件，也可能是服务器
-    -- 分批下发的下一批。两者在客户端观测到的信号完全一致（标志位相同、数量相同、
-    -- 槽位序号相同），无法可靠区分；而服务器确认拾取后会对同一槽位 no-op，重复提交
-    -- 无害，漏拾则不可逆。因此按参考实现（LTP/PIG 同样不做跨事件去重）每次只取当前
-    -- 可见的掉落，用“数量为 0 就返回”保证不会凭空空转。
     local autoLoot = self:IsAutoLootActive(flag)
-
     local adapter = GetAdapter()
     local okCount, count = pcall(adapter.GetNumLootItems, adapter)
     if not okCount or type(count) ~= "number" or count <= 0 then return end
 
-    session.id = session.id + 1
-    session.lootOpen = true
-
     -- 原生事件已给出可靠的 autoLoot 布尔，优先采用；缺失时才回落到 CVar 与修饰键异或。
     if not autoLoot then
         -- 本轮不是自动拾取，保留原生手选窗口，也不认领这一批。
-        session.lootOpen = false
         return
     end
 
-    self:LootBatch(adapter, count)
+    EnsureWindowOpen(true)
+    self:TrySubmitBatch(adapter, count)
 end
 
 function FastLoot:OnLootOpened(flag, isFromItem)
     local module = FastLoot.module
     if not (module and module.runtimeActive) then return end
     if not self:ShouldHandleLoot() then return end
-    -- 打开容器类物品有原生窗口流程，不参与自动拾取加速。
-    if isFromItem == true then return end
+
+    -- 打开容器类物品有原生窗口流程，整窗交还原生并拦截后续 LOOT_READY。
+    if isFromItem == true then
+        EnsureWindowOpen(false)
+        session.nativeOnly = true
+        SetWindowWatch(false)
+        return
+    end
+
+    if session.busy or session.nativeOnly or session.blocked then return end
     if not self:IsAutoLootActive(flag) then return end
 
     local adapter = GetAdapter()
     local okCount, count = pcall(adapter.GetNumLootItems, adapter)
     if not okCount or type(count) ~= "number" or count <= 0 then return end
 
-    -- 与 LOOT_READY 同理：不能按数量判断“有没有新增”。服务器分批下发时前一批确认后
-    -- 槽位会归零，下一批的可见数量并不比上次多，按数量比较会把新一批漏掉。既然二者
-    -- 不可区分，就与 READY 保持一致：每次只取当前可见的掉落，重复提交由服务器 no-op。
-    session.id = session.id + 1
-    session.lootOpen = true
-    self:LootBatch(adapter, count)
+    EnsureWindowOpen(true)
+    self:TrySubmitBatch(adapter, count)
 end
 
 function FastLoot:OnLootClosed()
-    session.lootOpen = false
+    ClearSession()
 end
 
--- 每次只处理“当前可见”的这一批：从数量快照倒序遍历到最后一件。
--- 不做跨事件去重（见 OnLootReady 的说明），也不按槽位序号判断新旧。
-function FastLoot:LootBatch(adapter, count)
-    -- 同 LTP：分解按钮处于可点但未就绪的状态时不动这一批，也不认领批次，
+function FastLoot:TrySubmitBatch(adapter, count)
+    if session.slotCalls >= MAX_WINDOW_LOOT_SLOTS then
+        HaltWindow()
+        return
+    end
+
+    -- 同 LTP：分解按钮处于可点但未就绪的状态时不动这一批，也不消耗重试预算，
     -- 让原生的 LOOT_OPENED 有机会在按钮恢复后再处理。
     if type(adapter.IsDestroyButtonBlocked) == "function"
         and adapter:IsDestroyButtonBlocked() == true then
         return
     end
 
+    local now = GetNow(adapter)
+    if session.lastSubmitAt ~= nil and not session.progress then
+        if session.stalledPasses > MAX_STALLED_RETRIES then
+            HaltWindow()
+            return
+        end
+        if (now - session.lastSubmitAt) < STALL_COOLDOWN_SECONDS then
+            return
+        end
+    end
+
+    self:LootBatch(adapter, count, now)
+end
+
+-- 每次只处理“当前可见”的这一批：从数量快照倒序遍历到最后一件。
+-- 受窗口级硬上限、同步重入锁、无进展冷却/重试上限以及 ERR_INV_FULL 熔断保护。
+function FastLoot:LootBatch(adapter, count, now)
     local token = session.id
+    session.busy = true
+    session.progress = false
 
     -- 倒序遍历：槽位在拾取后由原生向上重排，倒序不会跳过后续槽位。
+    local submitted = 0
     local index
     for index = count, 1, -1 do
-        if not self:IsLootSessionValid(token) then return end
+        if not self:IsLootSessionValid(token) then break end
+        if session.slotCalls >= MAX_WINDOW_LOOT_SLOTS then
+            HaltWindow()
+            break
+        end
         local okInfo, _, _, _, _, _, locked = pcall(adapter.GetLootSlotInfo, adapter, index)
         -- 锁定或已分配给其他玩家的槽位交给原生窗口和分配流程处理。
         if okInfo and locked ~= true then
+            session.slotCalls = session.slotCalls + 1
+            submitted = submitted + 1
             -- LootSlot 为受保护调用，失败或空槽只跳过，不重试、不关闭窗口。
             pcall(adapter.LootSlot, adapter, index)
+        end
+    end
+
+    if session.id ~= token then return end
+    session.busy = false
+    if submitted <= 0 or session.blocked or session.nativeOnly then return end
+
+    if session.slotCalls >= MAX_WINDOW_LOOT_SLOTS then
+        HaltWindow()
+        return
+    end
+
+    session.lastSubmitAt = now or GetNow(adapter)
+    local okAfter, afterCount = pcall(adapter.GetNumLootItems, adapter)
+    if session.progress or (okAfter and type(afterCount) == "number" and afterCount < count) then
+        session.progress = true
+        session.stalledPasses = 0
+    else
+        session.stalledPasses = session.stalledPasses + 1
+        if session.stalledPasses > MAX_STALLED_RETRIES then
+            HaltWindow()
         end
     end
 end

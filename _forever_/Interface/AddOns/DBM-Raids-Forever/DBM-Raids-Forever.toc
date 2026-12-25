@@ -1,5 +1,5 @@
 ## Interface: 16001
-## X-DBM-Forever-Pack: 12.1.30.2
+## X-DBM-Forever-Pack: 12.1.30.3
 ## ExcludeLoadGameType: standard, classic
 ## Category: DBM
 ## Title:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff6010Raids (Forever)|r
@@ -39,7 +39,7 @@
 ## X-DBM-Mod-MinExpansion: 0
 ## X-Curse-Project-ID: 16442
 ## X-Wago-ID: 7x61xpN1
-## Version: r846
+## Version: r847
 
 localization.en.lua
 localization.de.lua [AllowLoadTextLocale deDE]

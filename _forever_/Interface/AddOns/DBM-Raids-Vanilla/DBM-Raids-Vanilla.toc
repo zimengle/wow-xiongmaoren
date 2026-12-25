@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120107, 120200
-## X-DBM-Forever-Pack: 12.1.30.2
+## X-DBM-Forever-Pack: 12.1.30.3
 ## Category: DBM
 
 ## Title:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffff6010Raids (Vanilla)|r
@@ -46,7 +46,7 @@
 ## X-DBM-Mod-MinExpansion: 0
 ## X-Curse-Project-ID: 16442
 ## X-Wago-ID: 7x61xpN1
-## Version: r846
+## Version: r847
 
 localization.en.lua
 localization.tw.lua [AllowLoadTextLocale zhTW]

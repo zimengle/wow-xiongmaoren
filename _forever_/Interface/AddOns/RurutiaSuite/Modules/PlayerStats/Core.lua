@@ -108,9 +108,15 @@ function Definition:ApplyAlpha(inCombat)
     self.frame:SetAlpha(pct / 100)
 end
 
+local function InvalidateTalentStats(module)
+    return cards.InvalidateTalentStats and cards:InvalidateTalentStats(module)
+end
+
 local function RecheckPreset(module)
-    if module.active and module:IsAutoPreset() then
-        module.presetDirty = true
+    if not module.active then return end
+    local refreshStats = InvalidateTalentStats(module)
+    if module:IsAutoPreset() then module.presetDirty = true end
+    if module.presetDirty or refreshStats then
         module:RequestRefresh("values", module.RefreshStats)
     end
 end
@@ -144,7 +150,7 @@ function Definition:OnStatsEvent(event, unit)
     local detect = cards.presetEvents and cards.presetEvents[event] and self:IsAutoPreset()
     if detect then self.presetDirty = true end
     self:RequestRefresh("values", self.RefreshStats)
-    if detect and cards.presetRecheckEvents[event] then
+    if cards.presetRecheckEvents and cards.presetRecheckEvents[event] and (InvalidateTalentStats(self) or detect) then
         self:RequestRefresh("presetRecheck", RecheckPreset, cards.presetRecheckDelay)
     end
 end
@@ -170,7 +176,14 @@ function Definition:Rebuild()
         for event in pairs(cards.presetEvents) do events[event] = true end
     end
     local previous = self.statEvents or {}
-    if previous.PLAYER_REGEN_DISABLED and not events.PLAYER_REGEN_DISABLED then self.statSources = {} end
+    local hasExp = self:RowIndex("exp") ~= nil
+    if previous.PLAYER_REGEN_DISABLED and not events.PLAYER_REGEN_DISABLED then
+        local dualWield = hasExp and self.statSources and self.statSources.dualWield or nil
+        self.statSources = {}
+        if dualWield ~= nil then self.statSources.dualWield = dualWield end
+    elseif not hasExp and self.statSources then
+        self.statSources.dualWield = nil
+    end
     local activeEvents = {}
     for event in pairs(previous) do
         if not events[event] then
@@ -191,6 +204,8 @@ function Definition:Rebuild()
             activeEvents[event] = true
         end
     end
+    -- Re-enable a hidden talent-dependent row after its events were absent.
+    InvalidateTalentStats(self)
     self:SyncCombatLock()
     view.Layout(self)
     self:ApplyAlpha()

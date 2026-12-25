@@ -1,3 +1,16 @@
+VER 3 0100000000000008 "GV标骷髅" "INV_Misc_QuestionMark"
+/script SetRaidTarget("target", 8)
+END
+VER 3 0100000000000006 "GV风暴打击" "INV_Misc_QuestionMark"
+#showtooltip 风暴打击
+/startattack
+/cast 风暴打击
+END
+VER 3 0100000000000007 "GV饰品爆发" "INV_Misc_QuestionMark"
+#showtooltip
+/use 13
+/use 14
+END
 VER 3 0100000000000002 "sos" "134400"
 /y 帮我杀一下 求救
 END

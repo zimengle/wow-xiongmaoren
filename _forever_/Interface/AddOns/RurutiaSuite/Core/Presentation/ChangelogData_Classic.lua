@@ -7,14 +7,46 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "classic-infinite" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-infinite",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "none:forever-product-starts-at-4.x",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:b0e62f63ac78dc6565e4",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.8",
+            date = "2026-12-25",
+            noticeKey = "5.2.8:153c67d2c6f41e5f2969",
+            content = [=[%sv5.2.8（2026-12-25）|r
+
+%s[任务与拾取]|r
+• 快速拾取，修复背包已满时反复拾取导致掉线的问题。
+
+%s[组队工具]|r
+• 自动职责，修复脱战后手选职责被改回的问题。
+
+%s[人物属性]|r
+• 新增「精准」，双持时同时显示主副手，已加入物理与坦克预设。
+• 法术命中，修正牧师切换专精后未及时刷新的问题。
+
+%s[插件增强]|r
+• 集结号，修复悬浮窗加载较晚时未能自动隐藏的问题。
+
+%s[界面增强]|r
+• 小地图活动按钮，受保护时不再强制隐藏。
+
+%sv5.2.7（2026-12-24）|r
+
+%s[插件增强]|r
+• 集结号，新增登录自动隐藏悬浮窗。
+
+%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%s[组队工具]|r
+• 自动职责，野德点出「原始撕咬」即判为坦克，双点也按坦克处理。
+• 自动职责，修复 BigWigs 延迟把猫德改回坦克的问题。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。
@@ -1369,14 +1401,19 @@ end
 if buildID == "classic-era" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-era",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.6",
+            date = "2026-12-24",
+            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
+            content = [=[%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。
@@ -2133,14 +2170,19 @@ end
 if buildID == "classic-anniversary" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-anniversary",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.6",
+            date = "2026-12-24",
+            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
+            content = [=[%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。
@@ -2897,14 +2939,19 @@ end
 if buildID == "classic-wrath-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-wrath-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.6",
+            date = "2026-12-24",
+            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
+            content = [=[%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。
@@ -3631,14 +3678,19 @@ end
 if buildID == "classic-cata-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-cata-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.6",
+            date = "2026-12-24",
+            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
+            content = [=[%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。
@@ -4375,14 +4427,19 @@ end
 if buildID == "classic-mists" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-mists",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.6",
+            date = "2026-12-24",
+            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
+            content = [=[%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。
@@ -5130,14 +5187,32 @@ end
 if buildID == "classic-titan" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-titan",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.8",
+            date = "2026-12-25",
+            noticeKey = "5.2.8:27816f548a05b0edd37a",
+            content = [=[%sv5.2.8（2026-12-25）|r
+
+%s[插件增强]|r
+• 集结号，修复悬浮窗加载较晚时未能自动隐藏的问题。
+
+%s[界面增强]|r
+• 小地图活动按钮，受保护时不再强制隐藏。
+
+%sv5.2.7（2026-12-24）|r
+
+%s[插件增强]|r
+• 集结号，新增登录自动隐藏悬浮窗。
+
+%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。

@@ -25,6 +25,9 @@ if Adapter.GetLFGDefaultPosition then
     lfgDefaultX, lfgDefaultY = x or lfgDefaultX, y or lfgDefaultY
 end
 local defaults = Data.CreateDefaults(Adapter.family, lfgDefaultX, lfgDefaultY)
+if Adapter.buildId == "classic-infinite" or Adapter.buildId == "classic-titan" then
+    defaults.profile.meetingHornHideFloating = true
+end
 if Adapter.buildId == "classic-infinite" then
     defaults.profile.autoConfirmOwnEnchant = false
     defaults.profile.ellesmereStatFont = "14"
@@ -731,13 +734,25 @@ function Definition:UpdateTinyInspectYellowSpamFix()
         profile.tinyInspectRaidItemLevelWanted)
 end
 
+local function CanManageEventButton(frame)
+    return frame and not (type(frame.IsForbidden) == "function" and frame:IsForbidden())
+        and not (type(frame.IsProtected) == "function" and frame:IsProtected())
+end
+
 function Definition:ApplyMinimapEventButtonVisibility()
     if not Adapter.features.minimapEventButton then return false end
     local frame = Adapter:GetMinimapEventButton()
-    -- Protected frames are left untouched; no deferred combat hook can taint them.
-    if frame and type(frame.IsProtected) == "function" and frame:IsProtected() then return false end
-    return self:_ApplyFrameVisibility("minimap-event-button", frame,
-        self:GetBlizzardUIDB().hideMinimapEventButton == true, false)
+    local key = "minimap-event-button"
+    if not CanManageEventButton(frame) then
+        local state = self._visibility[key]
+        if state then
+            self:_ReleaseVisibilityState(state)
+            self._visibility[key] = nil
+        end
+        return false
+    end
+    return self:_ApplyFrameVisibility(key, frame,
+        self:GetBlizzardUIDB().hideMinimapEventButton == true, false, CanManageEventButton)
 end
 
 function Definition:ApplyAddonCompartmentVisibility()
@@ -1287,7 +1302,11 @@ local OnSaleMoneyTimeout
 local function StopRepairWatchers(module)
     module:CancelRefresh("merchant-repair-settle")
     module:CancelRefresh("merchant-repair-retry")
-    module:UnregisterEvent("UI_ERROR_MESSAGE")
+    if type(module.SetUIErrorMessageWatch) == "function" then
+        module:SetUIErrorMessageWatch("repair", false)
+    else
+        module:UnregisterEvent("UI_ERROR_MESSAGE")
+    end
     module:UnregisterEvent("PLAYER_MONEY")
 end
 
@@ -1369,7 +1388,11 @@ BeginRepairAttempt = function(module, visit, useGuild)
     visit.inFlight = useGuild and "guild" or "own"
     visit.waitingSale = false
     visit.waitingMoney = false
-    module:RegisterEvent("UI_ERROR_MESSAGE", module.OnRepairErrorMessage)
+    if type(module.SetUIErrorMessageWatch) == "function" then
+        module:SetUIErrorMessageWatch("repair", true)
+    else
+        module:RegisterEvent("UI_ERROR_MESSAGE", module.OnRepairErrorMessage)
+    end
     module:CancelRefresh("merchant-repair-settle")
     module:RequestRefresh("merchant-repair-settle", OnRepairSettle, useGuild and 0.5 or 0.35)
     Adapter:PerformRepair(useGuild)
@@ -1381,7 +1404,11 @@ OnRepairSettle = function(module)
     if not (module.runtimeActive and visit and visit.inFlight) then return end
     local attempt = visit.inFlight
     visit.inFlight = nil
-    module:UnregisterEvent("UI_ERROR_MESSAGE")
+    if type(module.SetUIErrorMessageWatch) == "function" then
+        module:SetUIErrorMessageWatch("repair", false)
+    else
+        module:UnregisterEvent("UI_ERROR_MESSAGE")
+    end
     module:CancelRefresh("merchant-repair-settle")
 
     local remain, paid, money = ReadRepairProgress(module, visit)
@@ -1576,7 +1603,45 @@ function Definition:MERCHANT_CLOSED()
     self:CancelAutoRepairWatch()
 end
 
--- 快速拾取：只转发原生事件，占用判定与批次去重都留在 FastLoot 服务里。
+function Definition:SyncUIErrorMessageWatch()
+    local watchers = self._uiErrorWatchers
+    local need = self.runtimeActive == true and watchers ~= nil
+        and (watchers.repair == true or watchers.fastLoot == true)
+    if need then
+        self:RegisterEvent("UI_ERROR_MESSAGE", self.OnSharedUIErrorMessage)
+    else
+        self:UnregisterEvent("UI_ERROR_MESSAGE")
+    end
+    return need
+end
+
+function Definition:SetUIErrorMessageWatch(owner, active)
+    if owner ~= "repair" and owner ~= "fastLoot" then return false end
+    local watchers = self._uiErrorWatchers
+    if not watchers then
+        if not active then return self:SyncUIErrorMessageWatch() end
+        watchers = {}
+        self._uiErrorWatchers = watchers
+    end
+    watchers[owner] = active == true or nil
+    return self:SyncUIErrorMessageWatch()
+end
+
+function Definition:OnSharedUIErrorMessage(event, errorType, message)
+    if not self.runtimeActive then return end
+    if self._repairVisit and self._repairVisit.inFlight then
+        self:OnRepairErrorMessage(event, errorType, message)
+    end
+    local watchers = self._uiErrorWatchers
+    if watchers and watchers.fastLoot == true then
+        local service = GetFastLoot()
+        if service and type(service.OnUIErrorMessage) == "function" then
+            service:OnUIErrorMessage(errorType, message)
+        end
+    end
+end
+
+-- 快速拾取：只转发原生事件，占用判定与窗口熔断都留在 FastLoot 服务里。
 function Definition:LOOT_READY(_, autoloot)
     local service = GetFastLoot()
     if service then return service:OnLootReady(autoloot) end
@@ -1585,6 +1650,13 @@ end
 function Definition:LOOT_OPENED(_, autoLoot, isFromItem)
     local service = GetFastLoot()
     if service then return service:OnLootOpened(autoLoot, isFromItem) end
+end
+
+function Definition:LOOT_SLOT_CLEARED(_, slot)
+    local service = GetFastLoot()
+    if service and type(service.OnLootSlotCleared) == "function" then
+        return service:OnLootSlotCleared(slot)
+    end
 end
 
 function Definition:LOOT_CLOSED()

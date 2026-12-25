@@ -11,9 +11,11 @@ ns.PlayerStatsAdapter = cards
 local read, secret = cards.Reader, cards.Secret
 local ratingEvents = "COMBAT_RATING_UPDATE UNIT_AURA PLAYER_TALENT_UPDATE PLAYER_EQUIPMENT_CHANGED"
 local spellHitEvents = ratingEvents
-for event in pairs(ns.InfiniteTalentRole.talentEvents) do
-    if not spellHitEvents:find(event, 1, true) then
-        spellHitEvents = spellHitEvents .. " " .. event
+do
+    local seen = {}
+    for event in ratingEvents:gmatch("%S+") do seen[event] = true end
+    for event in pairs(ns.InfiniteTalentRole.talentEvents) do
+        if not seen[event] then spellHitEvents = spellHitEvents .. " " .. event end
     end
 end
 local spellEvents = "PLAYER_DAMAGE_DONE_MODS SPELL_POWER_CHANGED UNIT_STATS UNIT_AURA PLAYER_EQUIPMENT_CHANGED"
@@ -23,8 +25,16 @@ cards:AddStat("spi", "精神", 5)
 cards:Add("ap", "攻击强度", "physical", "int", "UNIT_ATTACK_POWER UNIT_STATS UNIT_AURA PLAYER_EQUIPMENT_CHANGED", read("UnitAttackPower", "player"), "sumCached", "攻强")
 cards:Add("rap", "远程攻强", "physical", "int", "UNIT_RANGED_ATTACK_POWER UNIT_STATS UNIT_AURA PLAYER_EQUIPMENT_CHANGED", read("UnitRangedAttackPower", "player"), "sumCached", "攻强")
 
+-- One committed rank per active module. Keep the last value while the
+-- client exposes a staged selection, but never mark that read as final.
+function cards:InvalidateTalentStats(module)
+    module.statSources.shadowFocusValid = nil
+    return self.Class() == "PRIEST" and module:RowIndex("sHit") ~= nil
+end
+
 local function ShadowFocusHitBonus(sources)
     if cards.Class() ~= "PRIEST" then return 0 end
+    if sources and sources.shadowFocusValid then return sources.shadowFocusHit end
     -- Forever SpellID 15260 (暗影集中), node 110851, CurveID 109036: 1% shadow hit per rank (max 5%).
     -- Effect aura 107 (misc 16) is excluded from GetSpellHitModifier().
     local rank = ns.InfiniteTalentRole.CommittedSpellRank(15260, 110851, 3)
@@ -32,7 +42,7 @@ local function ShadowFocusHitBonus(sources)
         return sources and sources.shadowFocusHit or 0
     end
     if rank < 0 then rank = 0 elseif rank > 5 then rank = 5 end
-    if sources then sources.shadowFocusHit = rank end
+    if sources then sources.shadowFocusHit, sources.shadowFocusValid = rank, true end
     return rank
 end
 
@@ -57,6 +67,28 @@ AddHit("hit", "近战命中", "命中", "CR_HIT_MELEE", "GetHitModifier")
 AddHit("offHit", "副手命中", "副命", "CR_HIT_MELEE", "GetOffhandHitModifier")
 AddHit("rHit", "远程命中", "命中", "CR_HIT_RANGED", "GetRangedHitModifier")
 AddHit("sHit", "法术命中", "命中", "CR_HIT_SPELL", "GetSpellHitModifier", spellHitEvents, ShadowFocusHitBonus)
+
+local expEvents = spellHitEvents .. " UNIT_ATTACK_SPEED UPDATE_SHAPESHIFT_FORM"
+local function Expertise(sources)
+    if not GetExpertise then return nil end
+    local mh, oh = GetExpertise()
+    if not secret(mh) and type(mh) ~= "number" then return nil end
+    local dualWield = false
+    if UnitAttackSpeed then
+        local _, offSpeed = UnitAttackSpeed("player")
+        if secret(offSpeed) then
+            dualWield = sources and sources.dualWield == true or false
+        else
+            dualWield = type(offSpeed) == "number" and offSpeed > 0
+            if sources then sources.dualWield = dualWield end
+        end
+    end
+    if dualWield and (secret(oh) or type(oh) == "number") then
+        return mh, oh
+    end
+    return mh
+end
+cards:Add("exp", "精准", "accuracy", "pct", expEvents, Expertise, "pctDual", "精准")
 
 cards:Add("crit", "近战暴击", "physical", "pct", ratingEvents .. " UNIT_STATS", read("GetCritChance"), nil, "暴击")
 cards:Add("rCrit", "远程暴击", "physical", "pct", ratingEvents .. " UNIT_STATS", read("GetRangedCritChance"), nil, "暴击")
@@ -183,12 +215,12 @@ cards.presetNames = { caster = "法系输出", healer = "治疗", melee = "物�
 cards.presets = {
     caster = { "maxSpell", "sHaste", "sCrit", "sHit", "mp5Both", "ilvl" },
     healer = { "heal", "sHaste", "sCrit", "mp5Both", "maxMana", "ilvl" },
-    melee = { "ap", "hit", "crit", "haste", "ilvl" },
+    melee = { "ap", "hit", "exp", "crit", "haste", "ilvl" },
     ranged = { "rap", "rHit", "rCrit", "rHaste", "rSpeed", "ilvl" },
-    hybrid = { "ap", "maxSpell", "hit", "crit", "haste", "ilvl" },
-    tankWarrior = { "armor", "def", "dodge", "parry", "block", "blockValue", "hit", "ilvl" },
-    tankPaladin = { "armor", "def", "dodge", "parry", "block", "hit", "maxSpell", "ilvl" },
-    tankDruid = { "armor", "def", "ap", "dodge", "hit", "ilvl" },
+    hybrid = { "ap", "maxSpell", "hit", "exp", "crit", "haste", "ilvl" },
+    tankWarrior = { "armor", "def", "dodge", "parry", "block", "blockValue", "hit", "exp", "ilvl" },
+    tankPaladin = { "armor", "def", "dodge", "parry", "block", "hit", "exp", "maxSpell", "ilvl" },
+    tankDruid = { "armor", "def", "ap", "dodge", "hit", "exp", "ilvl" },
 }
 local roles = { MAGE = "caster", WARLOCK = "caster", PRIEST = "healer", HUNTER = "ranged",
     DRUID = "caster", SHAMAN = "caster", PALADIN = "hybrid" }

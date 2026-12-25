@@ -47,28 +47,26 @@ LycheeGroupForeverPrefsDB = {
 ["sort"] = "members",
 ["rolesMode"] = "any",
 ["selectedGroups"] = {
-[1001988] = true,
-[1001987] = true,
 [1000838] = true,
 },
 ["selectedActivities"] = {
 },
-["guildOnly"] = false,
-["includedClasses"] = {
+["soloRole"] = {
 },
+["maxLevel"] = false,
 ["lycheeOnly"] = true,
 ["dps"] = false,
 ["friendsOnly"] = false,
 ["minMembers"] = false,
-["bloodlust"] = false,
-["healer"] = false,
-["minLevel"] = false,
-["onlySelectedDungeons"] = false,
-["sortDescending"] = true,
 ["sameClassRoleTarget"] = false,
-["maxLevel"] = false,
-["soloRole"] = {
+["onlySelectedDungeons"] = false,
+["minLevel"] = false,
+["healer"] = false,
+["sortDescending"] = true,
+["bloodlust"] = false,
+["includedClasses"] = {
 },
+["guildOnly"] = false,
 },
 ["layout.tables.findResults.sortKey"] = "members",
 ["settings.applyRoleDps"] = false,

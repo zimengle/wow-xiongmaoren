@@ -97,14 +97,25 @@ function M.isVisible(root, family, section, columnId, catalog)
     -- Read the override with explicit branches: `a and b or nil` would turn a
     -- stored `false` back into nil and silently re-show a hidden column.
     local entry = familyStore(root, family, false)
+    local overrides
     if entry then
-        local overrides = entry[section]
+        overrides = entry[section]
         if type(overrides) == "table" then
             local override = overrides[columnId]
             if type(override) == "boolean" then return override end
         end
     end
-    return declared.defaultVisible == true
+    if declared.defaultVisible == true then return true end
+    -- Read-only legacy compatibility, mirroring OwnCharactersView.visibleColumns:
+    -- before the cooldown columns were merged each cooldown had its own override.
+    -- A legacy "on" keeps the merged list shown, so the checkbox must read ticked.
+    local source = type(declared.source) == "table" and declared.source or nil
+    if source and source.kind == "profession-cooldown-list" and type(overrides) == "table" then
+        for _, cooldown in ipairs(type(source.entries) == "table" and source.entries or {}) do
+            if type(cooldown) == "table" and overrides[cooldown.key] == true then return true end
+        end
+    end
+    return false
 end
 
 function M.setVisible(root, family, section, columnId, visible)
@@ -160,6 +171,28 @@ function M.setMaxLevelOnly(root, value)
     if type(root) ~= "table" or type(value) ~= "boolean" then return end
     root.settings = type(root.settings) == "table" and root.settings or {}
     root.settings.roleOverviewMaxLevelOnly = value
+end
+
+-- Whole-row filtering is retained only for a prior explicit user choice.
+function M.explicitMaxLevelOnly(root)
+    local s = type(root) == "table" and root.settings
+    if type(s) == "table" and (type(s.roleOverviewMaxLevelOnly) == "boolean"
+        or type(s.roleOverviewShowNonMaxLevel) == "boolean") then return M.maxLevelOnly(root) end
+    return false
+end
+
+function M.raidMaxLevelOnly(root)
+    local s = type(root) == "table" and root.settings
+    if type(s) == "table" and type(s.roleOverviewRaidMaxLevelOnly) == "boolean" then
+        return s.roleOverviewRaidMaxLevelOnly
+    end
+    return true
+end
+
+function M.setRaidMaxLevelOnly(root, value)
+    if type(root) ~= "table" or type(value) ~= "boolean" then return end
+    root.settings = type(root.settings) == "table" and root.settings or {}
+    root.settings.roleOverviewRaidMaxLevelOnly = value
 end
 
 local function normalizeScale(value)
@@ -275,6 +308,7 @@ function M.characterOrderRows(root, family, model)
                 and snapshot.realmName or tostring(snapshot.realmId)
             rows[#rows + 1] = {
                 realmId = snapshot.realmId, realmName = realm, player = snapshot.player,
+                visible = not (model.isCharacterHidden and model.isCharacterHidden(root, family, snapshot.realmId, snapshot.player)),
                 label = counts[snapshot.player] > 1 and (realm .. "-" .. snapshot.player) or snapshot.player,
                 canMoveUp = index > 1, canMoveDown = index < #snapshots,
             }
@@ -286,8 +320,8 @@ end
 function M.characterOrderLayout(rowCount, orderTop)
     local count = math.max(tonumber(rowCount) or 0, 1)
     local top = tonumber(orderTop) or 0
-    local restoreY = top - count * 26 - 4
-    local lowerY = restoreY - 41
+    local restoreY = top - count * 52 - 4
+    local lowerY = restoreY - 101
     return { restoreY = restoreY, lowerY = lowerY, height = math.abs(lowerY) + 160 }
 end
 
@@ -518,21 +552,42 @@ function M.BuildPanel(parent)
         emptyOrder:SetText(L["暂无角色数据"])
         local restoreOrder = BG.CreateButton(parent)
         restoreOrder:SetSize(190, 25)
+        local hiddenCount = parent:CreateFontString(nil, "ARTWORK")
+        hiddenCount:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+        local showAll = BG.CreateButton(parent)
+        showAll:SetText(L["显示全部已隐藏角色"])
+        showAll:SetSize(math.max(200, showAll:GetTextWidth() + 24), 25)
         rebuildOrderRows = function()
             local rows = M.characterOrderRows(root, family, Model)
-            for _, control in ipairs(orderControls) do control.label:Hide(); control.up:Hide(); control.down:Hide(); control.delete:Hide() end
+            for _, control in ipairs(orderControls) do control.label:Hide(); control.up:Hide(); control.down:Hide(); control.delete:Hide(); control.visible:Hide() end
             emptyOrder:SetShown(#rows == 0)
             for index, row in ipairs(rows) do
                 local control = orderControls[index]
                 if not control then
-                    control = { label = parent:CreateFontString(nil, "ARTWORK"), up = BG.CreateButton(parent), down = BG.CreateButton(parent), delete = BG.CreateButton(parent) }
+                    control = { label = parent:CreateFontString(nil, "ARTWORK"), up = BG.CreateButton(parent), down = BG.CreateButton(parent), delete = BG.CreateButton(parent),
+                        visible = CreateFrame("CheckButton", nil, parent, "ChatConfigCheckButtonTemplate") }
                     control.label:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
                     control.label:SetWidth(150); control.label:SetWordWrap(false)
                     control.up:SetSize(60, 22); control.down:SetSize(60, 22); control.delete:SetSize(60, 22)
+                    control.visible:SetSize(24, 24)
+                    control.visible.Text:SetFont(BIAOGE_TEXT_FONT, 14, "OUTLINE")
+                    control.visible.Text:SetWordWrap(false)
                     orderControls[index] = control
                 end
-                local rowY = orderTop - (index - 1) * 26
-                control.label:ClearAllPoints(); control.label:SetPoint("TOPLEFT", parent, 20, rowY); control.label:SetText(row.label)
+                local rowY = orderTop - (index - 1) * 52
+                control.label:ClearAllPoints(); control.label:SetPoint("TOPLEFT", parent, 20, rowY)
+                control.label:SetText(row.label)
+                control.visible.Text:SetText(L["在总览中显示"] .. (row.visible and "" or L["（已隐藏）"]))
+                control.visible.Text:SetWidth(control.visible.Text:GetStringWidth() + 8)
+                control.visible:SetHitRectInsets(0, -control.visible.Text:GetWidth(), 0, 0)
+                control.visible:ClearAllPoints(); control.visible:SetPoint("TOPLEFT", parent, 20, rowY - 20)
+                control.visible:SetChecked(row.visible)
+                control.visible:SetScript("OnClick", function(self)
+                    if Model and Model.setCharacterVisible(root, family, row.realmId, row.player, self:GetChecked() and true or false) then
+                        rebuildOrderRows(); refresh()
+                    end
+                end)
+                if Style then Style.applyToggle(control.visible, {keepCenter = true, reanchored = true}) end
                 control.up:ClearAllPoints(); control.up:SetPoint("TOPLEFT", parent, 180, rowY + 3)
                 control.down:ClearAllPoints(); control.down:SetPoint("LEFT", control.up, "RIGHT", 5, 0)
                 control.delete:ClearAllPoints(); control.delete:SetPoint("LEFT", control.down, "RIGHT", 5, 0)
@@ -552,13 +607,22 @@ function M.BuildPanel(parent)
                         entry.confirmDelete({ family = family, realmId = row.realmId, player = row.player }, row, rebuildOrderRows)
                     end
                 end)
-                control.label:Show(); control.up:Show(); control.down:Show(); control.delete:Show()
+                control.label:Show(); control.up:Show(); control.down:Show(); control.delete:Show(); control.visible:Show()
             end
             local layout = M.characterOrderLayout(#rows, orderTop)
             restoreOrder:ClearAllPoints(); restoreOrder:SetPoint("TOPLEFT", parent, 20, layout.restoreY)
             restoreOrder:SetShown(#rows > 0)
+            local count = Model and Model.hiddenCharacterCount(root, family) or 0
+            hiddenCount:ClearAllPoints(); hiddenCount:SetPoint("TOPLEFT", parent, 20, layout.restoreY - 30)
+            hiddenCount:SetText(string.format(L["已隐藏 %d 个角色"], count))
+            showAll:ClearAllPoints(); showAll:SetPoint("TOPLEFT", parent, 20, layout.restoreY - 55)
+            showAll:SetEnabled(count > 0)
             if layoutLowerControls then layoutLowerControls(layout) end
         end
+        showAll:SetScript("OnClick", function()
+            if Model then Model.showAllCharacters(root, family) end
+            rebuildOrderRows(); refresh()
+        end)
         restoreOrder:SetText(L["恢复默认排序"])
         restoreOrder:SetScript("OnClick", function()
             M.setSortMode(root, "default")
@@ -577,12 +641,12 @@ function M.BuildPanel(parent)
         showNonMaxCheck:SetSize(30, 30)
         showNonMaxCheck:SetPoint("TOPLEFT", parent, 20, y)
         showNonMaxCheck.Text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
-        showNonMaxCheck.Text:SetText(L["只看满级角色"])
+        showNonMaxCheck.Text:SetText(L["只看满级角色（两个区域）"])
         showNonMaxCheck.Text:SetWordWrap(false)
-        showNonMaxCheck.Text:SetWidth(180)
+        showNonMaxCheck.Text:SetWidth(math.max(180, showNonMaxCheck.Text:GetStringWidth() + 8))
         showNonMaxCheck:SetHitRectInsets(0, -showNonMaxCheck.Text:GetWidth(), 0, 0)
         local function updateMaxLevelOnly()
-            showNonMaxCheck:SetChecked(M.maxLevelOnly(root))
+            showNonMaxCheck:SetChecked(M.explicitMaxLevelOnly(root))
         end
         updateMaxLevelOnly()
         showNonMaxCheck:SetScript("OnClick", function(self)
@@ -590,6 +654,22 @@ function M.BuildPanel(parent)
             refresh()
         end)
         showNonMaxCheck:SetScript("OnShow", updateMaxLevelOnly)
+        y = y - 40
+
+        local raidCheck = CreateFrame("CheckButton", nil, parent, "InterfaceOptionsCheckButtonTemplate")
+        raidCheck:SetPoint("TOPLEFT", parent, 20, y)
+        raidCheck.Text:SetFont(BIAOGE_TEXT_FONT, 15, "OUTLINE")
+        raidCheck.Text:SetText(L["团本区显示未满级角色"])
+        raidCheck.Text:SetWordWrap(false)
+        raidCheck.Text:SetWidth(math.max(260, raidCheck.Text:GetStringWidth() + 8))
+        raidCheck:SetHitRectInsets(0, -raidCheck.Text:GetWidth(), 0, 0)
+        local function updateRaidCheck() raidCheck:SetChecked(not M.raidMaxLevelOnly(root)) end
+        updateRaidCheck()
+        raidCheck:SetScript("OnShow", updateRaidCheck)
+        raidCheck:SetScript("OnClick", function(self)
+            M.setRaidMaxLevelOnly(root, not self:GetChecked())
+            refresh()
+        end)
         y = y - 40
 
         -- Disabling the module stops collection and refresh; no data is
@@ -636,12 +716,14 @@ function M.BuildPanel(parent)
 
         layoutLowerControls = function(layout)
             showNonMaxCheck:ClearAllPoints(); showNonMaxCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY)
-            enabledCheck:ClearAllPoints(); enabledCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 40)
-            clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
-            clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 110)
-            parent:SetSize(400, layout.height + 40)
+            raidCheck:ClearAllPoints(); raidCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 40)
+            enabledCheck:ClearAllPoints(); enabledCheck:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 80)
+            clearFamily:ClearAllPoints(); clearFamily:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 120)
+            clearAll:ClearAllPoints(); clearAll:SetPoint("TOPLEFT", parent, 20, layout.lowerY - 150)
+            parent:SetSize(400, layout.height + 80)
             if Style then
                 Style.applyToggle(showNonMaxCheck, {keepCenter = true, reanchored = true})
+                Style.applyToggle(raidCheck, {keepCenter = true, reanchored = true})
                 Style.applyToggle(enabledCheck, {keepCenter = true, reanchored = true})
             end
         end

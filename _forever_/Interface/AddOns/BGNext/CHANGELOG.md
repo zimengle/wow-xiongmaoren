@@ -2,6 +2,69 @@
 
 本文件记录 BGNext 的重要变化。版本条目按时间倒序排列。
 
+## 0.8.44 - 2026-12-24
+
+- 角色总览可在设置中逐个显示或隐藏自己的角色，并可一键恢复显示。
+- 修复角色总览部分物品图标的报错。
+- 修复专业CD设置勾选状态与原有单项记录显示不一致的问题。
+- 无限服加价支持13档独立设置：默认100–199金加10、200–1999金加50、2000–4999金加100；保留已有加价设置。
+- 装备目录扩充时光服与无限服的装备、获取途径和中文名称，可按部位、来源、装等、装绑及当前职业方案筛选。
+- 修复拍卖数字显示的本地化问题。
+- 修复界面样式影响其他控件颜色的问题。
+- 尚待游戏内验收：角色显示与图标、专业CD、分档加价、目录筛选与实际获取、数字显示及三语双主题布局；目录是静态资料，不保证全部装备或配方当前可获取，繁中来源名暂沿用简中。
+
+### 繁體中文
+
+- 角色總覽可於設定逐一顯示或隱藏自己的角色，並可一鍵恢復顯示。
+- 修復角色總覽部分物品圖示的報錯。
+- 修復專業CD設定勾選狀態與原有單項紀錄顯示不一致的問題。
+- 無限服加價支援13檔獨立設定：預設100–199金加10、200–1999金加50、2000–4999金加100；保留既有加價設定。
+- 裝備目錄擴充時光服與無限服的裝備、取得途徑與中文名稱，可依部位、來源、裝等、裝綁及目前職業方案篩選。
+- 修復拍賣數字顯示的本地化問題。
+- 修復介面樣式影響其他控制項顏色的問題。
+- 尚待遊戲內驗收：角色顯示與圖示、專業CD、分檔加價、目錄篩選與實際取得、數字顯示及三語雙主題配置；目錄為靜態資料，不保證全部裝備或配方目前可取得，繁中來源名暫沿用簡中。
+
+### English
+
+- Show or hide individual own characters in overview Settings, with a restore-all option.
+- Fixed errors from some item icons in character overview.
+- Fixed profession cooldown checkboxes disagreeing with legacy individual-column display settings.
+- Forever bid increments have 13 configurable tiers: defaults are +10 at 100–199 gold, +50 at 200–1999 and +100 at 2000–4999; existing preferences are preserved.
+- Expanded the Titan and Forever equipment catalog, acquisition sources and Chinese names; filter by slot, source, item level, bind-on-equip and active class profile.
+- Fixed localized auction number formatting.
+- Fixed interface styles affecting other controls’ colors.
+- Pending in-game acceptance: character visibility/icons, profession cooldowns, bid tiers, catalog filters and availability, number display and three-language/two-theme layouts. Static catalog data does not guarantee live item or recipe availability; Traditional Chinese source names currently use Simplified Chinese.
+
+## 0.8.43 - 2026-12-23
+
+- 批量改价会跳过已单独定价的装备，保留原价。
+- 悬停掉落拍卖入口可预览物品、数量和起拍价；到期装备超过12件时提示未显示数量。
+- 开启交易成功私聊通报后，明细默认包含双方金额和物品，可单独关闭；团队频道仍只通报结果。
+- 角色总览的团本区默认隐藏未满级角色，可在设置中恢复显示。
+- 新增起始金额窗口：入本后余额须明确确认，也可手动记录或删除；采样金额不代表入本前余额。
+- 对账步骤提示更清楚，接收超时可重新开始；复制前确认覆盖风险，未匹配的本地金额可能清空。
+- 尚待游戏内验收：三语布局、真实交易私聊、满级筛选、起始金额采样与对账接收复制。
+
+### 繁體中文
+
+- 批次改價會略過已單獨定價的裝備，保留原價。
+- 游標停留於掉落拍賣入口可預覽物品、數量與起標價；到期裝備超過12件時提示未顯示數量。
+- 開啟交易成功密語通報後，明細預設包含雙方金額與物品，可單獨關閉；團隊頻道仍僅通報結果。
+- 角色總覽的團本區預設隱藏未滿級角色，可於設定恢復顯示。
+- 新增起始金額視窗：入本後餘額須明確確認，也可手動記錄或刪除；採樣金額不代表入本前餘額。
+- 對帳步驟提示更清楚，接收逾時可重新開始；複製前確認覆寫風險，未匹配的本機金額可能清空。
+- 尚待遊戲內驗收：三語配置、實際交易密語、滿級篩選、起始金額採樣與對帳接收複製。
+
+### English
+
+- Batch price changes skip items with individual prices and preserve those prices.
+- Hover over the loot-auction entry to preview items, quantities and starting prices; expiry lists show how many items exceed the 12 visible rows.
+- When successful-trade whispers are enabled, details include both sides' money and items by default and can be disabled separately; group channels still report only the result.
+- The raid section of character overview hides characters below the level cap by default; restore them in Settings.
+- Added a starting-amount window: explicitly confirm a balance sampled after entry, or record and delete it manually. A sample does not represent the balance before entry.
+- Clearer reconciliation steps and recovery after a receive timeout; confirm overwrite risks before copying, including possible clearing of unmatched local amounts.
+- Pending in-game acceptance: three-language layouts, real trade whispers, level-cap filtering, starting-amount sampling and reconciliation reception/copying.
+
 ## 0.8.42 - 2026-12-21
 
 - 无限服角色总览支持自定义排序，修复屏幕边缘悬停预览闪烁与遮挡问题。

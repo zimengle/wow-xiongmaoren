@@ -7,14 +7,25 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:7eb2bbb04e2ead16201c93341d1bf15ada39d9fdeb5faa385bde0b3f2fa10643",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.5",
-            date = "2026-12-23",
-            noticeKey = "5.2.5:4f92bba523f87af34e94",
-            content = [=[%sv5.2.5（2026-12-23）|r
+            version = "5.2.8",
+            date = "2026-12-25",
+            noticeKey = "5.2.8:7dac0f3e15c693495a11",
+            content = [=[%sv5.2.8（2026-12-25）|r
+
+%s[界面增强]|r
+• 小地图活动按钮，受保护时不再强制隐藏。
+• 小地图活动按钮，支持全区服隐藏。
+
+%sv5.2.6（2026-12-24）|r
+
+%s[小手册]|r
+• 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
+
+%sv5.2.5（2026-12-23）|r
 
 %s[设置界面]|r
 • 精简各模块提示与弹窗说明，改为更直观的表述。

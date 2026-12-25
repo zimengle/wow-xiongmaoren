@@ -1,7 +1,13 @@
 
 DungeonsForeverClassDB = {
-["talent"] = {
-["seqOn"] = true,
+["tier"] = {
+["tab"] = "dps",
+["lookSel"] = 2102,
+["mode"] = "talents",
+["sec"] = "changes",
+["nav"] = "look",
+["spec"] = "enh",
+["cls"] = "SHAMAN",
 },
 ["legacy"] = {
 },
@@ -107,13 +113,7 @@ nil,
 },
 ["v"] = 3,
 },
-["tier"] = {
-["tab"] = "dps",
-["lookSel"] = 2102,
-["nav"] = "look",
-["mode"] = "talents",
-["spec"] = "enh",
-["sec"] = "changes",
-["cls"] = "SHAMAN",
+["talent"] = {
+["seqOn"] = true,
 },
 }
