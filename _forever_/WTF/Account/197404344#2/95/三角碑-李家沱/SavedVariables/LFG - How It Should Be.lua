@@ -1,0 +1,166 @@
+
+LFGEnhancedCharacterDB = {
+["playerRoles"] = {
+},
+["listingSort"] = {
+["group"] = {
+},
+["player"] = {
+},
+["whispers"] = {
+},
+},
+["searchLanguages"] = {
+["zhCN"] = true,
+},
+["classFilters"] = {
+},
+["playstyles"] = {
+true,
+true,
+true,
+true,
+},
+["roles"] = {
+},
+["openings"] = {
+},
+["useStandardBrowse"] = false,
+["autoMatch"] = false,
+}
+LFGEnhancedWhisperDB = {
+["pendingContacts"] = {
+},
+["contacts"] = {
+{
+["isLFG"] = false,
+["comment"] = "你真的安心练战士么",
+["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
+["class"] = "SHAMAN",
+["waitingUnread"] = true,
+["name"] = "咆哮特斯拉 诛你惊叫唤",
+["className"] = "萨满祭司",
+["level"] = 60,
+["unread"] = 0,
+["messages"] = {
+{
+["text"] = "哈哈哈",
+["outgoing"] = false,
+},
+{
+["text"] = "小号。",
+["outgoing"] = true,
+},
+{
+["text"] = "加我进公会",
+["outgoing"] = true,
+},
+{
+["text"] = "我看很多人都在离开公会",
+["outgoing"] = false,
+},
+{
+["text"] = "你娃绝对是想搞团本了哈，练战士了",
+["outgoing"] = false,
+},
+{
+["text"] = "。",
+["outgoing"] = true,
+},
+{
+["text"] = "我想练个骑士",
+["outgoing"] = false,
+},
+{
+["text"] = "我在地铁上面呢。备去吃火锅",
+["outgoing"] = true,
+},
+{
+["text"] = "你真的安心练战士么",
+["outgoing"] = false,
+},
+},
+},
+{
+["isLFG"] = false,
+["comment"] = "该花要花",
+["id"] = "whisper:服 贴",
+["class"] = "DRUID",
+["waitingUnread"] = true,
+["name"] = "服 贴",
+["className"] = "德鲁伊",
+["level"] = 20,
+["unread"] = 0,
+["messages"] = {
+{
+["text"] = "。",
+["outgoing"] = true,
+},
+{
+["text"] = "又起号了啊",
+["outgoing"] = false,
+},
+{
+["text"] = "是啊",
+["outgoing"] = true,
+},
+{
+["text"] = "你有帐篷吗",
+["outgoing"] = false,
+},
+{
+["text"] = "我给哦",
+["outgoing"] = true,
+},
+{
+["text"] = "没有",
+["outgoing"] = true,
+},
+{
+["text"] = "那你真挺厉害的",
+["outgoing"] = false,
+},
+{
+["text"] = "帐篷没用，到了后期才会有用一点，到时候去蹭就行了。",
+["outgoing"] = true,
+},
+{
+["text"] = "这个是的，我也感觉50级后有用",
+["outgoing"] = false,
+},
+{
+["text"] = "今天问了下20-60 1300R",
+["outgoing"] = false,
+},
+{
+["text"] = "忍住了",
+["outgoing"] = false,
+},
+{
+["text"] = "直接，我帮你练，把钱给我",
+["outgoing"] = true,
+},
+{
+["text"] = "忍住了呀",
+["outgoing"] = false,
+},
+{
+["text"] = "才 1300 块钱",
+["outgoing"] = true,
+},
+{
+["text"] = "这不是你的风格",
+["outgoing"] = true,
+},
+{
+["text"] = "该花要花",
+["outgoing"] = false,
+},
+{
+["text"] = "、个",
+["outgoing"] = true,
+},
+},
+},
+},
+}

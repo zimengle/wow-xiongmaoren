@@ -511,5 +511,328 @@ GoldveinSyncDB = {
 },
 },
 },
+["-仓库"] = {
+["cdCache"] = {
+},
+["bank"] = {
+["items"] = {
+},
+["at"] = 0,
+["slots"] = 0,
+["free"] = 0,
+},
+["auctions"] = {
+["items"] = {
+},
+["at"] = 1798275559,
+["totalBuyout"] = 0,
+},
+["mail"] = {
+["items"] = {
+{
+1529,
+1,
+0,
+},
+{
+2592,
+5,
+0,
+},
+{
+4234,
+1,
+0,
+},
+{
+4306,
+301,
+0,
+},
+{
+4338,
+274,
+0,
+},
+{
+4638,
+1,
+0,
+},
+{
+5498,
+2,
+0,
+},
+{
+5996,
+1,
+0,
+},
+{
+7067,
+2,
+0,
+},
+{
+7909,
+1,
+0,
+},
+{
+7910,
+1,
+0,
+},
+{
+7912,
+12,
+0,
+},
+{
+7971,
+3,
+0,
+},
+{
+10286,
+4,
+0,
+},
+{
+10592,
+1,
+0,
+},
+{
+12811,
+1,
+0,
+},
+{
+14047,
+112,
+0,
+},
+{
+18945,
+24,
+0,
+},
+{
+248688,
+1,
+0,
+},
+{
+248692,
+1,
+0,
+},
+{
+248694,
+3,
+0,
+},
+},
+["at"] = 1798277156,
+["count"] = 12,
+["gold"] = 0,
+},
+["recipes"] = {
+},
+["played"] = {
+["at"] = 0,
+["total"] = 0,
+["level"] = 0,
+},
+["profCache"] = {
+},
+},
+["-三角碑"] = {
+["bank"] = {
+["items"] = {
+},
+["at"] = 0,
+["slots"] = 0,
+["free"] = 0,
+},
+["cdCache"] = {
+},
+["keyBackup"] = {
+["at"] = 1798277118,
+["keyCmds"] = {
+["`"] = "ACTIONBUTTON12",
+["ALT-2"] = "MULTIACTIONBAR2BUTTON2",
+["SHIFT-1"] = "MULTIACTIONBAR1BUTTON7",
+["SHIFT-4"] = "MULTIACTIONBAR2BUTTON5",
+["BUTTON5"] = "ACTIONBUTTON11",
+["CTRL-BUTTON5"] = "MULTIACTIONBAR2BUTTON12",
+["1"] = "ACTIONBUTTON1",
+["3"] = "ACTIONBUTTON3",
+["2"] = "ACTIONBUTTON2",
+["5"] = "ACTIONBUTTON5",
+["4"] = "ACTIONBUTTON4",
+["BUTTON4"] = "ACTIONBUTTON10",
+["SHIFT-R"] = "MULTIACTIONBAR2BUTTON6",
+["SHIFT-SPACE"] = "MULTIACTIONBAR2BUTTON11",
+["C"] = "MULTIACTIONBAR1BUTTON3",
+["E"] = "ACTIONBUTTON7",
+["G"] = "MULTIACTIONBAR1BUTTON5",
+["F"] = "ACTIONBUTTON9",
+["SHIFT-3"] = "MULTIACTIONBAR1BUTTON9",
+["SHIFT-2"] = "MULTIACTIONBAR1BUTTON8",
+["Q"] = "ACTIONBUTTON6",
+["F1"] = "MULTIACTIONBAR2BUTTON7",
+["F4"] = "MULTIACTIONBAR2BUTTON10",
+["R"] = "ACTIONBUTTON8",
+["F3"] = "MULTIACTIONBAR2BUTTON9",
+["T"] = "MULTIACTIONBAR1BUTTON6",
+["ALT-1"] = "MULTIACTIONBAR2BUTTON1",
+["V"] = "MULTIACTIONBAR1BUTTON4",
+["SHIFT-Q"] = "MULTIACTIONBAR1BUTTON10",
+["X"] = "MULTIACTIONBAR1BUTTON2",
+["F2"] = "MULTIACTIONBAR2BUTTON8",
+["Z"] = "MULTIACTIONBAR1BUTTON1",
+["SHIFT-E"] = "MULTIACTIONBAR1BUTTON11",
+["CTRL-BUTTON4"] = "MULTIACTIONBAR1BUTTON12",
+["ALT-4"] = "MULTIACTIONBAR2BUTTON4",
+["ALT-3"] = "MULTIACTIONBAR2BUTTON3",
+},
+["cmdKeys"] = {
+["ACTIONBUTTON8"] = {
+"R",
+},
+["MULTIACTIONBAR1BUTTON5"] = {
+"G",
+},
+["MULTIACTIONBAR1BUTTON6"] = {
+"T",
+},
+["MULTIACTIONBAR2BUTTON3"] = {
+"ALT-3",
+},
+["MULTIACTIONBAR1BUTTON12"] = {
+"CTRL-BUTTON4",
+},
+["ACTIONBUTTON2"] = {
+"2",
+},
+["MULTIACTIONBAR1BUTTON7"] = {
+"SHIFT-1",
+},
+["MULTIACTIONBAR1BUTTON9"] = {
+"SHIFT-3",
+},
+["ACTIONBUTTON3"] = {
+"3",
+},
+["ACTIONBUTTON6"] = {
+"Q",
+},
+["MULTIACTIONBAR1BUTTON11"] = {
+"SHIFT-E",
+},
+["MULTIACTIONBAR2BUTTON12"] = {
+"CTRL-BUTTON5",
+},
+["MULTIACTIONBAR2BUTTON4"] = {
+"ALT-4",
+},
+["ACTIONBUTTON12"] = {
+"`",
+},
+["ACTIONBUTTON10"] = {
+"BUTTON4",
+},
+["MULTIACTIONBAR2BUTTON1"] = {
+"ALT-1",
+},
+["ACTIONBUTTON4"] = {
+"4",
+},
+["MULTIACTIONBAR1BUTTON4"] = {
+"V",
+},
+["MULTIACTIONBAR1BUTTON10"] = {
+"SHIFT-Q",
+},
+["MULTIACTIONBAR2BUTTON6"] = {
+"SHIFT-R",
+},
+["MULTIACTIONBAR2BUTTON11"] = {
+"SHIFT-SPACE",
+},
+["ACTIONBUTTON9"] = {
+"F",
+},
+["MULTIACTIONBAR1BUTTON3"] = {
+"C",
+},
+["MULTIACTIONBAR2BUTTON5"] = {
+"SHIFT-4",
+},
+["MULTIACTIONBAR2BUTTON7"] = {
+"F1",
+},
+["MULTIACTIONBAR1BUTTON2"] = {
+"X",
+},
+["MULTIACTIONBAR2BUTTON10"] = {
+"F4",
+},
+["MULTIACTIONBAR2BUTTON8"] = {
+"F2",
+},
+["ACTIONBUTTON7"] = {
+"E",
+},
+["MULTIACTIONBAR1BUTTON1"] = {
+"Z",
+},
+["MULTIACTIONBAR2BUTTON9"] = {
+"F3",
+},
+["MULTIACTIONBAR1BUTTON8"] = {
+"SHIFT-2",
+},
+["ACTIONBUTTON1"] = {
+"1",
+},
+["ACTIONBUTTON5"] = {
+"5",
+},
+["ACTIONBUTTON11"] = {
+"BUTTON5",
+},
+["MULTIACTIONBAR2BUTTON2"] = {
+"ALT-2",
+},
+},
+["set"] = 2,
+},
+["recipes"] = {
+},
+["mail"] = {
+["items"] = {
+},
+["at"] = 1798277184,
+["count"] = 0,
+["gold"] = 0,
+},
+["auctions"] = {
+["items"] = {
+},
+["at"] = 0,
+["totalBuyout"] = 0,
+},
+["played"] = {
+["at"] = 1798282955,
+["total"] = 6970,
+["level"] = 0,
+},
+["profCache"] = {
+},
+},
 },
 }

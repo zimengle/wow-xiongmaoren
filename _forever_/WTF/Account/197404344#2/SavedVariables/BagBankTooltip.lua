@@ -13,6 +13,13 @@ BagBankTooltipDB = {
 ["bankUpdatedAt"] = 0,
 ["bankSlots"] = 0,
 },
+["三角碑"] = {
+["bank"] = {
+},
+["bankSynced"] = false,
+["bankUpdatedAt"] = 0,
+["bankSlots"] = 0,
+},
 ["重庆"] = {
 ["bankSlots"] = 104,
 ["bankUpdatedAt"] = 1798186693,

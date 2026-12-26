@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
+["session"] = 340,
 ["lastSanitation"] = 3,
-["session"] = 331,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",
@@ -213,8 +213,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/Spy/Spy.toc:68 Error loading Interface/AddOns/Spy/PetKills.lua",
-["session"] = 108,
 ["time"] = 1794882840,
+["session"] = 108,
 ["counter"] = 1,
 },
 {
@@ -259,8 +259,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'Questie'\nLua Taint: Questie\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["time"] = 1795495911,
 ["session"] = 147,
+["time"] = 1795495911,
 ["counter"] = 1,
 },
 {
@@ -305,8 +305,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1054: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1050>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1050: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1036: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["time"] = 1796140643,
 ["session"] = 199,
+["time"] = 1796140643,
 ["counter"] = 3,
 },
 {
@@ -335,8 +335,8 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:1 Interface/AddOns/GearInsight_Forever_LayerUI/LayerCredit.lua:29: '<eof>' expected near 'end'",
-["session"] = 204,
 ["time"] = 1796310273,
+["session"] = 204,
 ["counter"] = 11,
 },
 {
@@ -381,62 +381,62 @@ BugGrabberDB = {
 },
 {
 ["message"] = "LUA_WARNING: Interface/AddOns/!BugGrabber/BugGrabber.lua:-1: insecure scripts exceeded execution limit for addon !BugGrabber",
-["time"] = 1797174603,
 ["session"] = 227,
+["time"] = 1797174603,
 ["counter"] = 10,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:558: in function 'OnPreSendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:297: in function 'SendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:426: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["time"] = 1797174607,
 ["session"] = 227,
+["time"] = 1797174607,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:415: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:414>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["time"] = 1797174607,
 ["session"] = 227,
+["time"] = 1797174607,
 ["counter"] = 3,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:415: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:414>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["time"] = 1797174607,
 ["session"] = 227,
+["time"] = 1797174607,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:394: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:393>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["time"] = 1797174607,
 ["session"] = 227,
+["time"] = 1797174607,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:394: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:393>\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:565: in function 'ClearChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:448: in function 'SendMessage'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:455: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:451>\n",
-["time"] = 1797174607,
 ["session"] = 227,
+["time"] = 1797174607,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:389: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:388>\n[C]: in function 'Show'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:547: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["time"] = 1797174712,
 ["session"] = 227,
+["time"] = 1797174712,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:389: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:388>\n[C]: in function 'Show'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:547: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["time"] = 1797174712,
 ["session"] = 227,
+["time"] = 1797174712,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “RurutiaSuite”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:407: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:406>\n[C]: in function 'SetFocus'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:548: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["time"] = 1797174712,
 ["session"] = 227,
+["time"] = 1797174712,
 ["counter"] = 1,
 },
 {
 ["message"] = "LUA_WARNING: “EllesmereUIChat”的脚本已超出执行时间限制。\n|cffffd200Stack:|r\n[C]: ?\n[Interface/AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua]:213: in function 'TriggerEvent'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:407: in function <...s/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua:406>\n[C]: in function 'SetFocus'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:548: in function 'ActivateChat'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua]:489: in function 'OpenChat'\n[OPENCHAT]:1: in function <[string \"OPENCHAT\"]:1>\n",
-["time"] = 1797174712,
 ["session"] = 227,
+["time"] = 1797174712,
 ["counter"] = 4,
 },
 {
@@ -640,19 +640,19 @@ BugGrabberDB = {
 ["counter"] = 2,
 },
 {
-["message"] = "[ADDON_ACTION_FORBIDDEN] 插件 '*** ForceTaint_Strong ***' 尝试调用保护功能 'SetRaidTarget()'。",
-["time"] = 1798187834,
-["locals"] = "self=<table>\nevent=\"ADDON_ACTION_FORBIDDEN\"\naddonName=\"*** ForceTaint_Strong ***\"\naddonFunc=\"SetRaidTarget()\"\nname=\"*** ForceTaint_Strong ***\"\nbadAddons=<table>{\n *** ForceTaint_Strong ***=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
-["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'SetRaidTarget'\n[SetRaidTarget(\"target\", 8)]:1: in main chunk\n[C]: in function 'RunScript'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua]:1235: in function '?'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:271: in function 'ParseText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:296: in function 'SendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua]:27: in function <...zzard_ChatFrameBase/Shared/MacroExecutionManager.lua:20>\n[C]: in function 'UseAction'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:357: in function 'handler'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:752: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:730>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:766: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:759>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:818: in function 'SecureActionButton_OnClick'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:112: in function 'TryUseActionButton'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:157: in function <...ce/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua:146>\n[C]: ?\n[C]: in function 'ActionButtonDown'\n[ACTIONBUTTON1]:2: in function <[string \"ACTIONBUTTON1\"]:1>\n",
-["session"] = 325,
-["counter"] = 1,
-},
-{
 ["message"] = "[ADDON_ACTION_BLOCKED] 插件 'GearInsight_Forever_GroupMage' 尝试调用保护功能 'GearInsightForeverSSParty:StopMovingOrSizing()'。",
 ["time"] = 1798216250,
 ["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"GearInsight_Forever_GroupMage\"\naddonFunc=\"GearInsightForeverSSParty:StopMovingOrSizing()\"\nname=\"GearInsight_Forever_GroupMage\"\nbadAddons=<table>{\n GearInsight_Forever_GroupMage=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
 ["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'StopMovingOrSizing'\n[Interface/AddOns/GearInsight_Forever_GroupMage/SoulstoneParty.lua]:340: in function <...Ons/GearInsight_Forever_GroupMage/SoulstoneParty.lua:340>\n",
 ["session"] = 328,
+["counter"] = 2,
+},
+{
+["message"] = "[ADDON_ACTION_FORBIDDEN] 插件 '*** ForceTaint_Strong ***' 尝试调用保护功能 'SetRaidTarget()'。",
+["time"] = 1798272230,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_FORBIDDEN\"\naddonName=\"*** ForceTaint_Strong ***\"\naddonFunc=\"SetRaidTarget()\"\nname=\"*** ForceTaint_Strong ***\"\nbadAddons=<table>{\n *** ForceTaint_Strong ***=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'SetRaidTarget'\n[SetRaidTarget(\"target\", 8)]:1: in main chunk\n[C]: in function 'RunScript'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua]:1235: in function '?'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:271: in function 'ParseText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:296: in function 'SendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua]:27: in function <...zzard_ChatFrameBase/Shared/MacroExecutionManager.lua:20>\n[C]: in function 'UseAction'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:357: in function 'handler'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:752: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:730>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:766: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:759>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:818: in function 'SecureActionButton_OnClick'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:112: in function 'TryUseActionButton'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:157: in function <...ce/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua:146>\n[C]: ?\n[C]: in function 'ActionButtonDown'\n[ACTIONBUTTON1]:2: in function <[string \"ACTIONBUTTON1\"]:1>\n",
+["session"] = 333,
 ["counter"] = 2,
 },
 },
