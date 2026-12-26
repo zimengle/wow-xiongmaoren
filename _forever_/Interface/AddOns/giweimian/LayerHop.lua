@@ -22,11 +22,11 @@ LH.AFTER_INST = 0
 LH.FRESH = 300
 LH.RATIO = 1.5
 LH.HELP_MAX, LH.HELP_WIN = 5, 600
-LH.ACCEPT_WIN = 8
+LH.ACCEPT_WIN = 30
 LH.POP_DELAY = 3
 LH.CLAIMED_LINGER = 4
 LH.POP_LIVE = 90
-LH.CHAIN_MAX = 10
+LH.CHAIN_MAX = 3
 LH.SAME_AFTER = 10
 LH.SAME_FRESH = 5
 LH.CONFIRM = 15
@@ -171,9 +171,29 @@ function LH.TargetNpcs(quests)
     return ids
 end
 
-LY.AddFields(function(t, scope)
+-- GI 1.15.6 的 h7 按成功回执的时间滚动计算，不把发出的邀请算作成功。
+function LH.HelpWeek(add)
+    local d, t = LY.DB(), time()
+    local times = type(d.helpTimes) == "table" and d.helpTimes or {}
+    d.helpTimes = times
+    for i = #times, 1, -1 do
+        local at = times[i]
+        if type(at) ~= "number" or at > t or t - at >= 7 * 86400 then table.remove(times, i) end
+    end
+    if add then
+        times[#times + 1] = t
+        if #times > 99 then table.remove(times, 1) end
+    end
+    return #times
+end
+function LH.Available()
     local d = LY.DB()
-    if d.helper and not queued() and (LH.PopOn() and not (ns.QuietToday and ns.QuietToday()) or d.autoHelp == true or LH.autoAll) then t.hp = 1 end
+    return d.on and d.helper and not queued() and (LH.PopOn() and not ns.QuietToday() or d.autoHelp == true or LH.autoAll)
+end
+LY.AddFields(function(t, scope)
+    if LH.Available() then t.hp = 1 end
+    local h7 = LH.HelpWeek()
+    if h7 > 0 then t.h7 = h7 end
     t.hc = LH.HelpCount()
     if scope ~= "pub" then return end
     local qs = LH.MyQuests()
@@ -204,11 +224,15 @@ function LH.Blocked()
     if now() - (LY.leftInstanceAt or -1e9) < LH.AFTER_INST then return "afterinst" end
     if not LY.Confirmed() then return "nolayer" end
     if now() - LH.lastReq < LH.COOLDOWN then return "cooldown" end
-    if LH.pending and now() - LH.pending.t < LH.ACCEPT_WIN then return "pending" end
+    if LH.pending and not LH.pending.joinedAt then return "pending" end
     return nil
 end
 function LH.CooldownLeft() return math.max(0, math.ceil(LH.COOLDOWN - (now() - LH.lastReq))) end
-function LH.AskLeft() return 0 end
+function LH.AskLeft(name)
+    local r, t = LH.RecentHelper(name), now()
+    return math.max(0, math.ceil(math.max(LH.REASK - (t - (LH.askedAt[name] or -1e9)),
+        r and LH.RECENT_WIN - (t - r.t) or 0)))
+end
 
 -- ---------- 发起：求邀请 ----------
 local function nonce() return string.format("%x%04x", math.floor(now() * 10) % 65536, math.random(0, 65535)) end
@@ -221,7 +245,7 @@ function LH.PickHelper(list, skip)
     if type(list) ~= "table" or #list == 0 then return nil end
     local tiers = { {}, {}, {} }
     for _, peer in ipairs(list) do
-        if skip and skip[peer.name] then
+        if (skip and skip[peer.name]) or LH.AskLeft(peer.name) > 0 then
         elseif peer.hp and not peer.ig then table.insert(tiers[1], peer)
         elseif peer.hp then table.insert(tiers[2], peer)
         else table.insert(tiers[3], peer) end
@@ -261,10 +285,27 @@ function LH.SetResult(ok, text, m, z, tpl)
     LY.Flash(text, ok and 0.2 or 1, ok and 1 or 0.45, ok and 0.6 or 0.35)
     LY.dirty = true
 end
-local function sendFast(dist, msg)
-    if LY._rawSend and LY._rawSend(dist, msg) then return true end
-    LY.Queue(dist, msg, true)
-    return false
+-- 刚入频道时服务器可能返回 INVALID。给频道时间重连，换图、进队或改请别人后不补发旧请求。
+local function sendRequest(p, dist, msg, attempt)
+    if LH.pending ~= p or p.joinedAt or not LY.DB().on or now() - p.t >= LH.ACCEPT_WIN then return end
+    local m, z = LY.Mine()
+    if m ~= p.m or z ~= p.from or LY.InInstance() or (IsInGroup and IsInGroup()) then return end
+    local done, err = LY._rawSend(dist, msg)
+    local route = dist:match("^[^:]+")
+    if done and not err then
+        p.sent = true
+        local c = LH.ctx
+        if c and not c.sent then c.sent = true; LY.Stat("r") end
+        if route == "WHISPER" then LH.askedAt[p.helper] = now() end
+        LY.Log("求助已提交 " .. route .. (route == "PUB" and (" " .. tostring(LY.pubJoined)) or ""))
+        return
+    end
+    attempt = attempt or 1
+    if (not done or err == "login") and attempt < 4 and C_Timer and C_Timer.After then
+        C_Timer.After(attempt, function() sendRequest(p, dist, msg, attempt + 1) end)
+    else
+        LY.Log("求助未发出 " .. route .. " " .. tostring(err))
+    end
 end
 local function watch(p)
     LH.last = nil
@@ -279,13 +320,19 @@ local function watch(p)
         local c = LH.ctx
         if c and c.miss and StaticPopup_Visible and not StaticPopup_Visible("PARTY_INVITE") then c.miss = nil end
         local who = p.helper and tostring(p.helper):gsub("%-.*$", "")
+        local map, z = LY.Mine()
+        if map ~= p.m or z ~= p.from then
+            return LH.SetResult(false, L("地图或层码已变，已停止本轮求助。", "Map or layer changed. Request stopped."))
+        end
         if who and p.chain then p.chain.tried[p.helper] = true; p.chain.tried[who] = true end
         if who and p.chain and LH.ChainNext and LH.ChainNext(p.chain, who) then return end
-        if p == (c and c.bp) and not who and LH.AutoChain and LH.AutoChain(p) then return end
+        if p == (c and c.bp) and LH.AutoChain and LH.AutoChain(p) then return end
         local text = LH.MissText and LH.MissText(p, who) or L("没换成：没有人邀请你", "No move: nobody invited you")
-        res("t")
+        if c and c.sent then res("t") end
         LH.SetResult(false, text)
     end
+    -- 三次重试共需六秒。所有途径都没发出时，提前换人或报错。
+    C_Timer.After(7, function() if not p.sent then check() end end)
     C_Timer.After(LH.ACCEPT_WIN + 1, check)
 end
 LH.Watch = watch
@@ -319,8 +366,24 @@ function LH.Request(z)
         end
         return false, "pub", L("你没有加入公会，请先用 /giwm pub on 开启同图公共频道。", "No guild. Use /giwm pub on first.")
     end
-    if not guild and not LY.SyncPub() then
+    if pub and LY.PubPaused() then
+        if not guild then return false, "pub", L("公共频道已暂停，输入 /giwm pub on 重新加入。", "Channel paused. Use /giwm pub on to rejoin.") end
+        pub = false
+    end
+    if not guild and not LY.SyncPub() and (LY.PubPaused() or not LY.ChanReady() or not LY.ChanRoom() or not LY.PubChannel()) then
         return false, "pub", L("公共频道尚未连接，请稍后再试。输入 /giwm pub 可查看状态。", "Channel unavailable. Try again shortly or use /giwm pub for details.")
+    end
+    -- 同图只剩一两位可用帮手时，和原版一样直接发插件密语。
+    if not z and pub ~= nil and LH.Candidates then
+        local _, _, excluded = LH.Exclusions(m)
+        local list = LH.Candidates(nil, excluded)
+        if #list > 0 and #list <= 2 then
+            local who = LH.AskChain(list)
+            if who then
+                if not LH.pending.sent then return true, nil, L("正在重试发送点名求助。", "Retrying direct request.") end
+                return true, nil, string.format(L("已直接请 %s 拉你，收到邀请后请手动点「接受」。", "Asked %s directly. Click Accept when invited."), who)
+            end
+        end
     end
     local n = nonce()
     LH.lastReq = now()
@@ -331,43 +394,51 @@ function LH.Request(z)
         if #zs > 0 then xz = table.concat(zs, ","); xset = zset end
     end
     LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset }
-    newCtx(); LY.Stat("r"); LH.ctx.bp = LH.pending
+    newCtx(); LH.ctx.bp = LH.pending
     watch(LH.pending)
     LH.Track(n)
     local msg = LY.Encode("R", { m = m, z = z, f = myZ, q = firstQuest(), n = n, x = (#xn > 0) and table.concat(xn, ",") or nil, xz = xz })
-    LY.Log("我求换层 z=" .. tostring(z or "任意") .. " from=" .. tostring(myZ))
+    LY.Log("我求换层 m=" .. tostring(m) .. " z=" .. tostring(z or "任意") .. " from=" .. tostring(myZ) .. " 空闲=" .. tostring(LH.pending.free))
     local pending = LH.pending
-    if guild then sendFast("GUILD", msg) end
-    if pub then sendFast("PUB", msg) end
+    if guild then sendRequest(pending, "GUILD", msg) end
+    if pub then sendRequest(pending, "PUB", msg) end
     if pub == nil then
         LY.AskOnce("pub", { text = L("已向公会求助。是否也加入同图公共频道，分享层码和任务信息，向其他玩家求助？", "Asked your guild. Also join the public channel to share layer and quest data and ask other players?"),
             yes = L("打开公共频道", "Join channel"), no = L("只找公会", "Guild only"),
             onYes = function()
                 LY.SetPub(true)
                 if LH.pending == pending and not pending.joinedAt and LY.Mine() == m and now() - pending.t < LH.ACCEPT_WIN then
-                    LY.Queue("PUB", msg)
+                    sendRequest(pending, "PUB", msg)
                 end
             end })
     end
+    if not pending.sent then
+        return true, nil, L("正在重试发送换层求助，请稍候。", "Retrying the request. Please wait.")
+    end
+    if guild and LY.PubPaused() and LY.DB().pub then
+        return true, nil, L("公共频道已暂停，本次只向公会求助。输入 /giwm pub on 重新加入。", "Guild only. Use /giwm pub on to rejoin the public channel.")
+    end
     return true
 end
-local function reqTo(name, any)
+local function reqTo(name, any, rc)
     local why = LH.Blocked()
     if why then return false, why end
     local peer = name and LY.peers[name]
     local m, myZ = LY.Mine()
-    if not peer or not any and (peer.m ~= m or not peer.z or peer.z == myZ) then return false, "same" end
+    if not peer or now() - (peer.seen or 0) > LY.EXPIRE or not any and (peer.m ~= m or not peer.z or peer.z == myZ) then return false, "same" end
+    if LH.AskLeft(name) > 0 then return false, "dup" end
     local n = nonce()
     LH.lastReq = now()
     LH.pending = { m = m, z = not any and peer.z or nil, n = n, t = now(), from = myZ, helper = name, hop = true, any = any }
     watch(LH.pending)
-    LH.askedAt[name] = now()
     LH.Track(n, peer.full or name)
-    sendFast("WHISPER:" .. (peer.full or name), LY.Encode("R", { any = any and 1, m = peer.m, z = peer.z, f = myZ, q = not any and firstQuest() or nil, n = n, to = toName(name) }))
+    local msg = LY.Encode("R", { any = any and 1, m = peer.m, z = peer.z, f = myZ,
+        q = not any and firstQuest() or nil, n = n, to = toName(name), rc = rc and LH.HelpWeek() >= 5 and 1 or nil })
+    sendRequest(LH.pending, "WHISPER:" .. (peer.full or name), msg)
     LY.Log((any and "我请别图的 " or "我请 ") .. tostring(name) .. " 拉我 z=" .. tostring(peer.z))
     return true
 end
-function LH.RequestFrom(name) return reqTo(name) end
+function LH.RequestFrom(name, rc) return reqTo(name, false, rc) end
 function LH.RequestAny(name) return reqTo(name, true) end
 
 local function chainAsk(ch)
@@ -377,7 +448,7 @@ local function chainAsk(ch)
         if not who then return nil end
         ch.tried[who] = true
         local ok, why
-        if any then ok, why = LH.RequestAny(who) else ok, why = LH.RequestFrom(who) end
+        if any then ok, why = LH.RequestAny(who) else ok, why = LH.RequestFrom(who, ch.rc) end
         if ok then
             ch.n = ch.n + 1
             ch.asked = ch.asked or {}; ch.asked[who] = true
@@ -415,7 +486,6 @@ function LH.AskChain(list, far, z)
         LH.ctx = old
         return nil, why2 or "nobody"
     end
-    LY.Stat("r")
     return who
 end
 
@@ -936,6 +1006,7 @@ LY.handlers.D = function(t, s)
     local ok1 = t.ok == "1"
     if ok1 then
         LY.DB().helpCount = LY.DB().helpCount + 1
+        LH.HelpWeek(true)
         LY.Stat("k")
         LY.Flash(string.format(L("%s 已换到你这层", "%s is now on your layer"), who))
     end

@@ -77,23 +77,30 @@ function LC.Pub()
     for _, pe in pairs(LY.peers) do if pe.via.pub and t - pe.via.pub <= LY.EXPIRE then if pe.m == m then n = n + 1 else o = o + 1 end end end
     local id, r, i = w and LY.ChanIndex(w), (not LY.DB().pub and 1) or (not LY.ChanReady() and 2) or (not LY.ChanRoom() and 3) or 4, 0
     for x in L("开关关着|刚上线 10 秒内|聊天频道满了|等服务器回话 / 换图后稍候", "off|just logged in|channels full|waiting"):gmatch("[^|]+") do i = i + 1; if i == r then r = x end end
-    return string.format(L("频道 %s：%s", "Channel %s: %s"), tostring(w), id and string.format(L("已加入（%d 号）", "joined (#%d)"), id) or (L("未加入 · ", "not joined - ") .. r)),
-        string.format(L("备用名 x%d · 本次登录收到公共频道心跳 %d 条 · 最近 2.5 分钟：本图 %d 人（含公会会员）、别的图 %d 人 · 发送结果 %s", "alt x%d - %d heartbeats - last 2.5 min: %d here (incl. guild), %d elsewhere - send %s"), m and a[m] or 0, a.rx or 0, n, o, tostring(a.res))
+    if LY.PubPaused() then r = L("已暂停，输入 /giwm pub on 重新加入", "paused, use /giwm pub on to rejoin") end
+    local info = string.format(L("其他层可点名 %d 人 · 近 7 天帮成 %d 次 · 当前接收求助%s", "Eligible helpers %d - helped in last 7 days %d - accepting requests %s"),
+        LH.FreeHelpers(), LH.HelpWeek(), LH.Available() and L("开启", "on") or L("关闭", "off"))
+    return string.format(L("频道 %s：%s", "Channel %s: %s"), tostring(w), id and not LY.PubPaused() and string.format(L("已加入（%d 号）", "joined (#%d)"), id) or (L("未加入 · ", "not joined - ") .. r)),
+        string.format(L("备用名 x%d · 本次登录收到公共频道心跳 %d 条 · 最近 2.5 分钟：本图 %d 人（含公会会员）、别的图 %d 人 · 发送结果 %s", "alt x%d - %d heartbeats - last 2.5 min: %d here (incl. guild), %d elsewhere - send %s"), m and a[m] or 0, a.rx or 0, n, o, tostring(a.res)) .. "\n" .. info
 end
 
--- 记录被点名的时间，防止重载界面后重复打扰。
+-- 两端都记住两小时内的点名，避免重载后再找会直接忽略请求的人。
 function LC.AskRestore()
     local d = LY.DB(); local s = d.ask
     if type(s) ~= "table" then return end
     local tw, tn = time(), now()
-    for name, w in pairs(type(s.b) == "table" and s.b or {}) do
-        local ago = tw - w
-        if ago >= 0 and ago < LH.REASK and (LH.askedBy[name] or -1e9) < tn - ago then LH.askedBy[name] = tn - ago end
+    for k, list in pairs({a = LH.askedAt, b = LH.askedBy}) do
+        for name, w in pairs(type(s[k]) == "table" and s[k] or {}) do
+            local ago = tw - (tonumber(w) or 0)
+            if ago >= 0 and ago < LH.REASK and (list[name] or -1e9) < tn - ago then list[name] = tn - ago end
+        end
     end
 end
 function LC.AskSave()
     local d = LY.DB(); local tw, tn = time(), now()
-    local s = { b = {} }
-    for name, t in pairs(LH.askedBy) do if tn - t < LH.REASK then s.b[name] = math.floor(tw - (tn - t)) end end
-    d.ask = next(s.b) and s or nil
+    local s = { a = {}, b = {} }
+    for k, list in pairs({a = LH.askedAt, b = LH.askedBy}) do
+        for name, t in pairs(list) do if tn - t < LH.REASK then s[k][name] = math.floor(tw - (tn - t)) end end
+    end
+    d.ask = (next(s.a) or next(s.b)) and s or nil
 end

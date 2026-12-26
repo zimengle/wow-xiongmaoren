@@ -17,9 +17,9 @@ LycheeGroupForeverDB = {
 },
 },
 },
-["blockedLeaders"] = {
-},
 ["blockedMemberKeywords"] = {
+},
+["blockedLeaders"] = {
 },
 ["schema"] = 1,
 ["themes"] = {

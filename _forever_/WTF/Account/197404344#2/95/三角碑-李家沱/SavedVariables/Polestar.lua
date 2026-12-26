@@ -1,27 +1,114 @@
 
 PolestarCharDB = {
 ["ownShapes"] = {
+["forever/horde/03-silverpine-forest"] = "72-177064822",
 ["forever/horde/troll/01-durotar"] = "108-399072515",
 },
 ["dungeonToastBestAt"] = true,
 ["manual"] = {
+["forever/horde/03-silverpine-forest"] = {
+["1:1"] = true,
+["12:1"] = true,
+["30:2"] = true,
+["1:2"] = true,
+},
 ["forever/horde/troll/01-durotar"] = {
+["94:1"] = true,
 ["3:2"] = true,
+["68:3"] = true,
 ["15:1"] = true,
 ["43:2"] = true,
+["34:5"] = true,
 ["7:1"] = true,
-["19:3"] = true,
+["81:13"] = true,
+["44:9"] = true,
+["75:1"] = true,
 ["42:1"] = true,
 ["2:3"] = true,
-["50:1"] = true,
 ["47:2"] = true,
-["44:9"] = true,
-["34:5"] = true,
+["50:1"] = true,
+["19:3"] = true,
+["78:1"] = true,
 },
 },
 ["guideEnds"] = {
+["forever/horde/troll/01-durotar"] = true,
 },
 ["stepKeys"] = {
+["forever/horde/03-silverpine-forest"] = {
+2315310323,
+1963518416,
+2380245532,
+2475917008,
+3330558743,
+2016125146,
+2334833234,
+3961424161,
+703352256,
+3010189948,
+3521590402,
+1528164407,
+3467345861,
+105113290,
+105113290,
+105113290,
+3485168319,
+377109042,
+2910793719,
+3682257993,
+2365793083,
+761657043,
+100782276,
+691979359,
+95750683,
+1640748079,
+119075503,
+2868625236,
+691979392,
+196887582,
+2365786651,
+3540119226,
+3389931168,
+1998199794,
+1562035044,
+1274083910,
+866061714,
+3515505506,
+2979808541,
+1562035037,
+1873835505,
+255009066,
+3329828244,
+3911024225,
+681265881,
+2365788696,
+1842618942,
+691979391,
+2386379814,
+691979391,
+733573690,
+2509352140,
+4140833118,
+1833995426,
+2439723130,
+691979391,
+691979494,
+3330558747,
+2382868028,
+1963518416,
+3067253504,
+100782402,
+3204404480,
+761657170,
+515593469,
+3330558743,
+3961424161,
+3467345861,
+3485168319,
+2910793719,
+761657044,
+100631031,
+},
 ["forever/horde/troll/01-durotar"] = {
 3887177056,
 74848438,
@@ -134,38 +221,132 @@ PolestarCharDB = {
 },
 },
 ["skipped"] = {
+["forever/horde/03-silverpine-forest"] = {
+[13] = true,
+[7] = true,
+[4] = true,
+[31] = true,
+[9] = true,
+[18] = true,
+[10] = true,
+[11] = true,
+[6] = true,
+[23] = true,
+[21] = true,
+},
 ["forever/horde/troll/01-durotar"] = {
+[30] = true,
+[31] = true,
+[32] = true,
+[36] = true,
+[37] = true,
+[38] = true,
+[39] = true,
 [42] = true,
+[25] = true,
 [50] = true,
+[26] = true,
+[28] = true,
+[53] = true,
+[75] = true,
+[55] = true,
+[73] = true,
+[29] = true,
+[27] = true,
 },
 },
 ["dungeons"] = {
 },
 ["flags"] = {
 ["fp"] = {
+["瑟伯切尔，银松森林"] = true,
 },
 ["classOffered"] = {
 },
 ["started"] = {
+["forever/horde/03-silverpine-forest"] = true,
 ["forever/horde/troll/01-durotar"] = true,
 },
 ["taxi"] = {
+[10] = true,
 },
 ["inn"] = {
 ["剃刀岭"] = 6928,
 },
 ["taxiSeen"] = {
+[0] = true,
 },
 ["taxiGuid"] = "Player-6749-29097290",
 },
+["trainDueShown"] = 10,
 ["classCardSeen"] = {
+["forever/horde/troll/01-durotar:1498"] = true,
 ["forever/horde/troll/01-durotar:3065"] = true,
 },
-["when"] = {
+["guidePassed"] = {
+},
+["shapeVersions"] = {
+["forever/horde/03-silverpine-forest"] = "0.5.1",
+["forever/horde/troll/01-durotar"] = "0.5.1",
+},
+["auctionGuides"] = {
+},
+["groupFinder"] = {
+},
+["free"] = {
+["out"] = {
+},
+["from"] = "forever/horde/03-silverpine-forest",
+},
+["guideEndsV"] = 3,
+["whenPassed"] = {
+["forever/horde/03-silverpine-forest"] = {
+[13] = true,
+[7] = true,
+[4] = true,
+[31] = true,
+[9] = true,
+[18] = true,
+[10] = true,
+[11] = true,
+[6] = true,
+[23] = true,
+[21] = true,
+},
 ["forever/horde/troll/01-durotar"] = {
-[24] = true,
+[30] = true,
+[31] = true,
+[32] = true,
+[36] = true,
+[37] = true,
+[38] = true,
+[39] = true,
+[42] = true,
+[25] = true,
+[50] = true,
+[26] = true,
+[28] = true,
+[53] = true,
+[75] = true,
+[55] = true,
+[73] = true,
+[29] = true,
+[27] = true,
 },
 },
+["shapes"] = {
+["forever/horde/03-silverpine-forest"] = "72-177064822",
+["forever/horde/troll/01-durotar"] = "108-399072515",
+},
+["schema"] = 1,
+["guideDone"] = {
+["forever/horde/troll/01-durotar"] = true,
+},
+["activeTab"] = 1,
+["tabs"] = {
+"forever/horde/03-silverpine-forest",
+},
+["welcomeSeen"] = 1,
 ["qol"] = {
 ["bagButtonOwn"] = true,
 ["targetFolded"] = true,
@@ -174,74 +355,102 @@ PolestarCharDB = {
 },
 },
 ["xp"] = {
-["levelQuests"] = 2,
-["levelXP"] = 2467,
+["levelQuests"] = 5,
+["levelXP"] = 8977,
+["levelSeconds"] = 1764.857999999997,
+["level"] = 13,
+["levelKills"] = 47,
 ["splits"] = {
 {
 ["at"] = 1798272317,
 ["seconds"] = 438,
-["kills"] = 7,
 ["xp"] = 400,
 ["quests"] = 1,
+["kills"] = 7,
 },
 {
 ["at"] = 1798272766,
 ["seconds"] = 449,
-["kills"] = 9,
 ["xp"] = 900,
 ["quests"] = 3,
+["kills"] = 9,
 },
 {
 ["at"] = 1798273291,
 ["seconds"] = 525,
-["kills"] = 23,
 ["xp"] = 1400,
 ["quests"] = 0,
+["kills"] = 23,
 },
 {
 ["at"] = 1798273690,
 ["seconds"] = 399,
-["kills"] = 4,
 ["xp"] = 2100,
 ["quests"] = 5,
+["kills"] = 4,
 },
 {
 ["at"] = 1798274265,
 ["seconds"] = 574,
-["kills"] = 33,
 ["xp"] = 2800,
 ["quests"] = 2,
+["kills"] = 33,
 },
 {
 ["at"] = 1798276414,
 ["seconds"] = 1274,
-["kills"] = 16,
 ["xp"] = 3600,
 ["quests"] = 8,
+["kills"] = 16,
 },
 {
 ["at"] = 1798277667,
 ["seconds"] = 1224,
-["xp"] = 4500,
-["quests"] = 4,
 ["kills"] = 41,
+["quests"] = 4,
+["xp"] = 4500,
 },
 {
 ["at"] = 1798282955,
 ["seconds"] = 1878,
-["quests"] = 2,
-["xp"] = 5400,
 ["kills"] = 59,
+["xp"] = 5400,
+["quests"] = 2,
+},
+{
+["at"] = 1798289832,
+["seconds"] = 1111,
+["xp"] = 6500,
+["quests"] = 8,
+["kills"] = 23,
+},
+{
+["at"] = 1798292171,
+["seconds"] = 2339,
+["xp"] = 7600,
+["quests"] = 3,
+["kills"] = 63,
+},
+{
+["at"] = 1798299121,
+["seconds"] = 2794,
+["quests"] = 13,
+["xp"] = 8800,
+["kills"] = 36,
+},
+{
+["at"] = 1798301566,
+["seconds"] = 2445,
+["quests"] = 10,
+["xp"] = 10100,
+["kills"] = 65,
 },
 },
-["level"] = 9,
-["levelKills"] = 22,
-["levelSeconds"] = 803.5499999999993,
 },
 ["questLoot"] = {
 ["used"] = {
 },
-["seq"] = 1,
+["seq"] = 3,
 ["seen"] = {
 },
 },
@@ -250,37 +459,37 @@ PolestarCharDB = {
 ["buttonPos"] = {
 "TOPLEFT",
 "BOTTOMLEFT",
-1441.074096679688,
-1064.0341796875,
+1740.84423828125,
+1075.681884765625,
 },
 ["keptRanks"] = {
 },
 },
-["shapeVersions"] = {
-["forever/horde/troll/01-durotar"] = "0.5.1",
+["classTrainVisit"] = 12,
+["dungeonToastSeen"] = {
 },
-["whenPassed"] = {
+["groupQuests"] = {
+},
+["guide"] = "forever/horde/03-silverpine-forest",
+["classTrainLevel"] = 12,
+["guideMarked"] = {
+},
+["pinnedQuests"] = {
+},
+["questXPOff"] = {
+},
+["when"] = {
+["forever/horde/03-silverpine-forest"] = {
+[3] = true,
+[22] = true,
+},
 ["forever/horde/troll/01-durotar"] = {
-[42] = true,
-[50] = true,
+[99] = true,
+[24] = true,
+[100] = true,
+[102] = true,
+[71] = true,
 },
-},
-["classTrainLevel"] = 6,
-["free"] = {
-["from"] = "forever/horde/troll/01-durotar",
-["out"] = {
-},
-},
-["schema"] = 1,
-["guidePassed"] = {
-},
-["shapes"] = {
-["forever/horde/troll/01-durotar"] = "108-399072515",
-},
-["trainDueShown"] = 8,
-["guideDone"] = {
-},
-["timedAccepts"] = {
 },
 ["materials"] = {
 ["mail"] = {
@@ -292,36 +501,15 @@ PolestarCharDB = {
 ["bank"] = {
 },
 },
-["ui"] = {
-["favoriteGuides"] = {
+["timedAccepts"] = {
 },
-["pickerSelected"] = "forever/horde/troll/01-durotar",
-["recentGuides"] = {
-"forever/horde/troll/01-durotar",
-},
-},
-["auctionGuides"] = {
-},
-["classTrainVisit"] = 6,
-["dungeonToastSeen"] = {
-},
-["groupQuests"] = {
-},
-["guideMarked"] = {
-},
-["groupFinder"] = {
-},
-["guide"] = "forever/horde/troll/01-durotar",
-["pinnedQuests"] = {
-},
-["questXPOff"] = {
-},
-["guideEndsV"] = 3,
-["tabs"] = {
-"forever/horde/troll/01-durotar",
-},
-["activeTab"] = 1,
 ["trainDetails"] = {
+["forever/horde/03-silverpine-forest"] = {
+[65] = "zone:1454",
+[25] = "zone:1420",
+[12] = "zone:1454",
+[51] = "zone:1458",
+},
 ["forever/horde/troll/01-durotar"] = {
 [81] = "zone:1411",
 [7] = "zone:1411",
@@ -340,7 +528,15 @@ PolestarCharDB = {
 [58] = "zone:1411",
 },
 },
-["welcomeSeen"] = 1,
+["ui"] = {
+["pickerSelected"] = "forever/horde/troll/01-durotar",
+["favoriteGuides"] = {
+},
+["recentGuides"] = {
+"forever/horde/03-silverpine-forest",
+"forever/horde/troll/01-durotar",
+},
+},
 ["instanceRuns"] = {
 },
 }

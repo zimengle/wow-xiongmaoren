@@ -16,19 +16,19 @@ LycheeGroupForeverPrefsDB = {
 ["selectedActivities"] = {
 },
 ["maxLevel"] = false,
-["lycheeOnly"] = false,
+["includedClasses"] = {
+},
 ["dps"] = false,
 ["friendsOnly"] = false,
 ["minMembers"] = false,
 ["sameClassRoleTarget"] = false,
 ["bloodlust"] = false,
 ["minLevel"] = false,
-["healer"] = false,
-["sortDescending"] = false,
 ["onlySelectedDungeons"] = false,
+["sortDescending"] = false,
+["healer"] = false,
 ["guildOnly"] = false,
-["includedClasses"] = {
-},
+["lycheeOnly"] = false,
 },
 ["settings.applyNote"] = "戒律牧",
 ["settings.find.category"] = "114",
@@ -54,7 +54,8 @@ LycheeGroupForeverPrefsDB = {
 ["soloRole"] = {
 },
 ["maxLevel"] = false,
-["lycheeOnly"] = true,
+["includedClasses"] = {
+},
 ["dps"] = false,
 ["friendsOnly"] = false,
 ["minMembers"] = false,
@@ -64,8 +65,7 @@ LycheeGroupForeverPrefsDB = {
 ["healer"] = false,
 ["sortDescending"] = true,
 ["bloodlust"] = false,
-["includedClasses"] = {
-},
+["lycheeOnly"] = true,
 ["guildOnly"] = false,
 },
 ["layout.tables.findResults.sortKey"] = "members",

@@ -20,3 +20,17 @@ X: 0
 Y: 0
 W: 1275
 H: 960
+Frame: DungeonsForeverMapWindow
+FrameLevel: 400
+Anchor: CENTER
+X: -1
+Y: 0
+W: 1201
+H: 635
+Frame: DungeonsForeverMapMiniShell
+FrameLevel: 0
+Anchor: RIGHT
+X: 0
+Y: 94
+W: 378
+H: 254

@@ -1,8 +1,8 @@
 
 OpenMapCharDB = {
 ["worldmap"] = {
-["flightsKnownV"] = 2,
-["cvars"] = {
+["flightsKnown"] = {
+["瑟伯切尔，银松森林"] = true,
 },
 ["hearthstone"] = {
 ["map"] = 1411,
@@ -10,5 +10,8 @@ OpenMapCharDB = {
 ["name"] = "剃刀岭",
 ["y"] = 0.4172235131263733,
 },
+["cvars"] = {
+},
+["flightsKnownV"] = 2,
 },
 }

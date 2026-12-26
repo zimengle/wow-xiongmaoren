@@ -523,6 +523,7 @@ LY.pubJoined = nil
 LY.pubAlt = {}
 local ALT_BACK = 600
 local pubPaused
+function LY.PubPaused() return pubPaused end
 function LY.PubChannel()
     local m = myMap()
     if type(m) ~= "number" then return nil end
@@ -530,8 +531,13 @@ function LY.PubChannel()
     return "GIFM" .. m .. (LY.pubAlt[m] and ("x" .. LY.pubAlt[m]) or "")
 end
 local leftAt = {}
+local deferredLeave
 local function leave(name, any)
-    if name and LeaveChannelByName and (chanIndex(name) or any and now() - (leftAt[name] or -999) > 600) then leftAt[name] = now(); pcall(LeaveChannelByName, name); return true end
+    if not name or not LeaveChannelByName then return end
+    if not chanIndex(name) and not (any and now() - (leftAt[name] or -999) > 600) then return end
+    if inCombat() then deferredLeave = true; return end
+    leftAt[name] = now()
+    return pcall(LeaveChannelByName, name)
 end
 function LY.SyncPub()
     local d = LY.DB()
@@ -609,9 +615,11 @@ function LY.OnNotice(kind, chan)
     local base = chan:gsub("^%d+%.%s*", "")
     if now() - (leftAt[base] or -99) < 15 then return false end
     if base == LY.GatherChannel() then LY.SetGather(nil); ns.Print(L("已退出集合频道", "Left gather channel")); return true end
+    if base ~= LY.pubJoined and base ~= LY.PubChannel() then return false end
     if LY.pubJoined == base then LY.pubJoined = nil end
     if not LY.DB().pub or pubPaused then return false end
     pubPaused = true; LY.dirty = true
+    LY.Log("频道已退出 " .. base .. "，公共求助暂停，/giwm pub on 可恢复")
     ns.Print(L("已退出公共频道，这次登录不再自动加入（一直关：/giwm pub off）", "Left public channel (/giwm pub off)"))
     return true
 end
@@ -636,21 +644,22 @@ end
 LY._queue = queue
 
 local function rawSend(dist, msg)
-    if not LY.DB().on then return true end
+    -- 第一个返回值供普通消息队列判断是否出队，第二个值区分丢弃和实际提交。
+    if not LY.DB().on then return true, "off" end
     local fn = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
-    if not fn then return false end
+    if not fn then return false, "api" end
     local ok, res
     if dist == "GUILD" then
-        if not (IsInGuild and IsInGuild()) then return true end
+        if not (IsInGuild and IsInGuild()) then return true, "noguild" end
         ok, res = pcall(fn, PREFIX, msg, "GUILD")
     elseif dist == "GATHER" or dist == "PUB" then
-        if dist == "PUB" and not (LY.DB().pub and LY.DB().on and not pubPaused) then return true end
+        if dist == "PUB" and not (LY.DB().pub and not pubPaused) then return true, "paused" end
         local name = (dist == "PUB") and LY.PubChannel() or LY.GatherChannel()
-        if not name then return true end
-        if dist == "PUB" and inInstance() then return true end
-        if not chanIndex(name) and not LY.ChanReady() then return true end
+        if not name then return true, "nochannel" end
+        if dist == "PUB" and inInstance() then return true, "instance" end
+        if not chanIndex(name) and not LY.ChanReady() then return true, "login" end
         if dist == "PUB" then
-            if not LY.SyncPub() then return false end
+            if not LY.SyncPub() then return false, "joining" end
         elseif not joinChannel(name) then return false end
         ok, res = pcall(fn, PREFIX, msg, "CHANNEL", chanIndex(name))
         local a = LY.pubAlt
@@ -666,7 +675,8 @@ local function rawSend(dist, msg)
         return true
     end
     local success = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success or 0
-    return ok and (res == nil or res == true or res == success)
+    if ok and (res == nil or res == true or res == success) then return true end
+    return false, ok and tostring(res) or "error"
 end
 
 LY._rawSend = rawSend
@@ -674,7 +684,13 @@ LY._rawSend = rawSend
 LY.fieldHooks = {}
 function LY.AddFields(fn) LY.fieldHooks[#LY.fieldHooks + 1] = fn end
 function LY.Encode(kind, t)
-    if kind == "R" then t.hn = math.min(999, LY.DB().helpCount) end
+    if kind == "R" then
+        local d = LY.DB()
+        t.hn = math.min(999, d.helpCount)
+        t.h7 = ns.LayerHop.HelpWeek()
+        -- 与 GI LayerCredit 一致，求助报互助开关；心跳才按排队、弹窗和自动邀请判断当前可用性。
+        t.hp = d.on and d.helper and 1 or nil
+    end
     local parts = { kind }
     local keys = {}
     for k in pairs(t) do keys[#keys + 1] = k end
@@ -767,7 +783,7 @@ function LY.Handle(msg, sender, via)
         p.r, p.ld, p.lv, p.hp, p.inst = tonumber(t.r), t.ld == "1", tonumber(t.lv), t.hp == "1", t.i == "1"
         p.cl = (type(t.cl) == "string" and t.cl:match("^%u+$")) and t.cl or nil
         p.ig = t.g == "1"
-        p.hc = tonumber(t.hc)
+        p.hc, p.rb = tonumber(t.hc), t.rb == "1"
         if type(t.x) == "string" then
             for a1, b1, a2, b2 in t.x:gmatch("(%d+):(%d+)_(%d+):(%d+)") do
                 pcall(LY.XLearn, tonumber(a1), tonumber(b1), tonumber(a2), tonumber(b2), s)
@@ -1026,6 +1042,11 @@ function LY.ViaOf(dist, chanName, chanIdx)
 end
 
 ev:SetScript("OnEvent", function(_, e, a1, a2, a3, a4, a5, a6, a7, a8)
+    if e == "PLAYER_REGEN_ENABLED" and deferredLeave then
+        -- 脱战时按当前地图和开关重新判断，避免退出已经重新需要的频道。
+        deferredLeave = nil
+        pcall(LY.SyncPub)
+    end
     if not LY.DB().on then return end
     if e == "CHAT_MSG_ADDON" then
         if a1 ~= PREFIX then return end

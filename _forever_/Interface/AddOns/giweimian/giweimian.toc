@@ -3,7 +3,7 @@
 ## Notes: Layer orb, guild and public layer sharing, and layer hop requests. /giwm
 ## Notes-zhCN: 位面小球、公会与同图玩家位面共享、换层求助。输入 /giwm 打开面板。
 ## Author: giweimian (based on GearInsight Forever 1.11.1)
-## Version: 1.0.0
+## Version: 1.0.1
 ## SavedVariables: giweimianDB
 ## IconTexture: Interface\Icons\Spell_Arcane_PortalOrgrimmar
 

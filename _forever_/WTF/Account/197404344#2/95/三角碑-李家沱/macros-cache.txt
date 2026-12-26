@@ -1,6 +1,7 @@
 VER 3 0100000000000005 "GV冲锋拦截" "INV_Misc_QuestionMark"
 #showtooltip [combat] 拦截; 冲锋
 /startattack
+/cast [nocombat,nostance:1] 战斗姿态
 /cast [combat,nostance:3] 狂暴姿态
 /cast [combat] 拦截; 冲锋
 END
@@ -14,10 +15,19 @@ VER 3 010000000000000A "GV嘲讽" "INV_Misc_QuestionMark"
 /cast [nostance:2] 防御姿态
 /cast [@mouseover,harm,nodead][] 嘲讽
 END
+VER 3 010000000000000D "GV复仇" "INV_Misc_QuestionMark"
+#showtooltip 复仇
+/startattack
+/cast 复仇
+END
 VER 3 0100000000000004 "GV打断" "INV_Misc_QuestionMark"
 #showtooltip
 /stopcasting
 /cast [stance:3] 拳击; [equipped:盾牌] 盾击; 狂暴姿态
+END
+VER 3 010000000000000E "GV指向嘲讽" "INV_Misc_QuestionMark"
+#showtooltip 嘲讽
+/cast [@mouseover,harm,nodead][] 嘲讽
 END
 VER 3 0100000000000003 "GV旋风" "INV_Misc_QuestionMark"
 #showtooltip 旋风斩
@@ -31,6 +41,16 @@ VER 3 0100000000000007 "GV狂暴之怒" "INV_Misc_QuestionMark"
 #showtooltip 狂暴之怒
 /cast [nostance:3] 狂暴姿态
 /cast 狂暴之怒
+END
+VER 3 010000000000000F "GV盾击" "INV_Misc_QuestionMark"
+#showtooltip 盾击
+/stopcasting
+/cast 盾击
+END
+VER 3 010000000000000C "GV盾猛" "INV_Misc_QuestionMark"
+#showtooltip 盾牌猛击
+/startattack
+/cast 盾牌猛击
 END
 VER 3 0100000000000006 "GV破胆" "INV_Misc_QuestionMark"
 #showtooltip 破胆怒吼

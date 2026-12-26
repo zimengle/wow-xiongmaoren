@@ -2,6 +2,22 @@
 LFGEnhancedCharacterDB = {
 ["playerRoles"] = {
 },
+["classFilters"] = {
+},
+["searchLanguages"] = {
+["zhCN"] = true,
+},
+["playstyles"] = {
+true,
+true,
+true,
+true,
+},
+["autoMatch"] = false,
+["roles"] = {
+},
+["openings"] = {
+},
 ["listingSort"] = {
 ["group"] = {
 },
@@ -10,31 +26,34 @@ LFGEnhancedCharacterDB = {
 ["whispers"] = {
 },
 },
-["searchLanguages"] = {
-["zhCN"] = true,
-},
-["classFilters"] = {
-},
-["playstyles"] = {
-true,
-true,
-true,
-true,
-},
-["roles"] = {
-},
-["openings"] = {
-},
-["useStandardBrowse"] = false,
-["autoMatch"] = false,
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
+{
+["id"] = "whisper:我修道 穿越",
+["messages"] = {
+{
+["text"] = "3q",
+["outgoing"] = true,
+},
+},
+["name"] = "我修道 穿越",
+},
+{
+["id"] = "whisper:甘道夫 狂暴法师",
+["name"] = "甘道夫 狂暴法师",
+["messages"] = {
+{
+["text"] = "草泥嘛",
+["outgoing"] = true,
+},
+},
+},
 },
 ["contacts"] = {
 {
 ["isLFG"] = false,
-["comment"] = "你真的安心练战士么",
+["comment"] = "- -",
 ["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
 ["class"] = "SHAMAN",
 ["waitingUnread"] = true,
@@ -77,6 +96,38 @@ LFGEnhancedWhisperDB = {
 },
 {
 ["text"] = "你真的安心练战士么",
+["outgoing"] = false,
+},
+{
+["text"] = "打了多久了",
+["outgoing"] = true,
+},
+{
+["text"] = "我今天2小时全通",
+["outgoing"] = true,
+},
+{
+["text"] = "差不多",
+["outgoing"] = false,
+},
+{
+["text"] = "。",
+["outgoing"] = true,
+},
+{
+["text"] = "那个看装备的插件命令是多少啊",
+["outgoing"] = false,
+},
+{
+["text"] = "我儿才晓得你在说啥子",
+["outgoing"] = true,
+},
+{
+["text"] = "我说你狗脸摩托 不脱科学",
+["outgoing"] = true,
+},
+{
+["text"] = "- -",
 ["outgoing"] = false,
 },
 },
