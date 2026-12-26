@@ -30,8 +30,7 @@ ns.RegisterPoints(ns.ELWYNNFOREST, {
 			286748, -- Bristlebark Bow
 		},
 	},
-	[31606480] = { -- Morgaine the Sly
-		-- [31106550, 31206520, 31406440, 31606440, 31606480, 31706590]
+	[30766482] = { -- Morgaine the Sly
 		quest=nil,
 		npc=99,
 		loot={

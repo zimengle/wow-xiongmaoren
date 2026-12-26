@@ -64,6 +64,7 @@ ns.RegisterPoints(ns.DUSKWOOD, {
 	[16602850] = {quest=78147, loot={209849}, inbag=209849}, -- Crimes Against Anatomy
 }, BOOK)
 ns.RegisterPoints(ns.LOCHMODAN, {
+	[35514895] = {quest=79093, loot={208860}, inbag=208860}, -- Rumi of Gnomeregan: The Collected Works
 	[77401400] = {quest=78148, loot={209850}, inbag=209850}, -- Runes of the Sorcerer-Kings
 }, BOOK)
 ns.RegisterPoints(ns.WETLANDS, {

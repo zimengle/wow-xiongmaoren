@@ -4,10 +4,16 @@ ns.RegisterPoints(ns.STRANGLETHORNVALE, {
 	[34602260] = { -- Gluggle
 		quest=nil,
 		npc=14487,
+		loot={
+			281750, -- Murloc Oracle's Dagger
+		},
 	},
 	[51401820] = { -- High Priestess Hai'watna
 		quest=nil,
 		npc=11383,
+		loot={
+			286640, -- High Priestess's Kilt
+		},
 	},
 	[33806460] = { -- Kurmokk
 		quest=nil,
@@ -37,6 +43,9 @@ ns.RegisterPoints(ns.STRANGLETHORNVALE, {
 		-- [25007030, 25207080, 26607500]
 		quest=nil,
 		npc=14490,
+		loot={
+			281891, -- Fishscale Hauberk
+		},
 	},
 	[36402740] = { -- Roloch
 		quest=nil,

@@ -49,6 +49,9 @@ ns.RegisterPoints(ns.ASHENVALE, {
 	[53406240] = { -- Oakpaw
 		quest=nil,
 		npc=10640,
+		loot={
+			284696, -- Carved Furbolg Tooth
+		},
 	},
 	[78804540] = { -- Prince Raze
 		-- [77204620, 78404240, 78404260, 78804540, 79004560, 79604580]

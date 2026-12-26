@@ -2,7 +2,7 @@
 ## Title: HandyNotes: WoW Forever
 ## Notes: Where are the hidden treasures in WoW Forever?
 ## Author: Kemayo
-## Version: v7
+## Version: v8
 ## IconTexture: Interface\Icons\Ability_Spy
 ## DefaultState: enabled
 ## X-Category: Map

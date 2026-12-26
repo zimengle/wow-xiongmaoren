@@ -18,16 +18,9 @@ LFGEnhancedCharacterDB = {
 ["whispers"] = {
 },
 },
+["autoMatch"] = false,
 ["searchLanguages"] = {
 ["zhCN"] = true,
-},
-["autoMatch"] = false,
-["minLevel"] = 60,
-["classFilters"] = {
-},
-["roles"] = {
-},
-["openings"] = {
 },
 ["maxLevel"] = 60,
 ["playstyles"] = {
@@ -36,6 +29,13 @@ true,
 true,
 true,
 },
+["roles"] = {
+},
+["openings"] = {
+},
+["classFilters"] = {
+},
+["minLevel"] = 60,
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {

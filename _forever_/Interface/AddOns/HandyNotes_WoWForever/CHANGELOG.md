@@ -1,5 +1,10 @@
 # Changelog
 
+## Changed in v8
+
+* Added a lot of loot to rares
+* Added two missing rares to Plaguelands
+
 ## Changed in v7
 
 * Show boats, zeppelins, skyships and the Deeprun Tram, with the route on hover; right-click one to open its destination's map

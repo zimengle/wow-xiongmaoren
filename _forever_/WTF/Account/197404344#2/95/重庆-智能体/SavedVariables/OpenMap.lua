@@ -1,6 +1,18 @@
 
 OpenMapCharDB = {
 ["worldmap"] = {
+["flightsKnownV"] = 2,
+["cvars"] = {
+},
+["entered"] = {
+[249] = true,
+[3052] = true,
+[229] = true,
+[329] = true,
+[289] = true,
+[429] = true,
+[2981] = true,
+},
 ["flightsKnown"] = {
 ["棘齿城，贫瘠之地"] = true,
 ["石爪峰，石爪山"] = true,
@@ -25,28 +37,16 @@ OpenMapCharDB = {
 ["铁炉堡，丹莫罗"] = true,
 ["月光林地"] = true,
 ["马绍尔营地，安戈洛环形山"] = true,
-["夜色镇，暮色森林"] = true,
-["鲁瑟兰村，泰达希尔"] = true,
-["塞拉摩，尘泥沼泽"] = true,
-["米奈希尔港，湿地"] = true,
 ["避难谷地，阿拉希高地"] = true,
+["鲁瑟兰村，泰达希尔"] = true,
+["米奈希尔港，湿地"] = true,
+["塞拉摩，尘泥沼泽"] = true,
+["夜色镇，暮色森林"] = true,
 ["哨兵岭，西部荒野"] = true,
 ["守望堡，诅咒之地"] = true,
 ["湖畔镇，赤脊山"] = true,
 ["摩根的岗哨，燃烧平原"] = true,
 ["瑟银哨塔，灼热峡谷"] = true,
 },
-["entered"] = {
-[249] = true,
-[3052] = true,
-[229] = true,
-[329] = true,
-[2981] = true,
-[289] = true,
-[429] = true,
-},
-["cvars"] = {
-},
-["flightsKnownV"] = 2,
 },
 }
