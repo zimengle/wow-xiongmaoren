@@ -1,6 +1,6 @@
 
 g_auctionHouseFilters = {
-["maxLevel"] = 11,
+["maxLevel"] = 15,
 ["minLevel"] = 10,
 ["filters"] = {
 false,

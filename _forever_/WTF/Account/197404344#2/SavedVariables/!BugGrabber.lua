@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
 ["lastSanitation"] = 3,
-["session"] = 345,
+["session"] = 347,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",
@@ -654,6 +654,14 @@ BugGrabberDB = {
 ["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'SetRaidTarget'\n[SetRaidTarget(\"target\", 8)]:1: in main chunk\n[C]: in function 'RunScript'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua]:1235: in function '?'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:271: in function 'ParseText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:296: in function 'SendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua]:27: in function <...zzard_ChatFrameBase/Shared/MacroExecutionManager.lua:20>\n[C]: in function 'UseAction'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:357: in function 'handler'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:752: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:730>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:766: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:759>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:818: in function 'SecureActionButton_OnClick'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:112: in function 'TryUseActionButton'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:157: in function <...ce/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua:146>\n[C]: ?\n[C]: in function 'ActionButtonDown'\n[ACTIONBUTTON1]:2: in function <[string \"ACTIONBUTTON1\"]:1>\n",
 ["session"] = 333,
 ["counter"] = 2,
+},
+{
+["message"] = "[ADDON_ACTION_BLOCKED] 插件 'EllesmereUIBlizzardSkin' 尝试调用保护功能 'CancelLogout()'。",
+["time"] = 1798344422,
+["locals"] = "self=<table>\nevent=\"ADDON_ACTION_BLOCKED\"\naddonName=\"EllesmereUIBlizzardSkin\"\naddonFunc=\"CancelLogout()\"\nname=\"EllesmereUIBlizzardSkin\"\nbadAddons=<table>{\n EllesmereUIBlizzardSkin=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
+["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'CancelLogout'\n[Interface/AddOns/Blizzard_StaticPopup_Game/GameDialogDefs.lua]:1459: in function 'OnHide'\n[Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua]:644: in function 'StaticPopup_OnHide'\n[Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.lua]:767: in function <...face/AddOns/Blizzard_StaticPopup_Game/GameDialog.lua:766>\n[C]: ?\n[C]: in function 'Hide'\n[Interface/AddOns/Blizzard_StaticPopup/StaticPopup.lua]:752: in function 'StaticPopup_OnClick'\n[Interface/AddOns/Blizzard_StaticPopup_Game/GameDialog.lua]:56: in function <...face/AddOns/Blizzard_StaticPopup_Game/GameDialog.lua:54>\n",
+["session"] = 346,
+["counter"] = 1,
 },
 },
 }

@@ -1,8 +1,6 @@
 
 LycheeGroupForeverDB = {
 ["settings"] = {
-["settings.guideSeen"] = true,
-["settings.defaultAccountBindingSet"] = true,
 ["settings.find.favorites"] = {
 {
 ["selectedActivities"] = {
@@ -15,6 +13,14 @@ LycheeGroupForeverDB = {
 [1000838] = true,
 },
 },
+},
+["settings.guideSeen"] = true,
+["settings.defaultAccountBindingSet"] = true,
+["layout.floating.position"] = {
+["y"] = -114.9087448120117,
+["x"] = 0,
+["point"] = "TOPLEFT",
+["relativePoint"] = "TOPLEFT",
 },
 },
 ["blockedMemberKeywords"] = {

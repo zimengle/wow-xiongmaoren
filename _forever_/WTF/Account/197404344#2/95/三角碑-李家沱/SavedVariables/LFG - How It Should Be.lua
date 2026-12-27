@@ -4,9 +4,6 @@ LFGEnhancedCharacterDB = {
 },
 ["classFilters"] = {
 },
-["searchLanguages"] = {
-["zhCN"] = true,
-},
 ["playstyles"] = {
 true,
 true,
@@ -14,6 +11,9 @@ true,
 true,
 },
 ["autoMatch"] = false,
+["searchLanguages"] = {
+["zhCN"] = true,
+},
 ["roles"] = {
 },
 ["openings"] = {
@@ -30,14 +30,24 @@ true,
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
 {
+["id"] = "whisper:自诩 正義",
+["name"] = "自诩 正義",
+["messages"] = {
+{
+["text"] = "那个 老哥，想麻烦你加个力量祝福",
+["outgoing"] = true,
+},
+},
+},
+{
 ["id"] = "whisper:我修道 穿越",
+["name"] = "我修道 穿越",
 ["messages"] = {
 {
 ["text"] = "3q",
 ["outgoing"] = true,
 },
 },
-["name"] = "我修道 穿越",
 },
 {
 ["id"] = "whisper:甘道夫 狂暴法师",
@@ -51,6 +61,110 @@ LFGEnhancedWhisperDB = {
 },
 },
 ["contacts"] = {
+{
+["isLFG"] = true,
+["messages"] = {
+{
+["text"] = "RFC招募heals",
+["fromFinder"] = true,
+["outgoing"] = true,
+},
+{
+["text"] = "收到力量祝福啦，谢谢老哥！",
+["outgoing"] = true,
+},
+},
+["id"] = "whisper:阿和嗄好 啊哈有",
+["class"] = "PALADIN",
+["waitingUnread"] = false,
+["name"] = "阿和嗄好 啊哈有",
+["className"] = "圣骑士",
+["unread"] = 0,
+["level"] = 16,
+["lastActivity"] = "怒焰裂谷",
+["hasLFGOutgoing"] = true,
+},
+{
+["isLFG"] = true,
+["messages"] = {
+{
+["text"] = "RFC招募dps",
+["fromFinder"] = true,
+["outgoing"] = true,
+},
+},
+["id"] = "whisper:小龙珠开飞船 矫",
+["class"] = "HUNTER",
+["waitingUnread"] = false,
+["name"] = "小龙珠开飞船 矫",
+["className"] = "猎人",
+["unread"] = 0,
+["level"] = 15,
+["lastActivity"] = "怒焰裂谷",
+["hasLFGOutgoing"] = true,
+},
+{
+["isLFG"] = true,
+["messages"] = {
+{
+["text"] = "RFC招募heals",
+["fromFinder"] = true,
+["outgoing"] = true,
+},
+},
+["id"] = "whisper:是 珊",
+["class"] = "DRUID",
+["waitingUnread"] = false,
+["name"] = "是 珊",
+["className"] = "德鲁伊",
+["unread"] = 0,
+["level"] = 16,
+["lastActivity"] = "怒焰裂谷",
+["hasLFGOutgoing"] = true,
+},
+{
+["isLFG"] = true,
+["messages"] = {
+{
+["text"] = "RFC招募heals",
+["fromFinder"] = true,
+["outgoing"] = true,
+},
+},
+["id"] = "whisper:luna zhang",
+["class"] = "PRIEST",
+["waitingUnread"] = false,
+["name"] = "Luna Zhang",
+["className"] = "牧师",
+["unread"] = 0,
+["level"] = 16,
+["lastActivity"] = "怒焰裂谷",
+["hasLFGOutgoing"] = true,
+},
+{
+["isLFG"] = true,
+["messages"] = {
+{
+["text"] = "求组RFC，15级Warrior，DPS",
+["fromFinder"] = true,
+["outgoing"] = true,
+},
+{
+["text"] = "坦",
+["fromFinder"] = true,
+["outgoing"] = true,
+},
+},
+["id"] = "whisper:燕归 来",
+["class"] = "PRIEST",
+["waitingUnread"] = false,
+["name"] = "燕归 来",
+["className"] = "牧师",
+["unread"] = 0,
+["level"] = 14,
+["lastActivity"] = "怒焰裂谷",
+["hasLFGOutgoing"] = true,
+},
 {
 ["isLFG"] = false,
 ["comment"] = "- -",

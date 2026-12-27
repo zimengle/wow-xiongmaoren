@@ -55,8 +55,8 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["iconHeight"] = 30,
-["menuDirection"] = "AUTO",
+["spacing"] = 1,
+["slot"] = "LAST",
 ["order"] = {
 1494,
 19883,
@@ -74,11 +74,11 @@ RurutiaSuiteDB = {
 ["y"] = -350,
 ["x"] = 0,
 ["alignment"] = "CENTER",
-["spacing"] = 1,
+["iconHeight"] = 30,
 ["iconWidth"] = 30,
 ["perLine"] = 9,
 ["useAspectStyle"] = true,
-["slot"] = "LAST",
+["menuDirection"] = "AUTO",
 },
 },
 },
@@ -121,11 +121,11 @@ RurutiaSuiteDB = {
 ["仓库 - 存放"] = {
 ["session"] = {
 ["lastXP"] = 55,
-["startTime"] = 1796563261,
-["playedAt"] = 1796564261,
 ["lastXPMax"] = 400,
-["totalPlayed"] = 2565,
 ["levelPlayed"] = 2565,
+["startTime"] = 1796563261,
+["totalPlayed"] = 2565,
+["playedAt"] = 1796564261,
 },
 },
 ["露露缇娅 - 嗷呜"] = {
@@ -165,12 +165,10 @@ RurutiaSuiteDB = {
 },
 ["三角碑 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 8977,
-["gainedXP"] = 24123,
-["playedAt"] = 1798301567,
-["startTime"] = 1798297425,
-["totalPlayed"] = 15722,
-["lastXPMax"] = 11400,
+["lastXP"] = 6797,
+["gainedXP"] = 1643,
+["startTime"] = 1798344668,
+["lastXPMax"] = 16000,
 },
 },
 },

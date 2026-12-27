@@ -1,7 +1,6 @@
 VER 3 0100000000000005 "GV冲锋拦截" "INV_Misc_QuestionMark"
 #showtooltip [combat] 拦截; 冲锋
 /startattack
-/cast [nocombat,nostance:1] 战斗姿态
 /cast [combat,nostance:3] 狂暴姿态
 /cast [combat] 拦截; 冲锋
 END
