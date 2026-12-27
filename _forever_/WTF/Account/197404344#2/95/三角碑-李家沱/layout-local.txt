@@ -2,7 +2,7 @@ Version: 1
 Frame: DcrMUFsContainer
 FrameLevel: 1
 Anchor: CENTER
-X: -352
+X: -505
 Y: 151
 W: 20
 H: 20

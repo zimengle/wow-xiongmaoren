@@ -2,22 +2,6 @@
 LFGEnhancedCharacterDB = {
 ["playerRoles"] = {
 },
-["classFilters"] = {
-},
-["playstyles"] = {
-true,
-true,
-true,
-true,
-},
-["autoMatch"] = false,
-["searchLanguages"] = {
-["zhCN"] = true,
-},
-["roles"] = {
-},
-["openings"] = {
-},
 ["listingSort"] = {
 ["group"] = {
 },
@@ -25,6 +9,22 @@ true,
 },
 ["whispers"] = {
 },
+},
+["playstyles"] = {
+true,
+true,
+true,
+true,
+},
+["searchLanguages"] = {
+["zhCN"] = true,
+},
+["autoMatch"] = false,
+["roles"] = {
+},
+["openings"] = {
+},
+["classFilters"] = {
 },
 }
 LFGEnhancedWhisperDB = {
@@ -61,6 +61,103 @@ LFGEnhancedWhisperDB = {
 },
 },
 ["contacts"] = {
+{
+["isLFG"] = false,
+["comment"] = "等你上来的嘛",
+["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
+["class"] = "SHAMAN",
+["waitingUnread"] = true,
+["name"] = "咆哮特斯拉 诛你惊叫唤",
+["className"] = "萨满祭司",
+["level"] = 60,
+["unread"] = 0,
+["messages"] = {
+{
+["text"] = "哈哈哈",
+["outgoing"] = false,
+},
+{
+["text"] = "小号。",
+["outgoing"] = true,
+},
+{
+["text"] = "加我进公会",
+["outgoing"] = true,
+},
+{
+["text"] = "我看很多人都在离开公会",
+["outgoing"] = false,
+},
+{
+["text"] = "你娃绝对是想搞团本了哈，练战士了",
+["outgoing"] = false,
+},
+{
+["text"] = "。",
+["outgoing"] = true,
+},
+{
+["text"] = "我想练个骑士",
+["outgoing"] = false,
+},
+{
+["text"] = "我在地铁上面呢。备去吃火锅",
+["outgoing"] = true,
+},
+{
+["text"] = "你真的安心练战士么",
+["outgoing"] = false,
+},
+{
+["text"] = "打了多久了",
+["outgoing"] = true,
+},
+{
+["text"] = "我今天2小时全通",
+["outgoing"] = true,
+},
+{
+["text"] = "差不多",
+["outgoing"] = false,
+},
+{
+["text"] = "。",
+["outgoing"] = true,
+},
+{
+["text"] = "那个看装备的插件命令是多少啊",
+["outgoing"] = false,
+},
+{
+["text"] = "我儿才晓得你在说啥子",
+["outgoing"] = true,
+},
+{
+["text"] = "我说你狗脸摩托 不脱科学",
+["outgoing"] = true,
+},
+{
+["text"] = "- -",
+["outgoing"] = false,
+},
+{
+["text"] = "确实日白",
+["outgoing"] = true,
+},
+{
+["text"] = "向日葵装没得",
+["outgoing"] = true,
+},
+{
+["text"] = "等你上来的嘛",
+["outgoing"] = false,
+},
+{
+["text"] = "装好了给你弄",
+["outgoing"] = true,
+},
+},
+},
 {
 ["isLFG"] = true,
 ["messages"] = {
@@ -164,87 +261,6 @@ LFGEnhancedWhisperDB = {
 ["level"] = 14,
 ["lastActivity"] = "怒焰裂谷",
 ["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = false,
-["comment"] = "- -",
-["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
-["class"] = "SHAMAN",
-["waitingUnread"] = true,
-["name"] = "咆哮特斯拉 诛你惊叫唤",
-["className"] = "萨满祭司",
-["level"] = 60,
-["unread"] = 0,
-["messages"] = {
-{
-["text"] = "哈哈哈",
-["outgoing"] = false,
-},
-{
-["text"] = "小号。",
-["outgoing"] = true,
-},
-{
-["text"] = "加我进公会",
-["outgoing"] = true,
-},
-{
-["text"] = "我看很多人都在离开公会",
-["outgoing"] = false,
-},
-{
-["text"] = "你娃绝对是想搞团本了哈，练战士了",
-["outgoing"] = false,
-},
-{
-["text"] = "。",
-["outgoing"] = true,
-},
-{
-["text"] = "我想练个骑士",
-["outgoing"] = false,
-},
-{
-["text"] = "我在地铁上面呢。备去吃火锅",
-["outgoing"] = true,
-},
-{
-["text"] = "你真的安心练战士么",
-["outgoing"] = false,
-},
-{
-["text"] = "打了多久了",
-["outgoing"] = true,
-},
-{
-["text"] = "我今天2小时全通",
-["outgoing"] = true,
-},
-{
-["text"] = "差不多",
-["outgoing"] = false,
-},
-{
-["text"] = "。",
-["outgoing"] = true,
-},
-{
-["text"] = "那个看装备的插件命令是多少啊",
-["outgoing"] = false,
-},
-{
-["text"] = "我儿才晓得你在说啥子",
-["outgoing"] = true,
-},
-{
-["text"] = "我说你狗脸摩托 不脱科学",
-["outgoing"] = true,
-},
-{
-["text"] = "- -",
-["outgoing"] = false,
-},
-},
 },
 {
 ["isLFG"] = false,
