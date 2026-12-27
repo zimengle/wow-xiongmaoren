@@ -15,7 +15,7 @@ LFGForeverDB = {
 ["markGuildmates"] = true,
 ["showMinimapButton"] = true,
 ["whisperLogSize"] = 200,
-["whisperInPopup"] = true,
-["advancedMessaging"] = false,
 ["armoryRegion"] = "auto",
+["advancedMessaging"] = false,
+["whisperInPopup"] = true,
 }

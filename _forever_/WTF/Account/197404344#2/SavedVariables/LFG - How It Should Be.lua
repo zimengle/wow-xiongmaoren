@@ -1,14 +1,14 @@
 
 LFGEnhancedAccountDB = {
-["windowBindingDefaults"] = {
-["account"] = 2,
-["Player-6750-0800D8CA"] = 2,
-["Player-6749-29097290"] = 2,
-},
-["ellesmereSkinDefaultSet"] = true,
 ["whatsNew"] = {
 ["raidComp"] = true,
 },
-["tutorialCompleted"] = true,
+["ellesmereSkinDefaultSet"] = true,
 ["ellesmereFinderDefaultSet"] = true,
+["tutorialCompleted"] = true,
+["windowBindingDefaults"] = {
+["Player-6749-29097290"] = 2,
+["Player-6750-0800D8CA"] = 2,
+["account"] = 2,
+},
 }

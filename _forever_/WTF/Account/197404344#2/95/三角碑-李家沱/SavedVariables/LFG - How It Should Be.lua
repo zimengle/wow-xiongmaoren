@@ -10,25 +10,35 @@ LFGEnhancedCharacterDB = {
 ["whispers"] = {
 },
 },
+["searchLanguages"] = {
+["zhCN"] = true,
+},
+["classFilters"] = {
+},
 ["playstyles"] = {
 true,
 true,
 true,
 true,
 },
-["searchLanguages"] = {
-["zhCN"] = true,
-},
-["autoMatch"] = false,
 ["roles"] = {
 },
 ["openings"] = {
 },
-["classFilters"] = {
-},
+["autoMatch"] = false,
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
+{
+["id"] = "whisper:夏日的 雨",
+["messages"] = {
+{
+["text"] = "老哥，能拉我进队蹭下帐篷不？蹭完就退，感谢感谢~ 给你50Y辛苦费~",
+["outgoing"] = true,
+},
+},
+["name"] = "夏日的 雨",
+},
 {
 ["id"] = "whisper:自诩 正義",
 ["name"] = "自诩 正義",
@@ -61,6 +71,23 @@ LFGEnhancedWhisperDB = {
 },
 },
 ["contacts"] = {
+{
+["isLFG"] = false,
+["comment"] = "11",
+["id"] = "whisper:要做就做 撑死鬼",
+["class"] = "MAGE",
+["waitingUnread"] = true,
+["name"] = "要做就做 撑死鬼",
+["className"] = "法师",
+["level"] = 12,
+["unread"] = 0,
+["messages"] = {
+{
+["text"] = "11",
+["outgoing"] = false,
+},
+},
+},
 {
 ["isLFG"] = false,
 ["comment"] = "等你上来的嘛",

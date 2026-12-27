@@ -14,22 +14,62 @@ RurutiaSuiteDB = {
 },
 },
 },
-["ExtraTools"] = {
-["profiles"] = {
-["Default"] = {
-["blizzardUI"] = {
-["infiniteDefaultsV2"] = true,
-["merchantExpansion"] = true,
-["merchantSearch"] = true,
-["knownRecipeTint"] = true,
+["ExperienceBar"] = {
+["char"] = {
+["三角碑 - 李家沱"] = {
+["session"] = {
+["lastXP"] = 16636,
+["gainedXP"] = 35915,
+["levelPlayed"] = 1615,
+["playedAt"] = 1798362608,
+["lastXPMax"] = 21300,
+["totalPlayed"] = 36086,
+["startTime"] = 1798357801,
 },
-["ellesmereKeyringInitialized"] = true,
-["featureOwnersV1"] = {
-["BlizzardEnhancements"] = true,
-["PluginEnhancements"] = true,
-["LootTools"] = true,
-["LFGTools"] = true,
-["CelestialBar"] = true,
+},
+["露露缇娅 - 嗷呜"] = {
+["session"] = {
+["lastXP"] = 33,
+["gainedXP"] = 67,
+["playedAt"] = 1791934064,
+["startTime"] = 1791934038,
+["lastXPMax"] = 2800,
+},
+},
+["露露缇娅 - 啾啾"] = {
+["session"] = {
+["lastXP"] = 114,
+["gainedXP"] = 375,
+["playedAt"] = 1791925235,
+["lastXPMax"] = 2100,
+["startTime"] = 1791925009,
+},
+},
+["吴彦祖 - 李家沱"] = {
+["session"] = {
+["lastXP"] = 1523,
+["gainedXP"] = 2826,
+["playedAt"] = 1795872214,
+["lastXPMax"] = 2100,
+["totalPlayed"] = 1164,
+["startTime"] = 1795871802,
+},
+},
+["露露缇娅 - 喵呜"] = {
+["session"] = {
+["lastXP"] = 25176,
+["lastXPMax"] = 27300,
+["startTime"] = 1792641253,
+},
+},
+["仓库 - 存放"] = {
+["session"] = {
+["lastXP"] = 55,
+["levelPlayed"] = 2565,
+["playedAt"] = 1796564261,
+["startTime"] = 1796563261,
+["totalPlayed"] = 2565,
+["lastXPMax"] = 400,
 },
 },
 },
@@ -37,8 +77,8 @@ RurutiaSuiteDB = {
 ["ConsumableBar"] = {
 ["profiles"] = {
 ["Default"] = {
-["positionLayoutVersion"] = 8,
 ["layoutSettingsVersion"] = 2,
+["positionLayoutVersion"] = 8,
 },
 },
 },
@@ -55,7 +95,7 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["iconHeight"] = 30,
+["slot"] = "LAST",
 ["menuDirection"] = "AUTO",
 ["order"] = {
 1494,
@@ -74,11 +114,11 @@ RurutiaSuiteDB = {
 ["y"] = -350,
 ["x"] = 0,
 ["alignment"] = "CENTER",
-["spacing"] = 1,
-["iconWidth"] = 30,
-["perLine"] = 9,
+["iconHeight"] = 30,
 ["useAspectStyle"] = true,
-["slot"] = "LAST",
+["perLine"] = 9,
+["iconWidth"] = 30,
+["spacing"] = 1,
 },
 },
 },
@@ -116,62 +156,22 @@ RurutiaSuiteDB = {
 },
 },
 },
-["ExperienceBar"] = {
-["char"] = {
-["仓库 - 存放"] = {
-["session"] = {
-["lastXP"] = 55,
-["startTime"] = 1796563261,
-["playedAt"] = 1796564261,
-["lastXPMax"] = 400,
-["totalPlayed"] = 2565,
-["levelPlayed"] = 2565,
+["ExtraTools"] = {
+["profiles"] = {
+["Default"] = {
+["blizzardUI"] = {
+["infiniteDefaultsV2"] = true,
+["merchantExpansion"] = true,
+["merchantSearch"] = true,
+["knownRecipeTint"] = true,
 },
-},
-["露露缇娅 - 嗷呜"] = {
-["session"] = {
-["lastXP"] = 33,
-["gainedXP"] = 67,
-["playedAt"] = 1791934064,
-["startTime"] = 1791934038,
-["lastXPMax"] = 2800,
-},
-},
-["露露缇娅 - 啾啾"] = {
-["session"] = {
-["lastXP"] = 114,
-["gainedXP"] = 375,
-["playedAt"] = 1791925235,
-["lastXPMax"] = 2100,
-["startTime"] = 1791925009,
-},
-},
-["露露缇娅 - 喵呜"] = {
-["session"] = {
-["lastXP"] = 25176,
-["lastXPMax"] = 27300,
-["startTime"] = 1792641253,
-},
-},
-["吴彦祖 - 李家沱"] = {
-["session"] = {
-["lastXP"] = 1523,
-["gainedXP"] = 2826,
-["playedAt"] = 1795872214,
-["lastXPMax"] = 2100,
-["totalPlayed"] = 1164,
-["startTime"] = 1795871802,
-},
-},
-["三角碑 - 李家沱"] = {
-["session"] = {
-["lastXP"] = 4916,
-["gainedXP"] = 1535,
-["lastXPMax"] = 17700,
-["playedAt"] = 1798350743,
-["startTime"] = 1798350667,
-["totalPlayed"] = 27830,
-["levelPlayed"] = 352,
+["ellesmereKeyringInitialized"] = true,
+["featureOwnersV1"] = {
+["BlizzardEnhancements"] = true,
+["PluginEnhancements"] = true,
+["LootTools"] = true,
+["CelestialBar"] = true,
+["LFGTools"] = true,
 },
 },
 },
@@ -183,8 +183,8 @@ RurutiaSuiteDB = {
 ["scale"] = 1,
 ["revealDefaultVersion"] = 1,
 ["centerHorizontal"] = false,
-["y"] = 277.65966796875,
-["x"] = 497.9889221191406,
+["y"] = 239.7254638671875,
+["x"] = 497.9888916015625,
 },
 },
 },
@@ -202,10 +202,10 @@ RurutiaSuiteDB = {
 ["仓库 - 存放"] = "Default",
 ["重庆 - 智能体"] = "Default",
 ["露露缇娅 - 嗷呜"] = "Default",
-["露露缇娅 - 啾啾"] = "Default",
-["巴菲特 - 李家沱"] = "Default",
-["吴彦祖 - 李家沱"] = "Default",
 ["三角碑 - 李家沱"] = "Default",
+["吴彦祖 - 李家沱"] = "Default",
+["巴菲特 - 李家沱"] = "Default",
+["露露缇娅 - 啾啾"] = "Default",
 },
 ["profiles"] = {
 ["Default"] = {

@@ -1,6 +1,14 @@
 
 LycheeGroupForeverDB = {
 ["settings"] = {
+["layout.floating.position"] = {
+["y"] = -114.9087448120117,
+["x"] = 0,
+["point"] = "TOPLEFT",
+["relativePoint"] = "TOPLEFT",
+},
+["settings.guideSeen"] = true,
+["settings.defaultAccountBindingSet"] = true,
 ["settings.find.favorites"] = {
 {
 ["selectedActivities"] = {
@@ -14,18 +22,10 @@ LycheeGroupForeverDB = {
 },
 },
 },
-["settings.guideSeen"] = true,
-["settings.defaultAccountBindingSet"] = true,
-["layout.floating.position"] = {
-["y"] = -114.9087448120117,
-["x"] = 0,
-["point"] = "TOPLEFT",
-["relativePoint"] = "TOPLEFT",
-},
-},
-["blockedMemberKeywords"] = {
 },
 ["blockedLeaders"] = {
+},
+["blockedMemberKeywords"] = {
 },
 ["schema"] = 1,
 ["themes"] = {
