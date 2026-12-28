@@ -10,61 +10,79 @@ LFGEnhancedCharacterDB = {
 ["whispers"] = {
 },
 },
-["searchLanguages"] = {
-["zhCN"] = true,
-},
-["classFilters"] = {
-},
 ["playstyles"] = {
 true,
 true,
 true,
 true,
 },
+["searchLanguages"] = {
+["zhCN"] = true,
+},
+["autoMatch"] = false,
 ["roles"] = {
 },
 ["openings"] = {
 },
-["autoMatch"] = false,
+["classFilters"] = {
+},
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
 {
-["id"] = "whisper:夏日的 雨",
+["id"] = "whisper:主角 迪澳",
+["name"] = "主角 迪澳",
 ["messages"] = {
 {
-["text"] = "老哥，能拉我进队蹭下帐篷不？蹭完就退，感谢感谢~ 给你50Y辛苦费~",
-["outgoing"] = true,
-},
-},
-["name"] = "夏日的 雨",
-},
-{
-["id"] = "whisper:自诩 正義",
-["name"] = "自诩 正義",
-["messages"] = {
-{
-["text"] = "那个 老哥，想麻烦你加个力量祝福",
+["text"] = "老哥，路过看到你的帐篷，求带一下~ 坐会儿就走 给你50Y辛苦费~",
 ["outgoing"] = true,
 },
 },
 },
 {
-["id"] = "whisper:我修道 穿越",
-["name"] = "我修道 穿越",
+["id"] = "whisper:冇名 小卒",
+["name"] = "冇名 小卒",
 ["messages"] = {
 {
-["text"] = "3q",
+["text"] = "想要个力量祝福，好人一生平安",
 ["outgoing"] = true,
 },
 },
 },
 {
-["id"] = "whisper:甘道夫 狂暴法师",
-["name"] = "甘道夫 狂暴法师",
+["id"] = "whisper:吐个大泡泡 巨婴",
+["name"] = "吐个大泡泡 巨婴",
 ["messages"] = {
 {
-["text"] = "草泥嘛",
+["text"] = "老哥哈喽，能帮忙加个野性印记吗？谢拉~",
+["outgoing"] = true,
+},
+{
+["text"] = "谢谢老哥的野性印记~",
+["outgoing"] = true,
+},
+},
+},
+{
+["id"] = "whisper:小白菟 兽性大发",
+["name"] = "小白菟 兽性大发",
+["messages"] = {
+{
+["text"] = "打扰下老哥，曾个力量祝福，多谢！",
+["outgoing"] = true,
+},
+},
+},
+{
+["id"] = "whisper:看心情 爱谁谁",
+["name"] = "看心情 爱谁谁",
+["messages"] = {
+{
+["text"] = "嗨 老哥，能帮忙加个耐力吗？谢啦~",
+["outgoing"] = true,
+},
+{
+["text"] = "耐力收到，多谢老哥~",
 ["outgoing"] = true,
 },
 },
@@ -72,25 +90,20 @@ LFGEnhancedWhisperDB = {
 },
 ["contacts"] = {
 {
-["isLFG"] = false,
-["comment"] = "11",
-["id"] = "whisper:要做就做 撑死鬼",
-["class"] = "MAGE",
-["waitingUnread"] = true,
-["name"] = "要做就做 撑死鬼",
-["className"] = "法师",
-["level"] = 12,
-["unread"] = 0,
 ["messages"] = {
 {
-["text"] = "11",
+["text"] = "。",
+["outgoing"] = true,
+},
+{
+["text"] = "确实日白",
+["outgoing"] = true,
+},
+{
+["text"] = "日白哥",
 ["outgoing"] = false,
 },
 },
-},
-{
-["isLFG"] = false,
-["comment"] = "等你上来的嘛",
 ["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
 ["class"] = "SHAMAN",
 ["waitingUnread"] = true,
@@ -98,275 +111,22 @@ LFGEnhancedWhisperDB = {
 ["className"] = "萨满祭司",
 ["level"] = 60,
 ["unread"] = 0,
-["messages"] = {
-{
-["text"] = "哈哈哈",
-["outgoing"] = false,
-},
-{
-["text"] = "小号。",
-["outgoing"] = true,
-},
-{
-["text"] = "加我进公会",
-["outgoing"] = true,
-},
-{
-["text"] = "我看很多人都在离开公会",
-["outgoing"] = false,
-},
-{
-["text"] = "你娃绝对是想搞团本了哈，练战士了",
-["outgoing"] = false,
-},
-{
-["text"] = "。",
-["outgoing"] = true,
-},
-{
-["text"] = "我想练个骑士",
-["outgoing"] = false,
-},
-{
-["text"] = "我在地铁上面呢。备去吃火锅",
-["outgoing"] = true,
-},
-{
-["text"] = "你真的安心练战士么",
-["outgoing"] = false,
-},
-{
-["text"] = "打了多久了",
-["outgoing"] = true,
-},
-{
-["text"] = "我今天2小时全通",
-["outgoing"] = true,
-},
-{
-["text"] = "差不多",
-["outgoing"] = false,
-},
-{
-["text"] = "。",
-["outgoing"] = true,
-},
-{
-["text"] = "那个看装备的插件命令是多少啊",
-["outgoing"] = false,
-},
-{
-["text"] = "我儿才晓得你在说啥子",
-["outgoing"] = true,
-},
-{
-["text"] = "我说你狗脸摩托 不脱科学",
-["outgoing"] = true,
-},
-{
-["text"] = "- -",
-["outgoing"] = false,
-},
-{
-["text"] = "确实日白",
-["outgoing"] = true,
-},
-{
-["text"] = "向日葵装没得",
-["outgoing"] = true,
-},
-{
-["text"] = "等你上来的嘛",
-["outgoing"] = false,
-},
-{
-["text"] = "装好了给你弄",
-["outgoing"] = true,
-},
-},
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "RFC招募heals",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "收到力量祝福啦，谢谢老哥！",
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:阿和嗄好 啊哈有",
-["class"] = "PALADIN",
-["waitingUnread"] = false,
-["name"] = "阿和嗄好 啊哈有",
-["className"] = "圣骑士",
-["unread"] = 0,
-["level"] = 16,
-["lastActivity"] = "怒焰裂谷",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "RFC招募dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:小龙珠开飞船 矫",
-["class"] = "HUNTER",
-["waitingUnread"] = false,
-["name"] = "小龙珠开飞船 矫",
-["className"] = "猎人",
-["unread"] = 0,
-["level"] = 15,
-["lastActivity"] = "怒焰裂谷",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "RFC招募heals",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:是 珊",
-["class"] = "DRUID",
-["waitingUnread"] = false,
-["name"] = "是 珊",
-["className"] = "德鲁伊",
-["unread"] = 0,
-["level"] = 16,
-["lastActivity"] = "怒焰裂谷",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "RFC招募heals",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:luna zhang",
-["class"] = "PRIEST",
-["waitingUnread"] = false,
-["name"] = "Luna Zhang",
-["className"] = "牧师",
-["unread"] = 0,
-["level"] = 16,
-["lastActivity"] = "怒焰裂谷",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "求组RFC，15级Warrior，DPS",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "坦",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:燕归 来",
-["class"] = "PRIEST",
-["waitingUnread"] = false,
-["name"] = "燕归 来",
-["className"] = "牧师",
-["unread"] = 0,
-["level"] = 14,
-["lastActivity"] = "怒焰裂谷",
-["hasLFGOutgoing"] = true,
+["comment"] = "日白哥",
 },
 {
 ["isLFG"] = false,
-["comment"] = "该花要花",
-["id"] = "whisper:服 贴",
+["comment"] = "分配改一下不",
+["id"] = "whisper:夭夭 彡",
 ["class"] = "DRUID",
 ["waitingUnread"] = true,
-["name"] = "服 贴",
+["name"] = "夭夭 彡",
 ["className"] = "德鲁伊",
 ["level"] = 20,
 ["unread"] = 0,
 ["messages"] = {
 {
-["text"] = "。",
-["outgoing"] = true,
-},
-{
-["text"] = "又起号了啊",
+["text"] = "分配改一下不",
 ["outgoing"] = false,
-},
-{
-["text"] = "是啊",
-["outgoing"] = true,
-},
-{
-["text"] = "你有帐篷吗",
-["outgoing"] = false,
-},
-{
-["text"] = "我给哦",
-["outgoing"] = true,
-},
-{
-["text"] = "没有",
-["outgoing"] = true,
-},
-{
-["text"] = "那你真挺厉害的",
-["outgoing"] = false,
-},
-{
-["text"] = "帐篷没用，到了后期才会有用一点，到时候去蹭就行了。",
-["outgoing"] = true,
-},
-{
-["text"] = "这个是的，我也感觉50级后有用",
-["outgoing"] = false,
-},
-{
-["text"] = "今天问了下20-60 1300R",
-["outgoing"] = false,
-},
-{
-["text"] = "忍住了",
-["outgoing"] = false,
-},
-{
-["text"] = "直接，我帮你练，把钱给我",
-["outgoing"] = true,
-},
-{
-["text"] = "忍住了呀",
-["outgoing"] = false,
-},
-{
-["text"] = "才 1300 块钱",
-["outgoing"] = true,
-},
-{
-["text"] = "这不是你的风格",
-["outgoing"] = true,
-},
-{
-["text"] = "该花要花",
-["outgoing"] = false,
-},
-{
-["text"] = "、个",
-["outgoing"] = true,
 },
 },
 },

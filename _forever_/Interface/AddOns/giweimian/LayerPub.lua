@@ -176,57 +176,19 @@ function LP.PersonText(pe)
     return s .. (LY.PeerNote and LY.PeerNote(pe) or "")
 end
 
-function LP.MyChain(key)
-    local p = LH.pending
-    local ch = rawget(LP, "ch")
-    if not (p and ch and p.chain == ch and LP.chKey == key) or p.joinedAt then return nil end
-    if now() - (p.t or 0) >= LH.ACCEPT_WIN then return nil end
-    return ch
-end
-function LP.Next(ch, list, far)
-    local p0 = LH.pending
-    if not (p0 and p0.chain == ch) or p0.joinedAt then return nil, "gone" end
-    if list then ch.list = list end
-    if far then ch.far = far end
-    local last = p0.helper
-    for _ = 1, 40 do
-        local who, any = LP.Pick(ch.list, ch.tried), false
-        if not who then who = LP.Pick(ch.far, ch.tried); any = true end
-        if not who then return nil, "exhausted" end
-        ch.tried[who] = true
-        if LH.AskLeft(who) <= 0 then
-            local saved = LH.lastReq
-            LH.lastReq, LH.pending = -1e9, nil
-            local ok, why
-            if any then ok, why = LH.RequestAny(who) else ok, why = LH.RequestFrom(who) end
-            if ok then
-                ch.n = ch.n + 1
-                ch.asked = ch.asked or {}; ch.asked[who] = true
-                LH.pending.chain = ch
-                LY.Log("换下一个：" .. tostring(last) .. " → 请 " .. tostring(who))
-                return who, nil, last
-            end
-            LH.lastReq, LH.pending = saved, p0
-            if why ~= "same" then return nil, why end
-        end
-    end
-    return nil, "exhausted"
-end
-
 function LP.CardState(c, why)
     local all = helpersOf(c.far, helpersOf(c.list))
     local unk = c.key == "unk"
-    local ch = LP.MyChain(c.key)
     local go = L("过去", "Go")
-    if ch then
-        local nx = LP.Pick(c.list, ch.tried) or LP.Pick(c.far, ch.tried)
-        local whoWait = LH.pending.helper and short(LH.pending.helper) or L("该层帮手", "helpers on this layer")
-        local wait = string.format(L("正在等 %s 邀请你（还剩 %d 秒）", "Waiting for %s (%ds)"), whoWait,
-            math.max(0, math.ceil(LH.ACCEPT_WIN - (now() - LH.pending.t))))
-        if nx then
-            return true, L("换一个人", "Next"), wait .. "\n" .. string.format(L("再点一次 = 马上改请 %s（收到谁的邀请点「接受」都行）", "Click again to ask %s instead"), short(nx)), true
+    local p = LH.pending
+    if p and p.cardKey == c.key and not p.joinedAt then
+        local wait = string.format(L("正在等 %s 邀请你（还剩 %d 秒）", "Waiting for %s (%ds)"),
+            LH.WaitingFor(p) or L("该层帮手", "helpers on this layer"),
+            math.max(0, math.ceil(LH.ACCEPT_WIN - (now() - p.t))))
+        if p.broadcast and not (p.names or p.claimed or p.inviter) then
+            return true, L("立即点名", "Ask now"), wait .. "\n" .. L("点击立即并行点名", "Click to ask in parallel now"), true
         end
-        return false, L("等他邀请", "Waiting"), wait .. "\n" .. L("这层开了帮忙的人这一轮都请过了", "Everyone helping here was asked"), true
+        return false, L("等待邀请", "Waiting"), wait, true
     end
     if #all == 0 then
         return false, go, string.format(L("这层的 %d 人都没开帮忙，没法请：要对方在位面页勾上「我愿意帮…换层」（看的是他自己在频道里报的标记）",
@@ -245,7 +207,7 @@ function LP.CardState(c, why)
     local tip = string.format(L("会请 %s（%s前活跃；开了帮忙的 %d 人里没在队伍里、最近活跃的先）", "Asks %s (active %s ago; helpers not in a group and most recently active first)"),
         short(who), LP.LeftText(ago), #all)
         .. "\n" .. L("只发插件消息。对方可以手动邀请，也可以开启自动邀请。", "Addon message only. The helper can invite manually or automatically.")
-        .. "\n" .. string.format(L("%d 秒没邀请自动换下一位；等的时候再点一次可以马上换人", "Auto-asks the next one after %d sec; click again to switch now"), LH.ACCEPT_WIN)
+        .. "\n" .. string.format(L("同时点名最多 %d 人，共等 %d 秒。", "Ask up to %d helpers at once, wait %ds total."), LH.BATCH_MAX, LH.ACCEPT_WIN)
     if unk then tip = tip .. "\n" .. L("层未知：进他的队就到他那层，但事先不知道是第几层（他本来和你同层的话，进队后会提示）", "Layer unknown: joining moves you to his layer, whichever it is") end
     return true, go, tip, false
 end
@@ -262,15 +224,14 @@ local function mkCard(p)
     c.names:SetWidth(CARD_W - 130); c.names:SetJustifyH("LEFT")
     if c.names.SetWordWrap then c.names:SetWordWrap(true) end
     c.go = btn(c, L("过去", "Go"), 96, 24, function()
-        local ch = LP.MyChain(c.key)
-        if ch then
-            local who, why, last = LP.Next(ch, c.list, c.far)
-            msg(who ~= nil, why, string.format(L("已改请 %s 拉你（%s 那边的框还在，谁先邀请都接）", "Now asking %s (%s may still invite - either works)"), short(who), short(last)))
+        local pending = LH.pending
+        if pending and pending.cardKey == c.key then
+            LH.Supplement(pending)
         else
             if not (LP.Pick(c.list) or LP.Pick(c.far)) then return end
             local who, why, detail = LH.AskChain(c.list, c.far, tonumber(c.key))
-            if who and LH.pending and LH.pending.chain then LP.ch, LP.chKey = LH.pending.chain, c.key end
-            msg(who ~= nil, why, string.format(L("已请 %s 拉你：收到邀请后请手动点「接受」进队；%d 秒没邀请自动换人，再点一次马上换人", "Asked %s - click Accept when invited; auto-asks someone else after %d sec, click again to switch now"), short(who), LH.ACCEPT_WIN), detail)
+            if who and LH.pending then LH.pending.cardKey = c.key end
+            msg(who ~= nil, why, ns.LayerOrb.SENT(), detail)
         end
         if p.refreshNow then p.refreshNow() end
     end)
@@ -540,33 +501,25 @@ function LP.Calm(p)
     end
     if rawNow then p.refreshNow = function(...) p.lpForce = true; return rawNow(...) end end
 end
-function LH.Candidates(z, xset, rc, skip)
+function LH.Candidates(z, xset, rc)
     local m, myZ = LY.Mine()
     local list = {}
     for _, pe in ipairs(LY.Peers((not LY.DB().pub or LY.PubPaused()) and "guild" or nil)) do
         if pe.m == m and pe.z and pe.z ~= myZ and (pe.hp or rc and pe.rb) and not pe.ig and not pe.inst
-            and not LY.IsMe(pe.full or pe.name) and not LH.SameName(pe.name, skip)
+            and not LY.IsMe(pe.full or pe.name)
             and (not z or pe.z == z) and not (xset and xset[pe.z]) and LH.AskLeft(pe.name) == 0 then list[#list + 1] = pe end
     end
     return list
 end
-function LH.AutoChain(p)
-    local rc = LH.HelpWeek() >= 5
-    local list = LH.Candidates(p.z, p.xset, rc, p.helper)
-    if #list == 0 then return false end
-    local ch, saved = { list = list, far = {}, tried = {}, n = 0, rc = rc }, LH.lastReq
-    LH.lastReq = -1e9
-    local who = LH._chainAsk(ch)
-    if not who then LH.lastReq = saved; return false end
-    local reason = p.sent and L("群发未收到邀请", "No reply to broadcast") or L("群发未发出", "Broadcast failed")
-    LH.SetResult(true, string.format(L("%s，自动点名请 %s（第 1 / %d 位）", "%s - asking %s (1/%d)"), reason, short(who), LH.CHAIN_MAX))
-    return true
-end
-
 LY.onMiss = function(who)
     local c = LH.ctx
-    if not c or c.res == "o" or now() - c.t > LH.POP_LIVE + 30 then return end
+    if not c or c.joinedAt or c.res == "o" or now() - c.t > LH.POP_LIVE + 30 then return end
     c.miss = who
+    local p = LH.pending
+    if p and not p.joinedAt and who then
+        p.inviter = who
+        if not p.helper or not LH.SameName(p.helper, who) then p.helper = who end
+    end
     if who then c.a[who] = now() end
     LY.Flash(string.format(L("%s 邀请了你：点击组队邀请框里的「接受」即可换层", "%s invited you - click Accept on the invite to switch"), who), 1, 0.82, 0)
 end
@@ -578,10 +531,10 @@ function LH.MissText(p, who)
         text = string.format(L("没换成：%s 邀请过你，组队邀请框还在就点「接受」，或马上再试", "No move: %s invited you - click Accept or try again"), mi)
     elseif not p.sent then
         text = L("这次求助未能发出，请用 /giwm pub 查看频道状态，/giwm log 查看失败原因。", "Request not sent. Check /giwm pub and /giwm log.")
-    elseif who and p.chain and p.chain.n > 1 then
-        text = string.format(L("没换成：连请 %d 人都没邀请你，可马上再试", "No move: %d players didn't invite you - try again"), p.chain.n)
-    elseif who then
-        text = string.format(L("没换成：%s %d 秒内没邀请你，这层没别人可请，可马上再试", "No move: %s didn't invite you in %ds - try again"), who, LH.ACCEPT_WIN)
+    elseif p.names and #p.names > 1 then
+        text = string.format(L("已并行点名 %d 人，本轮 %d 秒内未收到邀请。", "Asked %d helpers in parallel. No invite in %ds."), #p.names, LH.ACCEPT_WIN)
+    elseif who or (p.names and p.names[1]) then
+        text = string.format(L("未在 %d 秒内收到 %s 的邀请。", "No invite within %ds from %s."), LH.ACCEPT_WIN, who or p.names[1])
     elseif LH.FreeHelpers(p.z) == 0 then
         text = L("未收到邀请，当前没看到其他层的空闲帮手。输入 /giwm pub 查看同图人数和频道状态。", "No invite and no available helpers visible. Check /giwm pub.")
     else
@@ -594,15 +547,4 @@ end
 function LH.FreeHelpers(z)
     local _, _, excluded = LH.Exclusions((LY.Mine()))
     return #LH.Candidates(z, not z and excluded or nil)
-end
-function LH.ChainNext(ch, last)
-    if ch.n >= LH.CHAIN_MAX then return false end
-    local saved = LH.lastReq
-    LH.lastReq = -1e9
-    local who = LH._chainAsk(ch)
-    if not who then LH.lastReq = saved; return false end
-    LY.Log("自动换人：" .. tostring(last) .. " 没邀请 → 请 " .. tostring(who))
-    LH.SetResult(true, string.format(L("%s %d 秒没邀请你，自动换 %s 试试（第 %d / %d 位）", "%s didn't invite in %ds - asking %s (%d/%d)"),
-        tostring(last), LH.ACCEPT_WIN, tostring(who):gsub("%-.*$", ""), ch.n, LH.CHAIN_MAX))
-    return true
 end

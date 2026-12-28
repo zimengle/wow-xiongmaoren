@@ -147,10 +147,11 @@ assert(h.Request() and not h.pending.sent)
 advance(7)
 assert(h.pending.sent and attempts == 2 and sends[1].dist == "CHANNEL")
 peer("Late")
-advance(24)
-assert(h.pending and h.pending.helper == "Late" and sends[2].dist == "WHISPER")
-advance(31)
-assert(not h.pending)
+advance(1)
+assert(h.pending and h.WaitingFor(h.pending) == "Late" and sends[2].dist == "WHISPER")
+assert(ly.Decode(sends[2].msg).n == ly.Decode(sends[1].msg).n)
+advance(22)
+assert(not h.pending and #sends == 2)
 reset()
 attempts = 0
 assert(h.Request())
@@ -203,6 +204,100 @@ assert(ly.SyncPub())
 print("permanent transport failure and deferred combat cleanup OK")
 
 reset()
+-- Same tick, same ID, distinct recipients, single timeout and no cross-round receipts.
+before = ns.LayerStats.Sum()
+peer("A")
+peer("B")
+peer("C")
+ly.Handle("H|m=1434|z=10|c=2|hp=1", "Same-Realm", "pub")
+assert(h.Request() and #sends==3 and #h.pending.names==3 and not h.pending.helper)
+local asked = {}
+for _, out in ipairs(sends) do
+    local req=ly.Decode(out.msg)
+    assert(out.dist=="WHISPER" and req.n==h.pending.n and req.z=="20")
+    assert(out.to==req.to.."-Realm" and not asked[req.to])
+    assert(h.AskLeft(req.to)==7200)
+    asked[req.to]=true
+end
+assert(asked.A and asked.B and asked.C and #h.round.ns==1)
+advance(29)
+assert(h.pending and not h.Request())
+advance(1)
+after=ns.LayerStats.Sum()
+assert(not h.pending and #sends==3 and after.r-before.r==1 and after.t-before.t==1)
+peer("D")
+assert(h.Request() and #sends==4 and sends[4].to=="D-Realm")
+assert(not h.round.to["A-Realm"])
+print("immediate three-way batch, one timeout and isolated rounds OK")
+
+reset()
+for i=1,5 do peer("Batch"..i) end
+assert(h.Request() and #sends==1)
+advance(4)
+assert(#sends==1)
+advance(1)
+assert(#sends==4 and #h.pending.names==3 and #h.round.ns==1)
+assert(not h.Supplement(h.pending))
+advance(25)
+assert(not h.pending and #sends==4)
+print("broadcast and capped parallel supplement share one deadline OK")
+
+reset()
+peer("Retry")
+peer("Claim")
+local retries=0
+SendAddonMessage=function(prefix, msg, dist, to)
+    if to=="Retry-Realm" then retries=retries+1; return 3 end
+    return send(prefix, msg, dist, to)
+end
+assert(h.Request() and #sends==1 and retries==1)
+assert(h.AskLeft("Retry")==0 and h.AskLeft("Claim")>0)
+ly.Handle("C|n="..h.pending.n.."|h=Claim", "Claim-Realm", "whisper")
+advance(8)
+assert(retries==1 and h.pending.claimed=="Claim")
+SendAddonMessage=send
+print("per-recipient retry and stop on claim OK")
+
+reset()
+peer("Left")
+peer("Right")
+ly.Handle("H|m=1434|z=30|c=2|hp=1", "Outside-Realm", "pub")
+assert(h.AskChain(ly.Peers("pub"),nil,20))
+assert(#sends==2 and h.pending.z==20 and h.AskLeft("Outside")==0)
+assert(ly.Decode(sends[1].msg).n==ly.Decode(sends[2].msg).n)
+print("target layer filtering OK")
+
+-- A claim from one player cancels another client's queued automatic invite.
+local one, two=gi.Layer.Decode(sends[1].msg),gi.Layer.Decode(sends[2].msg)
+player, gi.db.layer.on, invited=two.to,true,nil
+gi.Layer.handlers.R(two, "Test", "whisper", "Test-Realm")
+assert(gi.LayerHop.popups[one.n])
+gi.Layer.handlers.C({n=one.n,h=one.to},one.to,"pub")
+advance(8)
+assert(not gi.LayerHop.popups[one.n] and not invited)
+player, gi.db.layer.on="Test",false
+print("GearInsight cancels a pending parallel invitation on another helper's claim OK")
+
+reset()
+for i=1,4 do peer("Card"..i) end
+local card={key=20,list=ly.Peers("pub"),far={}}
+assert(h.AskChain(card.list,card.far,card.key) and #sends==1)
+h.pending.cardKey=card.key
+assert(ns.LayerPub.CardState(card,"pending"))
+assert(h.Supplement(h.pending) and #sends==4)
+assert(not ns.LayerPub.CardState(card,"pending"))
+advance(30)
+assert(not h.pending and #sends==4)
+reset()
+for i=1,4 do peer("Quick"..i) end
+assert(h.Request() and #sends==1)
+advance(2)
+ly.OnInvite("Quick2")
+advance(8)
+assert(h.pending and #sends==1 and h.WaitingFor(h.pending)=="Quick2")
+print("immediate card action and early real invitation suppress automatic supplement OK")
+
+reset()
 local inGroup = false
 function IsInGroup() return inGroup end
 function IsInGuild() return true end
@@ -212,6 +307,7 @@ ly.DB().autoLeave=false
 peer("Leader")
 peer("Second")
 peer("Third")
+peer("Fourth")
 before = ns.LayerStats.Sum()
 assert(h.Request() and #sends==2 and sends[1].dist=="GUILD" and sends[2].dist=="CHANNEL")
 assert(sends[1].msg==sends[2].msg)
@@ -228,3 +324,33 @@ after=ns.LayerStats.Sum()
 assert(not h.pending and h.ctx.res=="o" and #sends==2)
 assert(after.r-before.r==1 and after.o-before.o==1 and after.i-before.i==1)
 print("one count for dual broadcast, delayed invitation, group join and confirmed move OK")
+
+reset()
+inGroup=false
+here(10)
+h.recent={}
+peer("Leader")
+peer("Rival")
+peer("Backup")
+assert(h.Request() and #sends==3)
+local id=h.pending.n
+ly.Handle("C|n="..id.."|h=Rival", "Rival-Realm", "whisper")
+ly.Handle("C|n="..id.."|h=Backup", "Backup-Realm", "pub")
+assert(h.pending.helper=="Rival")
+ly.OnInvite("Leader")
+assert(h.pending.helper=="Leader" and not ly.lastAccept)
+inGroup=true
+ly._ev:OnEvent("GROUP_ROSTER_UPDATE")
+here(20)
+advance(31)
+assert(h.ctx.res=="o" and h.round.who=="Leader")
+local replies=0
+for _, packet in ipairs(ly._queue) do
+    local d=ly.Decode(packet[2])
+    if d.kind=="D" and d.n==id then
+        assert(d.h=="Leader" and d.ok=="1" and not d.ns)
+        if packet[1]:match("^WHISPER:") then replies=replies+1 end
+    end
+end
+assert(replies==3)
+print("competing claims and actual leader receipt for all three OK")

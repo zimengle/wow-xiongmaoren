@@ -334,8 +334,8 @@ function O.Paint(st, sec)
     local solid = SOLID[st]
     local tr, br = "", ""
     if st == "ask" then
-        local ch = LH.pending and LH.pending.chain
-        if ch and ch.n and ch.n > 0 then tr = ch.n .. "/" .. LH.CHAIN_MAX end
+        local names = LH.pending and LH.pending.names
+        if names and #names > 0 then tr = tostring(#names) end
     elseif st == "asked" then
         tr = tostring(O.Asks())
     elseif BR[st] then
@@ -425,10 +425,8 @@ local function why(k) return (ns.LayerPub and ns.LayerPub.WHY[k]) or k end
 function O.StatusText(st, sec)
     local t, p = now(), LH.pending
     if st == "ask" then
-        local who = p and p.helper and short(p.helper) or L("公会会员或同图插件用户", "a guildmate or nearby addon user")
-        local ch = p and p.chain
-        return string.format(L("等 %s 邀请你（还剩 %d 秒）", "Waiting for %s to invite you (%ds)"), who, math.ceil(sec or 0))
-            .. ((ch and ch.n) and string.format(L(" · 正在请第 %d/%d 位", " - asking %d/%d"), ch.n, LH.CHAIN_MAX) or ""), C.busy
+        local who = p and LH.WaitingFor(p) or L("公会会员或同图插件用户", "a guildmate or nearby addon user")
+        return string.format(L("等 %s 邀请你（还剩 %d 秒）", "Waiting for %s to invite you (%ds)"), who, math.ceil(sec or 0)), C.busy
     elseif st == "confirm" then
         local c = LH.ctx
         local who = short((p and (p.leader or p.helper)) or (c and c.leader) or "?")

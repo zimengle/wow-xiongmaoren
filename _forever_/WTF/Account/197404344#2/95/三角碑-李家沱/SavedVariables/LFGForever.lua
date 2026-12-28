@@ -1,11 +1,83 @@
 
 LFGForeverCharDB = {
 ["inviteMessage"] = "Hey! Want to join %dungeon_en%?",
-["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
 ["raidManagerMembers"] = {
 ["三角碑 李家沱"] = {
 ["guid"] = "Player-6749-29097290",
 ["slot"] = 1,
+},
+},
+["searchSelection"] = {
+["activities"] = {
+796,
+},
+["category"] = 2,
+},
+["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
+["raidListingSize"] = 5,
+["filters"] = {
+["playerRoles"] = {
+["tank"] = true,
+["dps"] = true,
+["healer"] = true,
+},
+["groupExcludedClasses"] = {
+["HUNTER"] = false,
+["WARRIOR"] = false,
+["ROGUE"] = false,
+["MAGE"] = false,
+["PRIEST"] = false,
+["WARLOCK"] = false,
+["DRUID"] = false,
+["PALADIN"] = false,
+["SHAMAN"] = false,
+},
+["groupRequiredClasses"] = {
+["HUNTER"] = false,
+["WARRIOR"] = false,
+["ROGUE"] = false,
+["MAGE"] = false,
+["PRIEST"] = false,
+["WARLOCK"] = false,
+["DRUID"] = false,
+["PALADIN"] = false,
+["SHAMAN"] = false,
+},
+["dungeonDistance"] = "anywhere",
+["playstyles"] = {
+["Expert"] = true,
+["Learning"] = true,
+["FunSerious"] = true,
+["FunRelaxed"] = true,
+},
+["playerFilters"] = {
+["noBossesDefeated"] = false,
+},
+["languages"] = {
+["zhCN"] = true,
+},
+["groupFilters"] = {
+["tankAvailable"] = false,
+["hasTank"] = false,
+["healerAvailable"] = false,
+["noBossesDefeated"] = false,
+["hasHealer"] = false,
+["damageAvailable"] = false,
+},
+["playerClasses"] = {
+["HUNTER"] = true,
+["WARRIOR"] = true,
+["ROGUE"] = true,
+["MAGE"] = true,
+["PRIEST"] = true,
+["WARLOCK"] = true,
+["DRUID"] = true,
+["PALADIN"] = true,
+["SHAMAN"] = true,
+},
+["playerLevels"] = {
+["min"] = 0,
+["max"] = 0,
 },
 },
 }

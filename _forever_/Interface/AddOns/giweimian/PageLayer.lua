@@ -66,10 +66,10 @@ end
 local CARD_W, MAX_CARDS = 596, 8
 local function askTip(self, a, b, none)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    local who, pe = LH.PickHelper(a)
-    if not who and b then who, pe = LH.PickHelper(b) end
-    GameTooltip:SetText(who and string.format(L("会请最近帮得最少的一位：%s（帮过 %s 次）", "Asks whoever helped least recently: %s (%s)"),
-        who, pe and pe.hc and tostring(pe.hc) or "?") or none, 1, 1, 1, 1, true)
+    local who = LH.PickHelper(a) or LH.PickHelper(b)
+    GameTooltip:SetText(who and string.format(L("最多同时请 %d 位帮手，优先选空闲且近期帮忙次数少的人。共等 %d 秒。",
+        "Ask up to %d helpers together, preferring free players who have helped less recently. Wait %ds total."),
+        LH.BATCH_MAX, LH.ACCEPT_WIN) or none, 1, 1, 1, 1, true)
     GameTooltip:Show()
 end
 local function hideTip() GameTooltip:Hide() end
@@ -87,7 +87,7 @@ local function mkCard(parent, p)
     c.go = btn(c, L("过去", "Go"), 84, 24, "normal", function()
         if not (LH.PickHelper(c.list) or LH.PickHelper(c.farList)) then return end
         local who, why, detail = LH.AskChain(c.list, c.farList, c.z)
-        okMsg(who ~= nil, why, string.format(L("已请 %s 拉你过去：收到邀请后请手动点「接受」进队；%d 秒没邀请会自动换人", "Asked %s - click Accept when invited; auto-asks someone else after %d sec"), tostring(who), LH.ACCEPT_WIN), detail)
+        okMsg(who ~= nil, why, ns.LayerOrb.SENT(), detail)
         p.refreshNow()
     end)
     c.go:SetPoint("RIGHT", -10, 0)
@@ -153,7 +153,7 @@ function ns.BuildPanel(p)
         r.b = btn(r, L("请他们拉我", "Ask to pull"), 96, 22, "normal", function()
             if not LH.PickHelper(r.list) then return end
             local who, why, detail = LH.AskChain(nil, r.list)
-            okMsg(who ~= nil, why, string.format(L("已请 %s 拉你：收到邀请后请手动点「接受」进队；%d 秒没邀请会自动换人", "Asked %s to invite you - click Accept manually; auto-asks someone else after %d sec"), tostring(who), LH.ACCEPT_WIN), detail)
+            okMsg(who ~= nil, why, ns.LayerOrb.SENT(), detail)
             p.refreshNow()
         end)
         r.b:SetPoint("RIGHT", -10, 0)
@@ -230,7 +230,7 @@ function ns.BuildPanel(p)
         elseif pend and StaticPopup_Visible and StaticPopup_Visible("PARTY_INVITE") and LH.ctx and LH.ctx.miss then
             p.hopSt:SetText("|cffffcc00" .. string.format(L("收到 %s 的组队邀请：请手动点击邀请框的「接受」换层", "Invited by %s - click Accept on the invite popup"), tostring(LH.ctx.miss)) .. "|r")
         elseif pend and tn - pend.t < LH.ACCEPT_WIN then
-            local who = pend.helper and tostring(pend.helper):gsub("%-.*$", "") or askWho()
+            local who = LH.WaitingFor(pend) or askWho()
             p.hopSt:SetText("|cffffcc00" .. string.format(L("等 %s 邀请你（还剩 %d 秒）", "Waiting for %s to invite you (%ds)"), who, math.max(0, math.ceil(LH.ACCEPT_WIN - (tn - pend.t)))) .. "|r")
         elseif last and tn - last.t < 120 then
             p.hopSt:SetText((last.ok and "|cff33ff66" or "|cffff7766") .. ((LH.LastText and LH.LastText()) or last.text) .. "|r")

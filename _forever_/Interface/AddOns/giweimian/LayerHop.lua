@@ -26,7 +26,7 @@ LH.ACCEPT_WIN = 30
 LH.POP_DELAY = 3
 LH.CLAIMED_LINGER = 4
 LH.POP_LIVE = 90
-LH.CHAIN_MAX = 3
+LH.BATCH_MAX, LH.BATCH_DELAY = 3, 5
 LH.SAME_AFTER = 10
 LH.SAME_FRESH = 5
 LH.CONFIRM = 15
@@ -268,7 +268,11 @@ function LH.PickHelper(list, skip)
     return best and best.name or nil, best
 end
 
-local function newCtx() local m, z = LY.Mine(); LH.ctx = { t = now(), m = m, from = z, a = {}, n = {} } end
+local function newCtx()
+    local m, z = LY.Mine()
+    LH.round = nil
+    LH.ctx = { t = now(), m = m, from = z, a = {}, n = {} }
+end
 local function res(k, c)
     c = c or LH.ctx
     if not c or c.res and ("tbfuo"):find(c.res) >= ("tbfuo"):find(k) then return false end
@@ -285,24 +289,34 @@ function LH.SetResult(ok, text, m, z, tpl)
     LY.Flash(text, ok and 0.2 or 1, ok and 1 or 0.45, ok and 0.6 or 0.35)
     LY.dirty = true
 end
--- 刚入频道时服务器可能返回 INVALID。给频道时间重连，换图、进队或改请别人后不补发旧请求。
-local function sendRequest(p, dist, msg, attempt)
-    if LH.pending ~= p or p.joinedAt or not LY.DB().on or now() - p.t >= LH.ACCEPT_WIN then return end
+-- 同轮所有点名共享倒计时。认领、实际邀请或进队后停止补发。
+local function canSend(p)
+    if LH.pending ~= p or p.joinedAt or p.claimed or p.inviter or not LY.DB().on then return false end
+    if now() - p.t >= LH.ACCEPT_WIN or LY.InInstance() or (IsInGroup and IsInGroup()) then return false end
     local m, z = LY.Mine()
-    if m ~= p.m or z ~= p.from or LY.InInstance() or (IsInGroup and IsInGroup()) then return end
+    return m == p.m and z == p.from
+end
+local function sendRequest(p, dist, msg, target, attempt)
+    if not canSend(p) then return end
     local done, err = LY._rawSend(dist, msg)
     local route = dist:match("^[^:]+")
     if done and not err then
         p.sent = true
         local c = LH.ctx
         if c and not c.sent then c.sent = true; LY.Stat("r") end
-        if route == "WHISPER" then LH.askedAt[p.helper] = now() end
+        if target then
+            LH.askedAt[target.name] = now()
+            LH.Track(target.n, target.full)
+            p.names[#p.names + 1] = target.name
+            LY.dirty = true
+            route = route .. " " .. target.name
+        end
         LY.Log("求助已提交 " .. route .. (route == "PUB" and (" " .. tostring(LY.pubJoined)) or ""))
         return
     end
     attempt = attempt or 1
     if (not done or err == "login") and attempt < 4 and C_Timer and C_Timer.After then
-        C_Timer.After(attempt, function() sendRequest(p, dist, msg, attempt + 1) end)
+        C_Timer.After(attempt, function() sendRequest(p, dist, msg, target, attempt + 1) end)
     else
         LY.Log("求助未发出 " .. route .. " " .. tostring(err))
     end
@@ -318,22 +332,31 @@ local function watch(p)
         end
         LH.pending = nil
         local c = LH.ctx
-        if c and c.miss and StaticPopup_Visible and not StaticPopup_Visible("PARTY_INVITE") then c.miss = nil end
         local who = p.helper and tostring(p.helper):gsub("%-.*$", "")
         local map, z = LY.Mine()
         if map ~= p.m or z ~= p.from then
             return LH.SetResult(false, L("地图或层码已变，已停止本轮求助。", "Map or layer changed. Request stopped."))
         end
-        if who and p.chain then p.chain.tried[p.helper] = true; p.chain.tried[who] = true end
-        if who and p.chain and LH.ChainNext and LH.ChainNext(p.chain, who) then return end
-        if p == (c and c.bp) and LH.AutoChain and LH.AutoChain(p) then return end
         local text = LH.MissText and LH.MissText(p, who) or L("没换成：没有人邀请你", "No move: nobody invited you")
-        if c and c.sent then res("t") end
+        if c and c.sent and not c.miss then res("t") end
         LH.SetResult(false, text)
     end
-    -- 三次重试共需六秒。所有途径都没发出时，提前换人或报错。
-    C_Timer.After(7, function() if not p.sent then check() end end)
-    C_Timer.After(LH.ACCEPT_WIN + 1, check)
+    -- 刚换图时给迟到的心跳留机会，点名不会重置本轮倒计时。
+    if p.broadcast then
+        local function supplement()
+            if not canSend(p) or p.names then return end
+            if not LH.Supplement(p) and now() - p.t < LH.ACCEPT_WIN - 10 then
+                C_Timer.After(3, supplement)
+            end
+        end
+        C_Timer.After(LH.BATCH_DELAY, supplement)
+    end
+    C_Timer.After(7, function()
+        if not p.sent and p.broadcast and p.names then
+            C_Timer.After(LH.BATCH_DELAY, function() if not p.sent then check() end end)
+        elseif not p.sent then check() end
+    end)
+    C_Timer.After(LH.ACCEPT_WIN, check)
 end
 LH.Watch = watch
 
@@ -373,16 +396,13 @@ function LH.Request(z)
     if not guild and not LY.SyncPub() and (LY.PubPaused() or not LY.ChanReady() or not LY.ChanRoom() or not LY.PubChannel()) then
         return false, "pub", L("公共频道尚未连接，请稍后再试。输入 /giwm pub 可查看状态。", "Channel unavailable. Try again shortly or use /giwm pub for details.")
     end
-    -- 同图只剩一两位可用帮手时，和原版一样直接发插件密语。
+    -- 可用帮手一批就能请完时直接并行点名。
     if not z and pub ~= nil and LH.Candidates then
         local _, _, excluded = LH.Exclusions(m)
         local list = LH.Candidates(nil, excluded)
-        if #list > 0 and #list <= 2 then
-            local who = LH.AskChain(list)
-            if who then
-                if not LH.pending.sent then return true, nil, L("正在重试发送点名求助。", "Retrying direct request.") end
-                return true, nil, string.format(L("已直接请 %s 拉你，收到邀请后请手动点「接受」。", "Asked %s directly. Click Accept when invited."), who)
-            end
+        if #list > 0 and #list <= LH.BATCH_MAX then
+            local who, _, detail = LH.AskChain(list)
+            if who then return true, nil, detail end
         end
     end
     local n = nonce()
@@ -393,8 +413,8 @@ function LH.Request(z)
         for i = 1, math.min(3, #names) do xn[i] = toName(names[i]) end
         if #zs > 0 then xz = table.concat(zs, ","); xset = zset end
     end
-    LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset }
-    newCtx(); LH.ctx.bp = LH.pending
+    LH.pending = { m = m, z = z, n = n, t = now(), from = myZ, hop = true, broadcast = true, free = LH.FreeHelpers and LH.FreeHelpers(z), xset = xset }
+    newCtx()
     watch(LH.pending)
     LH.Track(n)
     local msg = LY.Encode("R", { m = m, z = z, f = myZ, q = firstQuest(), n = n, x = (#xn > 0) and table.concat(xn, ",") or nil, xz = xz })
@@ -420,73 +440,87 @@ function LH.Request(z)
     end
     return true
 end
-local function reqTo(name, any, rc)
-    local why = LH.Blocked()
-    if why then return false, why end
-    local peer = name and LY.peers[name]
+-- 同批密语共用请求号，每人仍有独立的 to。GI 据此去重并在有人认领后收起弹框。
+local function pickBatch(list, far, z, rc)
+    local batch, tried = {}, {}
     local m, myZ = LY.Mine()
-    if not peer or now() - (peer.seen or 0) > LY.EXPIRE or not any and (peer.m ~= m or not peer.z or peer.z == myZ) then return false, "same" end
-    if LH.AskLeft(name) > 0 then return false, "dup" end
-    local n = nonce()
-    LH.lastReq = now()
-    LH.pending = { m = m, z = not any and peer.z or nil, n = n, t = now(), from = myZ, helper = name, hop = true, any = any }
-    watch(LH.pending)
-    LH.Track(n, peer.full or name)
-    local msg = LY.Encode("R", { any = any and 1, m = peer.m, z = peer.z, f = myZ,
-        q = not any and firstQuest() or nil, n = n, to = toName(name), rc = rc and LH.HelpWeek() >= 5 and 1 or nil })
-    sendRequest(LH.pending, "WHISPER:" .. (peer.full or name), msg)
-    LY.Log((any and "我请别图的 " or "我请 ") .. tostring(name) .. " 拉我 z=" .. tostring(peer.z))
+    while #batch < LH.BATCH_MAX do
+        local name, any = LH.PickHelper(list, tried), false
+        if not name then name, any = LH.PickHelper(far, tried), true end
+        if not name then break end
+        tried[name] = true
+        local pe = LY.peers[name]
+        if pe and not pe.inst and now() - (pe.seen or 0) <= LY.EXPIRE and
+            not LY.IsMe(pe.full or name) and (any or pe.m == m and pe.z and pe.z ~= myZ and (not z or pe.z == z)) then
+            -- 保留单独请公会会员帮忙的入口，不向整批未开互助或在队的人点名。
+            local manual = pe.ig or not (pe.hp or rc and pe.rb)
+            if not manual or #batch == 0 then
+                batch[#batch+1] = {name=name, full=pe.full or name, m=pe.m, z=pe.z, any=any, rb=rc and pe.rb and not pe.hp}
+                if manual then break end
+            end
+        end
+    end
+    return batch
+end
+
+function LH.WaitingFor(p)
+    if p.inviter or p.claimed then return p.inviter or p.claimed end
+    local names = p.names
+    if names and #names > 1 then return string.format(L("%d 位帮手", "%d helpers"), #names) end
+    return names and names[1] or p.helper
+end
+
+local function sendBatch(p, batch)
+    p.names = {}
+    if #batch == 1 and not p.broadcast then
+        p.helper = batch[1].name
+        if not batch[1].any then p.z = batch[1].z end
+    end
+    local q = firstQuest()
+    for _, target in ipairs(batch) do
+        -- GI 先对广播去重，再检查回报资格。仅回报点名需要单独的请求号。
+        if target.rb then p.rbNonce = p.rbNonce or nonce() end
+        target.n = target.rb and p.rbNonce or p.n
+        local msg = LY.Encode("R", { any = target.any and 1, m = target.m, z = target.z, f = p.from,
+            q = not target.any and q or nil, n = target.n, to = toName(target.name), rc = target.rb and 1 or nil })
+        sendRequest(p, "WHISPER:" .. target.full, msg, target)
+    end
+    if #p.names == 0 then return L("正在重试发送点名求助。", "Retrying direct request.") end
+    return string.format(L("已请 %s 拉你，收到邀请后请手动点「接受」。", "Asked %s. Click Accept when invited."), LH.WaitingFor(p))
+end
+
+function LH.Supplement(p)
+    if not canSend(p) or p.names then return false end
+    local rc = LH.HelpWeek() >= 5
+    local list = LH.Candidates(p.z, p.xset, rc)
+    local batch = pickBatch(list, p.far, p.z, rc)
+    if #batch == 0 then return false end
+    local text = sendBatch(p, batch)
+    LY.Flash(text)
     return true
 end
-function LH.RequestFrom(name, rc) return reqTo(name, false, rc) end
-function LH.RequestAny(name) return reqTo(name, true) end
 
-local function chainAsk(ch)
-    while ch.n < LH.CHAIN_MAX do
-        local who, pe, any = LH.PickHelper(ch.list, ch.tried), nil, false
-        if not who then who = LH.PickHelper(ch.far, ch.tried); any = true end
-        if not who then return nil end
-        ch.tried[who] = true
-        local ok, why
-        if any then ok, why = LH.RequestAny(who) else ok, why = LH.RequestFrom(who, ch.rc) end
-        if ok then
-            ch.n = ch.n + 1
-            ch.asked = ch.asked or {}; ch.asked[who] = true
-            if LH.pending then LH.pending.chain = ch end
-            return who
-        end
-        if why ~= "same" then return nil, why end
-    end
-    return nil
-end
-LH._chainAsk = chainAsk
 function LH.AskChain(list, far, z)
     local st, txt = LH.AlreadyMoved(z, true)
     if st then return nil, st, txt end
     local why = LH.Blocked()
     if why then return nil, why end
-    local ch = { list = list or {}, far = far or {}, tried = {}, n = 0 }
-    if z then
-        local hasHp = false
-        for _, pe in ipairs(ch.list) do if pe.hp then hasHp = true; break end end
-        if hasHp then
-            local ok, rwhy, rtxt = LH.Request(z)
-            if ok then
-                if LH.pending then LH.pending.chain = ch end
-                return L("该层帮手", "helpers on that layer"), nil,
-                    L("已向该层全部帮手广播求助：收到邀请后请手动点「接受」换层；未收到将自动逐个点名", "Broadcast to all helpers on that layer - click Accept when invited; will whisper helpers if no reply")
-            end
-            if rwhy and rwhy ~= "same" then return nil, rwhy, rtxt end
-        end
+    local batch = pickBatch(list, far, z)
+    if #batch == 0 then return nil, "nobody" end
+    if z and #batch == LH.BATCH_MAX and #LH.Candidates(z) > LH.BATCH_MAX then
+        local ok, reason, detail = LH.Request(z)
+        if not ok then return nil, reason, detail end
+        LH.pending.far = far
+        return L("该层帮手", "helpers on that layer"), nil, detail or
+            string.format(L("已向该层广播，%d 秒无人认领将并行点名。", "Broadcast sent. Asking helpers in parallel after %ds if unclaimed."), LH.BATCH_DELAY)
     end
-    local old = LH.ctx
+    local m, myZ = LY.Mine()
+    local p = { m=m, from=myZ, z=z, n=nonce(), t=now(), hop=true }
     newCtx()
-    local who, why2 = chainAsk(ch)
-    if not who then
-        LH.ctx = old
-        return nil, why2 or "nobody"
-    end
-    return who
+    LH.pending, LH.lastReq = p, p.t
+    watch(p)
+    local detail = sendBatch(p, batch)
+    return LH.WaitingFor(p) or batch[1].name, nil, detail
 end
 
 LY.ExpectZ = function(map)
@@ -587,7 +621,7 @@ local function giveUp(c)
 end
 local function receipt(p, ok)
     local r = LH.round
-    if not (r and not r.done and r.ns[#r.ns] == p.n) then LH.round = nil; LH.Track(p.n, p.helper and LY.peers[p.helper] and LY.peers[p.helper].full) end
+    if not (r and not r.done and r.ids[p.n]) then LH.round = nil; LH.Track(p.n, p.helper and LY.peers[p.helper] and LY.peers[p.helper].full) end
     local w = p.leader or p.helper
     if p.helper and sameName(p.helper, w) then w = p.helper else local pe = LH.PeerByName(w); w = pe and pe.name or w end
     LH.Finish(ok, w)
@@ -596,10 +630,10 @@ end
 LH.DONE_WIN, LH.LEAVE_DELAY = 120, 1
 function LH.Track(n, to)
     local r = LH.round
-    if not r or r.done or now() - r.t > LH.POP_LIVE + 10 then r = { ns = {}, to = {}, bc = {} }; LH.round = r end
+    if not r or r.done or now() - r.t > LH.POP_LIVE + 10 then r = { ns = {}, ids = {}, to = {}, bc = {} }; LH.round = r end
     local m, z = LY.Mine()
     r.t, r.m, r.from = now(), r.m or m, r.from or z
-    r.ns[#r.ns + 1] = n
+    if not r.ids[n] then r.ids[n] = true; r.ns[#r.ns + 1] = n end
     if to then r.to[to] = n else r.bc[#r.bc + 1] = n end
     local c = LH.ctx
     if c then c.n[n] = now(); if to then c.a[to] = now() end end
@@ -983,7 +1017,11 @@ LY.handlers.C = function(t, s, via)
         LH.popups[t.n] = nil
         if not LH.ClaimedPopup(t.n, s or t.h) then LH.HidePopup(t.n) end
     end
-    if LH.pending and LH.pending.n == t.n and not LH.pending.helper then LH.pending.helper = s or t.h end
+    local p = LH.pending
+    if p and not p.joinedAt and not p.claimed and (p.n == t.n or p.rbNonce == t.n) then
+        p.claimed = s or t.h
+        p.helper = p.inviter or p.claimed or p.helper
+    end
     local c = LH.ctx
     if c and c.n[t.n] and (s or t.h) then c.a[s or t.h] = c.n[t.n] end
 end

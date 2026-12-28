@@ -2555,6 +2555,29 @@ EllesmereUI.RegisterMigration({
 })
 end
 
+-- Local one-time repair for the current Forever raid layout.
+if EllesmereUI.IS_FOREVER == true then
+EllesmereUI.RegisterMigration({
+    id          = "local_forever_raid_player_heals_v1",
+    scope       = "global",
+    description = "Restore incoming heals on the active raid layout, preserving pet settings.",
+    body = function(ctx)
+        local db = ctx.db
+        local profile = db.profiles and db.profiles[db.activeProfile]
+        local rf = profile and profile.addons and profile.addons.EllesmereUIRaidFrames
+        if type(rf) ~= "table" or rf.healPrediction ~= false or rf.party_healPrediction ~= true then return end
+        -- Pets inherit Players on Forever. Keep both pet displays as they were.
+        if rf.healPredictionPets == nil then
+            if rf.partySyncSections and rf.partySyncSections.absorbs == false and rf.party_healPredictionPets == nil then
+                rf.party_healPredictionPets = true
+            end
+            rf.healPredictionPets = false
+        end
+        rf.healPrediction = true
+    end,
+})
+end
+
 -- Guardian Druid Ironfur bar ships ON (DEFAULTS.secondary.guardianIronfurBar=true)
 -- for new installs; existing users expect no class resource bar, so pin every
 -- already-existing profile OFF. Runs at parent ADDON_LOADED BEFORE any child NewDB

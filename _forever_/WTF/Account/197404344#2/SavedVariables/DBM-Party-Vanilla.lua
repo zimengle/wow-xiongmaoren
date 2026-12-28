@@ -402,7 +402,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["417"] = {
+["HydromancerVelrath"] = {
 {
 ["Enabled"] = true,
 },
@@ -412,17 +412,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["385"] = {
+["404"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Gelihast"] = {
+["485"] = {
 {
 ["Enabled"] = true,
 },
 },
-["419"] = {
+["477"] = {
 {
 ["Enabled"] = true,
 },
@@ -432,7 +432,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["470"] = {
+["473"] = {
 {
 ["Enabled"] = true,
 },
@@ -457,17 +457,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["749"] = {
-{
-["Enabled"] = true,
-},
-},
 ["384"] = {
 {
 ["Enabled"] = true,
 },
 },
-["MardukBlackpool"] = {
+["405"] = {
+{
+["Enabled"] = true,
+},
+},
+["420"] = {
 {
 ["Enabled"] = true,
 },
@@ -487,12 +487,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["425"] = {
+["OverlordRamtusk"] = {
 {
 ["Enabled"] = true,
 },
 },
-["449"] = {
+["484"] = {
 {
 ["Enabled"] = true,
 },
@@ -527,22 +527,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["DeviateFaerie"] = {
+["425"] = {
 {
 ["Enabled"] = true,
 },
 },
-["HoundmasterLoksey"] = {
+["408"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Mograine_and_Whitemane"] = {
+["455"] = {
 {
 ["Enabled"] = true,
 },
 },
-["KirtonostheHerald"] = {
+["FenrustheDevourer"] = {
 {
 ["Enabled"] = true,
 },
@@ -557,7 +557,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["JandiceBarov"] = {
+["JarienandSothos"] = {
 {
 ["Enabled"] = true,
 },
@@ -567,17 +567,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["387"] = {
+["445"] = {
 {
 ["Enabled"] = true,
 },
 },
-["431"] = {
+["414"] = {
 {
 ["Enabled"] = true,
 },
 },
-["386"] = {
+["469"] = {
 {
 ["Enabled"] = true,
 },
@@ -592,17 +592,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["SneedsShredder"] = {
+["BazilThredd"] = {
+{
+["Enabled"] = true,
+},
+},
+["BruegalIronknuckle"] = {
 {
 ["Enabled"] = true,
 },
 },
 ["472"] = {
-{
-["Enabled"] = true,
-},
-},
-["TwilightLordKelris"] = {
 {
 ["Enabled"] = true,
 },
@@ -642,17 +642,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Cookie"] = {
+["PyroguardEmberseer"] = {
 {
 ["Enabled"] = true,
 },
 },
-["394"] = {
+["CaptainGreenskin"] = {
 {
 ["Enabled"] = true,
 },
 },
-["WarchiefRendBlackhand"] = {
+["374"] = {
 {
 ["Enabled"] = true,
 },
@@ -662,12 +662,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["371"] = {
+["BlindHunter"] = {
 {
 ["Enabled"] = true,
 },
 },
-["475"] = {
+["458"] = {
 {
 ["Enabled"] = true,
 },
@@ -707,7 +707,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["375"] = {
+["471"] = {
 {
 ["Enabled"] = true,
 },
@@ -722,7 +722,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["458"] = {
+["371"] = {
 {
 ["Enabled"] = true,
 },
@@ -737,7 +737,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["471"] = {
+["375"] = {
 {
 ["Enabled"] = true,
 },
@@ -762,22 +762,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BlindHunter"] = {
+["475"] = {
 {
 ["Enabled"] = true,
 },
 },
-["374"] = {
+["WarchiefRendBlackhand"] = {
 {
 ["Enabled"] = true,
 },
 },
-["CaptainGreenskin"] = {
+["394"] = {
 {
 ["Enabled"] = true,
 },
 },
-["PyroguardEmberseer"] = {
+["Cookie"] = {
 {
 ["Enabled"] = true,
 },
@@ -792,12 +792,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BruegalIronknuckle"] = {
+["TwilightLordKelris"] = {
 {
 ["Enabled"] = true,
 },
 },
-["BazilThredd"] = {
+["SneedsShredder"] = {
 {
 ["Enabled"] = true,
 },
@@ -807,57 +807,57 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["469"] = {
+["386"] = {
 {
 ["Enabled"] = true,
 },
 },
-["414"] = {
+["431"] = {
 {
 ["Enabled"] = true,
 },
 },
-["445"] = {
+["387"] = {
 {
 ["Enabled"] = true,
 },
 },
-["JarienandSothos"] = {
+["JandiceBarov"] = {
 {
 ["Enabled"] = true,
 },
 },
-["FenrustheDevourer"] = {
+["KirtonostheHerald"] = {
 {
 ["Enabled"] = true,
 },
 },
-["455"] = {
+["Mograine_and_Whitemane"] = {
 {
 ["Enabled"] = true,
 },
 },
-["408"] = {
+["HoundmasterLoksey"] = {
 {
 ["Enabled"] = true,
 },
 },
-["484"] = {
+["449"] = {
 {
 ["Enabled"] = true,
 },
 },
-["OverlordRamtusk"] = {
+["DeviateFaerie"] = {
 {
 ["Enabled"] = true,
 },
 },
-["420"] = {
+["MardukBlackpool"] = {
 {
 ["Enabled"] = true,
 },
 },
-["405"] = {
+["749"] = {
 {
 ["Enabled"] = true,
 },
@@ -877,27 +877,27 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["473"] = {
+["470"] = {
 {
 ["Enabled"] = true,
 },
 },
-["477"] = {
+["419"] = {
 {
 ["Enabled"] = true,
 },
 },
-["485"] = {
+["Gelihast"] = {
 {
 ["Enabled"] = true,
 },
 },
-["404"] = {
+["385"] = {
 {
 ["Enabled"] = true,
 },
 },
-["HydromancerVelrath"] = {
+["417"] = {
 {
 ["Enabled"] = true,
 },
@@ -1310,17 +1310,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["473"] = {
+["417"] = {
 {
 ["Enabled"] = true,
 },
 },
-["404"] = {
+["385"] = {
 {
 ["Enabled"] = true,
 },
 },
-["485"] = {
+["Gelihast"] = {
 {
 ["Enabled"] = true,
 },
@@ -1330,17 +1330,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["477"] = {
+["419"] = {
 {
 ["Enabled"] = true,
 },
 },
-["748"] = {
+["420"] = {
 {
 ["Enabled"] = true,
 },
 },
-["MardukBlackpool"] = {
+["470"] = {
 {
 ["Enabled"] = true,
 },
@@ -1350,7 +1350,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["486"] = {
+["MardukBlackpool"] = {
 {
 ["Enabled"] = true,
 },
@@ -1360,12 +1360,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["384"] = {
+["405"] = {
 {
 ["Enabled"] = true,
 },
 },
-["405"] = {
+["749"] = {
 {
 ["Enabled"] = true,
 },
@@ -1385,12 +1385,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["OverlordRamtusk"] = {
+["HydromancerVelrath"] = {
 {
 ["Enabled"] = true,
 },
 },
-["425"] = {
+["369"] = {
 {
 ["Enabled"] = true,
 },
@@ -1415,7 +1415,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Theldren"] = {
+["OverlordRamtusk"] = {
 {
 ["Enabled"] = true,
 },
@@ -1425,22 +1425,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["DeviateFaerie"] = {
+["425"] = {
 {
 ["Enabled"] = true,
 },
 },
-["484"] = {
+["449"] = {
 {
 ["Enabled"] = true,
 },
 },
-["455"] = {
+["HoundmasterLoksey"] = {
 {
 ["Enabled"] = true,
 },
 },
-["FenrustheDevourer"] = {
+["Mograine_and_Whitemane"] = {
 {
 ["Enabled"] = true,
 },
@@ -1455,7 +1455,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["JarienandSothos"] = {
+["KirtonostheHerald"] = {
 {
 ["Enabled"] = true,
 },
@@ -1465,17 +1465,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["445"] = {
+["JandiceBarov"] = {
 {
 ["Enabled"] = true,
 },
 },
-["414"] = {
+["387"] = {
 {
 ["Enabled"] = true,
 },
 },
-["395"] = {
+["431"] = {
 {
 ["Enabled"] = true,
 },
@@ -1485,7 +1485,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["469"] = {
+["386"] = {
 {
 ["Enabled"] = true,
 },
@@ -1495,12 +1495,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BruegalIronknuckle"] = {
+["TwilightLordKelris"] = {
 {
 ["Enabled"] = true,
 },
 },
-["472"] = {
+["BruegalIronknuckle"] = {
 {
 ["Enabled"] = true,
 },
@@ -1520,7 +1520,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["CommanderSpringvale"] = {
+["BazilThredd"] = {
 {
 ["Enabled"] = true,
 },
@@ -1545,12 +1545,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["371"] = {
+["394"] = {
 {
 ["Enabled"] = true,
 },
 },
-["CaptainGreenskin"] = {
+["WarchiefRendBlackhand"] = {
 {
 ["Enabled"] = true,
 },
@@ -1560,12 +1560,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["374"] = {
+["479"] = {
 {
 ["Enabled"] = true,
 },
 },
-["475"] = {
+["375"] = {
 {
 ["Enabled"] = true,
 },
@@ -1585,12 +1585,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["474"] = {
+["CaptainGreenskin"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Weaver"] = {
+["374"] = {
 {
 ["Enabled"] = true,
 },
@@ -1605,7 +1605,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["471"] = {
+["BlindHunter"] = {
 {
 ["Enabled"] = true,
 },
@@ -1620,7 +1620,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["458"] = {
+["371"] = {
 {
 ["Enabled"] = true,
 },
@@ -1635,7 +1635,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BlindHunter"] = {
+["471"] = {
 {
 ["Enabled"] = true,
 },
@@ -1660,22 +1660,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["375"] = {
+["458"] = {
 {
 ["Enabled"] = true,
 },
 },
-["479"] = {
+["Weaver"] = {
 {
 ["Enabled"] = true,
 },
 },
-["WarchiefRendBlackhand"] = {
+["474"] = {
 {
 ["Enabled"] = true,
 },
 },
-["394"] = {
+["475"] = {
 {
 ["Enabled"] = true,
 },
@@ -1690,12 +1690,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BazilThredd"] = {
+["CommanderSpringvale"] = {
 {
 ["Enabled"] = true,
 },
 },
-["TwilightLordKelris"] = {
+["472"] = {
 {
 ["Enabled"] = true,
 },
@@ -1705,57 +1705,57 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["386"] = {
+["469"] = {
 {
 ["Enabled"] = true,
 },
 },
-["431"] = {
+["395"] = {
 {
 ["Enabled"] = true,
 },
 },
-["387"] = {
+["414"] = {
 {
 ["Enabled"] = true,
 },
 },
-["JandiceBarov"] = {
+["445"] = {
 {
 ["Enabled"] = true,
 },
 },
-["KirtonostheHerald"] = {
+["JarienandSothos"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Mograine_and_Whitemane"] = {
+["FenrustheDevourer"] = {
 {
 ["Enabled"] = true,
 },
 },
-["HoundmasterLoksey"] = {
+["455"] = {
 {
 ["Enabled"] = true,
 },
 },
-["449"] = {
+["484"] = {
 {
 ["Enabled"] = true,
 },
 },
-["369"] = {
+["DeviateFaerie"] = {
 {
 ["Enabled"] = true,
 },
 },
-["HydromancerVelrath"] = {
+["Theldren"] = {
 {
 ["Enabled"] = true,
 },
 },
-["749"] = {
+["384"] = {
 {
 ["Enabled"] = true,
 },
@@ -1770,32 +1770,32 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["470"] = {
+["486"] = {
 {
 ["Enabled"] = true,
 },
 },
-["420"] = {
+["748"] = {
 {
 ["Enabled"] = true,
 },
 },
-["419"] = {
+["477"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Gelihast"] = {
+["485"] = {
 {
 ["Enabled"] = true,
 },
 },
-["385"] = {
+["404"] = {
 {
 ["Enabled"] = true,
 },
 },
-["417"] = {
+["473"] = {
 {
 ["Enabled"] = true,
 },
@@ -2203,7 +2203,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["472"] = {
+["384"] = {
 {
 ["Enabled"] = true,
 },
@@ -2213,17 +2213,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["HydromancerVelrath"] = {
+["385"] = {
 {
 ["Enabled"] = true,
 },
 },
-["486"] = {
+["Gelihast"] = {
 {
 ["Enabled"] = true,
 },
 },
-["485"] = {
+["417"] = {
 {
 ["Enabled"] = true,
 },
@@ -2233,17 +2233,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["484"] = {
+["419"] = {
 {
 ["Enabled"] = true,
 },
 },
-["475"] = {
+["425"] = {
 {
 ["Enabled"] = true,
 },
 },
-["DeviateFaerie"] = {
+["470"] = {
 {
 ["Enabled"] = true,
 },
@@ -2253,22 +2253,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["MardukBlackpool"] = {
+["486"] = {
 {
 ["Enabled"] = true,
 },
 },
-["471"] = {
+["748"] = {
 {
 ["Enabled"] = true,
 },
 },
-["479"] = {
+["405"] = {
 {
 ["Enabled"] = true,
 },
 },
-["477"] = {
+["GhamooRa"] = {
 {
 ["Enabled"] = true,
 },
@@ -2288,12 +2288,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["474"] = {
+["MardukBlackpool"] = {
 {
 ["Enabled"] = true,
 },
 },
-["473"] = {
+["449"] = {
 {
 ["Enabled"] = true,
 },
@@ -2328,22 +2328,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["425"] = {
+["DeviateFaerie"] = {
 {
 ["Enabled"] = true,
 },
 },
-["470"] = {
+["HoundmasterLoksey"] = {
 {
 ["Enabled"] = true,
 },
 },
-["748"] = {
+["Mograine_and_Whitemane"] = {
 {
 ["Enabled"] = true,
 },
 },
-["469"] = {
+["KirtonostheHerald"] = {
 {
 ["Enabled"] = true,
 },
@@ -2358,7 +2358,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["420"] = {
+["JandiceBarov"] = {
 {
 ["Enabled"] = true,
 },
@@ -2368,17 +2368,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["OverlordRamtusk"] = {
+["387"] = {
 {
 ["Enabled"] = true,
 },
 },
-["408"] = {
+["431"] = {
 {
 ["Enabled"] = true,
 },
 },
-["455"] = {
+["386"] = {
 {
 ["Enabled"] = true,
 },
@@ -2388,22 +2388,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Weaver"] = {
+["414"] = {
 {
 ["Enabled"] = true,
 },
 },
-["FenrustheDevourer"] = {
+["395"] = {
 {
 ["Enabled"] = true,
 },
 },
-["458"] = {
+["SneedsShredder"] = {
 {
 ["Enabled"] = true,
 },
 },
-["TwilightLordKelris"] = {
+["472"] = {
 {
 ["Enabled"] = true,
 },
@@ -2423,7 +2423,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["JarienandSothos"] = {
+["BruegalIronknuckle"] = {
 {
 ["Enabled"] = true,
 },
@@ -2433,7 +2433,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["445"] = {
+["BazilThredd"] = {
 {
 ["Enabled"] = true,
 },
@@ -2443,17 +2443,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["414"] = {
+["CommanderSpringvale"] = {
 {
 ["Enabled"] = true,
 },
 },
-["BlindHunter"] = {
+["Cookie"] = {
 {
 ["Enabled"] = true,
 },
 },
-["749"] = {
+["394"] = {
 {
 ["Enabled"] = true,
 },
@@ -2463,17 +2463,17 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["BruegalIronknuckle"] = {
+["WarchiefRendBlackhand"] = {
 {
 ["Enabled"] = true,
 },
 },
-["BazilThredd"] = {
+["371"] = {
 {
 ["Enabled"] = true,
 },
 },
-["PyroguardEmberseer"] = {
+["479"] = {
 {
 ["Enabled"] = true,
 },
@@ -2488,12 +2488,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["CaptainGreenskin"] = {
+["474"] = {
 {
 ["Enabled"] = true,
 },
 },
-["374"] = {
+["Weaver"] = {
 {
 ["Enabled"] = true,
 },
@@ -2508,7 +2508,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["OldSerrakis"] = {
+["375"] = {
 {
 ["Enabled"] = true,
 },
@@ -2523,7 +2523,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["371"] = {
+["475"] = {
 {
 ["Enabled"] = true,
 },
@@ -2538,7 +2538,7 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["375"] = {
+["471"] = {
 {
 ["Enabled"] = true,
 },
@@ -2563,22 +2563,22 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["WarchiefRendBlackhand"] = {
+["OldSerrakis"] = {
 {
 ["Enabled"] = true,
 },
 },
-["394"] = {
+["374"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Cookie"] = {
+["CaptainGreenskin"] = {
 {
 ["Enabled"] = true,
 },
 },
-["CommanderSpringvale"] = {
+["PyroguardEmberseer"] = {
 {
 ["Enabled"] = true,
 },
@@ -2593,12 +2593,12 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["SneedsShredder"] = {
+["469"] = {
 {
 ["Enabled"] = true,
 },
 },
-["395"] = {
+["BlindHunter"] = {
 {
 ["Enabled"] = true,
 },
@@ -2608,57 +2608,57 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["386"] = {
+["445"] = {
 {
 ["Enabled"] = true,
 },
 },
-["431"] = {
+["JarienandSothos"] = {
 {
 ["Enabled"] = true,
 },
 },
-["387"] = {
+["TwilightLordKelris"] = {
 {
 ["Enabled"] = true,
 },
 },
-["JandiceBarov"] = {
+["458"] = {
 {
 ["Enabled"] = true,
 },
 },
-["KirtonostheHerald"] = {
+["FenrustheDevourer"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Mograine_and_Whitemane"] = {
+["455"] = {
 {
 ["Enabled"] = true,
 },
 },
-["HoundmasterLoksey"] = {
+["408"] = {
 {
 ["Enabled"] = true,
 },
 },
-["449"] = {
+["484"] = {
 {
 ["Enabled"] = true,
 },
 },
-["404"] = {
+["OverlordRamtusk"] = {
 {
 ["Enabled"] = true,
 },
 },
-["GhamooRa"] = {
+["420"] = {
 {
 ["Enabled"] = true,
 },
 },
-["405"] = {
+["749"] = {
 {
 ["Enabled"] = true,
 },
@@ -2678,27 +2678,27 @@ DBMPartyVanilla_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["419"] = {
+["473"] = {
 {
 ["Enabled"] = true,
 },
 },
-["417"] = {
+["477"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Gelihast"] = {
+["485"] = {
 {
 ["Enabled"] = true,
 },
 },
-["385"] = {
+["404"] = {
 {
 ["Enabled"] = true,
 },
 },
-["384"] = {
+["HydromancerVelrath"] = {
 {
 ["Enabled"] = true,
 },
