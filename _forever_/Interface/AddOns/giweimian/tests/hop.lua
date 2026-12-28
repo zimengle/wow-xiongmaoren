@@ -232,15 +232,16 @@ print("immediate three-way batch, one timeout and isolated rounds OK")
 
 reset()
 for i=1,5 do peer("Batch"..i) end
-assert(h.Request() and #sends==1)
-advance(4)
-assert(#sends==1)
-advance(1)
+assert(h.Request() and #sends==4 and sends[1].dist=="CHANNEL")
+for i=2,4 do
+    assert(sends[i].dist=="WHISPER" and ly.Decode(sends[i].msg).n==ly.Decode(sends[1].msg).n)
+end
+advance(5)
 assert(#sends==4 and #h.pending.names==3 and #h.round.ns==1)
 assert(not h.Supplement(h.pending))
 advance(25)
 assert(not h.pending and #sends==4)
-print("broadcast and capped parallel supplement share one deadline OK")
+print("same-tick broadcast and three direct requests share one deadline OK")
 
 reset()
 peer("Retry")
@@ -281,17 +282,16 @@ print("GearInsight cancels a pending parallel invitation on another helper's cla
 reset()
 for i=1,4 do peer("Card"..i) end
 local card={key=20,list=ly.Peers("pub"),far={}}
-assert(h.AskChain(card.list,card.far,card.key) and #sends==1)
+assert(h.AskChain(card.list,card.far,card.key) and #sends==4)
 h.pending.cardKey=card.key
-assert(ns.LayerPub.CardState(card,"pending"))
-assert(h.Supplement(h.pending) and #sends==4)
+assert(not h.Supplement(h.pending))
 assert(not ns.LayerPub.CardState(card,"pending"))
 advance(30)
 assert(not h.pending and #sends==4)
 reset()
-for i=1,4 do peer("Quick"..i) end
 assert(h.Request() and #sends==1)
 advance(2)
+for i=1,4 do peer("Quick"..i) end
 ly.OnInvite("Quick2")
 advance(8)
 assert(h.pending and #sends==1 and h.WaitingFor(h.pending)=="Quick2")
@@ -309,7 +309,7 @@ peer("Second")
 peer("Third")
 peer("Fourth")
 before = ns.LayerStats.Sum()
-assert(h.Request() and #sends==2 and sends[1].dist=="GUILD" and sends[2].dist=="CHANNEL")
+assert(h.Request() and #sends==5 and sends[1].dist=="GUILD" and sends[2].dist=="CHANNEL")
 assert(sends[1].msg==sends[2].msg)
 ly.Handle("C|h=Leader|n="..h.pending.n, "Leader", "pub")
 assert(h.pending.helper=="Leader")
@@ -321,7 +321,7 @@ assert(h.pending.joinedAt)
 here(20)
 advance(32)
 after=ns.LayerStats.Sum()
-assert(not h.pending and h.ctx.res=="o" and #sends==2)
+assert(not h.pending and h.ctx.res=="o" and #sends==5)
 assert(after.r-before.r==1 and after.o-before.o==1 and after.i-before.i==1)
 print("one count for dual broadcast, delayed invitation, group join and confirmed move OK")
 
@@ -329,6 +329,7 @@ reset()
 inGroup=false
 here(10)
 h.recent={}
+h.askedAt.Leader=nil
 peer("Leader")
 peer("Rival")
 peer("Backup")
@@ -354,3 +355,143 @@ for _, packet in ipairs(ly._queue) do
 end
 assert(replies==3)
 print("competing claims and actual leader receipt for all three OK")
+
+-- The first guest can accept before the remaining timers fire.
+reset()
+here(10)
+local guests, invites, leader, raid = {}, {}, true, false
+function UnitName(u)
+    if u=="player" then return player end
+    return guests[tonumber(u:match("^party(%d+)$") or u:match("^raid(%d+)$"))]
+end
+function GetNumGroupMembers() return #guests+1 end
+function UnitIsGroupLeader(u) return u=="player" and leader end
+function IsInRaid() return raid end
+local function roster(...)
+    guests={...}
+    inGroup=#guests>0
+    ly._ev:OnEvent("GROUP_ROSTER_UPDATE")
+end
+local function incoming(n, name)
+    ly.Handle("R|m=1434|f=20|z=10|n="..n,name.."-Realm","pub")
+end
+function InviteUnit(name)
+    invites[#invites+1]=name
+    if #invites==1 then roster(ly.Short(name)) end
+end
+roster()
+ly.DB().autoHelp=true
+before=ns.LayerStats.Sum()
+incoming("a1","First")
+incoming("a2","Second")
+incoming("a3","Third")
+incoming("duplicate","First")
+incoming("claimed","Taken")
+ly.Handle("C|n=claimed|h=Other","Other-Realm","pub")
+advance(4)
+assert(#invites==3 and #sends==3 and inGroup)
+local unique={}
+for i,name in ipairs(invites) do
+    local c=ly.Decode(sends[i].msg)
+    assert(c.kind=="C" and sends[i].to==name and h.myInvites[c.n]==ly.Short(name))
+    assert(not unique[name])
+    unique[name]=true
+end
+assert(unique["First-Realm"] and unique["Second-Realm"] and unique["Third-Realm"])
+incoming("a4","Fourth")
+incoming("a5","Fifth")
+advance(4)
+assert(#invites==4 and ns.LayerStats.Sum().a-before.a==4)
+assert(h.InviteRoom()==0 and not ly.Heartbeat("pub").hp)
+local receipt=ly.Decode(sends[2].msg)
+ly.Handle("D|ok=0|h=Other|n="..receipt.n,invites[2],"whisper")
+assert(not h.myInvites[receipt.n] and not ly.invited[ly.Short(invites[2])])
+incoming("a6","Replacement")
+advance(4)
+assert(#invites==5 and invites[5]=="Replacement-Realm")
+print("parallel auto-invites, fast join, deduplication, claim, slot limit and release OK")
+
+-- Ordinary groups, non-leaders, raids and old invites cannot start a new auto batch.
+h.helped={}
+local first=guests[1]
+roster(first,ly.Short(invites[3]),ly.Short(invites[4]),"Unrelated")
+assert(h.InviteRoom()==0)
+roster(first,"Unrelated")
+assert(h.InviteRoom()>0)
+incoming("b1","Ordinary")
+assert(not h.popups.b1)
+roster(first)
+leader=false
+incoming("b2","Follower")
+assert(not h.popups.b2)
+leader,raid=true,true
+incoming("b3","Raid")
+assert(not h.popups.b3)
+raid=false
+incoming("b5","LostLead")
+assert(h.popups.b5)
+leader=false
+advance(4)
+assert(not h.popups.b5 and #invites==5)
+leader=true
+advance(31)
+incoming("b4","LateGuest")
+advance(4)
+assert(#invites==5 and not next(ly.invited))
+print("ordinary party, leader, raid and expired batch protections OK")
+
+-- Manual batch uses the same live requests for the orb and popup.
+reset()
+roster()
+ly.DB().autoHelp=false
+ly.DB().hopPop=true
+loadPart("giweimian","LayerOrb",ns)
+local orb=ns.LayerOrb
+orb.Update=function() end
+local function widget()
+    local w={shown=true, Show=function(self) self.shown=true end, Hide=function(self) self.shown=false end,
+        IsShown=function(self) return self.shown end, SetShown=function(self,v) self.shown=v end,
+        SetScript=function(self,k,fn) self[k]=fn end,
+        SetText=function(self,v) self.textValue=v end, GetStringWidth=function() return 300 end,
+        CreateFontString=widget}
+    return setmetatable(w,{__index=function() return function() end end})
+end
+CreateFrame=widget
+ns.Button=function(_,_,_,_,fn) local w=widget(); w.click=fn; return w end
+invites={}
+function InviteUnit(name)
+    if name=="Fail-Realm" then return false end
+    invites[#invites+1]=name
+end
+before=ns.LayerStats.Sum()
+incoming("m1","ManualOne")
+incoming("m2","ManualTwo")
+incoming("m3","Fail")
+advance(5)
+local pop=h._pop()
+assert(pop and pop.batch:IsShown() and orb.Asks()==3)
+GameTooltip=widget()
+pop.batch:OnEnter()
+assert(GameTooltip.textValue:find("ManualOne") and GameTooltip.textValue:find("ManualTwo"))
+pop.batch:OnLeave()
+assert(not GameTooltip:IsShown())
+assert(pop.batch.click() and #invites==2 and #sends==2 and not h.myInvites.m3)
+assert(not pop:IsShown() and orb.Asks()==0)
+incoming("m4","OrbOne")
+incoming("m5","OrbTwo")
+advance(5)
+assert(orb.Asks()==2 and orb.Click(nil,"LeftButton")=="invite")
+assert(#invites==4 and #sends==4 and ns.LayerStats.Sum().c-before.c==4)
+assert(orb.Pulling():find("OrbOne") and orb.Pulling():find("ManualOne"))
+assert(not orb.Invite())
+print("popup and orb invite a batch in one click, failed invite does not claim OK")
+
+advance(31)
+assert(not orb.Pulling() and h.InviteRoom()==4)
+for i=1,6 do incoming("multi"..i,"Guest"..i) end
+advance(5)
+local selected=pop.n
+assert(orb.Asks()==4 and pop.batch.click())
+assert(#invites==8 and h.myInvites[selected].."-Realm"==invites[5] and orb.Asks()==0)
+assert(not orb.Invite())
+print("manual batch respects available slots and keeps the visible guest first OK")

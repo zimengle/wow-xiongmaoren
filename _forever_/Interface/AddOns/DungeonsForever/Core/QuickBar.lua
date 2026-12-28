@@ -4,6 +4,7 @@ if not ns.IsTitan then return end
 
 local L = ns.L
 
+local skin = ns.ForeverSkin
 local QB = {}
 ns.QuickBar = QB
 
@@ -47,7 +48,7 @@ end
 local function Fs(parent, size, color)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(ns.FONT, size, "")
-    if color then fs:SetTextColor(color[1], color[2], color[3]) end
+    if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
     return fs
 end
 
@@ -420,6 +421,7 @@ function QB:RowAt(i)
     r:EnableMouseWheel(true)
     r:SetScript("OnMouseWheel", function(_, delta) QB:Scroll(delta) end)
 
+    if skin then skin.SideRow(r) end
     self.pool[i] = r
     return r
 end
@@ -475,8 +477,11 @@ function QB:Ensure()
     f:SetFrameLevel(512)
     f:EnableMouse(true)
     f:SetScript("OnMouseWheel", function() end)
-    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then ns.hui.SkinPopup(f, 8, nil, ns.hui.layer.L0) end
+    local fill
+    if ns.hui and ns.hui.SkinPopup and ns.hui.layer then fill = ns.hui.SkinPopup(f, 8, nil, ns.hui.layer.L0) end
+    if fill then f.__dfWindowFill = fill end
     if ns.hui and ns.hui.SkinShadow then ns.hui.SkinShadow(f) end
+    if skin then skin.Register(f, "hudWindow") end
     self.frame = f
 
     local scroll = CreateFrame("ScrollFrame", nil, f)
@@ -504,6 +509,48 @@ function QB:Ensure()
     return self
 end
 
+local function PaintGroup(fs,native,content)
+    if native and not fs.__rule then
+        local rule = content:CreateTexture(nil,"BACKGROUND")
+        rule:SetPoint("LEFT",fs,"RIGHT",6,0)
+        rule:SetPoint("RIGHT",content,"RIGHT",-3,0)
+        rule:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.47,0.35,0.16,0.74))
+        skin.RegisterStrip(rule,"h")
+        fs.__rule = rule
+    end
+    if fs.__rule then fs.__rule:SetShown(native) end
+    if fs.__native ~= native then
+        fs.__native = native
+        fs:SetFont(ns.FONT,native and 13 or QB.FS_GRP,"")
+        local color = native and C_GOLD or C_DIM
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1],color[2],color[3]))
+    end
+end
+
+local function PaintName(r,sp,native,wantIcon)
+    local size = native and (sp.dead and 12 or 13) or QB.FS_NAME
+    local budget = NameW(wantIcon)
+    if native and sp.new then budget = budget - 32 end
+    if r.__native ~= native then
+        r.__native = native
+        r.newtag:ClearAllPoints()
+        if native then
+            r.newtag:SetPoint("RIGHT",r,"RIGHT",-QB.TEXT_PAD,0)
+        else
+            r.newtag:SetPoint("LEFT",r.name,"RIGHT",4,0)
+        end
+        r.newtag:SetFont(ns.FONT,native and 11 or QB.FS_NAME-1,"")
+    end
+    if r.__size ~= size then
+        r.__size = size
+        r.name:SetFont(ns.FONT,size,"")
+        r.name:SetHeight(native and 17 or QB.FS_NAME)
+    end
+    local w = native and budget or NAME_W
+    if r.__nameW ~= w then r.name:SetWidth(w); r.__nameW = w end
+    r.name:SetText(FitName(sp.text,budget,size,sp.act == "dungeon"))
+end
+
 function QB:Render()
     if not self.built then return end
     self:HookSettings()
@@ -513,11 +560,17 @@ function QB:Render()
     local DGd = ns.DungeonDG
     local hereSlug = (DGd and DGd.HereSlug) and DGd.HereSlug() or nil
 
+    self.hereSlug = hereSlug
+    self:LayoutRows(specs,hereSlug)
+end
+
+function QB:LayoutRows(specs,hereSlug,repaint)
+    local native = skin and skin.IsActive() or false
     local y, nRow, nGrp = -2, 0, 0
     local __t0 = debugprofilestop and debugprofilestop() or 0
     local __abort = false
     for _, sp in ipairs(specs) do
-        if debugprofilestop and (debugprofilestop() - __t0) >= 2.0 then
+        if not repaint and debugprofilestop and (debugprofilestop() - __t0) >= 2.0 then
             __abort = true
             break
         end
@@ -529,11 +582,13 @@ function QB:Render()
                 fs:SetJustifyH("LEFT")
                 self.grpPool[nGrp] = fs
             end
+            if skin then PaintGroup(fs,native,self.content) end
+            if native and nGrp>1 then y = y - 7 end
             fs:SetText(sp.grp)
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", self.content, "TOPLEFT", self.TEXT_PAD, y - 4)
             fs:Show()
-            y = y - self.GRP_H
+            y = y - (native and 23 or self.GRP_H)
         else
             nRow = nRow + 1
             local r = self:RowAt(nRow)
@@ -546,22 +601,27 @@ function QB:Render()
                 r.name:SetPoint("LEFT", r, "LEFT",
                     wantIcon and self.NAME_ICON_X or self.TEXT_PAD, 0)
             end
-            if wantIcon then SetIcon(r.icon, sp.icon) end
-            r.name:SetText(FitName(sp.text, NameW(wantIcon), self.FS_NAME, sp.act == "dungeon"))
+            if wantIcon and r.__quickIcon ~= sp.icon then
+                SetIcon(r.icon, sp.icon)
+                r.__quickIcon = sp.icon
+            end
+            if skin then PaintName(r,sp,native,wantIcon)
+            else r.name:SetText(FitName(sp.text, NameW(wantIcon), self.FS_NAME, sp.act == "dungeon")) end
+            if skin then skin.Select(r,hereSlug and sp.act=="dungeon" and sp.id==hereSlug) end
             if sp.dead then
-                r.name:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
             elseif sp.gold then
-                r.name:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
             elseif hereSlug and sp.act == "dungeon" and sp.id == hereSlug then
-                r.name:SetTextColor(Accent())
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Accent()))
             elseif sp.known then
-                r.name:SetTextColor(Accent())
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Accent()))
             else
-                r.name:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
             end
             if sp.new and r.newtag then
                 local ar, ag, ab = Accent()
-                r.newtag:SetTextColor(ar, ag, ab)
+                r.newtag:SetTextColor(_G.DF_NS.VisualComp.RGB(ar, ag, ab))
                 r.newtag:Show()
             elseif r.newtag then
                 r.newtag:Hide()
@@ -583,9 +643,22 @@ function QB:Render()
         end
     end
     for i = nRow + 1, #self.pool do self.pool[i]:Hide() end
-    for i = nGrp + 1, #self.grpPool do self.grpPool[i]:Hide() end
+    for i = nGrp + 1, #self.grpPool do
+        local fs = self.grpPool[i]
+        fs:Hide()
+        if fs.__rule then fs.__rule:Hide() end
+    end
     self.content:SetHeight(math.max(10, -y + 6))
     self.rows, self.groups = nRow, nGrp
+end
+
+if skin then
+    skin.OnChange(function()
+        if QB.built and QB.specs then
+            QB:LayoutRows(QB.specs,QB.hereSlug,true)
+            QB:Scroll(0)
+        end
+    end)
 end
 
 function QB:Click(spec)
@@ -703,7 +776,7 @@ end
 local function PaintChip(bt, on)
     Outline(bt, on)
     local c = on and C_TEXT or C_DIM
-    bt.label:SetTextColor(c[1], c[2], c[3])
+    bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
 end
 
 function QB:EnsureSettings()
@@ -758,7 +831,7 @@ function QB:EnsureSettings()
             ns.hui.BuildRoundedBG(tabCard, 8, ns.hui.layer.L2, "both", true, 1)
         else
             local bg = tabCard:CreateTexture(nil, "BACKGROUND")
-            bg:SetColorTexture(0.18, 0.19, 0.22, 1)
+            bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.19, 0.22, 1))
             bg:SetPoint("TOPLEFT", tabCard, "TOPLEFT", 0, 0)
             bg:SetPoint("BOTTOMRIGHT", tabCard, "BOTTOMRIGHT", 0, 0)
         end
@@ -882,7 +955,7 @@ function QB:EnsureSettings()
             ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
         else
             local bg = card:CreateTexture(nil, "BACKGROUND")
-            bg:SetColorTexture(0.21, 0.22, 0.25, 1)
+            bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.21, 0.22, 0.25, 1))
             bg:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
             bg:SetPoint("BOTTOMRIGHT", card, "BOTTOMRIGHT", 0, 0)
         end
@@ -1056,12 +1129,12 @@ function QB:EnsureSettings()
             bfs:SetText(Summary())
             if ns.QuickCfg().on then
                 bt:Enable()
-                bfs:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
             else
                 bt:Disable()
-                bfs:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
             end
-            arw:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            arw:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
 
         local OpenGroup, MenuItems

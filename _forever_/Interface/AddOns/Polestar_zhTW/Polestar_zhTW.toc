@@ -17,8 +17,8 @@
 ## Notes-ruRU: Тексты гайдов и названия из игры для Polestar (задания, NPC, объекты, предметы, подземелья и другое). Язык: китайский (традиционный). Загружается по требованию, только в клиенте на этом языке.
 ## Title-zhCN: Polestar - 繁体中文
 ## Notes-zhCN: Polestar 的指南文本和游戏名称（任务、NPC、物体、物品、副本等）。语言：繁体中文。仅在该语言的客户端中按需加载。
-## Title-zhTW: Polestar - 正體中文
-## Notes-zhTW: Polestar 的指南文字與遊戲名稱（任務、NPC、物件、物品、副本等）。語言：正體中文。僅在該語言的用戶端中按需載入。
+## Title-zhTW: Polestar - 繁體中文
+## Notes-zhTW: Polestar 的指南文字與遊戲名稱（任務、NPC、物件、物品、副本等）。語言：繁體中文。僅在該語言的用戶端中按需載入。
 ## Author: Polestar
 ## Version: 0.5.1
 ## Category: Polestar

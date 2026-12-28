@@ -36,6 +36,7 @@ if ns.Build.GetID() == "classic-infinite" then
     end
 
     local OpenAtlasLoot = adapter.OpenAtlasLoot
+    local HandleBaseLoot = adapter.HandleLoot
 
     -- Hover may precede the first click. Check availability without loading optional addons.
     local function Available(name)
@@ -47,7 +48,11 @@ if ns.Build.GetID() == "classic-infinite" then
     end
 
     function adapter:GetLootLabels()
-        return "掉落查询", Available("DungeonsForever") and "地图待办" or nil
+        local middle = Available("DungeonsForever") and "地图待办" or nil
+        if Available("ForeverLevelingBiS") then
+            return "掉落查询", middle, "毕业装Bis"
+        end
+        return "掉落查询", middle
     end
 
     local function CurrentWing(lp)
@@ -175,6 +180,29 @@ if ns.Build.GetID() == "classic-infinite" then
         end
         self:Notify(enabled and "地图待办已开启。" or "地图待办已关闭。")
         return true
+    end
+
+    function adapter:OpenForeverLevelingBiS()
+        if not self:LoadOptionalAddon("ForeverLevelingBiS") then
+            self:Notify("未安装或无法加载 Forever Leveling BiS。")
+            return false
+        end
+        local ok, ran = pcall(self.RunSlash, self, "FOREVERLEVELINGBIS", nil, false)
+        if ok and ran then return true end
+        local compartment = _G.ForeverLevelingBiS_OnAddonCompartmentClick
+        if type(compartment) == "function" and pcall(compartment) then
+            return true
+        end
+        self:Notify("未能打开 Forever Leveling BiS，请检查插件状态。")
+        return false
+    end
+
+    function adapter:HandleLoot(rightButton, mouseButton)
+        local isLeft = not rightButton and (mouseButton == nil or mouseButton == "LeftButton")
+        if isLeft and type(_G.IsShiftKeyDown) == "function" and _G.IsShiftKeyDown() == true then
+            return self:OpenForeverLevelingBiS()
+        end
+        return HandleBaseLoot(self, rightButton, mouseButton)
     end
 
     ns.ChatBarAdapter = adapter

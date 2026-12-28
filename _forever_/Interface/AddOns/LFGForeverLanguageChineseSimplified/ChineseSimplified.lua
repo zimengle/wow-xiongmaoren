@@ -80,18 +80,24 @@ pack.strings = {
 	SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP = "开启时，申请加入会用悄悄话把你的消息发送给队长。关闭时，会打开悄悄话让你自己输入。",
 	-- Message
 	SETTINGS_ASK_TO_JOIN_MESSAGE_LABEL = "消息",
-	-- %class% and %level% become your class and level. %talents% becomes your active talent tree: the one you have spent the most points in. %role% becomes the roles you selected in Blizzard's Group Finder. %dungeon% becomes the dungeon you are trying to join, in your game's client language. %dungeon_en% becomes the dungeon you are trying to join, in English. Up to 200 characters. Saved for this character.
-	SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP = "%class%和%level%会替换为你的职业和等级。%talents%会替换为你当前的天赋树：你投入点数最多的那一个。%role%会替换为你在暴雪的寻求组队中选择的职责。%dungeon%会替换为你想加入的地下城，以游戏客户端的语言显示。%dungeon_en%会替换为你想加入的地下城，以英语显示。最多200个字符。仅为此角色保存。",
+	-- The message sent to the group leader. Placeholders are marked with %%, for example %class% becomes your class. Hover the ? icon to see all available placeholders. Leave it empty to type your own each time. Up to 200 characters. Saved for this character.
+	SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP = "发送给队长的消息。变量用%%标记，例如%class%会替换为你的职业。将鼠标悬停在“?”图标上，可查看所有可用变量。留空则每次自己输入。最多200个字符。仅为此角色保存。",
 	-- Placeholders
 	SETTINGS_PLACEHOLDERS_TITLE = "变量",
-	-- your class
-	SETTINGS_PLACEHOLDER_CLASS = "你的职业",
+	-- your class, in English
+	SETTINGS_PLACEHOLDER_CLASS = "你的职业，以英语显示",
+	-- your class, in your game's client language
+	SETTINGS_PLACEHOLDER_CLASS_CLIENT = "你的职业，以游戏客户端的语言显示",
 	-- your level
 	SETTINGS_PLACEHOLDER_LEVEL = "你的等级",
-	-- your main talent tree: the one with the most points
-	SETTINGS_PLACEHOLDER_TALENTS = "你的主天赋树：点数最多的那一个",
-	-- the roles you selected in Blizzard's Group Finder
-	SETTINGS_PLACEHOLDER_ROLE = "你在暴雪的寻求组队中选择的职责",
+	-- your main talent tree, the one with the most points, in English
+	SETTINGS_PLACEHOLDER_TALENTS = "你的主天赋树，即点数最多的那一个，以英语显示",
+	-- your main talent tree, the one with the most points, in your game's client language
+	SETTINGS_PLACEHOLDER_TALENTS_CLIENT = "你的主天赋树，即点数最多的那一个，以游戏客户端的语言显示",
+	-- the roles you selected in Blizzard's Group Finder, in English
+	SETTINGS_PLACEHOLDER_ROLE = "你在暴雪的寻求组队中选择的职责，以英语显示",
+	-- the roles you selected in Blizzard's Group Finder, in your game's client language
+	SETTINGS_PLACEHOLDER_ROLE_CLIENT = "你在暴雪的寻求组队中选择的职责，以游戏客户端的语言显示",
 	-- the dungeon you are trying to join, in your game's client language
 	SETTINGS_PLACEHOLDER_GROUP_DUNGEON = "你想加入的地下城，以游戏客户端的语言显示",
 	-- the dungeon you are trying to join, in English
@@ -102,8 +108,8 @@ pack.strings = {
 	SETTINGS_INVITE_AUTO_WHISPER_TOOLTIP = "开启时，从玩家列表邀请玩家，也会用悄悄话把你的消息发送给对方。关闭时，只会邀请。",
 	-- Message
 	SETTINGS_INVITE_MESSAGE_LABEL = "消息",
-	-- %dungeon% becomes the dungeon of your listing in your game's client language, or all of them if it has several ("Deadmines, Wailing Caverns or Shadowfang Keep"). With no listing, it becomes the activities selected in the activity filter. %dungeon_en% becomes the dungeons of your listing in English, or with no listing, the activities selected in the activity filter. Up to 200 characters. Saved for this character.
-	SETTINGS_INVITE_MESSAGE_TOOLTIP = "%dungeon%会替换为你列出的地下城，以游戏客户端的语言显示，如果有多个则全部列出（“Deadmines, Wailing Caverns or Shadowfang Keep”）。你没有列出时，会替换为活动筛选条件中选择的活动。%dungeon_en%会替换为你列出的地下城，以英语显示；没有列出时，则为活动筛选条件中选择的活动。最多200个字符。仅为此角色保存。",
+	-- The message sent to players you invite. Placeholders are marked with %%, for example %dungeon% becomes the dungeon of your listing. Hover the ? icon to see all available placeholders. Leave it empty to invite without a whisper. Up to 200 characters. Saved for this character.
+	SETTINGS_INVITE_MESSAGE_TOOLTIP = "发送给你邀请的玩家的消息。变量用%%标记，例如%dungeon%会替换为你列出的地下城。将鼠标悬停在“?”图标上，可查看所有可用变量。留空则只邀请，不发送悄悄话。最多200个字符。仅为此角色保存。",
 	-- the dungeons of your listing in your game's client language, or with no listing, the activities selected in the activity filter
 	SETTINGS_PLACEHOLDER_DUNGEON = "你列出的地下城，以游戏客户端的语言显示；没有列出时，则为活动筛选条件中选择的活动",
 	-- the dungeons of your listing in English, or with no listing, the activities selected in the activity filter
@@ -134,7 +140,7 @@ pack.strings = {
 	SETTINGS_MARK_FRIENDS_TOOLTIP = "在你的魔兽世界好友和战网好友旁显示好友图标，并把他们排在最前面。",
 	-- Sort players by
 	SETTINGS_PLAYER_SORT_LABEL = "玩家排序方式",
-	-- How players are ordered in the Players list. Your own listing comes first, then friends, players you rated 3 stars and guild members. Players you rated 1 star come last.
+	-- How players are ordered in the Players list. Your own listing comes first, then friends and guild members.
 	SETTINGS_PLAYER_SORT_PARTS_TOOLTIP = "玩家列表中玩家的排列顺序。你自己列出的信息排在最前面，然后是好友和公会成员。",
 	-- Newest listings
 	PLAYER_SORT_NEWEST = "最新列出",
@@ -164,6 +170,26 @@ pack.strings = {
 	SETTINGS_SHOW_LISTING_NOTES_LABEL = "显示列出信息备注",
 	-- Show the details text players and groups wrote for their listing on a line of its own in the players list. Takes effect on your next search.
 	SETTINGS_SHOW_LISTING_NOTES_TOOLTIP = "在玩家列表中，将玩家和队伍为列出的信息写下的说明单独显示在一行。下次搜索时生效。",
+	-- Hide players for
+	SETTINGS_HIDE_DURATION_LABEL = "隐藏玩家时间",
+	-- How long a player or group stays hidden after you click Hide this player or Hide this group. A change applies to the next ones you hide.
+	SETTINGS_HIDE_DURATION_TOOLTIP = "点击“隐藏此玩家”或“隐藏此队伍”后，玩家或队伍保持隐藏的时间。更改只对之后隐藏的对象生效。",
+	-- Until next reload
+	HIDE_DURATION_RELOAD = "直到下次重新加载",
+	-- 1 hour
+	HIDE_DURATION_HOUR = "1小时",
+	-- 1 day
+	HIDE_DURATION_DAY = "1天",
+	-- 1 week
+	HIDE_DURATION_WEEK = "1周",
+	-- 1 month
+	HIDE_DURATION_MONTH = "1个月",
+	-- Hidden players and groups
+	SETTINGS_RESET_HIDDEN_LABEL = "已隐藏的玩家和队伍",
+	-- Show every player and group you hid again.
+	SETTINGS_RESET_HIDDEN_TOOLTIP = "重新显示你隐藏的所有玩家和队伍。",
+	-- all hidden players and groups are shown again., after "LFG Forever: "
+	HIDDEN_LISTINGS_SHOWN = "已重新显示所有隐藏的玩家和队伍。",
 	-- Raid manager
 	RAID_MANAGER = "团队管理",
 	-- Enable Raid manager
@@ -435,8 +461,16 @@ pack.strings = {
 	SETTINGS_ASK_FOR_PLAYER_NOTE_TOOLTIP = "用星星评价玩家后，打开一个窗口，为其写下备注。",
 	-- core/onestarwarning.lua: the popup when a player you rated 1 star is in
 	-- your group, its chat lines, and the settings row that turns it off.
-	-- %s has a 1-star rating and is in your group. (the popup's sentence; %s is the name, in red)
-	ONE_STAR_WARNING_TEXT_FORMAT = "%s的评价为1颗星，目前在你的队伍中。",
+	-- A 1-star player is in your group (the popup's title)
+	ONE_STAR_WARNING_TITLE = "队伍中有1颗星玩家",
+	-- Player (a label; the player's name is beside it)
+	ONE_STAR_WARNING_PLAYER = "玩家",
+	-- Rating (a label; the three stars are beside it)
+	ONE_STAR_WARNING_RATING = "评价",
+	-- Note (a label; your note about the player is beside it)
+	ONE_STAR_WARNING_NOTE = "备注",
+	-- No note (in grey, in the note's place, for a player with none)
+	ONE_STAR_WARNING_NO_NOTE = "无备注",
 	-- Don't show this again (the popup's checkbox; Blizzard's CONFIRM_POPUP_DONT_SHOW_AGAIN)
 	ONE_STAR_WARNING_DONT_SHOW = "不再显示",
 	-- Send to chat (the popup's button)
@@ -459,10 +493,14 @@ pack.strings = {
 	SETTINGS_ENABLE_CHAT_MESSAGES_LABEL = "启用聊天信息",
 	-- Shows LFG Forever's messages in your chat, including the load message. Whispers you send are not affected.
 	SETTINGS_CHAT_MESSAGES_TOOLTIP = "在你的聊天窗口中显示LFG Forever的信息，包括加载信息。你发送的悄悄话不受影响。",
-	-- Armory region
-	SETTINGS_ARMORY_REGION_LABEL = "英雄榜地区",
-	-- Which armory View character armory links to. Auto uses your game's region.
-	SETTINGS_ARMORY_REGION_TOOLTIP = "“在英雄榜查看角色”打开的英雄榜。自动会使用你游戏的地区。",
+	-- Show character links
+	SETTINGS_SHOW_CHARACTER_LINKS_LABEL = "显示角色链接",
+	-- Shows View character armory and View Warcraft Logs in the right-click menus.
+	SETTINGS_SHOW_CHARACTER_LINKS_TOOLTIP = "在右键菜单中显示“在英雄榜查看角色”和“查看Warcraft Logs”。",
+	-- Character link region
+	SETTINGS_CHARACTER_LINK_REGION_LABEL = "角色链接地区",
+	-- Which region View character armory and View Warcraft Logs link to. Auto uses your game's region.
+	SETTINGS_CHARACTER_LINK_REGION_TOOLTIP = "“在英雄榜查看角色”和“查看Warcraft Logs”链接的地区。自动会使用你游戏的地区。",
 	-- Auto
 	ARMORY_REGION_AUTO = "自动",
 	-- Americas
@@ -487,6 +525,8 @@ pack.strings = {
 	COPY_CHARACTER_NAME_POPUP_TEXT = "按Ctrl+C复制名称。",
 	-- View character armory (the three lists' right-click menu)
 	VIEW_ARMORY = "在英雄榜查看角色",
+	-- View Warcraft Logs (under it; the site's name stays)
+	VIEW_WARCRAFT_LOGS = "查看Warcraft Logs",
 	-- Tell %s:  (Blizzard's own CHAT_WHISPER_SEND, as the zhCN client has it)
 	WHISPER_POPUP_PROMPT_FORMAT = "告诉%s： ",
 	-- Send (Blizzard's own SEND_LABEL, as the zhCN client has it)

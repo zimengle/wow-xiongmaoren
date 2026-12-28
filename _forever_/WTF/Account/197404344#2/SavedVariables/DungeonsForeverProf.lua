@@ -18,7 +18,7 @@ DungeonsForeverProfDB = {
 },
 ["Player-6749-29097290"] = {
 ["nextID"] = 0,
-["observerSession"] = 38,
+["observerSession"] = 42,
 ["version"] = 2,
 ["active"] = {
 },
@@ -48,7 +48,7 @@ DungeonsForeverProfDB = {
 },
 ["Player-6749-17BD3A3C"] = {
 ["nextID"] = 0,
-["observerSession"] = 125,
+["observerSession"] = 126,
 ["version"] = 2,
 ["active"] = {
 },
@@ -70,21 +70,21 @@ DungeonsForeverProfDB = {
 ["Player-6749-17BD3A3C"] = {
 ["n"] = "巴菲特 李家沱",
 ["s"] = 1798370688.354,
-["prof"] = "tailoring",
 ["u"] = 1798712688.354,
-["d"] = 342000,
+["prof"] = "tailoring",
 ["t"] = 1798370689,
+["d"] = 342000,
 ["cls"] = "PRIEST",
 },
 },
 [1317279] = {
 ["Player-6749-17BD3A3C"] = {
 ["n"] = "巴菲特 李家沱",
-["s"] = 1798289505.203,
+["s"] = 1798468057.794,
+["u"] = 1798637257.794,
 ["prof"] = "alchemy",
-["u"] = 1798458705.203,
+["t"] = 1798468058,
 ["d"] = 169200,
-["t"] = 1798370705,
 ["cls"] = "PRIEST",
 },
 },
@@ -92,10 +92,10 @@ DungeonsForeverProfDB = {
 ["Player-6749-17BD3A3C"] = {
 ["cls"] = "PRIEST",
 ["s"] = 1797757013.733,
-["t"] = 1797757249,
-["prof"] = "alchemy",
 ["d"] = 3600,
 ["u"] = 1797760613.733,
+["t"] = 1797757249,
+["prof"] = "alchemy",
 ["n"] = "巴菲特 李家沱",
 },
 },
@@ -103,10 +103,10 @@ DungeonsForeverProfDB = {
 ["Player-6749-17BD3A3C"] = {
 ["n"] = "巴菲特 李家沱",
 ["s"] = 1798289505.203,
-["prof"] = "alchemy",
 ["u"] = 1798458705.203,
-["d"] = 169200,
+["prof"] = "alchemy",
 ["t"] = 1798370705,
+["d"] = 169200,
 ["cls"] = "PRIEST",
 },
 },
@@ -117,19 +117,19 @@ DungeonsForeverProfDB = {
 [17561] = "alchemy",
 [17565] = "alchemy",
 [11479] = "alchemy",
-[18560] = "tailoring",
-[17562] = "alchemy",
-[17566] = "alchemy",
 [1225469] = "legacy",
+[17187] = "alchemy",
+[17566] = "alchemy",
+[18560] = "tailoring",
 [17559] = "alchemy",
 [17563] = "alchemy",
 [1317279] = "alchemy",
-[19566] = "leatherworking",
+[11480] = "alchemy",
 [17560] = "alchemy",
 [17564] = "alchemy",
 [25146] = "alchemy",
-[11480] = "alchemy",
-[17187] = "alchemy",
+[19566] = "leatherworking",
+[17562] = "alchemy",
 },
 ["cls"] = {
 ["Player-6749-17BD3A3C"] = "PRIEST",
@@ -173,9 +173,9 @@ DungeonsForeverProfDB = {
 },
 ["customRecoveryRecipes"] = {
 },
+["autoSnapshot"] = false,
 ["follow"] = {
 },
-["autoSnapshot"] = false,
 ["recipeFav"] = {
 },
 ["cookingRoute"] = "fishing",
@@ -194,7 +194,7 @@ DungeonsForeverProfDB = {
 ["Player-6749-29097290"] = {
 ["learningRequirements"] = {
 },
-["clientInputRevision"] = 44,
+["clientInputRevision"] = 46,
 ["recipeRosters"] = {
 ["mining"] = {
 ["complete"] = true,
@@ -1004,7 +1004,7 @@ DungeonsForeverProfDB = {
 [1257491] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254131,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1020,7 +1020,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254131,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1030,7 +1030,7 @@ DungeonsForeverProfDB = {
 [1257492] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254133,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1058,7 +1058,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254133,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1068,7 +1068,7 @@ DungeonsForeverProfDB = {
 [1257493] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254135,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1088,7 +1088,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254135,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1098,7 +1098,7 @@ DungeonsForeverProfDB = {
 [1257494] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254137,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1114,7 +1114,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254137,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1124,7 +1124,7 @@ DungeonsForeverProfDB = {
 [1257495] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254139,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1156,7 +1156,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254139,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1166,7 +1166,7 @@ DungeonsForeverProfDB = {
 [28208] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22658,
+["count"] = 1,
 ["mats"] = {
 {
 22682,
@@ -1186,7 +1186,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22658,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1196,7 +1196,7 @@ DungeonsForeverProfDB = {
 [1301443] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277014,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1208,7 +1208,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277014,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1218,7 +1218,7 @@ DungeonsForeverProfDB = {
 [12084] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10033,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -1234,7 +1234,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10033,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -1244,7 +1244,7 @@ DungeonsForeverProfDB = {
 [12088] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10044,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -1264,7 +1264,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10044,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1274,7 +1274,7 @@ DungeonsForeverProfDB = {
 [12092] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10041,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -1302,7 +1302,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10041,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1312,7 +1312,7 @@ DungeonsForeverProfDB = {
 [23665] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19059,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -1328,7 +1328,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 19059,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1338,7 +1338,7 @@ DungeonsForeverProfDB = {
 [1301463] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277034,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1350,7 +1350,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277034,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1360,7 +1360,7 @@ DungeonsForeverProfDB = {
 [7623] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6238,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1372,7 +1372,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6238,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1382,7 +1382,7 @@ DungeonsForeverProfDB = {
 [1301465] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277036,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1394,7 +1394,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277036,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1404,7 +1404,7 @@ DungeonsForeverProfDB = {
 [1301466] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277037,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1416,7 +1416,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277037,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1426,7 +1426,7 @@ DungeonsForeverProfDB = {
 [7629] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6239,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1442,7 +1442,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6239,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1452,7 +1452,7 @@ DungeonsForeverProfDB = {
 [1301468] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277038,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1464,7 +1464,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277038,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1474,7 +1474,7 @@ DungeonsForeverProfDB = {
 [7633] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6242,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1490,7 +1490,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6242,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1500,7 +1500,7 @@ DungeonsForeverProfDB = {
 [1257013] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253664,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -1512,7 +1512,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253664,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1522,7 +1522,7 @@ DungeonsForeverProfDB = {
 [7639] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6263,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -1538,7 +1538,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6263,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1548,7 +1548,7 @@ DungeonsForeverProfDB = {
 [1257017] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253667,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -1564,7 +1564,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253667,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1574,7 +1574,7 @@ DungeonsForeverProfDB = {
 [28480] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22756,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1594,7 +1594,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22756,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1604,7 +1604,7 @@ DungeonsForeverProfDB = {
 [22867] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18407,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1628,7 +1628,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 18407,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1638,7 +1638,7 @@ DungeonsForeverProfDB = {
 [18404] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13868,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1654,7 +1654,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13868,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1664,7 +1664,7 @@ DungeonsForeverProfDB = {
 [18412] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14043,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1680,7 +1680,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14043,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1690,7 +1690,7 @@ DungeonsForeverProfDB = {
 [18420] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14103,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1706,7 +1706,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14103,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1716,7 +1716,7 @@ DungeonsForeverProfDB = {
 [18436] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14136,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1740,7 +1740,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14136,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1750,7 +1750,7 @@ DungeonsForeverProfDB = {
 [18444] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13866,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1766,7 +1766,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13866,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1776,7 +1776,7 @@ DungeonsForeverProfDB = {
 [18452] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14140,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -1800,7 +1800,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14140,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1810,7 +1810,7 @@ DungeonsForeverProfDB = {
 [27658] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22246,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -1826,7 +1826,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22246,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1836,7 +1836,7 @@ DungeonsForeverProfDB = {
 [28209] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22655,
+["count"] = 1,
 ["mats"] = {
 {
 22682,
@@ -1856,7 +1856,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 22655,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1866,7 +1866,7 @@ DungeonsForeverProfDB = {
 [6693] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5764,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -1886,7 +1886,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5764,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1896,7 +1896,7 @@ DungeonsForeverProfDB = {
 [6695] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5765,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -1912,7 +1912,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5765,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1922,7 +1922,7 @@ DungeonsForeverProfDB = {
 [23666] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19156,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -1946,7 +1946,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 19156,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1956,7 +1956,7 @@ DungeonsForeverProfDB = {
 [8791] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7058,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -1972,7 +1972,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7058,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -1982,7 +1982,7 @@ DungeonsForeverProfDB = {
 [8795] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7060,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -2002,7 +2002,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7060,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2012,7 +2012,7 @@ DungeonsForeverProfDB = {
 [8799] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7062,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -2028,7 +2028,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7062,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2038,7 +2038,7 @@ DungeonsForeverProfDB = {
 [1301532] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277046,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -2058,7 +2058,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 277046,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2068,7 +2068,7 @@ DungeonsForeverProfDB = {
 [1301533] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277047,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -2088,7 +2088,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 277047,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2098,7 +2098,7 @@ DungeonsForeverProfDB = {
 [1301540] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277054,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -2118,7 +2118,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 277054,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2128,7 +2128,7 @@ DungeonsForeverProfDB = {
 [22868] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18408,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2148,7 +2148,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 18408,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2158,7 +2158,7 @@ DungeonsForeverProfDB = {
 [20848] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 16980,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2182,7 +2182,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 16980,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2192,7 +2192,7 @@ DungeonsForeverProfDB = {
 [1229504] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279972,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -2204,7 +2204,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279972,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2214,7 +2214,7 @@ DungeonsForeverProfDB = {
 [18405] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14046,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2230,7 +2230,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14046,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2240,7 +2240,7 @@ DungeonsForeverProfDB = {
 [18413] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14142,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2260,7 +2260,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14142,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2270,7 +2270,7 @@ DungeonsForeverProfDB = {
 [26086] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 21341,
+["count"] = 1,
 ["mats"] = {
 {
 14256,
@@ -2290,7 +2290,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 21341,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2300,7 +2300,7 @@ DungeonsForeverProfDB = {
 [18437] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14108,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2320,7 +2320,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14108,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2330,7 +2330,7 @@ DungeonsForeverProfDB = {
 [18445] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14155,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2358,7 +2358,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14155,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2368,7 +2368,7 @@ DungeonsForeverProfDB = {
 [18453] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14112,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2392,7 +2392,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14112,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2402,7 +2402,7 @@ DungeonsForeverProfDB = {
 [27659] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22248,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2418,7 +2418,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22248,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2428,7 +2428,7 @@ DungeonsForeverProfDB = {
 [12061] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10056,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2444,7 +2444,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10056,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2454,7 +2454,7 @@ DungeonsForeverProfDB = {
 [12065] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10050,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2466,7 +2466,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10050,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2476,7 +2476,7 @@ DungeonsForeverProfDB = {
 [12069] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10042,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2492,7 +2492,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10042,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2502,7 +2502,7 @@ DungeonsForeverProfDB = {
 [12073] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10026,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2518,7 +2518,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10026,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2528,7 +2528,7 @@ DungeonsForeverProfDB = {
 [28210] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22660,
+["count"] = 1,
 ["mats"] = {
 {
 19726,
@@ -2548,7 +2548,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22660,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2558,7 +2558,7 @@ DungeonsForeverProfDB = {
 [12081] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10030,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2574,7 +2574,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10030,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2584,7 +2584,7 @@ DungeonsForeverProfDB = {
 [12085] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10034,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2596,7 +2596,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10034,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2606,7 +2606,7 @@ DungeonsForeverProfDB = {
 [12089] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10035,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2618,7 +2618,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10035,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2628,7 +2628,7 @@ DungeonsForeverProfDB = {
 [12093] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10036,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2640,7 +2640,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10036,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2650,7 +2650,7 @@ DungeonsForeverProfDB = {
 [23667] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19165,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -2674,7 +2674,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 19165,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2684,7 +2684,7 @@ DungeonsForeverProfDB = {
 [12077] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10053,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -2704,7 +2704,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10053,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2714,7 +2714,7 @@ DungeonsForeverProfDB = {
 [1257490] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254129,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2738,7 +2738,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254129,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2748,7 +2748,7 @@ DungeonsForeverProfDB = {
 [22813] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18258,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2768,7 +2768,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 18258,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2778,7 +2778,7 @@ DungeonsForeverProfDB = {
 [7893] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6385,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -2798,7 +2798,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6385,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2808,7 +2808,7 @@ DungeonsForeverProfDB = {
 [1257489] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254127,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2828,7 +2828,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254127,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2838,7 +2838,7 @@ DungeonsForeverProfDB = {
 [8467] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6787,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -2854,7 +2854,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6787,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2864,7 +2864,7 @@ DungeonsForeverProfDB = {
 [1306543] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279269,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -2880,7 +2880,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279269,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2890,7 +2890,7 @@ DungeonsForeverProfDB = {
 [1257486] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254121,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2906,7 +2906,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254121,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2916,7 +2916,7 @@ DungeonsForeverProfDB = {
 [28482] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22758,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2932,7 +2932,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22758,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2942,7 +2942,7 @@ DungeonsForeverProfDB = {
 [22869] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18409,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2962,7 +2962,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 18409,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2972,7 +2972,7 @@ DungeonsForeverProfDB = {
 [18411] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13870,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -2988,7 +2988,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 13870,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -2998,7 +2998,7 @@ DungeonsForeverProfDB = {
 [18403] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13869,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3014,7 +3014,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13869,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3024,7 +3024,7 @@ DungeonsForeverProfDB = {
 [20849] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 16979,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3048,7 +3048,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 16979,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3058,7 +3058,7 @@ DungeonsForeverProfDB = {
 [12064] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10052,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -3074,7 +3074,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10052,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3084,7 +3084,7 @@ DungeonsForeverProfDB = {
 [12080] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10055,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -3100,7 +3100,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10055,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3110,7 +3110,7 @@ DungeonsForeverProfDB = {
 [1301444] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277015,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -3122,7 +3122,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277015,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3132,7 +3132,7 @@ DungeonsForeverProfDB = {
 [1301469] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277039,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -3144,7 +3144,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277039,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3154,7 +3154,7 @@ DungeonsForeverProfDB = {
 [12045] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10046,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -3170,7 +3170,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10046,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3180,7 +3180,7 @@ DungeonsForeverProfDB = {
 [6521] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5542,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -3196,7 +3196,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5542,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3206,7 +3206,7 @@ DungeonsForeverProfDB = {
 [8483] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6795,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -3222,7 +3222,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6795,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3232,7 +3232,7 @@ DungeonsForeverProfDB = {
 [12068] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10020,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -3248,7 +3248,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10020,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3258,7 +3258,7 @@ DungeonsForeverProfDB = {
 [1301439] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277010,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -3270,7 +3270,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277010,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3280,7 +3280,7 @@ DungeonsForeverProfDB = {
 [7643] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6264,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -3296,7 +3296,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6264,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3306,7 +3306,7 @@ DungeonsForeverProfDB = {
 [12056] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10007,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -3322,7 +3322,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10007,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3332,7 +3332,7 @@ DungeonsForeverProfDB = {
 [1301441] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277012,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -3344,7 +3344,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277012,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3354,7 +3354,7 @@ DungeonsForeverProfDB = {
 [1257488] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254125,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3370,7 +3370,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254125,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3380,7 +3380,7 @@ DungeonsForeverProfDB = {
 [18406] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13858,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3396,7 +3396,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13858,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3406,7 +3406,7 @@ DungeonsForeverProfDB = {
 [18414] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14100,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3422,7 +3422,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14100,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3432,7 +3432,7 @@ DungeonsForeverProfDB = {
 [18422] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14134,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3456,7 +3456,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14134,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3466,7 +3466,7 @@ DungeonsForeverProfDB = {
 [24091] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19682,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -3490,7 +3490,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 19682,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3500,7 +3500,7 @@ DungeonsForeverProfDB = {
 [18438] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13865,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3516,7 +3516,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 13865,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3526,7 +3526,7 @@ DungeonsForeverProfDB = {
 [18446] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14128,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3542,7 +3542,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14128,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3552,7 +3552,7 @@ DungeonsForeverProfDB = {
 [1292941] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273904,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -3572,7 +3572,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273904,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3582,7 +3582,7 @@ DungeonsForeverProfDB = {
 [1292942] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273905,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -3602,7 +3602,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273905,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3612,7 +3612,7 @@ DungeonsForeverProfDB = {
 [1292943] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273906,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -3632,7 +3632,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 273906,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3642,7 +3642,7 @@ DungeonsForeverProfDB = {
 [1292944] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273907,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -3662,7 +3662,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273907,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3672,7 +3672,7 @@ DungeonsForeverProfDB = {
 [1257484] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254117,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3700,7 +3700,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254117,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3710,7 +3710,7 @@ DungeonsForeverProfDB = {
 [19435] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 15802,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3730,7 +3730,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 15802,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3740,7 +3740,7 @@ DungeonsForeverProfDB = {
 [1257467] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254083,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3764,7 +3764,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254083,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3774,7 +3774,7 @@ DungeonsForeverProfDB = {
 [8760] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7048,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -3790,7 +3790,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7048,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -3800,7 +3800,7 @@ DungeonsForeverProfDB = {
 [8764] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7051,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -3816,7 +3816,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7051,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3826,7 +3826,7 @@ DungeonsForeverProfDB = {
 [27724] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22251,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3846,7 +3846,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22251,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3856,7 +3856,7 @@ DungeonsForeverProfDB = {
 [8772] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7055,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -3876,7 +3876,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7055,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3886,7 +3886,7 @@ DungeonsForeverProfDB = {
 [8776] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7026,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -3898,7 +3898,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7026,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3908,7 +3908,7 @@ DungeonsForeverProfDB = {
 [8780] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7047,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -3928,7 +3928,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7047,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3938,7 +3938,7 @@ DungeonsForeverProfDB = {
 [8784] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7065,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -3954,7 +3954,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7065,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3964,7 +3964,7 @@ DungeonsForeverProfDB = {
 [1257466] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254081,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -3988,7 +3988,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254081,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -3998,7 +3998,7 @@ DungeonsForeverProfDB = {
 [24903] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 20537,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4022,7 +4022,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 20537,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4032,7 +4032,7 @@ DungeonsForeverProfDB = {
 [1292957] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273920,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4052,7 +4052,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273920,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4062,7 +4062,7 @@ DungeonsForeverProfDB = {
 [1292958] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273921,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4082,7 +4082,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273921,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4092,7 +4092,7 @@ DungeonsForeverProfDB = {
 [1292959] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273922,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4112,7 +4112,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 273922,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4122,7 +4122,7 @@ DungeonsForeverProfDB = {
 [1292960] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273923,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4142,7 +4142,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273923,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4152,7 +4152,7 @@ DungeonsForeverProfDB = {
 [1292961] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273924,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4172,7 +4172,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273924,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4182,7 +4182,7 @@ DungeonsForeverProfDB = {
 [1292962] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273925,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4202,7 +4202,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273925,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4212,7 +4212,7 @@ DungeonsForeverProfDB = {
 [1292963] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273926,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4232,7 +4232,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 273926,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4242,7 +4242,7 @@ DungeonsForeverProfDB = {
 [1292964] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273927,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4262,7 +4262,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273927,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4272,7 +4272,7 @@ DungeonsForeverProfDB = {
 [12044] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10045,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -4284,7 +4284,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10045,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -4294,7 +4294,7 @@ DungeonsForeverProfDB = {
 [18419] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14107,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4310,7 +4310,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14107,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4320,7 +4320,7 @@ DungeonsForeverProfDB = {
 [26403] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 21154,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4340,7 +4340,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 21154,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4350,7 +4350,7 @@ DungeonsForeverProfDB = {
 [1301464] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277035,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -4362,7 +4362,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277035,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4372,7 +4372,7 @@ DungeonsForeverProfDB = {
 [8804] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7064,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -4400,7 +4400,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7064,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4410,7 +4410,7 @@ DungeonsForeverProfDB = {
 [1257459] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254067,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -4434,7 +4434,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254067,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4444,7 +4444,7 @@ DungeonsForeverProfDB = {
 [28481] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22757,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4464,7 +4464,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22757,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4474,7 +4474,7 @@ DungeonsForeverProfDB = {
 [3755] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4238,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -4486,7 +4486,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4238,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -4496,7 +4496,7 @@ DungeonsForeverProfDB = {
 [12053] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10003,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -4508,7 +4508,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10003,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4518,7 +4518,7 @@ DungeonsForeverProfDB = {
 [3757] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4240,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -4530,7 +4530,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4240,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4540,7 +4540,7 @@ DungeonsForeverProfDB = {
 [3758] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4241,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -4556,7 +4556,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4241,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4566,7 +4566,7 @@ DungeonsForeverProfDB = {
 [26407] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 21542,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4586,7 +4586,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 21542,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4596,7 +4596,7 @@ DungeonsForeverProfDB = {
 [1292977] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273940,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4616,7 +4616,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273940,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4626,7 +4626,7 @@ DungeonsForeverProfDB = {
 [1292978] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273941,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4646,7 +4646,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273941,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4656,7 +4656,7 @@ DungeonsForeverProfDB = {
 [1292979] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273942,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4676,7 +4676,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 273942,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4686,7 +4686,7 @@ DungeonsForeverProfDB = {
 [1292980] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 273943,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -4706,7 +4706,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 273943,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4716,7 +4716,7 @@ DungeonsForeverProfDB = {
 [12049] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 9999,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -4728,7 +4728,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 9999,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -4738,7 +4738,7 @@ DungeonsForeverProfDB = {
 [22870] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18413,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4758,7 +4758,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 18413,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4768,7 +4768,7 @@ DungeonsForeverProfDB = {
 [12052] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10002,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -4784,7 +4784,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10002,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4794,7 +4794,7 @@ DungeonsForeverProfDB = {
 [12060] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10009,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -4810,7 +4810,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10009,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4820,7 +4820,7 @@ DungeonsForeverProfDB = {
 [1301442] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277013,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -4832,7 +4832,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277013,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4842,7 +4842,7 @@ DungeonsForeverProfDB = {
 [22902] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18486,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4862,7 +4862,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 18486,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4872,7 +4872,7 @@ DungeonsForeverProfDB = {
 [27660] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22249,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4892,7 +4892,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22249,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4902,7 +4902,7 @@ DungeonsForeverProfDB = {
 [18454] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14146,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -4938,7 +4938,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14146,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4948,7 +4948,7 @@ DungeonsForeverProfDB = {
 [12072] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10024,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -4960,7 +4960,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10024,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -4970,7 +4970,7 @@ DungeonsForeverProfDB = {
 [26087] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 21342,
+["count"] = 1,
 ["mats"] = {
 {
 14256,
@@ -4994,7 +4994,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 21342,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5004,7 +5004,7 @@ DungeonsForeverProfDB = {
 [1301440] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277011,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -5016,7 +5016,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 277011,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5026,7 +5026,7 @@ DungeonsForeverProfDB = {
 [44958] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 34085,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5046,7 +5046,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 34085,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5056,7 +5056,7 @@ DungeonsForeverProfDB = {
 [18439] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14104,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5076,7 +5076,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14104,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5086,7 +5086,7 @@ DungeonsForeverProfDB = {
 [1257444] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254037,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5110,7 +5110,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254037,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5120,7 +5120,7 @@ DungeonsForeverProfDB = {
 [12050] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10001,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5132,7 +5132,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10001,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5142,7 +5142,7 @@ DungeonsForeverProfDB = {
 [1257439] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254027,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5166,7 +5166,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254027,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5176,7 +5176,7 @@ DungeonsForeverProfDB = {
 [24092] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19683,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -5200,7 +5200,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 19683,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5210,7 +5210,7 @@ DungeonsForeverProfDB = {
 [8786] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7053,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5226,7 +5226,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7053,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -5236,7 +5236,7 @@ DungeonsForeverProfDB = {
 [18407] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13857,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5252,7 +5252,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13857,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5262,7 +5262,7 @@ DungeonsForeverProfDB = {
 [18415] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14101,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5278,7 +5278,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14101,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5288,7 +5288,7 @@ DungeonsForeverProfDB = {
 [18423] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13864,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5308,7 +5308,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 13864,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5318,7 +5318,7 @@ DungeonsForeverProfDB = {
 [8465] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6786,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -5338,7 +5338,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6786,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5348,7 +5348,7 @@ DungeonsForeverProfDB = {
 [12046] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10047,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -5360,7 +5360,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10047,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5370,7 +5370,7 @@ DungeonsForeverProfDB = {
 [18447] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14138,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5386,7 +5386,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14138,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5396,7 +5396,7 @@ DungeonsForeverProfDB = {
 [18455] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14156,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5428,7 +5428,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14156,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5438,7 +5438,7 @@ DungeonsForeverProfDB = {
 [23664] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19056,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5462,7 +5462,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 19056,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5472,7 +5472,7 @@ DungeonsForeverProfDB = {
 [12062] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10010,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5488,7 +5488,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10010,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5498,7 +5498,7 @@ DungeonsForeverProfDB = {
 [8489] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6796,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5514,7 +5514,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6796,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5524,7 +5524,7 @@ DungeonsForeverProfDB = {
 [12070] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10021,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5544,7 +5544,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10021,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5554,7 +5554,7 @@ DungeonsForeverProfDB = {
 [12074] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10027,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5566,7 +5566,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10027,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5576,7 +5576,7 @@ DungeonsForeverProfDB = {
 [12078] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10029,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5592,7 +5592,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10029,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5602,7 +5602,7 @@ DungeonsForeverProfDB = {
 [12082] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10031,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5622,7 +5622,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10031,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5632,7 +5632,7 @@ DungeonsForeverProfDB = {
 [12086] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10025,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5648,7 +5648,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10025,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5658,7 +5658,7 @@ DungeonsForeverProfDB = {
 [12090] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10039,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5678,7 +5678,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10039,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5688,7 +5688,7 @@ DungeonsForeverProfDB = {
 [12076] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10028,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5704,7 +5704,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10028,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5714,7 +5714,7 @@ DungeonsForeverProfDB = {
 [8774] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7057,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5726,7 +5726,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7057,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5736,7 +5736,7 @@ DungeonsForeverProfDB = {
 [8770] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7054,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5764,7 +5764,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7054,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5774,7 +5774,7 @@ DungeonsForeverProfDB = {
 [8766] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7052,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5798,7 +5798,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7052,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5808,7 +5808,7 @@ DungeonsForeverProfDB = {
 [1257434] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254017,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5824,7 +5824,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254017,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5834,7 +5834,7 @@ DungeonsForeverProfDB = {
 [8758] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7046,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5850,7 +5850,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7046,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5860,7 +5860,7 @@ DungeonsForeverProfDB = {
 [1257432] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254013,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5880,7 +5880,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254013,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5890,7 +5890,7 @@ DungeonsForeverProfDB = {
 [12066] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10018,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -5906,7 +5906,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10018,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5916,7 +5916,7 @@ DungeonsForeverProfDB = {
 [27725] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22252,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5936,7 +5936,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22252,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5946,7 +5946,7 @@ DungeonsForeverProfDB = {
 [1301541] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 277055,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -5966,7 +5966,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 277055,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -5976,7 +5976,7 @@ DungeonsForeverProfDB = {
 [18421] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14132,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -5992,7 +5992,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14132,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6002,7 +6002,7 @@ DungeonsForeverProfDB = {
 [1257427] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254003,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -6026,7 +6026,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254003,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6036,7 +6036,7 @@ DungeonsForeverProfDB = {
 [1257426] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254001,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -6060,7 +6060,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254001,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6070,7 +6070,7 @@ DungeonsForeverProfDB = {
 [1257425] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253999,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6086,7 +6086,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253999,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6096,7 +6096,7 @@ DungeonsForeverProfDB = {
 [1257424] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253997,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6120,7 +6120,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253997,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6130,7 +6130,7 @@ DungeonsForeverProfDB = {
 [3813] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4245,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6146,7 +6146,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4245,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -6156,7 +6156,7 @@ DungeonsForeverProfDB = {
 [1297120] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 275604,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -6176,7 +6176,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 275604,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6186,7 +6186,7 @@ DungeonsForeverProfDB = {
 [22759] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18263,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -6210,7 +6210,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 18263,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6220,7 +6220,7 @@ DungeonsForeverProfDB = {
 [7624] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6241,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -6236,7 +6236,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6241,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6246,7 +6246,7 @@ DungeonsForeverProfDB = {
 [1297122] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 275606,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -6266,7 +6266,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 275606,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6276,7 +6276,7 @@ DungeonsForeverProfDB = {
 [1297123] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 275607,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -6296,7 +6296,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 275607,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6306,7 +6306,7 @@ DungeonsForeverProfDB = {
 [7630] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6240,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -6322,7 +6322,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6240,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6332,7 +6332,7 @@ DungeonsForeverProfDB = {
 [1297125] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 275609,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -6352,7 +6352,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 275609,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6362,7 +6362,7 @@ DungeonsForeverProfDB = {
 [1257422] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253993,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6386,7 +6386,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253993,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6396,7 +6396,7 @@ DungeonsForeverProfDB = {
 [1257421] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253991,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6420,7 +6420,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253991,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6430,7 +6430,7 @@ DungeonsForeverProfDB = {
 [1257420] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253989,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6454,7 +6454,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253989,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6464,7 +6464,7 @@ DungeonsForeverProfDB = {
 [1306542] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279268,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -6480,7 +6480,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 279268,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6490,7 +6490,7 @@ DungeonsForeverProfDB = {
 [1297124] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 275608,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -6510,7 +6510,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 275608,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6520,7 +6520,7 @@ DungeonsForeverProfDB = {
 [21945] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 17723,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6536,7 +6536,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 17723,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6546,7 +6546,7 @@ DungeonsForeverProfDB = {
 [3847] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4313,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -6566,7 +6566,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4313,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6576,7 +6576,7 @@ DungeonsForeverProfDB = {
 [3848] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4314,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -6588,7 +6588,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4314,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6598,7 +6598,7 @@ DungeonsForeverProfDB = {
 [3850] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4316,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -6610,7 +6610,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4316,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6620,7 +6620,7 @@ DungeonsForeverProfDB = {
 [3851] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4317,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -6636,7 +6636,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4317,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6646,7 +6646,7 @@ DungeonsForeverProfDB = {
 [24093] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19684,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -6670,7 +6670,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 19684,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6680,7 +6680,7 @@ DungeonsForeverProfDB = {
 [1257411] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253971,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6704,7 +6704,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253971,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6714,7 +6714,7 @@ DungeonsForeverProfDB = {
 [3857] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4322,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6730,7 +6730,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4322,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6740,7 +6740,7 @@ DungeonsForeverProfDB = {
 [3858] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4323,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6756,7 +6756,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4323,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6766,7 +6766,7 @@ DungeonsForeverProfDB = {
 [3860] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4325,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6782,7 +6782,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4325,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6792,7 +6792,7 @@ DungeonsForeverProfDB = {
 [3861] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4326,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -6808,7 +6808,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4326,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6818,7 +6818,7 @@ DungeonsForeverProfDB = {
 [23662] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19047,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -6838,7 +6838,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 19047,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6848,7 +6848,7 @@ DungeonsForeverProfDB = {
 [3866] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4330,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -6864,7 +6864,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4330,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6874,7 +6874,7 @@ DungeonsForeverProfDB = {
 [3839] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4305,
+["count"] = 1,
 ["mats"] = {
 {
 4306,
@@ -6882,7 +6882,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4305,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -6892,7 +6892,7 @@ DungeonsForeverProfDB = {
 [3840] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4307,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -6904,7 +6904,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4307,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6914,7 +6914,7 @@ DungeonsForeverProfDB = {
 [3841] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4308,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -6930,7 +6930,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4308,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6940,7 +6940,7 @@ DungeonsForeverProfDB = {
 [3842] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4309,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -6952,7 +6952,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4309,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6962,7 +6962,7 @@ DungeonsForeverProfDB = {
 [3843] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4310,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -6974,7 +6974,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4310,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -6984,7 +6984,7 @@ DungeonsForeverProfDB = {
 [3844] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4311,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -7000,7 +7000,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4311,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7010,7 +7010,7 @@ DungeonsForeverProfDB = {
 [3845] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4312,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -7026,7 +7026,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4312,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7036,7 +7036,7 @@ DungeonsForeverProfDB = {
 [1263425] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279973,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -7048,7 +7048,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279973,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7058,7 +7058,7 @@ DungeonsForeverProfDB = {
 [18416] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14141,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7078,7 +7078,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14141,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7088,7 +7088,7 @@ DungeonsForeverProfDB = {
 [18424] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13871,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7104,7 +7104,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 13871,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7114,7 +7114,7 @@ DungeonsForeverProfDB = {
 [3849] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4315,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -7130,7 +7130,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4315,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7140,7 +7140,7 @@ DungeonsForeverProfDB = {
 [18440] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14137,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7156,7 +7156,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14137,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7166,7 +7166,7 @@ DungeonsForeverProfDB = {
 [18448] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14139,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7182,7 +7182,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14139,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7192,7 +7192,7 @@ DungeonsForeverProfDB = {
 [18456] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14154,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7224,7 +7224,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14154,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7234,7 +7234,7 @@ DungeonsForeverProfDB = {
 [3868] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4331,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -7254,7 +7254,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4331,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7264,7 +7264,7 @@ DungeonsForeverProfDB = {
 [3854] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4319,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7284,7 +7284,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4319,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7294,7 +7294,7 @@ DungeonsForeverProfDB = {
 [3855] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4320,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7314,7 +7314,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4320,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7324,7 +7324,7 @@ DungeonsForeverProfDB = {
 [3856] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4321,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7340,7 +7340,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4321,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7350,7 +7350,7 @@ DungeonsForeverProfDB = {
 [28205] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22654,
+["count"] = 1,
 ["mats"] = {
 {
 22682,
@@ -7370,7 +7370,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 22654,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7380,7 +7380,7 @@ DungeonsForeverProfDB = {
 [6686] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5762,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -7396,7 +7396,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5762,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -7406,7 +7406,7 @@ DungeonsForeverProfDB = {
 [3859] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4324,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7418,7 +7418,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4324,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7428,7 +7428,7 @@ DungeonsForeverProfDB = {
 [6690] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5766,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7444,7 +7444,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5766,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7454,7 +7454,7 @@ DungeonsForeverProfDB = {
 [6692] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5770,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7470,7 +7470,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5770,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7480,7 +7480,7 @@ DungeonsForeverProfDB = {
 [3862] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4327,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -7500,7 +7500,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4327,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7510,7 +7510,7 @@ DungeonsForeverProfDB = {
 [3863] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4328,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7526,7 +7526,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4328,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7536,7 +7536,7 @@ DungeonsForeverProfDB = {
 [3864] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4329,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -7560,7 +7560,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4329,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7570,7 +7570,7 @@ DungeonsForeverProfDB = {
 [18560] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14342,
+["count"] = 1,
 ["mats"] = {
 {
 14256,
@@ -7578,7 +7578,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14342,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7588,7 +7588,7 @@ DungeonsForeverProfDB = {
 [8789] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7056,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7608,7 +7608,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7056,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7618,7 +7618,7 @@ DungeonsForeverProfDB = {
 [8793] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7059,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7638,7 +7638,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7059,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7648,7 +7648,7 @@ DungeonsForeverProfDB = {
 [8797] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7061,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7672,7 +7672,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7061,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7682,7 +7682,7 @@ DungeonsForeverProfDB = {
 [3869] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4332,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7698,7 +7698,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4332,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7708,7 +7708,7 @@ DungeonsForeverProfDB = {
 [3870] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4333,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7724,7 +7724,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4333,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7734,7 +7734,7 @@ DungeonsForeverProfDB = {
 [3871] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4334,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7750,7 +7750,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4334,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7760,7 +7760,7 @@ DungeonsForeverProfDB = {
 [3872] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4335,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7776,7 +7776,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4335,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7786,7 +7786,7 @@ DungeonsForeverProfDB = {
 [3873] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4336,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -7802,7 +7802,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4336,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7812,7 +7812,7 @@ DungeonsForeverProfDB = {
 [1297121] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 275605,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7832,7 +7832,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 275605,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7842,7 +7842,7 @@ DungeonsForeverProfDB = {
 [24901] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 20538,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -7862,7 +7862,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 20538,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7872,7 +7872,7 @@ DungeonsForeverProfDB = {
 [1306541] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279267,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -7888,7 +7888,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 279267,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7898,7 +7898,7 @@ DungeonsForeverProfDB = {
 [1306545] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279271,
+["count"] = 1,
 ["mats"] = {
 {
 14256,
@@ -7910,7 +7910,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279271,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7920,7 +7920,7 @@ DungeonsForeverProfDB = {
 [3852] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4318,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -7936,7 +7936,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4318,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7946,7 +7946,7 @@ DungeonsForeverProfDB = {
 [3865] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4339,
+["count"] = 1,
 ["mats"] = {
 {
 4338,
@@ -7954,7 +7954,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 4339,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7964,7 +7964,7 @@ DungeonsForeverProfDB = {
 [7892] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 6384,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -7984,7 +7984,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 6384,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -7994,7 +7994,7 @@ DungeonsForeverProfDB = {
 [6688] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 5763,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8010,7 +8010,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 5763,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8020,7 +8020,7 @@ DungeonsForeverProfDB = {
 [18408] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14042,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -8036,7 +8036,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14042,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8046,7 +8046,7 @@ DungeonsForeverProfDB = {
 [2963] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2996,
+["count"] = 1,
 ["mats"] = {
 {
 2589,
@@ -8054,7 +8054,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 2996,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -8064,7 +8064,7 @@ DungeonsForeverProfDB = {
 [2964] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2997,
+["count"] = 1,
 ["mats"] = {
 {
 2592,
@@ -8072,7 +8072,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 2997,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8082,7 +8082,7 @@ DungeonsForeverProfDB = {
 [18441] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14144,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -8098,7 +8098,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14144,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8108,7 +8108,7 @@ DungeonsForeverProfDB = {
 [23663] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 19050,
+["count"] = 1,
 ["mats"] = {
 {
 14342,
@@ -8128,7 +8128,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 19050,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8138,7 +8138,7 @@ DungeonsForeverProfDB = {
 [1257372] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253893,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8158,7 +8158,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253893,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8168,7 +8168,7 @@ DungeonsForeverProfDB = {
 [2389] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2572,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8184,7 +8184,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2572,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8194,7 +8194,7 @@ DungeonsForeverProfDB = {
 [3914] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4343,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8206,7 +8206,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4343,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8216,7 +8216,7 @@ DungeonsForeverProfDB = {
 [3915] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 4344,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8228,7 +8228,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 4344,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -8238,7 +8238,7 @@ DungeonsForeverProfDB = {
 [2406] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2587,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8254,7 +8254,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2587,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8264,7 +8264,7 @@ DungeonsForeverProfDB = {
 [18457] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14152,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -8296,7 +8296,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14152,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8306,7 +8306,7 @@ DungeonsForeverProfDB = {
 [12063] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10011,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -8322,7 +8322,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10011,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8332,7 +8332,7 @@ DungeonsForeverProfDB = {
 [1257383] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253915,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8352,7 +8352,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253915,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8362,7 +8362,7 @@ DungeonsForeverProfDB = {
 [1257382] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253913,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8382,7 +8382,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253913,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8392,7 +8392,7 @@ DungeonsForeverProfDB = {
 [2401] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2583,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8408,7 +8408,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2583,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8418,7 +8418,7 @@ DungeonsForeverProfDB = {
 [1277784] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 266150,
+["count"] = 1,
 ["mats"] = {
 {
 266143,
@@ -8434,7 +8434,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 266150,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8444,7 +8444,7 @@ DungeonsForeverProfDB = {
 [2386] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2569,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8460,7 +8460,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2569,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8470,7 +8470,7 @@ DungeonsForeverProfDB = {
 [1257379] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253907,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8490,7 +8490,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253907,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8500,7 +8500,7 @@ DungeonsForeverProfDB = {
 [12071] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10023,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -8516,7 +8516,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10023,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8526,7 +8526,7 @@ DungeonsForeverProfDB = {
 [1257377] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253903,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8546,7 +8546,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253903,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8556,7 +8556,7 @@ DungeonsForeverProfDB = {
 [2396] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2579,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8572,7 +8572,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2579,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8582,7 +8582,7 @@ DungeonsForeverProfDB = {
 [1257375] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253899,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8602,7 +8602,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253899,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8612,7 +8612,7 @@ DungeonsForeverProfDB = {
 [2394] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2577,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8628,7 +8628,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2577,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8638,7 +8638,7 @@ DungeonsForeverProfDB = {
 [2393] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2576,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8654,7 +8654,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2576,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8664,7 +8664,7 @@ DungeonsForeverProfDB = {
 [12091] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10040,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -8680,7 +8680,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10040,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8690,7 +8690,7 @@ DungeonsForeverProfDB = {
 [1257371] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253891,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8710,7 +8710,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253891,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8720,7 +8720,7 @@ DungeonsForeverProfDB = {
 [1257370] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253889,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8740,7 +8740,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253889,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8750,7 +8750,7 @@ DungeonsForeverProfDB = {
 [18401] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14048,
+["count"] = 1,
 ["mats"] = {
 {
 14047,
@@ -8758,7 +8758,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14048,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -8768,7 +8768,7 @@ DungeonsForeverProfDB = {
 [18409] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13860,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -8784,7 +8784,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13860,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8794,7 +8794,7 @@ DungeonsForeverProfDB = {
 [18417] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13863,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -8810,7 +8810,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 13863,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8820,7 +8820,7 @@ DungeonsForeverProfDB = {
 [1257369] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253887,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8836,7 +8836,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253887,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8846,7 +8846,7 @@ DungeonsForeverProfDB = {
 [12075] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10054,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -8862,7 +8862,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10054,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8872,7 +8872,7 @@ DungeonsForeverProfDB = {
 [12047] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10048,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -8888,7 +8888,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10048,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8898,7 +8898,7 @@ DungeonsForeverProfDB = {
 [18449] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13867,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -8918,7 +8918,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 13867,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8928,7 +8928,7 @@ DungeonsForeverProfDB = {
 [12055] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10004,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -8944,7 +8944,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10004,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8954,7 +8954,7 @@ DungeonsForeverProfDB = {
 [12059] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10008,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -8970,7 +8970,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10008,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -8980,7 +8980,7 @@ DungeonsForeverProfDB = {
 [2385] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2568,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -8992,7 +8992,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2568,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9002,7 +9002,7 @@ DungeonsForeverProfDB = {
 [12067] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10019,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -9022,7 +9022,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 10019,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9032,7 +9032,7 @@ DungeonsForeverProfDB = {
 [2387] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2570,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -9044,7 +9044,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 2570,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -9054,7 +9054,7 @@ DungeonsForeverProfDB = {
 [1257368] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253885,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -9070,7 +9070,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253885,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9080,7 +9080,7 @@ DungeonsForeverProfDB = {
 [12079] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10051,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -9096,7 +9096,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10051,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9106,7 +9106,7 @@ DungeonsForeverProfDB = {
 [12083] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10032,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -9122,7 +9122,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10032,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9132,7 +9132,7 @@ DungeonsForeverProfDB = {
 [12087] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 10038,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -9148,7 +9148,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 10038,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9158,7 +9158,7 @@ DungeonsForeverProfDB = {
 [2392] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2575,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -9174,7 +9174,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2575,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9184,7 +9184,7 @@ DungeonsForeverProfDB = {
 [1257373] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253895,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9204,7 +9204,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253895,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9214,7 +9214,7 @@ DungeonsForeverProfDB = {
 [1257374] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253897,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9234,7 +9234,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253897,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9244,7 +9244,7 @@ DungeonsForeverProfDB = {
 [2395] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2578,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -9260,7 +9260,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2578,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9270,7 +9270,7 @@ DungeonsForeverProfDB = {
 [1257376] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253901,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9290,7 +9290,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253901,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9300,7 +9300,7 @@ DungeonsForeverProfDB = {
 [2397] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2580,
+["count"] = 1,
 ["mats"] = {
 {
 2996,
@@ -9312,7 +9312,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 2580,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9322,7 +9322,7 @@ DungeonsForeverProfDB = {
 [1257378] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253905,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9342,7 +9342,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253905,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9352,7 +9352,7 @@ DungeonsForeverProfDB = {
 [2399] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2582,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9368,7 +9368,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2582,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9378,7 +9378,7 @@ DungeonsForeverProfDB = {
 [1257380] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253909,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9398,7 +9398,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253909,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9408,7 +9408,7 @@ DungeonsForeverProfDB = {
 [1257381] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253911,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9428,7 +9428,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253911,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9438,7 +9438,7 @@ DungeonsForeverProfDB = {
 [2402] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2584,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9450,7 +9450,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 2584,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9460,7 +9460,7 @@ DungeonsForeverProfDB = {
 [2403] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 2585,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9476,7 +9476,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 2585,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9486,7 +9486,7 @@ DungeonsForeverProfDB = {
 [1257384] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253917,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9506,7 +9506,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253917,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9516,7 +9516,7 @@ DungeonsForeverProfDB = {
 [1257385] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253919,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9536,7 +9536,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253919,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9546,7 +9546,7 @@ DungeonsForeverProfDB = {
 [1257386] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253921,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9566,7 +9566,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253921,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9576,7 +9576,7 @@ DungeonsForeverProfDB = {
 [1257387] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253923,
+["count"] = 1,
 ["mats"] = {
 {
 2997,
@@ -9596,7 +9596,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253923,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9606,7 +9606,7 @@ DungeonsForeverProfDB = {
 [1257388] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253925,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9626,7 +9626,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253925,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9636,7 +9636,7 @@ DungeonsForeverProfDB = {
 [1257389] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253927,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9656,7 +9656,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253927,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9666,7 +9666,7 @@ DungeonsForeverProfDB = {
 [1257390] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253929,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9686,7 +9686,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253929,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9696,7 +9696,7 @@ DungeonsForeverProfDB = {
 [1257391] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253931,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9716,7 +9716,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253931,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9726,7 +9726,7 @@ DungeonsForeverProfDB = {
 [1257392] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253933,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9746,7 +9746,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253933,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9756,7 +9756,7 @@ DungeonsForeverProfDB = {
 [1257393] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253935,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9776,7 +9776,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253935,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9786,7 +9786,7 @@ DungeonsForeverProfDB = {
 [1257394] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253937,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9806,7 +9806,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253937,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9816,7 +9816,7 @@ DungeonsForeverProfDB = {
 [1257395] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253939,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9836,7 +9836,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253939,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9846,7 +9846,7 @@ DungeonsForeverProfDB = {
 [1257396] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253941,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9866,7 +9866,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253941,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9876,7 +9876,7 @@ DungeonsForeverProfDB = {
 [1257397] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253943,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9896,7 +9896,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253943,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9906,7 +9906,7 @@ DungeonsForeverProfDB = {
 [1257398] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253945,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9926,7 +9926,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253945,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9936,7 +9936,7 @@ DungeonsForeverProfDB = {
 [1257399] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253947,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9956,7 +9956,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253947,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -9966,7 +9966,7 @@ DungeonsForeverProfDB = {
 [1257400] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253949,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -9990,7 +9990,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253949,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10000,7 +10000,7 @@ DungeonsForeverProfDB = {
 [1257401] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253951,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10024,7 +10024,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253951,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10034,7 +10034,7 @@ DungeonsForeverProfDB = {
 [1257402] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253953,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10058,7 +10058,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253953,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10068,7 +10068,7 @@ DungeonsForeverProfDB = {
 [1257403] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253955,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10092,7 +10092,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253955,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10102,7 +10102,7 @@ DungeonsForeverProfDB = {
 [1257404] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253957,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10126,7 +10126,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253957,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10136,7 +10136,7 @@ DungeonsForeverProfDB = {
 [1257405] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253959,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10160,7 +10160,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253959,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10170,7 +10170,7 @@ DungeonsForeverProfDB = {
 [1257406] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253961,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10194,7 +10194,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253961,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10204,7 +10204,7 @@ DungeonsForeverProfDB = {
 [1257407] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253963,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10228,7 +10228,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253963,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10238,7 +10238,7 @@ DungeonsForeverProfDB = {
 [1257408] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253965,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10262,7 +10262,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253965,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10272,7 +10272,7 @@ DungeonsForeverProfDB = {
 [1257409] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253967,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10296,7 +10296,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253967,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10306,7 +10306,7 @@ DungeonsForeverProfDB = {
 [1257410] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253969,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10330,7 +10330,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253969,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10340,7 +10340,7 @@ DungeonsForeverProfDB = {
 [1263032] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279943,
+["count"] = 1,
 ["mats"] = {
 {
 4470,
@@ -10356,7 +10356,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279943,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10366,7 +10366,7 @@ DungeonsForeverProfDB = {
 [1257412] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253973,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10386,7 +10386,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253973,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10396,7 +10396,7 @@ DungeonsForeverProfDB = {
 [1257413] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253975,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10416,7 +10416,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253975,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10426,7 +10426,7 @@ DungeonsForeverProfDB = {
 [1257414] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253977,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10446,7 +10446,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253977,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10456,7 +10456,7 @@ DungeonsForeverProfDB = {
 [1257415] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253979,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10476,7 +10476,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253979,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10486,7 +10486,7 @@ DungeonsForeverProfDB = {
 [1257416] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253981,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10506,7 +10506,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253981,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10516,7 +10516,7 @@ DungeonsForeverProfDB = {
 [1257417] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253983,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10536,7 +10536,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253983,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10546,7 +10546,7 @@ DungeonsForeverProfDB = {
 [1257418] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253985,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10566,7 +10566,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 253985,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10576,7 +10576,7 @@ DungeonsForeverProfDB = {
 [1257419] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253987,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10600,7 +10600,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253987,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10610,7 +10610,7 @@ DungeonsForeverProfDB = {
 [18402] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 13856,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10622,7 +10622,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 13856,
 ["available"] = true,
 ["learned"] = true,
 ["source"] = "client",
@@ -10632,7 +10632,7 @@ DungeonsForeverProfDB = {
 [18410] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14143,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10652,7 +10652,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14143,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10662,7 +10662,7 @@ DungeonsForeverProfDB = {
 [18418] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14044,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10678,7 +10678,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14044,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10688,7 +10688,7 @@ DungeonsForeverProfDB = {
 [1257423] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 253995,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -10712,7 +10712,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 253995,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10722,7 +10722,7 @@ DungeonsForeverProfDB = {
 [18434] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14045,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10738,7 +10738,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 14045,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10748,7 +10748,7 @@ DungeonsForeverProfDB = {
 [18442] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14111,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10764,7 +10764,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14111,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10774,7 +10774,7 @@ DungeonsForeverProfDB = {
 [18450] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14130,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10794,7 +10794,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14130,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10804,7 +10804,7 @@ DungeonsForeverProfDB = {
 [18458] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14153,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -10836,7 +10836,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14153,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10846,7 +10846,7 @@ DungeonsForeverProfDB = {
 [1257428] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254005,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -10870,7 +10870,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254005,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10880,7 +10880,7 @@ DungeonsForeverProfDB = {
 [1257429] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254007,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -10904,7 +10904,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254007,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10914,7 +10914,7 @@ DungeonsForeverProfDB = {
 [1257430] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254009,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -10938,7 +10938,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254009,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10948,7 +10948,7 @@ DungeonsForeverProfDB = {
 [1257431] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254011,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -10972,7 +10972,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254011,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -10982,7 +10982,7 @@ DungeonsForeverProfDB = {
 [28207] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 22652,
+["count"] = 1,
 ["mats"] = {
 {
 22682,
@@ -11002,7 +11002,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 22652,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11012,7 +11012,7 @@ DungeonsForeverProfDB = {
 [1257433] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254015,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -11028,7 +11028,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254015,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11038,7 +11038,7 @@ DungeonsForeverProfDB = {
 [8762] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7050,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -11050,7 +11050,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7050,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11060,7 +11060,7 @@ DungeonsForeverProfDB = {
 [1257435] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254019,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -11076,7 +11076,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254019,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11086,7 +11086,7 @@ DungeonsForeverProfDB = {
 [1257436] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254021,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11110,7 +11110,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254021,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11120,7 +11120,7 @@ DungeonsForeverProfDB = {
 [1257437] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254023,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11144,7 +11144,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254023,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11154,7 +11154,7 @@ DungeonsForeverProfDB = {
 [1257438] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254025,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11178,7 +11178,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254025,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11188,7 +11188,7 @@ DungeonsForeverProfDB = {
 [8782] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7049,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -11208,7 +11208,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 7049,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11218,7 +11218,7 @@ DungeonsForeverProfDB = {
 [1257440] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254029,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11242,7 +11242,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254029,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11252,7 +11252,7 @@ DungeonsForeverProfDB = {
 [1257441] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254031,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11276,7 +11276,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254031,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11286,7 +11286,7 @@ DungeonsForeverProfDB = {
 [1257442] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254033,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -11302,7 +11302,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254033,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11312,7 +11312,7 @@ DungeonsForeverProfDB = {
 [1257443] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254035,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11332,7 +11332,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254035,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11342,7 +11342,7 @@ DungeonsForeverProfDB = {
 [8802] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 7063,
+["count"] = 1,
 ["mats"] = {
 {
 4305,
@@ -11366,7 +11366,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 7063,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11376,7 +11376,7 @@ DungeonsForeverProfDB = {
 [1257445] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254039,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11400,7 +11400,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254039,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11410,7 +11410,7 @@ DungeonsForeverProfDB = {
 [1257446] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254041,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11434,7 +11434,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254041,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11444,7 +11444,7 @@ DungeonsForeverProfDB = {
 [1257447] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254043,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11468,7 +11468,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254043,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11478,7 +11478,7 @@ DungeonsForeverProfDB = {
 [1257448] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254045,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11502,7 +11502,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254045,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11512,7 +11512,7 @@ DungeonsForeverProfDB = {
 [1257449] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254047,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11536,7 +11536,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254047,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11546,7 +11546,7 @@ DungeonsForeverProfDB = {
 [1257450] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254049,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11570,7 +11570,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254049,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11580,7 +11580,7 @@ DungeonsForeverProfDB = {
 [1257451] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254051,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11604,7 +11604,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254051,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11614,7 +11614,7 @@ DungeonsForeverProfDB = {
 [1257452] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254053,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11638,7 +11638,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254053,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11648,7 +11648,7 @@ DungeonsForeverProfDB = {
 [1257453] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254055,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11672,7 +11672,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254055,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11682,7 +11682,7 @@ DungeonsForeverProfDB = {
 [1257454] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254057,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11706,7 +11706,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254057,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11716,7 +11716,7 @@ DungeonsForeverProfDB = {
 [1257455] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254059,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11740,7 +11740,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254059,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11750,7 +11750,7 @@ DungeonsForeverProfDB = {
 [1257456] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254061,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11774,7 +11774,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254061,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11784,7 +11784,7 @@ DungeonsForeverProfDB = {
 [1257457] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254063,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11808,7 +11808,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254063,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11818,7 +11818,7 @@ DungeonsForeverProfDB = {
 [1257458] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254065,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11842,7 +11842,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254065,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11852,7 +11852,7 @@ DungeonsForeverProfDB = {
 [1263080] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279959,
+["count"] = 1,
 ["mats"] = {
 {
 273131,
@@ -11868,7 +11868,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279959,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11878,7 +11878,7 @@ DungeonsForeverProfDB = {
 [1257460] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254069,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11902,7 +11902,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254069,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11912,7 +11912,7 @@ DungeonsForeverProfDB = {
 [1257461] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254071,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -11936,7 +11936,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254071,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11946,7 +11946,7 @@ DungeonsForeverProfDB = {
 [1257462] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254073,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -11966,7 +11966,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254073,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -11976,7 +11976,7 @@ DungeonsForeverProfDB = {
 [1257463] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254075,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -11992,7 +11992,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254075,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12002,7 +12002,7 @@ DungeonsForeverProfDB = {
 [1257464] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254077,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12018,7 +12018,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254077,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12028,7 +12028,7 @@ DungeonsForeverProfDB = {
 [1257465] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254079,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12048,7 +12048,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254079,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12058,7 +12058,7 @@ DungeonsForeverProfDB = {
 [24902] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 20539,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12082,7 +12082,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 20539,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12092,7 +12092,7 @@ DungeonsForeverProfDB = {
 [22866] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 18405,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12128,7 +12128,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 18405,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12138,7 +12138,7 @@ DungeonsForeverProfDB = {
 [1257468] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254085,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12162,7 +12162,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254085,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12172,7 +12172,7 @@ DungeonsForeverProfDB = {
 [1257469] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254087,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12196,7 +12196,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254087,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12206,7 +12206,7 @@ DungeonsForeverProfDB = {
 [1257470] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254089,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12230,7 +12230,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254089,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12240,7 +12240,7 @@ DungeonsForeverProfDB = {
 [1257471] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254091,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12264,7 +12264,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254091,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12274,7 +12274,7 @@ DungeonsForeverProfDB = {
 [1257472] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254093,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12294,7 +12294,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254093,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12304,7 +12304,7 @@ DungeonsForeverProfDB = {
 [1257473] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254095,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12328,7 +12328,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254095,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12338,7 +12338,7 @@ DungeonsForeverProfDB = {
 [1257474] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254097,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12362,7 +12362,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254097,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12372,7 +12372,7 @@ DungeonsForeverProfDB = {
 [1257475] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254099,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12396,7 +12396,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254099,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12406,7 +12406,7 @@ DungeonsForeverProfDB = {
 [1257476] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254101,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12430,7 +12430,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254101,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12440,7 +12440,7 @@ DungeonsForeverProfDB = {
 [1257477] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254103,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12464,7 +12464,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254103,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12474,7 +12474,7 @@ DungeonsForeverProfDB = {
 [1257478] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254105,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12498,7 +12498,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254105,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12508,7 +12508,7 @@ DungeonsForeverProfDB = {
 [1257479] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254107,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12536,7 +12536,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254107,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12546,7 +12546,7 @@ DungeonsForeverProfDB = {
 [1257480] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254109,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12574,7 +12574,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254109,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12584,7 +12584,7 @@ DungeonsForeverProfDB = {
 [1257481] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254111,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12612,7 +12612,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254111,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12622,7 +12622,7 @@ DungeonsForeverProfDB = {
 [1257482] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254113,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12650,7 +12650,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254113,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12660,7 +12660,7 @@ DungeonsForeverProfDB = {
 [1257483] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254115,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12688,7 +12688,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254115,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12698,7 +12698,7 @@ DungeonsForeverProfDB = {
 [1306540] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279266,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -12714,7 +12714,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279266,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12724,7 +12724,7 @@ DungeonsForeverProfDB = {
 [1257485] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254119,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12740,7 +12740,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 254119,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12750,7 +12750,7 @@ DungeonsForeverProfDB = {
 [44950] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 34087,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12770,7 +12770,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 34087,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12780,7 +12780,7 @@ DungeonsForeverProfDB = {
 [1257487] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 254123,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12796,7 +12796,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260381,
-["count"] = 1,
+["item"] = 254123,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12806,7 +12806,7 @@ DungeonsForeverProfDB = {
 [1306544] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 279270,
+["count"] = 1,
 ["mats"] = {
 {
 274030,
@@ -12822,7 +12822,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 279270,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12832,7 +12832,7 @@ DungeonsForeverProfDB = {
 [12048] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 9998,
+["count"] = 1,
 ["mats"] = {
 {
 4339,
@@ -12844,7 +12844,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 9998,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12854,7 +12854,7 @@ DungeonsForeverProfDB = {
 [18451] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 14106,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12874,7 +12874,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 14106,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -12884,7 +12884,7 @@ DungeonsForeverProfDB = {
 [26085] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
-["item"] = 21340,
+["count"] = 1,
 ["mats"] = {
 {
 14048,
@@ -12904,7 +12904,7 @@ DungeonsForeverProfDB = {
 },
 },
 ["observedAt"] = 1798260380,
-["count"] = 1,
+["item"] = 21340,
 ["available"] = true,
 ["learned"] = false,
 ["source"] = "client",
@@ -13101,78 +13101,78 @@ DungeonsForeverProfDB = {
 [11480] = true,
 [1250785] = true,
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["complete"] = true,
 },
 ["cooking"] = {
 ["ids"] = {
 [15933] = true,
-[6414] = true,
-[15935] = true,
-[6419] = true,
+[1270632] = true,
+[6412] = true,
+[13028] = true,
 [6413] = true,
 [1229737] = true,
-[1270632] = true,
+[6414] = true,
 [1270633] = true,
 [6415] = true,
 [1270635] = true,
 [6416] = true,
-[22761] = true,
+[1294014] = true,
 [6417] = true,
 [7751] = true,
-[6418] = true,
+[1291341] = true,
 [7752] = true,
-[13028] = true,
+[6419] = true,
 [7753] = true,
 [1249962] = true,
 [7754] = true,
-[1294014] = true,
+[22761] = true,
 [7755] = true,
-[20626] = true,
+[1249957] = true,
 [24418] = true,
 [24801] = true,
-[1249958] = true,
+[1295805] = true,
 [21144] = true,
 [18243] = true,
-[15856] = true,
+[20916] = true,
 [25954] = true,
 [2541] = true,
 [25704] = true,
-[1249957] = true,
-[1295805] = true,
+[20626] = true,
+[1249958] = true,
 [1249959] = true,
 [1249960] = true,
 [1249961] = true,
 [8604] = true,
-[7827] = true,
+[1249963] = true,
 [1249964] = true,
 [8607] = true,
 [1249966] = true,
 [1249967] = true,
 [1249968] = true,
-[4094] = true,
+[1263067] = true,
 [18239] = true,
-[18241] = true,
+[1319313] = true,
 [15853] = true,
 [18245] = true,
 [6499] = true,
-[20916] = true,
+[15856] = true,
 [6500] = true,
 [8238] = true,
 [6501] = true,
 [2795] = true,
 [15861] = true,
 [2549] = true,
-[9513] = true,
+[15863] = true,
 [18242] = true,
 [15865] = true,
 [2538] = true,
-[1263067] = true,
+[4094] = true,
 [1295834] = true,
 [18240] = true,
 [2539] = true,
 [2543] = true,
-[21143] = true,
+[15906] = true,
 [3397] = true,
 [2540] = true,
 [1250142] = true,
@@ -13189,7 +13189,7 @@ DungeonsForeverProfDB = {
 [7213] = true,
 [1247741] = true,
 [1252566] = true,
-[15906] = true,
+[21143] = true,
 [2544] = true,
 [1250151] = true,
 [3370] = true,
@@ -13206,30 +13206,30 @@ DungeonsForeverProfDB = {
 [1250149] = true,
 [3373] = true,
 [1262978] = true,
-[1250152] = true,
+[2548] = true,
 [1250153] = true,
 [1250154] = true,
 [1250155] = true,
 [1250156] = true,
 [1250157] = true,
 [1250158] = true,
-[2548] = true,
+[1250152] = true,
 [18238] = true,
 [15915] = true,
 [3376] = true,
 [18244] = true,
 [18246] = true,
-[15863] = true,
+[9513] = true,
 [3377] = true,
 [15855] = true,
 [21175] = true,
-[1319313] = true,
+[18241] = true,
 [1249965] = true,
-[1249963] = true,
+[7827] = true,
 [18247] = true,
 [7828] = true,
-[1291341] = true,
-[6412] = true,
+[6418] = true,
+[15935] = true,
 },
 ["observedAt"] = 1798003446,
 ["complete"] = true,
@@ -13766,7 +13766,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -13788,7 +13788,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 2,
 ["available"] = true,
 ["learned"] = true,
@@ -13836,7 +13836,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -13862,7 +13862,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -13888,7 +13888,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -13936,7 +13936,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -14128,7 +14128,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -14154,7 +14154,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -14180,7 +14180,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -14206,7 +14206,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -14372,7 +14372,7 @@ DungeonsForeverProfDB = {
 32,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -14394,7 +14394,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -14612,7 +14612,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -14676,7 +14676,7 @@ DungeonsForeverProfDB = {
 4,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -18970,7 +18970,7 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 12359,
@@ -18981,11 +18981,11 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["learned"] = true,
-["item"] = 12360,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = true,
+["item"] = 12360,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -19213,7 +19213,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -19235,7 +19235,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -19261,7 +19261,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19287,7 +19287,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19317,7 +19317,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19343,7 +19343,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19369,7 +19369,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19575,7 +19575,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19879,7 +19879,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -19943,7 +19943,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -20255,7 +20255,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -20729,7 +20729,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -20755,7 +20755,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 2,
 ["available"] = true,
 ["learned"] = false,
@@ -20781,7 +20781,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -20807,7 +20807,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -20825,7 +20825,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -20907,7 +20907,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21131,7 +21131,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21161,7 +21161,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21343,7 +21343,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21373,7 +21373,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21403,7 +21403,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21433,7 +21433,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21459,7 +21459,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21643,7 +21643,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -21711,18 +21711,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7082,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7078,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 7078,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -21744,7 +21744,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21770,7 +21770,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21842,7 +21842,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21868,7 +21868,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21894,7 +21894,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 2,
 ["available"] = true,
 ["learned"] = false,
@@ -21920,7 +21920,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -21990,7 +21990,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22012,7 +22012,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22034,7 +22034,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22056,7 +22056,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22082,7 +22082,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22108,7 +22108,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -22134,7 +22134,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22160,7 +22160,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22248,7 +22248,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22518,18 +22518,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7078,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7076,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 7076,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -22551,7 +22551,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22615,7 +22615,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22745,7 +22745,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22771,7 +22771,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22797,7 +22797,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22823,7 +22823,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22849,7 +22849,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22875,7 +22875,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -22975,7 +22975,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23001,7 +23001,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23027,7 +23027,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23053,7 +23053,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23079,7 +23079,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23105,7 +23105,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23131,7 +23131,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23157,7 +23157,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23183,7 +23183,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23209,7 +23209,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23235,7 +23235,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23261,7 +23261,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23287,7 +23287,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23339,7 +23339,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -23525,7 +23525,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23625,7 +23625,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23651,7 +23651,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23677,7 +23677,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23703,7 +23703,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23887,7 +23887,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23943,7 +23943,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -23969,7 +23969,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -23995,7 +23995,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24065,7 +24065,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24095,29 +24095,25 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[1244646] = {
+[2397] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-3372,
-1,
+2996,
+2,
 },
 {
-2453,
-1,
-},
-{
-730,
-1,
+2320,
+3,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798370689,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
-["item"] = 247240,
+["item"] = 2580,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -24139,7 +24135,7 @@ DungeonsForeverProfDB = {
 2,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24231,7 +24227,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24287,7 +24283,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24383,7 +24379,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24443,25 +24439,29 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[2397] = {
+[1244646] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-2996,
-2,
+3372,
+1,
 },
 {
-2320,
-3,
+2453,
+1,
+},
+{
+730,
+1,
 },
 },
-["observedAt"] = 1798370689,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
-["item"] = 2580,
+["item"] = 247240,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -24557,7 +24557,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24579,7 +24579,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24605,7 +24605,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24627,7 +24627,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24653,7 +24653,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24679,7 +24679,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24705,7 +24705,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24731,7 +24731,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24757,7 +24757,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24783,7 +24783,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24809,7 +24809,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24835,7 +24835,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24861,7 +24861,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24883,7 +24883,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -24905,7 +24905,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -25231,7 +25231,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -25305,7 +25305,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -25405,7 +25405,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26029,18 +26029,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7076,
 1,
 },
 },
-["learned"] = false,
-["item"] = 12803,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 12803,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -26132,29 +26132,33 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[2543] = {
+[28480] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-729,
-1,
+14048,
+4,
 },
 {
-730,
-1,
+19726,
+2,
 },
 {
-731,
-1,
+12803,
+2,
+},
+{
+14227,
+2,
 },
 },
-["observedAt"] = 1798003446,
+["observedAt"] = 1798370689,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
-["item"] = 733,
+["item"] = 22756,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -26198,33 +26202,29 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[28480] = {
+[2543] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-14048,
-4,
+729,
+1,
 },
 {
-19726,
-2,
+730,
+1,
 },
 {
-12803,
-2,
-},
-{
-14227,
-2,
+731,
+1,
 },
 },
-["observedAt"] = 1798370689,
+["observedAt"] = 1798003446,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
-["item"] = 22756,
+["item"] = 733,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -26342,7 +26342,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 3,
 ["available"] = true,
 ["learned"] = false,
@@ -26354,7 +26354,7 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 251291,
@@ -26365,11 +26365,11 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["learned"] = true,
-["item"] = 251290,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = true,
+["item"] = 251290,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -26383,7 +26383,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -26395,18 +26395,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7076,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7080,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 7080,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -26414,18 +26414,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7080,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7082,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 7082,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -26567,7 +26567,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26579,18 +26579,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 3,
 ["outputMax"] = 3,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7077,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7068,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 3,
+["available"] = true,
+["learned"] = false,
+["item"] = 7068,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -26634,7 +26634,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26682,7 +26682,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26708,7 +26708,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26720,18 +26720,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 12808,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7080,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 7080,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -26779,7 +26779,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26801,7 +26801,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26827,7 +26827,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 2,
 ["available"] = true,
 ["learned"] = false,
@@ -26853,7 +26853,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 2,
 ["available"] = true,
 ["learned"] = false,
@@ -26905,7 +26905,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26935,7 +26935,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26961,7 +26961,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -26987,7 +26987,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27013,7 +27013,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27069,7 +27069,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27077,33 +27077,33 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[22902] = {
+[11459] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-14048,
-6,
-},
-{
-14342,
+3575,
 4,
 },
 {
-13926,
-2,
+9262,
+1,
 },
 {
-14341,
-2,
+8831,
+4,
+},
+{
+4625,
+4,
 },
 },
-["observedAt"] = 1798370689,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
-["learned"] = false,
-["item"] = 18486,
+["learned"] = true,
+["item"] = 9149,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -27125,7 +27125,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -27151,7 +27151,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27173,7 +27173,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27199,7 +27199,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27225,7 +27225,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27251,7 +27251,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -27273,7 +27273,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27299,7 +27299,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27325,7 +27325,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27437,7 +27437,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27463,7 +27463,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27474,7 +27474,7 @@ DungeonsForeverProfDB = {
 [18560] = {
 ["source"] = "client",
 ["outputMax"] = 1,
-["item"] = 14342,
+["count"] = 1,
 ["observedAt"] = 1798370689,
 ["mats"] = {
 {
@@ -27482,10 +27482,10 @@ DungeonsForeverProfDB = {
 2,
 },
 },
-["cooldownVerified"] = true,
-["count"] = 1,
-["available"] = true,
 ["learned"] = true,
+["item"] = 14342,
+["available"] = true,
+["cooldownVerified"] = true,
 ["validated"] = true,
 ["cooldown"] = true,
 ["outputMin"] = 1,
@@ -27658,7 +27658,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27852,7 +27852,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27908,7 +27908,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -27990,7 +27990,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -28080,25 +28080,29 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[15863] = {
+[18411] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-12037,
+14048,
+3,
+},
+{
+7080,
 1,
 },
 {
-2692,
+14341,
 1,
 },
 },
-["observedAt"] = 1798003446,
+["observedAt"] = 1798370689,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
-["item"] = 12213,
+["item"] = 13870,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -28124,29 +28128,25 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[18411] = {
+[15863] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-14048,
-3,
-},
-{
-7080,
+12037,
 1,
 },
 {
-14341,
+2692,
 1,
 },
 },
-["observedAt"] = 1798370689,
+["observedAt"] = 1798003446,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
-["item"] = 13870,
+["item"] = 12213,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -28194,7 +28194,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -28402,18 +28402,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 7080,
 1,
 },
 },
-["learned"] = false,
-["item"] = 12808,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 12808,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -28435,7 +28435,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -28473,18 +28473,18 @@ DungeonsForeverProfDB = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["mats"] = {
 {
 12803,
 1,
 },
 },
-["learned"] = false,
-["item"] = 7076,
-["available"] = true,
 ["cooldownVerified"] = true,
 ["count"] = 1,
+["available"] = true,
+["learned"] = false,
+["item"] = 7076,
 ["cooldown"] = true,
 ["validated"] = true,
 },
@@ -28600,7 +28600,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -29032,7 +29032,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -29308,7 +29308,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -29740,7 +29740,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30228,7 +30228,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30254,7 +30254,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30298,7 +30298,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30470,7 +30470,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30492,7 +30492,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30514,7 +30514,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30562,7 +30562,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -30714,7 +30714,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -30780,7 +30780,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30802,7 +30802,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30918,7 +30918,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30944,7 +30944,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -30966,7 +30966,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 2,
 ["available"] = true,
 ["learned"] = false,
@@ -30992,7 +30992,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -31048,7 +31048,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -31056,33 +31056,33 @@ DungeonsForeverProfDB = {
 ["cooldown"] = false,
 ["validated"] = true,
 },
-[11459] = {
+[22902] = {
 ["outputMin"] = 1,
 ["outputMax"] = 1,
 ["source"] = "client",
 ["mats"] = {
 {
-3575,
+14048,
+6,
+},
+{
+14342,
 4,
 },
 {
-9262,
-1,
+13926,
+2,
 },
 {
-8831,
-4,
-},
-{
-4625,
-4,
+14341,
+2,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798370689,
 ["count"] = 1,
 ["available"] = true,
-["learned"] = true,
-["item"] = 9149,
+["learned"] = false,
+["item"] = 18486,
 ["cooldown"] = false,
 ["validated"] = true,
 },
@@ -31104,7 +31104,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -31234,7 +31234,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -31316,7 +31316,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -31752,7 +31752,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = true,
@@ -31830,7 +31830,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -31968,7 +31968,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370692,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,
@@ -32638,7 +32638,7 @@ DungeonsForeverProfDB = {
 1,
 },
 },
-["observedAt"] = 1798370693,
+["observedAt"] = 1798468058,
 ["count"] = 1,
 ["available"] = true,
 ["learned"] = false,

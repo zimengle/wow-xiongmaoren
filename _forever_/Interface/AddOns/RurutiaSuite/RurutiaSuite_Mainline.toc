@@ -4,7 +4,7 @@
 ## Notes: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Notes-zhCN: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Author: Rurutia
-## Version: 5.2.8
+## Version: 5.3.0
 ## X-ModUs-UID: 88
 ## X-License: All Rights Reserved
 ## SavedVariables: RurutiaSuiteDB
@@ -114,8 +114,7 @@ Builds\ClassicFamily\Common\Integrations\ElvUI\ChatBar.lua
 Builds\Retail\Adapters\ChatBar.lua
 Builds\Retail\Integrations\NDui\ChatBar.lua
 Builds\Retail\Integrations\ElvUI\ChatBar.lua
-Builds\Common\Integrations\MRT\ChatBar.lua
-Builds\Common\Integrations\Transcriptor\ChatBar.lua
+Builds\Common\Adapters\ChatBarLogging.lua
 Modules\ChatBar\Definition.lua
 Modules\ChatBar\View.lua
 Modules\ChatBar\Copy.lua
@@ -237,6 +236,10 @@ Builds\Retail\Adapters\CVarSettings.lua
 Builds\ClassicFamily\Common\Adapters\CVarSettings.lua
 Modules\CVarSettings\Settings.lua
 Modules\CVarSettings\Core.lua
+Builds\Common\Adapters\CombatLog.lua
+Builds\Common\Integrations\CombatLog.lua
+Modules\CombatLog\Settings.lua
+Modules\CombatLog\Core.lua
 Modules\PlayerStats\Catalog.lua
 Builds\Retail\Adapters\PlayerStats.lua
 Builds\ClassicFamily\Infinite\Adapters\PlayerStats.lua

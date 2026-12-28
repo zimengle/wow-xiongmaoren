@@ -13,7 +13,7 @@ local Definition = {defaultEnabled = true, defaults = {profile = {
     shieldTest = false, inspiration = true, ancestralFortitude = true, armorTankOnly = true,
     auraIconSize = 40, auraColumns = 5, auraRowDirection = "UP",
     blastHighlightMode = "fixed", blastHighlightSeconds = 1.45, blastFrameStrata = "HIGH", blastFrameLevel = 20,
-    fortitude = true, innerFire = false, wild = true, righteousFury = true, warlockArmor = true, elementalShield = false,
+    fortitude = true, innerFire = false, shadowform = true, wild = true, righteousFury = true, warlockArmor = true, elementalShield = false,
     shout = true, food = false, foodDuration = 3, foodOwnedOnly = true,
     poison = true, poisonMain = true, poisonOff = true, poisonWarnMinutes = 3,
     shamanWeapon = true, shamanWeaponMain = true, shamanWeaponOff = true, shamanWeaponWarnMinutes = 3,
@@ -32,6 +32,8 @@ local ClassRows = {
             spellID = 1243, members = {{id = 1243, level = 1}, {id = 21562, level = 48}}, text = "耐力没了"},
         {setting = "innerFire", label = "心灵之火", key = "class.innerFire", order = 20,
             spellID = 588, members = {{id = 588, level = 12}}, text = "心火没了"},
+        {setting = "shadowform", label = "暗影形态", key = "class.shadowform", order = 30,
+            spellID = 15473, members = {{id = 15473, level = 1}}, text = "暗影形态"},
     },
     PALADIN = {
         {setting = "righteousFury", label = "正义之怒", key = "class.righteousFury", order = 10,
@@ -1063,14 +1065,27 @@ function Definition:RenderFood(preview)
     self.foodHideTimer = self:Schedule(duration, EndFoodDisplay, "ClassReminders food display")
 end
 
-local function ReadWeaponReminder(p, spec)
+local function ReadWeaponReminder(p, spec, initialWeapons)
     local minutes = p[spec.minutes]
     local threshold = (weaponWarnMinutes[minutes] and minutes or 3) * 60
-    local text, delay
+    local text, delay, hasUnknown, hasPresent
     for slot = 16, 17 do
         if p[slot == 16 and spec.main or spec.off] then
-            local status, seconds = Adapter:ReadWeaponImbue(slot)
+            local status, seconds, weapon = Adapter:ReadWeaponImbue(slot)
+            -- 首次读到附魔后，同一把武器仍可能短暂报空。真正换武器则立即解除该手保护。
+            if initialWeapons then
+                if initialWeapons[slot] == nil then
+                    initialWeapons[slot] = status == "present" and weapon or false
+                elseif weapon and initialWeapons[slot] ~= weapon then
+                    initialWeapons[slot] = false
+                end
+                if status == "missing" and weapon and initialWeapons[slot] == weapon then
+                    status = "unknown"
+                end
+            end
             if status == "missing" then return spec.missing end
+            if status == "unknown" then hasUnknown = true
+            elseif status == "present" then hasPresent = true end
             if seconds then
                 if seconds > threshold then
                     local remaining = seconds - threshold
@@ -1081,7 +1096,14 @@ local function ReadWeaponReminder(p, spec)
             end
         end
     end
-    return text, delay
+    return text, delay, hasUnknown, hasPresent
+end
+
+local weaponTransitionGrace = 3.0
+local weaponTransitionInterval = 1.0
+
+local function ClearWeaponTransition(module)
+    module.weaponTransitionDeadline, module.weaponRecheckDeadline, module.initialWeapons = nil, nil, nil
 end
 
 local function RefreshWeaponReminder(module)
@@ -1092,21 +1114,42 @@ end
 function Definition:RenderWeapon(preview)
     local spec = self.weaponReminder
     if not spec then return end
-    local text, delay
+    local text, delay, hasUnknown, hasPresent
     local shaman = self.shamanWeaponState
+    local now = GetTime()
+    local transitionRemaining = self.weaponTransitionDeadline and (self.weaponTransitionDeadline - now)
+    if transitionRemaining and transitionRemaining <= 0 then
+        self.weaponTransitionDeadline, transitionRemaining = nil, nil
+    end
+    local recheckRemaining = self.weaponRecheckDeadline and (self.weaponRecheckDeadline - now)
+    if recheckRemaining and recheckRemaining <= 0 then
+        ClearWeaponTransition(self)
+        recheckRemaining = nil
+    end
     if preview then
+        ClearWeaponTransition(self)
         if self.watchPoison or self.watchShamanWeapon then text = spec.missing end
     else
         if self.watchPoison and self.carriedPoison == nil then
             self.carriedPoison = self.poisonItems ~= nil and Adapter:HasCarriedPoison(self.poisonItems)
         end
-        if (self.watchPoison and self.carriedPoison) or (self.watchShamanWeapon and shaman and shaman.known) then
-            text, delay = ReadWeaponReminder(self.db.profile, spec)
+        local active = (self.watchPoison and self.carriedPoison) or (self.watchShamanWeapon and shaman and shaman.known)
+        if active then
+            text, delay, hasUnknown, hasPresent = ReadWeaponReminder(self.db.profile, spec, self.initialWeapons)
+            if text == spec.missing and transitionRemaining then
+                text = nil
+            elseif text ~= spec.missing and hasPresent and not hasUnknown then
+                self.weaponTransitionDeadline = nil
+            end
+            if recheckRemaining then
+                local wait = math.min(weaponTransitionInterval, recheckRemaining)
+                delay = delay and math.min(delay, wait) or wait
+            end
         end
     end
     local icon = shaman and (shaman.iconID or shaman.previewID) or spec.icon
     View:RenderRow(self, spec.key, spec.order, text or spec.missing, text and icon or nil)
-    if not text and delay then
+    if delay and (recheckRemaining or not text) then
         self.weaponWarnTimer = self:Schedule(math.max(0.2, delay), RefreshWeaponReminder, "ClassReminders weapon warning")
     end
 end
@@ -1159,15 +1202,22 @@ function Definition:Refresh()
         self.listeningWeapon = listenWeapon
         if listenWeapon then
             self.weaponEnchantEvent = Adapter:GetWeaponEnchantEvent()
+            self.weaponSlotEvent = Adapter:GetWeaponSlotEvent()
             self:RegisterEvent(self.weaponEnchantEvent, self.OnWeaponInventory)
+            if self.weaponSlotEvent then self:RegisterEvent(self.weaponSlotEvent, self.OnWeaponInventory) end
             self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", self.OnWeaponInventory)
         else
             if self.weaponEnchantEvent then self:UnregisterEvent(self.weaponEnchantEvent) end
-            self.weaponEnchantEvent = nil
+            if self.weaponSlotEvent then self:UnregisterEvent(self.weaponSlotEvent) end
+            self.weaponEnchantEvent, self.weaponSlotEvent = nil, nil
             self:UnregisterEvent("PLAYER_EQUIPMENT_CHANGED")
         end
     end
     if not (preview or watching and (self.watchBuffs or self.watchFood or self.watchPoison or self.watchShamanWeapon)) then
+        -- 暂时隐藏时不运行计时器。恢复显示只使用原截止时间，不能在脱战时重开宽限。
+        if self.weaponRecheckDeadline and GetTime() >= self.weaponRecheckDeadline then
+            ClearWeaponTransition(self)
+        end
         for _, spec in ipairs(self.buffRows) do View:Hide(self, spec.key) end
         self:HideFood()
         if self.weaponReminder then View:Hide(self, self.weaponReminder.key) end
@@ -1206,6 +1256,16 @@ function Definition:OnContextChanged(event)
     if event == "PLAYER_ENTERING_WORLD" then self.carriedFood = nil end
     if event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
         self.carriedPoison, self.shamanWeaponState = nil, nil
+    end
+    if event == "PLAYER_DEAD" then
+        ClearWeaponTransition(self)
+    elseif (event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST")
+        and (self.watchPoison or self.watchShamanWeapon) then
+        -- 复活或跑本进门瞬间武器附魔可能尚未同步，先宽限复查避免误报卡住。
+        local deadline = GetTime() + weaponTransitionGrace
+        self.weaponTransitionDeadline = deadline
+        self.weaponRecheckDeadline = deadline
+        self.initialWeapons = {}
     end
     if event == "SPELLS_CHANGED" or event == "PLAYER_ENTERING_WORLD" then self.states = nil end
     self:Refresh()
@@ -1277,7 +1337,8 @@ function Definition:StopWork()
     self:HideFood()
     self.listeningBags, self.listeningFoodBags, self.listeningWeapon = false, false, false
     self.carriedFood, self.carriedPoison, self.poisonItems = nil, nil, nil
-    self.weaponEnchantEvent, self.shamanWeaponState = nil, nil
+    self.weaponEnchantEvent, self.weaponSlotEvent, self.shamanWeaponState = nil, nil, nil
+    ClearWeaponTransition(self)
     self.foodItems, self.foodBuffs = nil, nil
     self.active, self.watching, self.listening, self.preview = false, false, false, false
     self.states = nil

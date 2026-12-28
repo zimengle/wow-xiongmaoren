@@ -34,6 +34,7 @@ local Adapter = {
     supportsWorldMapFilters = buildID == "classic-infinite",
     supportsStatusText = buildID == "classic-infinite",
     supportsAutoPushSpell = buildID == "classic-infinite",
+    reapplyDisabledChannelCameraOnLogin = buildID == "classic-infinite",
     preserveSpellActivationOverlay = buildID == "classic-infinite",
 }
 

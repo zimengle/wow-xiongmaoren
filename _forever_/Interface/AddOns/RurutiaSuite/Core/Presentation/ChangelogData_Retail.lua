@@ -7,14 +7,34 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "retail" then
     RS.Presentation.ChangelogData.retail = {
         viewId = "retail",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "retail:b109960e82a2b3db460e2ae597ea8870276d1479:RurutiaSuite/Changelog.md",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.8",
-            date = "2026-12-25",
-            noticeKey = "5.2.8:7dac0f3e15c693495a11",
-            content = [=[%sv5.2.8（2026-12-25）|r
+            version = "5.3.0",
+            date = "2026-12-27",
+            noticeKey = "5.3.0:7e75a3e6abd30fcfa2b2",
+            content = [=[%sv5.3.0（2026-12-27）|r
+
+%s[暴雪界面增强]|r
+• 背包反向整理，搜索「背包」或「反序」可直接定位到开关。
+
+%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+• 大秘境，支持自动战斗日志和技能记录。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%s[预设安装器]|r
+• 布局切换，仅在KiraUI已加载时显示同步选项。
+
+%sv5.2.8（2026-12-25）|r
 
 %s[界面增强]|r
 • 小地图活动按钮，受保护时不再强制隐藏。

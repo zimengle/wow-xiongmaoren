@@ -217,9 +217,9 @@ local function BuildContentPanels(content)
 	list:UseFilters(filter:CurrentFilters())
 
 	-- Both whispers read the activities ticked in the filter panel
-	-- (core/main.lua): the invite whisper names them when the player has no
+	-- (core/whispertext.lua): the invite whisper names them when the player has no
 	-- listing, and Ask to Join names the group's ticked ones. The list panel's
-	-- buttons ask main.lua, and main.lua asks the filter panel through this,
+	-- buttons ask whispertext.lua, which asks the filter panel through this,
 	-- so the two panels still never learn of each other. Read at click time,
 	-- so a tick counts before any Search.
 	LFGF.SetActivityFilterSource(function() return filter:SelectedActivityIDs() end)
@@ -877,7 +877,7 @@ end
 --- placed again, so the top-left corner stays where the full window has it.
 ---
 --- Every switch is saved for this character, whoever makes it: the toggle,
---- the "Raid manager: ON" line, Reset (the author's decision).
+--- [Rate them], the "Raid manager: ON" line, Reset (the author's decision).
 --- True while compact, nil otherwise, as Auto-respond's is saved.
 local function SetCompact(frame, on)
 	if compact == on then
@@ -1020,6 +1020,10 @@ local function BuildCompactToggle(frame, content)
 	EventRegistry:RegisterCallback(LFGF.EVENT_FILTERS_APPLIED, function()
 		UpdateCompactWarning(frame)
 	end, warning)
+	-- 2026-12-28: restore the baked window position and scale on Defaults.
+	EventRegistry:RegisterCallback(LFGF.EVENT_BAKED_DEFAULTS_APPLIED, function()
+		FitAndPlace(frame)
+	end, frame)
 
 	LayOutToggle(frame)
 	LayOutIndicator(frame)

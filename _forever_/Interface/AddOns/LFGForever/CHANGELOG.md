@@ -1,5 +1,30 @@
 # Changelog
 
+## 4.4.0
+
+- New: "Hide players for" in LFG Forever's settings, under Search. Choose how long Hide this player and Hide this group last: until next reload, 1 hour, 1 day, 1 week or 1 month. It works for all your characters.
+- Changed: players and groups you hide now stay hidden for 1 day, even after a /reload. Before, they came back after every /reload. Pick "Until next reload" to get that back.
+- New: "Hidden players and groups" right under it. Click Reset to show everyone you hid again.
+
+## 4.3.0
+
+- Changed: the popup about a 1-star player in your group has a cleaner look. The player, your rating and your note are now in rows that line up, with the player's class icon beside the name and the name in the class's color.
+- New: you can click the stars in that popup to change your rating right away.
+
+## 4.2.0
+
+- New: %class_client%, %talents_client% and %role_client% for your Ask to Join message. They are your class, your main talent tree and your roles in your game's client language, for example "Warrior", "Arms" and "Tank/Damage" on an English client. %class%, %talents% and %role% still send English.
+- Changed: the ? beside the Ask to Join message now says which words are in English and which are in your game's client language.
+- Changed: the Ask to Join and Invite messages have shorter tooltips. The ? beside each one lists every placeholder.
+- New: those two tooltips also show an example of your message as the other player would read it, with Scholomance as the dungeon.
+
+## 4.1.0
+
+- New: "View Warcraft Logs" in the right-click menu of the LFG list, the Whispers tab and the Player ratings tab, right under View character armory. It opens a popup with a link to that player's page on Warcraft Logs, ready to copy with Ctrl+C.
+- New: "Show character links" in LFG Forever's settings, under Miscellaneous. Untick it to take View character armory and View Warcraft Logs out of the right-click menus. On by default.
+- Changed: "Armory region" in LFG Forever's settings is now "Character link region", because it chooses the region of both links. What you picked is kept.
+- Changed: "Window scale" in LFG Forever's settings now sits right above "Found a bug or have an idea?", in Miscellaneous.
+
 ## 4.0.0
 
 - Fixed: with Blizzard's Gamepad UI (Beta) on, using one of LFG Forever's dropdowns, or a cell menu in the Raid manager's Raid groups, no longer leads to the error saying LFG Forever was blocked from an action when you close the window or enter combat. While Gamepad UI is on when you open the window, these open LFG Forever's own list instead of the game's menu: the D-pad moves over its rows, A picks, B closes it, and a group of dungeons opens in place with Back at the top. Favorite stars and the red x that deletes a saved filter are always shown there. Turning Gamepad UI on or off takes effect the next time you open the window. The right-click menus on players still use the game's menu.

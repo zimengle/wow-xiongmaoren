@@ -42,6 +42,7 @@ local function PlayerIdentity()
 end
 
 local function NamesFor(provider, side)
+    if side == "middle" and not ns.ProductManifest:Check("middleLayout") then return nil end
     local names = PROFILE_NAMES[provider]
     return names and names[side]
 end
@@ -160,8 +161,11 @@ end
 local function BuildEllesmereTargetState(keys, profiles)
     local targets, available = {}, {}
     for _, side in ipairs({ "left", "middle", "right" }) do
-        targets[side] = PROFILE_NAMES.ellesmere[side][1]
-        available[side] = ProfileExists(targets[side], keys, profiles)
+        local names = NamesFor("ellesmere", side)
+        if names then
+            targets[side] = names[1]
+            available[side] = ProfileExists(targets[side], keys, profiles)
+        end
     end
     return { targets = targets, available = available }
 end
@@ -342,6 +346,7 @@ end
 function ProfileSwitcher:Plan(side)
     if InCombat() then return false, "profile switch is blocked during combat" end
     if side ~= "left" and side ~= "middle" and side ~= "right" then return false, "invalid layout side" end
+    if side == "middle" and not ns.ProductManifest:Check("middleLayout") then return false, "unsupported-on-current-build" end
     local candidates = ProviderCandidates()
     if #candidates > 1 then return false, "multiple UI profile providers are loaded" end
     if side == "middle" and candidates[1] ~= "ellesmere" then
@@ -536,6 +541,7 @@ function ProfileSwitcher:Apply(plan)
     if type(plan) ~= "table" or type(plan.steps) ~= "table" then
         return false, "profile switch plan is invalid"
     end
+    if plan.side == "middle" and not ns.ProductManifest:Check("middleLayout") then return false, "unsupported-on-current-build" end
     local orderedSteps = {}
     local ellesmereStep
     local index

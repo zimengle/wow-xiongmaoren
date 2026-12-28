@@ -23,7 +23,7 @@ local BUTTON_TOOLTIPS = {
     goldLedger = "打开金团表格：依次尝试 BGLite、BGNext、旧版 BiaoGe、诗逸版、BiaoGeX。",
     mdt = "打开 Mythic Dungeon Tools。",
     keystone = "打开 BigWigs 钥石面板。",
-    combat = "左键手动开关战斗日志，中键在聊天框核对日志与 TR 状态，右键切换 MRT 自动战斗日志。",
+    combat = "左键手动开关战斗日志，中键查看日志与 TR 状态，右键切换 RS 自动战斗日志，Shift+左键打开战斗日志设置。",
     preset = "打开 RS 快捷菜单。",
 }
 

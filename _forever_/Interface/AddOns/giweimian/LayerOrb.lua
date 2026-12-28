@@ -37,31 +37,18 @@ function O.Shown()
 end
 
 -- ---------- 判状态（只读现成字段，球不新增任何换层状态）----------
-local function live(p, t) local at = type(p) == "table" and p.t or nil; return at ~= nil and at <= t and t - at < LH.POP_LIVE end
 function O.Asks()
-    local t, n, k1, p1 = now(), 0, nil, nil
-    local pops = LH.popups or {}
-    for k, p in pairs(pops) do
-        if live(p, t) then
-            n = n + 1
-            if not p1 or p.t < p1.t then k1, p1 = k, p end
-        end
-    end
-    local pop = LH._pop and LH._pop()
-    local k = pop and pop:IsShown() and pop.n
-    if k and live(pops[k], t) then k1, p1 = k, pops[k] end
-    return n, k1, p1
+    local list = LH.InviteList()
+    return #list, list[1], LH.popups[list[1]]
 end
-local invAt = {}
 function O.Pulling()
-    local t, who = now(), nil
-    local mi = LH.myInvites or {}
-    for k in pairs(invAt) do if mi[k] == nil then invAt[k] = nil end end
-    for k, w in pairs(mi) do
-        invAt[k] = invAt[k] or t
-        if t - invAt[k] < LH.POP_LIVE then who = w end
+    local t, names = now(), {}
+    for name, inv in pairs(LY.invited) do
+        if t - inv.t < LH.ACCEPT_WIN and LH.myInvites and LH.myInvites[inv.n] then names[#names+1] = name end
     end
-    return who
+    if #names == 0 then return end
+    table.sort(names)
+    return table.concat(names, L("、", ", "))
 end
 function O.State()
     local d, t = LY.DB(), now()
@@ -434,7 +421,8 @@ function O.StatusText(st, sec)
     elseif st == "ok" or st == "fail" then
         return (LH.LastText and LH.LastText()) or (LH.last and LH.last.text) or "", st == "ok" and C.ok or C.fail
     elseif st == "asked" then
-        local _, _, q = O.Asks()
+        local count, _, q = O.Asks()
+        if count > 1 then return string.format(L("有 %d 人求助 · 左键一起邀请", "%d requests - left-click to invite together"), count), C.ask end
         return string.format(L("%s 想换到你这层 · 左键 = 邀请", "%s wants your layer - left-click to invite"), short(q and q.from)), C.ask
     elseif st == "pull" then
         return string.format(L("正在把 %s 拉到你这层…", "Pulling %s to your layer..."), short(O.Pulling())), C.ask
@@ -449,7 +437,11 @@ function O.StatusText(st, sec)
     return string.format(L("层码 %s · 可以求助", "Code %s - ready"), LY.Tail(z)), C.ok
 end
 function O.LeftText(st)
-    if st == "asked" then local _, _, q = O.Asks(); return string.format(L("左键：邀请 %s", "Left: invite %s"), short(q and q.from)) end
+    if st == "asked" then
+        local count, _, q = O.Asks()
+        if count > 1 then return string.format(L("左键：一起邀请 %d 人", "Left: invite %d together"), count) end
+        return string.format(L("左键：邀请 %s", "Left: invite %s"), short(q and q.from))
+    end
     if st == "ask" or st == "confirm" or st == "pull" then return L("左键：看进度（不重复求助）", "Left: show progress (no re-ask)") end
     if st == "ready" or st == "fail" then
         if LY.DB().orbClick == false then return L("左键：打开位面页", "Left: open the Layers panel") end
@@ -504,7 +496,7 @@ function O.Tip(self)
         tt:AddLine(string.format(L("求助优先至 %s", "Priority until %s"), date("%Y-%m-%d", expiry)), 0.2, 1, 0.4)
     end
     if auto then
-        tt:AddLine(L("自动帮别人：开（没组队时直接拉）", "Auto-help: ON (invite when solo)") .. (LH.autoAll and L(" · 这次登录全自动", " - all this session") or ""), 0.2, 1, 0.4)
+        tt:AddLine(L("自动帮别人：开（单人时最多同时邀请 4 人）", "Auto-help: ON (invite up to 4 when solo)") .. (LH.autoAll and L(" · 这次登录全自动", " - all this session") or ""), 0.2, 1, 0.4)
     else
         tt:AddLine(L("自动帮别人：关", "Auto-help: OFF"), 0.6, 0.6, 0.6)
     end
@@ -546,10 +538,7 @@ function O.Request()
     return ok, w
 end
 function O.Invite()
-    local _, k = O.Asks()
-    if not k then return false end
-    local ok = LH.HelpInvite(k)
-    if ok then LY.Stat("c") end
+    local ok = LH.InviteBatch()
     O.Update(true)
     return ok
 end
@@ -573,7 +562,7 @@ function O.Click(self, btn)
     local st, sec = O.State()
     if st == "asked" then return O.Invite() and "invite" or "invite-fail" end
     if st == "pull" then
-        say(true, nil, string.format(L("正在把 %s 拉到你这层，等他进队", "Pulling %s to your layer - waiting for them to join"), short(O.Pulling())))
+        say(true, nil, string.format(L("已邀请 %s，等待换层确认", "Invited %s - waiting for confirmation"), short(O.Pulling())))
         return "progress"
     end
     if st == "ask" or st == "confirm" then

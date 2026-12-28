@@ -185,6 +185,12 @@ function Adapter:GetWeaponEnchantEvent()
     return "UNIT_INVENTORY_CHANGED"
 end
 
+function Adapter:GetWeaponSlotEvent()
+    local event = "WEAPON_SLOT_CHANGED"
+    local valid = Read(C_EventUtils and C_EventUtils.IsEventValid, event)
+    if not self:IsSecret(valid) and valid == true then return event end
+end
+
 local function EnchantRecord(self, id, milliseconds, icon)
     local time = self:PlainNumber(milliseconds)
     if time and time <= 0 then return false end

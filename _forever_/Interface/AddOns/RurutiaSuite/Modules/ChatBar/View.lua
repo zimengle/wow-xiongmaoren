@@ -37,9 +37,13 @@ function View:_OwnBar()
     if self.overlay then self.module:OwnFrame(self.overlay, nil, "ChatBar move overlay") end
 end
 
+local function CombatTooltipAllowed(tip)
+    return tip and (not tip.IsForbidden or not tip:IsForbidden())
+end
+
 function View:OwnsCombatTooltip()
     local tip = _G.GameTooltip
-    return self.combatHovered and tip and (not tip.IsOwned or tip:IsOwned(self.buttons.combat))
+    return self.combatHovered and CombatTooltipAllowed(tip) and (not tip.IsOwned or tip:IsOwned(self.buttons.combat))
 end
 
 function View:RefreshCombatButton(entering, status)
@@ -52,7 +56,7 @@ function View:RefreshCombatButton(entering, status)
         button.Text:SetTextColor(color[1], color[2], color[3], 1)
         self.recording = recording
     end
-    if entering or self:OwnsCombatTooltip() then
+    if entering and CombatTooltipAllowed(_G.GameTooltip) or self:OwnsCombatTooltip() then
         self.module:ShowButtonTooltip(button, "combat", status or recording)
     end
 end

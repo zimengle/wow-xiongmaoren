@@ -1947,9 +1947,7 @@ local SCRIPT_FONTS = {
 	han = { path = "Fonts\\ARKai_T.ttf", locales = { zhCN = true, zhTW = true } },
 }
 function Theme.ScriptFont(text)
-	-- Polestar-zhCN patch 03: a secret string (12.x) reports its real type
-	-- through type() but cannot be indexed, so it has no script of its own.
-	if type(text) ~= "string" or (issecretvalue and issecretvalue(text)) then return nil end
+	if type(text) ~= "string" then return nil end
 	local at = text:find("[\227-\237]")
 	if not at then return nil end
 	local b = text:byte(at)
@@ -2061,9 +2059,7 @@ end
 
 -- `text` as drawn in `face`: each "·" a "-" when the face has none.
 function Theme.DotText(text, face)
-	-- Polestar-zhCN patch 03: secret text (12.x) is given back unread.
-	if type(text) ~= "string" or (issecretvalue and issecretvalue(text))
-		or not text:find(Dot.CHAR, 1, true) or Theme.HasDot(face) then return text end
+	if type(text) ~= "string" or not text:find(Dot.CHAR, 1, true) or Theme.HasDot(face) then return text end
 	return (text:gsub(Dot.CHAR, "-"))
 end
 
@@ -2093,10 +2089,7 @@ function Theme.TipDots(tip)
 		for _, side in ipairs(Dot.SIDES) do
 			local fs = _G[name .. side .. i]
 			local text = fs and fs.GetText and fs:GetText()
-			-- Polestar-zhCN patch 03: a line the client filled from restricted
-			-- data is a secret string in combat (12.x): reading it would throw
-			-- (Dot.hasTurkish, DotText), and the game's own face draws it already.
-			if text and not (issecretvalue and issecretvalue(text)) then
+			if text then
 				local face = fs.GetFont and (fs:GetFont()) or nil
 				if fs.SetFont and Dot.hasTurkish(text) and not Theme.ScriptFont(text) and not Dot.trSafeFace(face) then
 					local curFace, size, flags = fs:GetFont()
@@ -2154,8 +2147,7 @@ end
 local function textAgain(fs)
 	if fs.HasFocus and fs:HasFocus() then return end
 	local text = fs.GetText and fs:GetText()
-	-- Polestar-zhCN patch 03: comparing a secret text (12.x) throws; leave it.
-	if text and not (issecretvalue and issecretvalue(text)) and text ~= "" then
+	if text and text ~= "" then
 		fs:SetText(text .. " ")
 		fs:SetText(text)
 	end
@@ -2547,9 +2539,7 @@ local retextQueued = false
 function Dot.undo(fs)
 	if not Dot.less[fs] then return end
 	local text = fs:GetText()
-	-- Polestar-zhCN patch 03: secret text (12.x) is not rewritten.
-	if type(text) == "string" and not (issecretvalue and issecretvalue(text))
-		and text:find(Dot.CHAR, 1, true) then fs:SetText((text:gsub(Dot.CHAR, "-"))) end
+	if type(text) == "string" and text:find(Dot.CHAR, 1, true) then fs:SetText((text:gsub(Dot.CHAR, "-"))) end
 end
 
 local function paintFont(fs, role, force)

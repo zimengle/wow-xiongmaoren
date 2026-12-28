@@ -58,32 +58,34 @@ LFGF.SAVED_KEYS = {
 	-- Ask to Join: whisper the leader with the message, or open a whisper box.
 	{ key = "askToJoinAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_ASK_TO_JOIN_AUTO_WHISPER",
 		type = "boolean", default = true },
-	-- The Ask to Join whisper, PER CHARACTER since 0.11.0. Six placeholders are
-	-- filled in when the button is clicked (LFGF.AskToJoinMessage, core/main.lua):
-	-- %class%, %level%, %talents%, %role%, and the group's %dungeon% and
+	-- The Ask to Join whisper, PER CHARACTER. Its placeholders are
+	-- filled in when the button is clicked (LFGF.AskToJoinMessage, core/whispertext.lua):
+	-- %class%, %level%, %talents%, %role%, the client-language %class_client%,
+	-- %talents_client% and %role_client%, and the group's %dungeon% and
 	-- %dungeon_en%, rather than string.format's %s and %d, because the player
 	-- edits this text and a stray % must not be read as a format directive. No
 	-- addon tag: the leader reads a greeting from a player, not an advert. %role%
 	-- is not in the default, by the author's decision: players add it themselves
-	-- (.claude/rules/role-placeholder.md). %dungeon_en% is, at the end, by the
-	-- author's decision: a group with nothing to name (Quests & Zones) then
-	-- reads "...Inv please to ". core/settings.lua moves a character still
+	-- (.claude/rules/role-placeholder.md). The Chinese default uses
+	-- %talents_client%, %class_client% and %dungeon%, so the message reads in the
+	-- zhCN client's language; a group with nothing to name (Quests & Zones) leaves
+	-- the dungeon placeholder empty. core/settings.lua moves a character still
 	-- holding an older default to this one (.claude/rules/ask-to-join-dungeon.md).
 	{ key = "askToJoinMessage", scope = CHARACTER, variable = "LFGFOREVER_ASK_TO_JOIN_MESSAGE",
-		type = "string", default = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%" },
+		type = "string", default = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！" },
 
 	-- Invite: whisper the invited player with the message (0.12.0-dev.1).
 	{ key = "inviteAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_INVITE_AUTO_WHISPER",
 		type = "boolean", default = true },
 	-- The Invite whisper, per character from the start, %dungeon% filled in from
 	-- the player's own listing or the ticked activities (LFGF.InviteWhisperMessage,
-	-- core/main.lua; .claude/rules/invite-whisper.md). The wording is the author's.
-	-- The default names them in English (%dungeon_en%), by the author's decision:
-	-- Forever is mostly English-speaking. core/settings.lua moves a character
-	-- still holding the older "%dungeon%" default to this one
+	-- core/whispertext.lua; .claude/rules/invite-whisper.md). The wording is the author's.
+	-- The Chinese default names them with %dungeon% (the client's language);
+	-- the old English default and the older "%dungeon%" default are migrated
+	-- by core/settings.lua
 	-- (.claude/rules/dungeon-en-placeholder.md).
 	{ key = "inviteMessage", scope = CHARACTER, variable = "LFGFOREVER_INVITE_MESSAGE",
-		type = "string", default = "Hey! Want to join %dungeon_en%?" },
+		type = "string", default = "嘿！想一起打 %dungeon% 吗？" },
 	-- ENABLE ADVANCED MESSAGING: shows the Filters tab's two Add to whispers
 	-- boxes, under Playstyle and Languages, and lets their text reach the Ask
 	-- to Join and Invite whispers (LFGF.AdvancedMessaging, core/main.lua).
@@ -99,9 +101,10 @@ LFGF.SAVED_KEYS = {
 	-- neither reads nor writes: writing it from addon code would leave a value
 	-- set by tainted code in Blizzard's CVarCallbackRegistry cache
 	-- (CvarUtil.lua:132-138), which their finder then reads. Off by default, like
-	-- the CVar (CVars.lua:625). .claude/rules/level-range-filter.md
+	-- the CVar (CVars.lua:625); baked ON by the user's current settings on
+-- 2026-12-28. .claude/rules/level-range-filter.md
 	{ key = "showAllLevelRanges", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_ALL_LEVEL_RANGES",
-		type = "boolean", default = false },
+		type = "boolean", default = true },
 	-- SHOW SUGGESTED LEVEL RANGES: each activity menu row ends in its range,
 	-- "Deadmines (17 - 24)" (LFGF.ActivityMenuText, core/filterpanel_search.lua).
 	{ key = "showActivityLevelRanges", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_ACTIVITY_LEVEL_RANGES",
@@ -130,6 +133,11 @@ LFGF.SAVED_KEYS = {
 	-- they always had. .claude/rules/inline-note.md
 	{ key = "showListingNotes", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_LISTING_NOTES",
 		type = "boolean", default = true },
+	-- HIDE PLAYERS FOR: how long Hide this player and Hide this group last, one
+	-- of LFGF.HIDE_DURATIONS (core/hiddenlistings.lua, which reads it on each
+	-- hide). .claude/rules/hide-listing.md
+	{ key = "hideDuration", scope = ACCOUNT, variable = "LFGFOREVER_HIDE_DURATION",
+		type = "string", default = "day" },
 
 	-- THE MINIMAP BUTTON (core/minimap.lua). The addon compartment entry is
 	-- declared in the TOC and is not governed by this: it is Blizzard's menu.
@@ -142,10 +150,17 @@ LFGF.SAVED_KEYS = {
 	-- author's decisions. .claude/rules/enable-chat-messages.md
 	{ key = "showChatMessages", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_CHAT_MESSAGES",
 		type = "boolean", default = true },
-	-- ARMORY REGION: which of Blizzard's armories View character armory links
-	-- to, "auto" (the game's own region) or one of us / eu / kr / tw, saved by
-	-- name (LFGF.ARMORY_REGIONS, LFGF.ArmoryRegion, core/main.lua). Auto by
-	-- default, account-wide, by the author's decisions.
+	-- SHOW CHARACTER LINKS: whether the right-click menus offer View character
+	-- armory and View Warcraft Logs, both or neither (LFGF.AddArmoryEntry,
+	-- LFGF.AddWarcraftLogsEntry, core/main.lua). On by default, account-wide,
+	-- by the author's decisions. .claude/rules/warcraft-logs-link.md
+	{ key = "showCharacterLinks", scope = ACCOUNT, variable = "LFGFOREVER_SHOW_CHARACTER_LINKS",
+		type = "boolean", default = true },
+	-- CHARACTER LINK REGION: which region View character armory and View
+	-- Warcraft Logs link to, "auto" (the game's own region) or one of
+	-- us / eu / kr / tw, saved by name (LFGF.ARMORY_REGIONS,
+	-- LFGF.ArmoryRegion, core/main.lua). Auto by default, account-wide, by the
+	-- author's decisions.
 	-- .claude/rules/armory-link.md
 	{ key = "armoryRegion", scope = ACCOUNT, variable = "LFGFOREVER_ARMORY_REGION",
 		type = "string", default = "auto" },
@@ -156,7 +171,7 @@ LFGF.SAVED_KEYS = {
 	-- position and size writes the default back. .claude/rules/window-scale.md
 	{ key = "windowScale", scope = ACCOUNT, variable = "LFGFOREVER_WINDOW_SCALE",
 		type = "number", default = 1, min = 0.5, max = 1.5 },
-	-- ENABLE RAID MANAGER: the window's fourth tab, where a player plans the
+	-- ENABLE RAID MANAGER: the window's third tab, where a player plans the
 	-- raid, leader or not (core/raidmanager.lua). ON by default, account-wide, in a
 	-- settings section of its own, by the author's decisions.
 	-- .claude/rules/raid-manager.md
@@ -218,6 +233,12 @@ LFGF.SAVED_KEYS = {
 	-- (core/filterpanel_search.lua). Per character, by the author's decision;
 	-- Blizzard's Defaults forgets them (core/settings.lua).
 	{ key = "favoriteActivities", scope = CHARACTER, type = "table" },
+	-- Who is hidden from the players list: a player's "Firstname Surname", or a
+	-- group's partyGUID -> the server time the hide ends. Only
+	-- core/hiddenlistings.lua reads and writes them. Not kept here: whoever is
+	-- hidden until the next reload. .claude/rules/hide-listing.md
+	{ key = "hiddenPlayers", scope = ACCOUNT, type = "table" },
+	{ key = "hiddenGroups", scope = ACCOUNT, type = "table" },
 
 	-- The window's centre, as an offset from UIParent's centre in UIParent
 	-- units, and its size in its own units (core/window.lua). No default: with
@@ -345,3 +366,183 @@ LFGF.MARK_FRIENDS_DEFAULT = byKey.markFriends.default
 LFGF.SHOW_MINIMAP_BUTTON_DEFAULT = byKey.showMinimapButton.default
 LFGF.MINIMAP_DEFAULT_ANGLE = byKey.minimapAngle.default
 LFGF.PLAYER_SORT_ORDER_DEFAULT = byKey.playerSortOrder.default
+
+-- [[ LFG BAKE 2026-12-28 BEGIN ]]
+--- 2026-12-28: 按用户当前设置烘焙的默认值。
+--- 全新存档与 Blizzard 的「恢复默认」都回到这套设置，详见 core/settings.lua。
+--- 只含设置态（注册设置、窗口位置与缩放、筛选条件、活动选择、团本规则）；
+--- 不含运行时个人数据（hiddenPlayers/Groups、recentPartyMembers、raidManagerMembers 等）。
+LFGF.BAKED_DEFAULTS = {
+	account = {
+		["advancedMessaging"] = false,
+		["armoryRegion"] = "auto",
+		["askToJoinAutoWhisper"] = true,
+		["hideDuration"] = "day",
+		["inviteAutoWhisper"] = true,
+		["markFriends"] = true,
+		["markGuildmates"] = true,
+		["playerSortOrder"] = "newest",
+		["showActivityLevelRanges"] = true,
+		["showAllLevelRanges"] = true,
+		["showCharacterLinks"] = true,
+		["showChatMessages"] = true,
+		["showListingNotes"] = true,
+		["showMinimapButton"] = true,
+		["showRaidManager"] = true,
+		["whisperInPopup"] = true,
+		["whisperLogSize"] = 200,
+		["windowScale"] = 1,
+		["windowX"] = -157.4090576171875,
+		["windowY"] = -44.02996826171875,
+	},
+	character = {
+		["askToJoinMessage"] = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！",
+		["filters"] = {
+			["dungeonDistance"] = "anywhere",
+			["groupExcludedClasses"] = {
+				["DRUID"] = false,
+				["HUNTER"] = false,
+				["MAGE"] = false,
+				["PALADIN"] = false,
+				["PRIEST"] = false,
+				["ROGUE"] = false,
+				["SHAMAN"] = false,
+				["WARLOCK"] = false,
+				["WARRIOR"] = false,
+			},
+			["groupFilters"] = {
+				["damageAvailable"] = false,
+				["hasHealer"] = false,
+				["hasTank"] = true,
+				["healerAvailable"] = false,
+				["noBossesDefeated"] = false,
+				["tankAvailable"] = true,
+			},
+			["groupRequiredClasses"] = {
+				["DRUID"] = false,
+				["HUNTER"] = false,
+				["MAGE"] = false,
+				["PALADIN"] = false,
+				["PRIEST"] = false,
+				["ROGUE"] = false,
+				["SHAMAN"] = false,
+				["WARLOCK"] = false,
+				["WARRIOR"] = false,
+			},
+			["languages"] = {
+				["zhCN"] = true,
+			},
+			["playerClasses"] = {
+				["DRUID"] = true,
+				["HUNTER"] = true,
+				["MAGE"] = true,
+				["PALADIN"] = true,
+				["PRIEST"] = true,
+				["ROGUE"] = true,
+				["SHAMAN"] = true,
+				["WARLOCK"] = true,
+				["WARRIOR"] = true,
+			},
+			["playerFilters"] = {
+				["noBossesDefeated"] = false,
+			},
+			["playerLevels"] = {
+				["max"] = 0,
+				["min"] = 0,
+			},
+			["playerRoles"] = {
+				["dps"] = true,
+				["healer"] = true,
+				["tank"] = true,
+			},
+			["playstyles"] = {
+				["Expert"] = true,
+				["FunRelaxed"] = true,
+				["FunSerious"] = true,
+				["Learning"] = true,
+			},
+		},
+		["inviteMessage"] = "嘿！想一起打 %dungeon% 吗？",
+		["raidLootRules"] = {
+			["hardReserve"] = false,
+			["hardReserveItems"] = "",
+			["lootCouncil"] = false,
+			["lootCouncilRules"] = "",
+			["msos"] = true,
+			["note"] = "需要 %wanted%. 战利品: %loot_rules%",
+			["softReserve"] = false,
+			["softReserveCount"] = 2,
+			["softReserveLink"] = "",
+		},
+		["searchSelection"] = {
+			["activities"] = {
+				1986,
+				1984,
+				1983,
+				1982,
+				1981,
+				1980,
+				1979,
+				1978,
+				1603,
+				837,
+				829,
+				828,
+				827,
+				816,
+				815,
+				1985,
+				814,
+				796,
+				811,
+				810,
+				809,
+				808,
+				807,
+				806,
+				805,
+				804,
+				803,
+				802,
+				801,
+				800,
+				799,
+				797,
+				812,
+				813,
+			},
+			["category"] = 2,
+		},
+	},
+}
+
+local function DeepCopy(value)
+	if type(value) ~= "table" then return value end
+	local out = {}
+	for k, v in pairs(value) do out[k] = DeepCopy(v) end
+	return out
+end
+
+--- 用烘焙快照覆盖当前存档（Blizzard 的「恢复默认」按钮）。
+function LFGF.ApplyBakedDefaults()
+	for _, scope in ipairs({ "account", "character" }) do
+		for key, value in pairs(LFGF.BAKED_DEFAULTS[scope]) do
+			LFGF.SaveValue(key, DeepCopy(value))
+		end
+	end
+	if EventRegistry then
+		EventRegistry:TriggerEvent(LFGF.EVENT_BAKED_DEFAULTS_APPLIED)
+	end
+end
+
+--- 全新存档 / 新角色：只补缺失的键，不覆盖已有存档。
+function LFGF.FillBakedDefaults()
+	for _, scope in ipairs({ "account", "character" }) do
+		for key, value in pairs(LFGF.BAKED_DEFAULTS[scope]) do
+			if LFGF.SavedValue(key) == nil then
+				LFGF.SaveValue(key, DeepCopy(value))
+			end
+		end
+	end
+end
+-- [[ LFG BAKE 2026-12-28 END ]]

@@ -81,7 +81,7 @@ local members = {}      -- the last look, in group order
 local kind = "solo"
 -- false until a look since a load (or turning the setting on) read every
 -- member's name: until then nobody "joined", so names that arrive late at a
--- login are seeded, not counted as joins (recentparty.lua's settling).
+-- login are seeded, not counted as joins.
 local looked = false
 -- false after a load, a loading screen or turning the setting on, until a look
 -- in a party or raid reads every member's name. Before that the game can

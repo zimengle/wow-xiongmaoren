@@ -87,17 +87,23 @@ FV.QDET = FV.RW - 28 - FV.QCOL - GUTTER
 FV.QBAR = 7
 FV.QTXT = FV.QDET - FV.QBAR - 8
 FV.QTOP = 40
+FV.QTOOL_H = 28
+FV.QFILTER_W = 88
+FV.QSEARCH_W = FV.QCOL - FV.QFILTER_W - 12
 FV.QROW_H = 40
 FV.QROW_PITCH = 42
+FV.QGROUP_H_NATIVE = 25
+FV.QLEAF_H_NATIVE = 34
+FV.QROW_GAP_NATIVE = 1
 FV.QROW_W = FV.QCOL - FV.QBAR
 FV.QHEAD_H = 22
 FV.QST_H = (ns.hui and ns.hui.ChipH and ns.hui.ChipH(14)) or 13.7
 FV.QTIERS = { "buy", "fr", "ho" }
 FV.QTIER_W = { 80, 56, 56 }
 
-local QT_LABEL = { buy = L["中立 → 友善"], fr = L["友善"], ho = L["尊敬"] }
-local QT_BTN = { buy = L["中立"], fr = L["友善"], ho = L["尊敬"] }
-local QT_COLOR = { buy = STANDINGS[4].color, fr = STANDINGS[5].color, ho = STANDINGS[6].color }
+local QT_LABEL = { buy = L["中立 → 友善"], fr = L["友善"], ho = L["尊敬"], all = L["全部"] }
+local QT_BTN = { buy = L["中立"], fr = L["友善"], ho = L["尊敬"], all = L["全部"] }
+local QT_COLOR = { buy = STANDINGS[4].color, fr = STANDINGS[5].color, ho = STANDINGS[6].color, all = { 0.82, 0.82, 0.82 } }
 local QSIDE_TXT = { both = L["双阵营"], ally = L["联盟"], horde = L["部落"] }
 local Q_STATE_TXT = {
     done = L["你已完成此任务。"],
@@ -114,9 +120,14 @@ local Q_GREEN = { 0x6F / 255, 0xBF / 255, 0x5A / 255 }
 local Q_RED = { 0xC7 / 255, 0x4A / 255, 0x3C / 255 }
 local Q_PIN = "Interface\\AddOns\\DungeonsForever\\Media\\Pins\\EntryPin"
 local Q_ROWSEL = "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DF_RowSelGradFac"
-local Q_INK_DIM = "|cff9a9a9a"
-local Q_INK_GREY = "|cff8c8c8c"
-local Q_INK_GOLD = "|cffffd100"
+local Q_INK_DIM = (_G.DF_NS.VisualComp.Code("9a9a9a"))
+local Q_INK_GREY = (_G.DF_NS.VisualComp.Code("8c8c8c"))
+local Q_INK_GOLD = (_G.DF_NS.VisualComp.Code("ffd100"))
+_G.DF_NS.VisualComp.OnRefresh(function()
+    Q_INK_DIM = _G.DF_NS.VisualComp.Text(Q_INK_DIM)
+    Q_INK_GREY = _G.DF_NS.VisualComp.Text(Q_INK_GREY)
+    Q_INK_GOLD = _G.DF_NS.VisualComp.Text(Q_INK_GOLD)
+end)
 local Q_END = "|r"
 
 local function Cfg()
@@ -291,7 +302,7 @@ end
 function FV:ShowQMTip(owner)
     if not GameTooltip then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:AddLine(L["点击：在地图上标记军需官位置"], 1, 0.82, 0)
+    GameTooltip:AddLine(L["点击：在地图上标记军需官位置"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
     local x = FacBySel(Cfg().sel)
     local npc, mapID, qx, qy = QMLoc(x)
     if npc then
@@ -300,9 +311,9 @@ function FV:ShowQMTip(owner)
             local ok, mi = pcall(C_Map.GetMapInfo, mapID)
             if ok and type(mi) == "table" and type(mi.name) == "string" then zn = mi.name .. " " end
         end
-        GameTooltip:AddLine(zn .. format("%.1f, %.1f", qx, qy), 0.75, 0.75, 0.75)
+        GameTooltip:AddLine(zn .. format("%.1f, %.1f", qx, qy),_G.DF_NS.VisualComp.RGB( 0.75, 0.75, 0.75))
     else
-        GameTooltip:AddLine(L["未收录该阵营的军需官位置"], 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L["未收录该阵营的军需官位置"],_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
     end
     GameTooltip:Show()
 end
@@ -395,12 +406,27 @@ local function HasRewards(x)
     return false
 end
 
+local function QuestSideKey(x, pside)
+    if type(x) == "table" then
+        if x.side == "horde" then return "H" end
+        if x.side == "alliance" then return "A" end
+    end
+    return pside == "horde" and "H" or "A"
+end
+
+local function HasFactionQuests(x, pside)
+    local qs = type(ns.FactionQuests) == "table" and ns.FactionQuests[x.id]
+    if type(qs) == "table" and #qs > 0 then return true end
+    local DB = ns.LocalQuestDB
+    if not (DB and type(DB.GetFactionQuests) == "function") then return false end
+    if type(DB.IsReqReady) == "function" and not DB.IsReqReady() then return false end
+    local ids = DB.GetFactionQuests(x.id, QuestSideKey(x, pside))
+    return type(ids) == "table" and #ids > 0
+end
+
 local function PassFilter(x, pside, c)
     if not SideAllowed(x, pside, c) then return false end
-    if not HasRewards(x) then
-        local qs = type(ns.FactionQuests) == "table" and ns.FactionQuests[x.id]
-        if not (type(qs) == "table" and #qs > 0) then return false end
-    end
+    if not HasRewards(x) and not HasFactionQuests(x, pside) then return false end
     return SearchHit(x, c.search or "")
 end
 
@@ -690,8 +716,9 @@ end
 
 local function RoundBG(f, r, color)
     if HUI then
-        local fill, border = ns.hui.BuildRoundedBG(f, r, color or ns.hui.layer.L1, "both", true, 1)
-        return fill, border
+        local fill, border, covers = ns.hui.BuildRoundedBG(f, r, color or ns.hui.layer.L1, "both", true, 1)
+        if ns.ForeverSkin and color == ns.hui.layer.L1 then ns.ForeverSkin.Card(f,fill,border,nil,true) end
+        return fill, border, covers
     end
     f.edge = f:CreateTexture(nil, "BACKGROUND")
     f.edge:SetAllPoints(f)
@@ -699,7 +726,7 @@ local function RoundBG(f, r, color)
     f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
     f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-    f.bg:SetColorTexture(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     return nil, nil
 end
 
@@ -732,7 +759,7 @@ local function PaintChip(f, text, color)
         ns.hui.PaintSolidFill(f.__chipFill, ns.hui.ChipSolidBase(ink))
         if f.__chipBorder then
             for _, t in ipairs(f.__chipBorder) do
-                t:SetVertexColor(ink[1], ink[2], ink[3])
+                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                 t:SetAlpha(1)
             end
         end
@@ -740,18 +767,53 @@ local function PaintChip(f, text, color)
         return
     end
     if f.__border and color then
-        for _, t in ipairs(f.__border) do t:SetVertexColor(color[1], color[2], color[3]) end
+        for _, t in ipairs(f.__border) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
     end
     if color then
-        f.txt:SetTextColor(color[1], color[2], color[3])
+        f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
     else
-        f.txt:SetTextColor(Unpack(C_TEXT))
+        f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     end
 end
 
 FV.WIN_BUF = 3
 FV.ROW_PITCH = FV.ROW_H + FV.LIST_GAP
 FV.ROW_INIT = 8
+
+local function ShowRowTip(row)
+    if not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then
+        if row.__tip and SetTip then
+            SetTip(row, row.__tip)
+            row.__staticTip = true
+        end
+        return
+    end
+    local tip = _G.GameTooltip
+    if not tip then return end
+    local title = row.name:IsTruncated() and row.name:GetText()
+    if not title and not row.__tip then return end
+    tip:SetOwner(row, "ANCHOR_RIGHT")
+    tip:ClearLines()
+    if title and not row.__fid then tip:AddLine(title,1,1,1,true) end
+    if row.__tip then tip:AddLine(row.__tip,1,1,1,true) end
+    tip:Show()
+end
+
+local function EnterRow(self)
+    FV:CardHover(self, true)
+    ShowRowTip(self)
+end
+
+local function LeaveRow(self)
+    FV:CardHover(self, false)
+    GameTooltip:Hide()
+end
+
+local function BindRowHover(r)
+    r:SetScript("OnEnter", EnterRow)
+    r:SetScript("OnLeave", LeaveRow)
+    r.__staticTip = nil
+end
 
 local function MakeRow(parent)
     local r = CreateFrame("Button", nil, parent)
@@ -770,14 +832,7 @@ local function MakeRow(parent)
     r.badge = MakeFS(r, 14, C_TEXT, "RIGHT")
     r.badge:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -11)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
-        FV:CardHover(self, true)
-        if self.__tip and SetTip then SetTip(self, self.__tip) end
-    end)
-    r:SetScript("OnLeave", function(self)
-        FV:CardHover(self, false)
-        GameTooltip:Hide()
-    end)
+    BindRowHover(r)
     r:SetScript("OnClick", function(self)
         ns.PlaySound(1)
         FV:SelectFaction(self.__fid)
@@ -792,8 +847,14 @@ end
 
 local function QuestListOf(fid)
     local all = type(ns.FactionQuests) == "table" and ns.FactionQuests[fid] or nil
-    if type(all) ~= "table" then return nil end
-    return all
+    if type(all) == "table" then
+        FV:HydrateQuests(all)
+        return all
+    end
+    if type(FV.AutoListOf) == "function" then
+        return FV:AutoListOf(fid)
+    end
+    return nil
 end
 
 local function NpcInfo(nid)
@@ -804,6 +865,11 @@ end
 local function NpcName(nid)
     local n = NpcInfo(nid)
     if n and type(n.name) == "string" and n.name ~= "" then return n.name end
+    local DB = ns.LocalQuestDB
+    if nid and DB and type(DB.QueryNPCSingle) == "function" then
+        local ok, nm = pcall(DB.QueryNPCSingle, nid, "name")
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
     return format(L["NPC #%d"], nid or 0)
 end
 
@@ -821,6 +887,11 @@ local function QNameByID(id)
         local ok, nm = pcall(DG.QuestName, id)
         if ok and type(nm) == "string" and nm ~= "" then return nm end
     end
+    local DB = ns.LocalQuestDB
+    if id and DB and type(DB.QueryQuestSingle) == "function" then
+        local ok, nm = pcall(DB.QueryQuestSingle, id, "name")
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
     return format(L["任务 #%d"], id or 0)
 end
 
@@ -828,6 +899,478 @@ local function QName(q)
     local id = (type(q.id) == "table") and (q.id[1] or q.id[2]) or nil
     return QNameByID(id)
 end
+
+function FV:SideOfQuest(g, id)
+    local mask = g and g.requiredRaces or 0
+    if mask <= 0 then
+        local x = ns.QuestExtra and ns.QuestExtra[id]
+        if type(x) == "table" then
+            if x[4] == "A" then return "ally" end
+            if x[4] == "H" then return "horde" end
+        end
+        return "both"
+    end
+    local DB = ns.LocalQuestDB
+    local s = DB and DB.RacesOf and DB.RacesOf(mask) or ""
+    local a = s:find("人类", 1, true) or s:find("矮人", 1, true) or s:find("暗夜精灵", 1, true) or s:find("侏儒", 1, true)
+    local h = s:find("兽人", 1, true) or s:find("亡灵", 1, true) or s:find("牛头人", 1, true) or s:find("巨魔", 1, true)
+    if a and h then return "both" end
+    if a then return "ally" end
+    if h then return "horde" end
+    return "both"
+end
+
+function FV:FillQuestObj(q)
+    if q.obj ~= nil then return true end
+    local id = type(q.id) == "table" and (q.id[1] or q.id[2]) or nil
+    if not id then return false end
+    if not (DG and DG.QuestDescription) then return false end
+    pcall(DG.AskQuestData, id)
+    local ok, od = pcall(DG.QuestDescription, id)
+    if ok and type(od) == "string" and od ~= "" then
+        q.obj = od
+        return true
+    end
+    return false
+end
+
+function FV:ScheduleHydrate()
+    if FV.__hydTimer or FV.__hydChecking then return end
+    local n = tonumber(FV.__hydTries) or 0
+    if n >= 30 then return end
+    FV.__hydTries = n + 1
+    FV.__hydTimer = true
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.5, function()
+            FV.__hydTimer = nil
+            if FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() then
+                local before = tonumber(FV.__hydSeq) or 0
+                local fid = Cfg().sel
+                local list = type(ns.FactionQuests) == "table" and ns.FactionQuests[fid] or nil
+                FV.__hydChecking = true
+                if type(list) == "table" then
+                    for i = 1, #list do
+                        local row = list[i]
+                        if type(row) == "table" then FV:HydrateRow(row) end
+                    end
+                end
+                FV.__hydChecking = nil
+                if (tonumber(FV.__hydSeq) or 0) ~= before then
+                    FV.RequestRender()
+                else
+                    FV:ScheduleHydrate()
+                end
+            end
+        end)
+    else
+        FV.__hydTimer = nil
+    end
+end
+
+function FV:ScheduleNameRefresh()
+    if FV.__qnT then return end
+    local n = tonumber(FV.__qnTries) or 0
+    if n >= 30 then return end
+    FV.__qnTries = n + 1
+    FV.__qnT = true
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.5, function()
+            FV.__qnT = nil
+            if FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() then
+                FV:RefreshListNames()
+            end
+        end)
+    else
+        FV.__qnT = nil
+    end
+end
+
+function FV:RefreshListNames()
+    if type(FV.qRows) ~= "table" then return end
+    local miss = false
+    for i = 1, #FV.qRows do
+        local r = FV.qRows[i]
+        if r.__active and r.__qid and not r.__kind then
+            local qn = QNameByID(r.__qid)
+            if qn ~= r.name:GetText() then
+                r.name:SetText(qn)
+            end
+            if qn == format(L["任务 #%d"], r.__qid) then miss = true end
+        end
+    end
+    if miss then FV:ScheduleNameRefresh() end
+end
+
+function FV:ScheduleDetailRefresh(q)
+    if not q then return end
+    if FV.__qdRef ~= q then
+        FV.__qdRef = q
+        FV.__qdTries = 0
+        FV.__qdGen = (FV.__qdGen or 0) + 1
+    end
+    local gen = FV.__qdGen or 0
+    if FV.__qdT == gen then return end
+    local n = tonumber(FV.__qdTries) or 0
+    if n >= 30 then return end
+    FV.__qdTries = n + 1
+    FV.__qdT = gen
+    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+        C_Timer.After(0.5, function()
+            if FV.__qdT ~= gen then return end
+            FV.__qdT = nil
+            if FV.__qdRef ~= q then return end
+            if not (FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() and FV:Tab() == "quest") then return end
+            local before = tonumber(FV.__hydSeq) or 0
+            if not q.__hyd then FV:HydrateRow(q) end
+            if q.obj == nil and FV:FillQuestObj(q) then FV.__hydSeq = (tonumber(FV.__hydSeq) or 0) + 1 end
+            if (tonumber(FV.__hydSeq) or 0) ~= before then FV:PaintQuestDetail() end
+            if (not q.__hyd) or q.obj == nil then FV:ScheduleDetailRefresh(q) end
+        end)
+    else
+        FV.__qdT = nil
+    end
+end
+
+function FV:HydrateRow(q)
+    local ver = tonumber(ns.__SearchDataVer) or 0
+    if q.__hyd then
+        if q.__hydVer ~= ver then
+            q.__hyd = nil
+        else
+            if q.obj == nil then
+                if FV:FillQuestObj(q) then
+                    FV.__hydSeq = (tonumber(FV.__hydSeq) or 0) + 1
+                elseif q.__auto then
+                    FV:ScheduleDetailRefresh(q)
+                else
+                    FV:ScheduleHydrate()
+                end
+            end
+            return
+        end
+    end
+    local DB = ns.LocalQuestDB
+    if not (type(DB) == "table" and type(DB.GetQuest) == "function" and type(DB.GetQuestReq) == "function") then return end
+    local ids = q.id
+    if type(ids) ~= "table" or #ids == 0 then return end
+    local gs, rqs = {}, {}
+    for i = 1, #ids do
+        local id = ids[i]
+        local g = DB.GetQuest(id)
+        local rq = DB.GetQuestReq(id)
+        if type(g) ~= "table" or next(g) == nil or type(rq) ~= "table" then
+            if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+            return
+        end
+        gs[i] = g
+        rqs[i] = rq
+    end
+    if q.lv == nil then
+        for i = 1, #gs do
+            local v = gs[i].questLevel
+            if type(v) == "number" and v > 0 then q.lv = v break end
+        end
+    end
+    if q.req == nil then
+        for i = 1, #gs do
+            local v = gs[i].requiredLevel
+            if type(v) == "number" and v > 0 then q.req = v break end
+        end
+    end
+    if q.side == nil then
+        local side
+        for i = 1, #gs do
+            local sd = FV:SideOfQuest(gs[i], ids[i])
+            if side == nil then side = sd elseif side ~= sd then side = "both" end
+        end
+        q.side = side
+    end
+    if q.start == nil then
+        local out, seen = {}, {}
+        for i = 1, #gs do
+            for _, nid in ipairs(gs[i].startedByNpc or {}) do
+                if not seen[nid] then seen[nid] = true out[#out + 1] = nid end
+            end
+        end
+        if #out > 0 then q.start = out end
+    end
+    if q.finish == nil then
+        local out, seen = {}, {}
+        for i = 1, #gs do
+            for _, nid in ipairs(gs[i].finishedByNpc or {}) do
+                if not seen[nid] then seen[nid] = true out[#out + 1] = nid end
+            end
+        end
+        if #out > 0 then q.finish = out end
+    end
+    if q.pre == nil then
+        local out, seen = {}, {}
+        for i = 1, #gs do
+            for _, p in ipairs(gs[i].preQuestSingle or {}) do
+                if not seen[p] then seen[p] = true out[#out + 1] = p end
+            end
+            for _, p in ipairs(gs[i].preQuestGroup or {}) do
+                if not seen[p] then seen[p] = true out[#out + 1] = p end
+            end
+        end
+        if #out > 0 then q.pre = out end
+    end
+    if q.rep == nil then
+        local out, seen = {}, {}
+        for i = 1, #rqs do
+            local rep
+            if q.__auto then
+                if q.__side == "H" then rep = rqs[i].reputationRewardHorde
+                else rep = rqs[i].reputationRewardAlliance end
+                if rep == nil then rep = rqs[i].reputationReward end
+            else
+                rep = rqs[i].reputationReward
+            end
+            if type(rep) == "table" then
+                for j = 1, #rep do
+                    local p = rep[j]
+                    local fid, val = p and p[1], p and p[2]
+                    if fid and val then
+                        local key = tostring(fid) .. ":" .. tostring(val)
+                        if not seen[key] then seen[key] = true out[#out + 1] = { fid, val } end
+                    end
+                end
+            end
+        end
+        if #out > 0 then q.rep = out end
+    end
+    if q.rp == nil then
+        for i = 1, #rqs do
+            if DB.RepeatableKind and DB.RepeatableKind(rqs[i].questFlags or 0, rqs[i].specialFlags or 0) then
+                q.rp = true
+                break
+            end
+        end
+    end
+    if q.reward == nil then
+        local rw = ns.QuestRewards
+        if type(rw) == "table" then
+            local out, seen = {}, {}
+            for i = 1, #ids do
+                local r = rw[ids[i]]
+                if type(r) == "table" then
+                    for k = 2, #r do
+                        local iid = r[k]
+                        if iid and not seen[iid] then seen[iid] = true out[#out + 1] = iid end
+                    end
+                end
+            end
+            if #out > 0 then q.reward = out end
+        end
+    end
+    if q.obj == nil then
+        FV:FillQuestObj(q)
+        if q.obj == nil then
+            if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+        end
+    end
+    q.__hydVer = ver
+    q.__hyd = true
+    FV.__hydSeq = (tonumber(FV.__hydSeq) or 0) + 1
+end
+
+function FV:HydrateQuests(list)
+    if type(list) ~= "table" then return end
+    if list.__auto then return end
+    for i = 1, #list do
+        FV:HydrateRow(list[i])
+    end
+end
+
+local function QMaskHas(mask, id)
+    mask = tonumber(mask) or 0
+    if mask <= 0 then return true end
+    id = tonumber(id)
+    if not id or id <= 0 then return true end
+    local flag = 2 ^ (id - 1)
+    return mask % (flag * 2) >= flag
+end
+
+local function QStanding(fid)
+    local id = tonumber(fid)
+    if not id or id <= 0 then return nil end
+    local api = _G.C_Reputation
+    if type(api) == "table" and type(api.GetFactionDataByID) == "function" then
+        local ok, fd = pcall(api.GetFactionDataByID, id)
+        if ok and type(fd) == "table" then return tonumber(fd.currentStanding) or 0 end
+    end
+    if type(GetFactionInfoByID) == "function" then
+        local ok, _, _, st = pcall(GetFactionInfoByID, id)
+        if ok and tonumber(st) then return tonumber(st) end
+    end
+    return nil
+end
+
+local function QDone(id)
+    local api = _G.C_QuestLog
+    if type(api) == "table" and type(api.IsQuestFlaggedCompleted) == "function" then
+        local ok, r = pcall(api.IsQuestFlaggedCompleted, id)
+        if ok and r then return true end
+    end
+    local q = _G.Questie
+    local c = q and q.db and q.db.char and q.db.char.complete
+    if type(c) == "table" and c[id] then return true end
+    if DG and type(DG.QuestTurnedInSaved) == "function" then
+        local ok, r = pcall(DG.QuestTurnedInSaved, id)
+        if ok and r then return true end
+    end
+    return false
+end
+
+local function QOnLog(id)
+    local api = _G.C_QuestLog
+    if type(api) == "table" and type(api.IsOnQuest) == "function" then
+        local ok, r = pcall(api.IsOnQuest, id)
+        if ok and r then return true end
+    end
+    return false
+end
+
+local function QAnyDone(ids)
+    if type(ids) ~= "table" then return true end
+    for i = 1, #ids do
+        if QDone(tonumber(ids[i])) then return true end
+    end
+    return false
+end
+
+local function QAllDone(ids)
+    if type(ids) ~= "table" then return true end
+    for i = 1, #ids do
+        if not QDone(tonumber(ids[i])) then return false end
+    end
+    return true
+end
+
+local function QAutoState(qid, rq, rp)
+    if QDone(qid) then return "completed" end
+    if QOnLog(qid) then return "log" end
+    local lv = tonumber(UnitLevel("player")) or 0
+    if rq then
+        if lv > 0 and (tonumber(rq.requiredLevel) or 0) > lv then return "later" end
+        local _, _, cid = UnitClass("player")
+        if not QMaskHas(rq.requiredClasses, cid) then return "inelig" end
+        local _, _, rid = UnitRace("player")
+        if not QMaskHas(rq.requiredRaces, rid) then return "inelig" end
+        local DB = ns.LocalQuestDB
+        local pre = DB and type(DB.GetQuestPrereqs) == "function" and DB.GetQuestPrereqs(qid) or nil
+        if type(pre) == "table" then
+            local one = pre.preQuestSingle
+            if type(one) == "table" and #one > 0 and not QAnyDone(one) then return "later" end
+            local all = pre.preQuestGroup
+            if type(all) == "table" and #all > 0 and not QAllDone(all) then return "later" end
+        end
+        local minr = rq.requiredMinRep
+        if type(minr) == "table" and minr[1] then
+            local st = QStanding(minr[1])
+            if st and st < (tonumber(minr[2]) or 0) then return "later" end
+        end
+        local maxr = rq.requiredMaxRep
+        if type(maxr) == "table" and maxr[1] then
+            local st = QStanding(maxr[1])
+            if st and st >= (tonumber(maxr[2]) or 0) then return "later" end
+        end
+        if rp then return "repeatable" end
+    end
+    return "available"
+end
+
+local function QAreaName(area)
+    local a = tonumber(area) or 0
+    if a <= 0 then return nil end
+    if C_Map and C_Map.GetAreaInfo then
+        local ok, nm = pcall(C_Map.GetAreaInfo, a)
+        if ok and type(nm) == "string" and nm ~= "" then return nm end
+    end
+    return nil
+end
+
+function FV:AutoListOf(fid)
+    local x = FacBySel(fid)
+    if not x then return nil end
+    local DB = ns.LocalQuestDB
+    if not (type(DB) == "table" and type(DB.GetFactionQuests) == "function") then return nil end
+    if type(DB.IsReqReady) == "function" and not DB.IsReqReady() then return nil end
+    local side = QuestSideKey(x, PlayerSide())
+    local ver = tonumber(ns.__SearchDataVer) or 0
+    if type(FV.__auto) ~= "table" or FV.__autoVer ~= ver then
+        FV.__auto = {}
+        FV.__autoVer = ver
+    end
+    local key = fid .. ":" .. side
+    local cached = FV.__auto[key]
+    if cached ~= nil then
+        if cached == false then return nil end
+        return cached
+    end
+    local ids = DB.GetFactionQuests(fid, side)
+    if type(ids) ~= "table" or #ids == 0 then
+        FV.__auto[key] = false
+        return nil
+    end
+    local rows = {}
+    for i = 1, #ids do
+        local qid = ids[i]
+        local rq = DB.GetQuestReq(qid)
+        local q = { id = { qid }, tier = "all", __auto = true, __side = side }
+        if rq then
+            if rq.questLevel and rq.questLevel > 0 then q.lv = rq.questLevel end
+            if rq.requiredLevel and rq.requiredLevel > 0 then q.req = rq.requiredLevel end
+            local rep
+            if side == "H" then rep = rq.reputationRewardHorde
+            elseif side == "A" then rep = rq.reputationRewardAlliance end
+            if rep == nil then rep = rq.reputationReward end
+            if type(rep) == "table" and #rep > 0 then
+                local cp = {}
+                for j = 1, #rep do cp[j] = { rep[j][1], rep[j][2] } end
+                q.rep = cp
+            end
+            if type(DB.RepeatableKind) == "function" then
+                q.rp = DB.RepeatableKind(rq.questFlags, rq.specialFlags)
+            end
+            if type(rq.requiredMinRep) == "table" and rq.requiredMinRep[1] then
+                q.minRep = { rq.requiredMinRep[1], rq.requiredMinRep[2] }
+            end
+            if type(rq.requiredMaxRep) == "table" and rq.requiredMaxRep[1] then
+                q.maxRep = { rq.requiredMaxRep[1], rq.requiredMaxRep[2] }
+            end
+            q.side = FV:SideOfQuest({ requiredRaces = rq.requiredRaces }, qid)
+            local za = tonumber(rq.zoneOrSort) or 0
+            if za > 0 then q.zone = za end
+        end
+        q.zone = q.zone or 0
+        q.zoneName = QAreaName(q.zone) or L["其他"]
+        q.state = QAutoState(qid, rq, q.rp)
+        rows[#rows + 1] = q
+    end
+    table.sort(rows, function(a, b)
+        local la, lb = a.lv or 9999, b.lv or 9999
+        if la ~= lb then return la < lb end
+        return a.id[1] < b.id[1]
+    end)
+    rows.__auto = true
+    rows.__side = side
+    FV.__auto[key] = rows
+    return rows
+end
+
+local autoEv = CreateFrame("Frame")
+autoEv:RegisterEvent("QUEST_LOG_UPDATE")
+autoEv:RegisterEvent("PLAYER_LEVEL_UP")
+autoEv:RegisterEvent("UPDATE_FACTION")
+autoEv:RegisterEvent("PLAYER_ENTERING_WORLD")
+autoEv:SetScript("OnEvent", function()
+    FV.__auto = nil
+    FV.__autoVer = nil
+    if FV.built and FV.page and FV.page.IsShown and FV.page:IsShown() then
+        FV.RequestRender()
+    end
+end)
 
 local function FindQuest(list, qid)
     if not (type(list) == "table" and type(qid) == "number") then return nil end
@@ -911,11 +1454,15 @@ end
 
 local function Hex(c)
     if DG and DG.Hex then return DG.Hex(c) end
-    return format("|cff%02x%02x%02x", floor(c[1] * 255), floor(c[2] * 255), floor(c[3] * 255))
+    return _G.DF_NS.VisualComp.CodeRGB(c[1], c[2], c[3])
 end
 
 local function StageOf(list)
     local d = ns.FactionDB()
+    if type(list) == "table" and list.__auto then
+        d.fqstage = "all"
+        return "all"
+    end
     local st = d.fqstage
     if st ~= "buy" and st ~= "fr" and st ~= "ho" then st = "buy" end
     if type(list) == "table" then
@@ -941,6 +1488,18 @@ local function SelQuestOf(fid, list, stage)
     local d = ns.FactionDB()
     d.fqsel = d.fqsel or {}
     local want = d.fqsel[fid]
+    if list.__auto then
+        if not want then return nil end
+        for _, q in ipairs(list) do
+            local ids = q.id
+            if type(ids) == "table" then
+                for _, id in ipairs(ids) do
+                    if id == want then return q end
+                end
+            end
+        end
+        return nil
+    end
     local first
     for _, q in ipairs(list) do
         if q.tier == stage then
@@ -993,12 +1552,12 @@ local function MakeScrollBar(sc, ch, host)
     thumb:SetScript("OnEnter", function()
         local c5 = ns.hui and ns.hui.layer and ns.hui.layer.L5
         if not (tp and c5) then return end
-        for _, t in ipairs(tp) do t:SetVertexColor(c5[1], c5[2], c5[3]) end
+        for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c5[1], c5[2], c5[3])) end
     end)
     thumb:SetScript("OnLeave", function()
         local c4 = ns.hui and ns.hui.layer and ns.hui.layer.L4
         if not (tp and c4) then return end
-        for _, t in ipairs(tp) do t:SetVertexColor(c4[1], c4[2], c4[3]) end
+        for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3])) end
     end)
     thumb:SetPoint("TOP", bar, "TOP", 0, -1)
     local function Update()
@@ -1038,6 +1597,7 @@ local function MakeScrollBar(sc, ch, host)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(bar, thumb) end
     return bar, Update
 end
 
@@ -1063,6 +1623,18 @@ local function MakeQRow(parent)
     if HUI and ns.hui.HuiCardFX then
         ns.hui.HuiCardFX(r, 6, 2)
     end
+    r.tog = MakeFS(r, 16, C_GOLD, "RIGHT")
+    r.tog:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+    r.tog:SetWidth(16)
+    r.tog:SetWordWrap(false)
+    r.tog:Hide()
+    r.togTex = r:CreateTexture(nil, "OVERLAY")
+    r.togTex:SetSize(13, 13)
+    r.togTex:SetPoint("RIGHT", r, "RIGHT", -10, 0)
+    r.togTex:Hide()
+    r.rule = r:CreateTexture(nil, "ARTWORK")
+    r.rule:SetHeight(1)
+    r.rule:Hide()
     r.stDisc = r:CreateTexture(nil, "ARTWORK")
     r.stDisc:SetSize(FV.QST_H, FV.QST_H)
     r.stDisc:SetPoint("RIGHT", r, "RIGHT", -8, 0)
@@ -1078,15 +1650,13 @@ local function MakeQRow(parent)
     r.sub:SetWidth(FV.QROW_W - 12 - FV.QST_H - 14)
     r.sub:SetWordWrap(false)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
-        FV:CardHover(self, true)
-        if self.__tip and SetTip then SetTip(self, self.__tip) end
-    end)
-    r:SetScript("OnLeave", function(self)
-        FV:CardHover(self, false)
-        GameTooltip:Hide()
-    end)
+    BindRowHover(r)
     r:SetScript("OnClick", function(self)
+        if self.__kind == "group" then
+            ns.PlaySound(1)
+            FV:ToggleAutoGroup(self.__key, self.__open)
+            return
+        end
         if not self.__qid then return end
         ns.PlaySound(1)
         FV:SelectQuest(self.__qid)
@@ -1120,7 +1690,7 @@ local function MakeQNpc(parent)
     f.btn:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(L["在地图上标记该 NPC"], 1, 0.82, 0)
+        GameTooltip:AddLine(L["在地图上标记该 NPC"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
         GameTooltip:Show()
     end)
     f.btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1164,7 +1734,7 @@ local function MakeQGoal(parent)
     f.dot = f:CreateTexture(nil, "ARTWORK")
     f.dot:SetSize(4, 4)
     f.dot:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -8)
-    f.dot:SetColorTexture(0.55, 0.55, 0.55, 1)
+    f.dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
     f.txt = MakeFS(f, 14, C_TEXT, "LEFT")
     f.txt:SetPoint("TOPLEFT", f, "TOPLEFT", 10, 0)
     f.txt:SetWidth(FV.QTXT - 12)
@@ -1179,6 +1749,7 @@ local function MakeQItem(parent)
     if HUI and ns.hui.HuiCardFX then
         ns.hui.HuiCardFX(cd, 12, 2)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(cd) end
     cd.iconTex = cd:CreateTexture(nil, "ARTWORK")
     cd.iconTex:SetSize(32, 32)
     cd.iconTex:SetPoint("LEFT", cd, "LEFT", 6, 0)
@@ -1230,6 +1801,30 @@ function FV:MarkNpc(nid, loc)
     end
 end
 
+local function AwaitItem(card, id)
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        card.name:SetText(format(L["物品 #%d"], id))
+        card.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        if card.__nameW then ApplyFont(card.name, NAME_FS_MAX) end
+    end
+    NameWaitAdd(id)
+    if DG and DG.RequestItem then DG.RequestItem(id) end
+end
+
+local function LayoutItemMeta(f)
+    if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+        local width = f.__nameW or (FV.QTXT - 54)
+        if f.clsTex and f.clsTex:IsShown() then width = width - 23 end
+        ns.ForeverSkin.FitLabel(f.meta, width, 12, 11)
+        f.__metaFit = true
+    elseif f.__metaFit then
+        f.meta:SetWidth(0)
+        local path, size, flags = f.meta:GetFont()
+        if size ~= 12 then f.meta:SetFont(path, 12, flags or "") end
+        f.__metaFit = nil
+    end
+end
+
 function FV:PaintQItem(cd, id)
     cd.__id = id
     cd.__it = { id }
@@ -1240,18 +1835,70 @@ function FV:PaintQItem(cd, id)
         cd.name:SetText((DG and DG.FitText and DG.FitText(nm, 14, budget)) or nm)
         if DG and DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
-            if qr then cd.name:SetTextColor(qr, qg, qb) end
+            if qr then cd.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
-        NameWaitAdd(id)
-        if DG and DG.RequestItem then DG.RequestItem(id) end
+        AwaitItem(cd, id)
     end
     cd.meta:SetText((DG and DG.ItemMeta and DG.ItemMeta(id)) or "")
+    LayoutItemMeta(cd)
     if DG and DG.ItemIcon then cd.iconTex:SetTexture(DG.ItemIcon(id)) end
     if ns.hui and ns.hui.SetIconRing then
         local qq = (DG and DG.QualOf) and DG.QualOf(id) or nil
         ns.hui.SetIconRing(cd.iconTex, qq and { ns.hui.QColor(qq) } or nil)
     end
+end
+
+local function FitFactionRow(r, native)
+    if native then
+        r.name:SetWidth(FV.LROW_W-16)
+        r.badge:SetPoint("TOPRIGHT",r,"TOPRIGHT",-8,-20)
+        local path, size, flags = r.badge:GetFont()
+        if size ~= 12 then r.badge:SetFont(path,12,flags or "") end
+        r.sub:SetWidth(max(1,FV.LROW_W-24-r.badge:GetStringWidth()))
+        r.sub:SetPoint("TOPLEFT",r,"TOPLEFT",8,-20)
+        r.__fit = true
+    elseif r.__fit then
+        r.name:SetWidth(FV.LROW_W-60)
+        r.badge:SetPoint("TOPRIGHT",r,"TOPRIGHT",-8,-11)
+        local path, size, flags = r.badge:GetFont()
+        if size ~= 14 then r.badge:SetFont(path,14,flags or "") end
+        r.sub:SetPoint("TOPLEFT",r,"TOPLEFT",8,-22)
+        r.sub:SetWidth(FV.LROW_W-16-96)
+        r.__fit = nil
+    end
+end
+
+local function FilterCaption()
+    local n = FV.filterCount
+    local prefix = ns.ForeverSkin and ns.ForeverSkin.IsActive() and "" or "▽ "
+    return prefix .. L["筛选"] .. (n and n < #OPTS and (" " .. n) or "")
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if FV.filterBtn then FV.filterBtn:SetText(FilterCaption()) end
+        if native then
+            for _, row in ipairs(FV.rows or {}) do if row.__staticTip then BindRowHover(row) end end
+            for _, row in ipairs(FV.qRows or {}) do if row.__staticTip then BindRowHover(row) end end
+        end
+        if not (FV.built and ns.PageVisible(FV.page)) then return end
+        for _, row in ipairs(FV.rows or {}) do FitFactionRow(row,native) end
+        if FV:Tab() == "quest" then
+            FV:PaintQuestList()
+            FV:PaintQuestDetail()
+        else
+            for _, f in ipairs(FV.rCards or {}) do
+                if f.__active then
+                    if f.meta:IsShown() then
+                        LayoutItemMeta(f)
+                    elseif native and f.__sell then
+                        FV:PaintSellCard(f, f.__id, f.__sell, f.__key)
+                    end
+                end
+            end
+        end
+    end)
 end
 
 FV.Build = function(page)
@@ -1264,6 +1911,7 @@ FV.Build = function(page)
     leftCard:SetPoint("TOPLEFT", page, "TOPLEFT", FV.X, -FV.CARD_TOP)
     leftCard:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", FV.X + FV.LW, FV.CARD_BOT)
     RoundBG(leftCard, 6, HUI and ns.hui.layer.L1 or nil)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(leftCard,6) end
     FV.leftCard = leftCard
     coroutine.yield()
 
@@ -1271,6 +1919,7 @@ FV.Build = function(page)
     rightCard:SetPoint("TOPLEFT", page, "TOPLEFT", FV.X + FV.LW + GUTTER, -FV.CARD_TOP)
     rightCard:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -FV.X, FV.CARD_BOT)
     RoundBG(rightCard, 6, HUI and ns.hui.layer.L1 or nil)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(rightCard,6) end
     FV.rightCard = rightCard
     coroutine.yield()
 
@@ -1295,9 +1944,13 @@ FV.Build = function(page)
     FV.searchPH = MakeFS(sb, 14, C_DIM, "LEFT")
     FV.searchPH:SetPoint("LEFT", sb, "LEFT", 8, 0)
     FV.searchPH:SetText(L["搜索阵营…"])
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(sb, "search", { edit = eb })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(sb, eb, FV.searchPH) end
+    end
     coroutine.yield()
 
-    local fb = NewButton(leftCard, "▽ " .. L["筛选"], 88, 24, 14)
+    local fb = NewButton(leftCard, FilterCaption(), 88, 24, 14)
     fb:SetPoint("TOPRIGHT", leftCard, "TOPRIGHT", -FV.PAD, -10)
     SetButtonSelected(fb, false)
     fb:SetScript("OnClick", function()
@@ -1305,6 +1958,7 @@ FV.Build = function(page)
         FV:SetPopupShown(not FV.pop:IsShown())
     end)
     FV.filterBtn = fb
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(fb) end
     coroutine.yield()
 
     local popMask = CreateFrame("Frame", nil, page)
@@ -1320,7 +1974,12 @@ FV.Build = function(page)
     pop:EnableMouse(true)
     pop:Hide()
     FV.pop = pop
-    RoundBG(pop, 6, HUI and ns.hui.layer.L3 or nil)
+    local fill, border, covers = RoundBG(pop, 6, HUI and ns.hui.layer.L3 or nil)
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Menu(pop, {fill or pop.bg, border or pop.edge, covers})
+        pop:HookScript("OnShow", function() ns.ForeverSkin.MenuOpen(fb, true) end)
+        pop:HookScript("OnHide", function() ns.ForeverSkin.MenuOpen(fb, false) end)
+    end
     FV.optRows = {}
     for i, opt in ipairs(OPTS) do
         local bt = CreateFrame("Button", nil, pop)
@@ -1349,6 +2008,7 @@ FV.Build = function(page)
             FV:SyncPopup()
             FV.RequestRender()
         end)
+        if ns.ForeverSkin then ns.ForeverSkin.MenuRow(bt, nil, bt.label) end
         FV.optRows[i] = bt
     end
     coroutine.yield()
@@ -1411,13 +2071,13 @@ FV.Build = function(page)
         if not vtp then return end
         local c5 = ns.hui.layer and ns.hui.layer.L5
         if not c5 then return end
-        for _, t in ipairs(vtp) do t:SetVertexColor(c5[1], c5[2], c5[3]) end
+        for _, t in ipairs(vtp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c5[1], c5[2], c5[3])) end
     end)
     vthumb:SetScript("OnLeave", function()
         if not vtp then return end
         local c4 = ns.hui.layer and ns.hui.layer.L4
         if not c4 then return end
-        for _, t in ipairs(vtp) do t:SetVertexColor(c4[1], c4[2], c4[3]) end
+        for _, t in ipairs(vtp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3])) end
     end)
     vthumb:SetPoint("TOP", vbar, "TOP", 0, -1)
     local function UpdateLeftBar()
@@ -1461,6 +2121,7 @@ FV.Build = function(page)
     end)
     vthumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     vthumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(vbar, vthumb) end
     coroutine.yield()
 
     FV.rows = {}
@@ -1510,17 +2171,21 @@ FV.Build = function(page)
     FV.barTrack = CreateFrame("Frame", nil, dChild)
     FV.barTrack:SetHeight(14)
     if HUI and ns.hui.BuildCapsule then
-        ns.hui.BuildCapsule(FV.barTrack, 7, ns.hui.layer.L0)
+        local track = ns.hui.BuildCapsule(FV.barTrack, 7, ns.hui.layer.L0)
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Register(FV.barTrack, "progress")
+            ns.ForeverSkin.Suppress(FV.barTrack, track)
+        end
     else
         FV.barTrack.bg = FV.barTrack:CreateTexture(nil, "BACKGROUND")
         FV.barTrack.bg:SetAllPoints(FV.barTrack)
-        FV.barTrack.bg:SetColorTexture(0x0A / 255, 0x0C / 255, 0x10 / 255, 1)
+        FV.barTrack.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 1))
     end
     FV.segs = {}
     for i = 1, #STANDINGS do
         local seg = FV.barTrack:CreateTexture(nil, "BORDER")
         seg:SetHeight(8)
-        seg:SetColorTexture(STANDINGS[i].color[1], STANDINGS[i].color[2], STANDINGS[i].color[3])
+        seg:SetColorTexture(_G.DF_NS.VisualComp.RGB(STANDINGS[i].color[1], STANDINGS[i].color[2], STANDINGS[i].color[3]))
         seg:Hide()
         FV.segs[i] = seg
     end
@@ -1530,9 +2195,9 @@ FV.Build = function(page)
         tk:SetSize(1, 8)
         local dv = HUI and ns.hui.layer and ns.hui.layer.DIV
         if dv then
-            tk:SetColorTexture(dv[1], dv[2], dv[3], dv[4] or 1)
+            tk:SetColorTexture(_G.DF_NS.VisualComp.RGB(dv[1], dv[2], dv[3], dv[4] or 1))
         else
-            tk:SetColorTexture(0x1B / 255, 0x20 / 255, 0x29 / 255, 1)
+            tk:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x1B / 255, 0x20 / 255, 0x29 / 255, 1))
         end
         tk:Hide()
         FV.ticks[i] = tk
@@ -1542,7 +2207,7 @@ FV.Build = function(page)
     FV.labMax = MakeFS(dChild, 14, C_DIM, "RIGHT")
     FV.cursor = FV.barTrack:CreateTexture(nil, "OVERLAY")
     FV.cursor:SetSize(3, 22)
-    FV.cursor:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
+    FV.cursor:SetColorTexture(_G.DF_NS.VisualComp.RGB(GOLD[1], GOLD[2], GOLD[3]))
     FV.cursor:Hide()
     coroutine.yield()
 
@@ -1570,6 +2235,76 @@ FV.Build = function(page)
     qPage:Hide()
     FV.qPage = qPage
 
+    FV.__qFilter = FV.__qFilter or "all"
+    local qs = CreateFrame("Frame", nil, qPage)
+    qs:SetSize(FV.QSEARCH_W, 24)
+    qs:SetPoint("TOPLEFT", qPage, "TOPLEFT", 4, 0)
+    RoundBG(qs, 8, HUI and ns.hui.layer.L2 or nil)
+    FV.qSearchBox = qs
+    local qeb = CreateFrame("EditBox", nil, qs)
+    qeb:SetAllPoints()
+    qeb:SetFont(ns.FONT, 11, "")
+    qeb:SetTextInsets(6, 6, 0, 0)
+    qeb:SetAutoFocus(false)
+    qeb:SetMaxLetters(30)
+    qeb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    qeb:SetScript("OnTextChanged", function(self)
+        local txt = self:GetText() or ""
+        FV.__qSearch = string.lower(txt)
+        if FV.qSearchPH then FV.qSearchPH:SetShown(txt == "") end
+        if FV.qScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(0) end
+        FV:PaintQuestList()
+    end)
+    FV.qSearchEdit = qeb
+    FV.qSearchPH = MakeFS(qs, 14, C_DIM, "LEFT")
+    FV.qSearchPH:SetPoint("LEFT", qs, "LEFT", 8, 0)
+    FV.qSearchPH:SetText(L["搜索"] .. "…")
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(qs, "search", { edit = qeb })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(qs, qeb, FV.qSearchPH) end
+    end
+    coroutine.yield()
+
+    local qfb = NewButton(qPage, L["过滤器"], FV.QFILTER_W, 24, 14)
+    qfb:SetPoint("TOPRIGHT", qPage, "TOPLEFT", FV.QCOL - 4, 0)
+    SetButtonSelected(qfb, false)
+    qfb:SetScript("OnClick", function(self)
+        ns.PlaySound(1)
+        local list = QuestListOf(Cfg().sel)
+        local auto = type(list) == "table" and list.__auto == true
+        local items = {}
+        if auto then
+            local cur = FV.__qFilter or "all"
+            local defs = {
+                { key = "all", text = L["全部"] },
+                { key = "todo", text = L["未完成"] },
+                { key = "done", text = L["已完成"] },
+            }
+            for i = 1, #defs do
+                local d = defs[i]
+                local key = d.key
+                items[#items + 1] = { text = d.text, checked = (cur == key), func = function()
+                    FV.__qFilter = key
+                    if FV.qScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(0) end
+                    FV:PaintQuestList()
+                end }
+            end
+        else
+            local cur = StageOf(list)
+            for _, key in ipairs(FV.QTIERS) do
+                local tierKey = key
+                items[#items + 1] = { text = QT_BTN[tierKey], checked = (cur == tierKey), func = function()
+                    FV:SetStage(tierKey)
+                end }
+            end
+        end
+        if ns.hui and ns.hui.ShowMenu then ns.hui.ShowMenu(items, { owner = self, anchor = self }) end
+    end)
+    FV.qFilterBtn = qfb
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(qfb) end
+    if ns.ForeverSkin and ns.ForeverSkin.LegacyDropdown then ns.ForeverSkin.LegacyDropdown(qfb) end
+    coroutine.yield()
+
     FV.stageBtns = {}
     local sx = 0
     for i, key in ipairs(FV.QTIERS) do
@@ -1582,12 +2317,14 @@ FV.Build = function(page)
             FV:SetStage(self.__key)
         end)
         FV.stageBtns[i] = bt
+        bt:Hide()
         sx = sx + FV.QTIER_W[i] + 2
         coroutine.yield()
     end
+    coroutine.yield()
 
     local qScroll = CreateFrame("ScrollFrame", nil, qPage)
-    qScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", 0, -28)
+    qScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", 0, -FV.QTOOL_H)
     qScroll:SetPoint("BOTTOMRIGHT", qPage, "BOTTOMLEFT", FV.QCOL, 0)
     qScroll:EnableMouseWheel(true)
     qScroll:SetScript("OnMouseWheel", function(_, delta)
@@ -1602,7 +2339,7 @@ FV.Build = function(page)
     coroutine.yield()
 
     local dqScroll = CreateFrame("ScrollFrame", nil, qPage)
-    dqScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", FV.QCOL + FV.QGAP, 0)
+    dqScroll:SetPoint("TOPLEFT", qPage, "TOPLEFT", FV.QCOL + FV.QGAP, -FV.QTOOL_H)
     dqScroll:SetPoint("BOTTOMRIGHT", qPage, "BOTTOMRIGHT", -FV.QBAR, 0)
     dqScroll:EnableMouseWheel(true)
     dqScroll:SetScript("OnMouseWheel", function(_, delta)
@@ -1641,7 +2378,7 @@ FV.Build = function(page)
     FV.qdSub = MakeFS(dqChild, 14, C_GREY, "LEFT")
     FV.qdSub:SetWordWrap(false)
     FV.qdChip = {}
-    for i = 1, 3 do
+    for i = 1, 16 do
         local ch = MakeChip(dqChild)
         ch:Hide()
         FV.qdChip[i] = ch
@@ -1693,7 +2430,7 @@ FV.Build = function(page)
     FV.qdSep:SetSize(FV.QTXT, 1)
     local sline = FV.qdSep:CreateTexture(nil, "BACKGROUND")
     sline:SetAllPoints(FV.qdSep)
-    sline:SetColorTexture(0x1B / 255, 0x20 / 255, 0x29 / 255, 1)
+    sline:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x1B / 255, 0x20 / 255, 0x29 / 255, 1))
     FV.qdSep:Hide()
     FV.qdState = MakeFS(dqChild, 14, C_GREY, "LEFT")
     FV.qdState:Hide()
@@ -1725,7 +2462,7 @@ FV.Build = function(page)
     fb:SetScript("OnEnter", function(self)
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(L["点击：收藏该阵营并置顶显示"], 1, 0.82, 0)
+            GameTooltip:AddLine(L["点击：收藏该阵营并置顶显示"],_G.DF_NS.VisualComp.RGB( 1, 0.82, 0))
             GameTooltip:Show()
         end
     end)
@@ -1788,6 +2525,7 @@ end
 
 function FV:CardHover(f, on)
     if not (f and f.__huiCard and ns.hui and ns.hui.HuiCardState) then return end
+    if f.__qGroup and not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then return end
     local st = (on and not f.__selActive) and "hover" or "norm"
     if f.__hst == st then return end
     ns.hui.HuiCardState(f, st)
@@ -1825,22 +2563,20 @@ function FV:SyncPopup()
     for i, opt in ipairs(OPTS) do
         local bt = FV.optRows[i]
         local on = c[opt.key] and true or false
+        if ns.ForeverSkin then ns.ForeverSkin.Select(bt, on) end
         bt.ring:SetShown(not on)
         bt.disc:SetShown(on)
         bt.tick:SetShown(on)
         if on then
-            bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+            bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             bt.tick:SetVertexColor(1, 1, 1, 1)
         else
-            bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
+            bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
         end
         if on then n = n + 1 end
     end
-    if n >= #OPTS then
-        FV.filterBtn:SetText("▽ " .. L["筛选"])
-    else
-        FV.filterBtn:SetText("▽ " .. L["筛选"] .. " " .. n)
-    end
+    FV.filterCount = n
+    FV.filterBtn:SetText(FilterCaption())
 end
 
 function FV:Tab()
@@ -1867,7 +2603,15 @@ function FV:PaintTab()
 end
 
 function FV:SelectFaction(fid)
+    FV.__qSearch = ""
+    if FV.qSearchEdit then
+        if (FV.qSearchEdit:GetText() or "") ~= "" then FV.qSearchEdit:SetText("") end
+        if FV.qSearchEdit.ClearFocus then FV.qSearchEdit:ClearFocus() end
+    end
     Cfg().sel = fid
+    FV.__qnTries = 0
+    FV.__qdRef = nil
+    FV.__qdTries = 0
     local tab = FV:Tab()
     if tab == "quest" then FV:WarmQuests(fid) end
     FV:SyncFav()
@@ -1890,13 +2634,18 @@ function FV:SetTab(key)
 end
 
 function FV:SetStage(key)
-    if key ~= "buy" and key ~= "fr" and key ~= "ho" then key = "buy" end
-    local d = ns.FactionDB()
-    d.fqstage = key
     local fid = Cfg().sel
     local list = QuestListOf(fid)
+    local auto = type(list) == "table" and list.__auto
+    if auto then
+        key = "all"
+    elseif key ~= "buy" and key ~= "fr" and key ~= "ho" then
+        key = "buy"
+    end
+    local d = ns.FactionDB()
+    d.fqstage = key
     d.fqsel = d.fqsel or {}
-    if type(list) == "table" then
+    if type(list) == "table" and not auto then
         for _, q in ipairs(list) do
             if q.tier == key then
                 d.fqsel[fid] = q.id[1]
@@ -1918,6 +2667,8 @@ function FV:SelectQuest(qid)
     d.fqsel = d.fqsel or {}
     d.fqsel[fid] = qid
     d.fqstage = q.tier
+    FV.__qdRef = nil
+    FV.__qdTries = 0
     FV:PaintQuestList()
     FV:PaintQuestDetail()
 end
@@ -1926,6 +2677,7 @@ function FV:WarmQuests(fid)
     if not fid then return end
     local list = QuestListOf(fid)
     if type(list) ~= "table" then return end
+    if list.__auto then return end
     FV.__qWarm = FV.__qWarm or {}
     if FV.__qWarm[fid] then return end
     FV.__qWarm[fid] = true
@@ -1960,6 +2712,8 @@ end
 
 function FV:PaintList()
     if not FV.rows then return end
+    local DB = ns.LocalQuestDB
+    if DB and type(DB.IsReqReady) == "function" and not DB.IsReqReady() then FV:ScheduleHydrate() end
     local c = Cfg()
     local pside = PlayerSide()
     FV.lCull = {}
@@ -2029,13 +2783,14 @@ function FV:PaintList()
             local __lv = LiveValue(x.id) or x.start
             local __ti = StandingIdx(__lv)
             local __sc = STANDINGS[__ti].color
-            r.name:SetTextColor(__sc[1], __sc[2], __sc[3])
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(__sc[1], __sc[2], __sc[3]))
             local __side = SIDE_INFO[x.side] or SIDE_INFO.neutral
             r.sub:SetText(__side.text .. L["阵营"])
-            r.sub:SetTextColor(__side.color[1], __side.color[2], __side.color[3])
+            r.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(__side.color[1], __side.color[2], __side.color[3]))
             r.badge:SetText(STANDINGS[__ti].label .. " " .. NumStr(__lv - STANDINGS[__ti].bottom)
                 .. "/" .. NumStr(STANDINGS[__ti].span))
-            r.badge:SetTextColor(__sc[1], __sc[2], __sc[3])
+            r.badge:SetTextColor(_G.DF_NS.VisualComp.RGB(__sc[1], __sc[2], __sc[3]))
+            if ns.ForeverSkin then FitFactionRow(r,ns.ForeverSkin.IsActive()) end
             local sel = (c.sel == x.id)
             r.__selActive = sel and true or nil
             if HUI and r.__huiCard and ns.hui.HuiCardState then
@@ -2162,11 +2917,10 @@ function FV:PaintRewardCard(f, id, fam, key)
         FitNameFS(f.name, nm, budget)
         if DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
-        NameWaitAdd(id)
-        if DG and DG.RequestItem then DG.RequestItem(id) end
+        AwaitItem(f, id)
     end
     FV:PaintClassTag(f, id)
     local cItem, cNum = CostOf(fam, key, id)    if cItem then
@@ -2188,7 +2942,7 @@ function FV:PaintRewardCard(f, id, fam, key)
         fs:ClearAllPoints()
         fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
         fs:SetText(format("%d", cNum))
-        fs:SetTextColor(Unpack(GOLD))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GOLD)))
         fs:Show()
         for i = 2, #f.priceTex do
             f.priceTex[i]:Hide()
@@ -2206,7 +2960,8 @@ function FV:PaintRewardCard(f, id, fam, key)
         local meta = ""
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
-        f.meta:SetTextColor(Unpack(C_GREY))
+        f.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        LayoutItemMeta(f)
         f.meta:Show()
     end
     if DG and DG.ItemIcon then
@@ -2230,15 +2985,15 @@ function FV:PaintSellCard(f, id, sell, key)
         FitNameFS(f.name, nm, budget)
         if DG.QColor and DG.QualOf then
             local qr, qg, qb = DG.QColor(DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
     else
-        NameWaitAdd(id)
-        if DG and DG.RequestItem then DG.RequestItem(id) end
+        AwaitItem(f, id)
     end
     FV:PaintClassTag(f, id)
     local costs = SellCosts(sell, id)
     if costs then
+        local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
         local nCost = floor(#costs / 2)
         if nCost > 2 then nCost = 2 end
         local cardW = f:GetWidth() or f.__nameW + 53
@@ -2259,6 +3014,8 @@ function FV:PaintSellCard(f, id, sell, key)
                 f.priceNum[i] = fs
             end
             if DG and DG.RequestItem then DG.RequestItem(cItem) end
+            local count = format("×%d", cNum)
+            if native then fs:SetText(count) end
             local costW = 13 + 3 + (fs:GetStringWidth() or 20) + 8
             if x + costW > limitX then
                 nCost = i - 1
@@ -2270,8 +3027,8 @@ function FV:PaintSellCard(f, id, sell, key)
             tex:Show()
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", tex, "TOPRIGHT", 3, 0)
-            fs:SetText(format("×%d", cNum))
-            fs:SetTextColor(Unpack(GOLD))
+            if not native then fs:SetText(count) end
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GOLD)))
             fs:Show()
             x = x + costW
         end
@@ -2291,7 +3048,8 @@ function FV:PaintSellCard(f, id, sell, key)
         local meta = ""
         if DG and DG.ItemMeta then meta = DG.ItemMeta(id) or "" end
         f.meta:SetText(type(meta) == "string" and meta or "")
-        f.meta:SetTextColor(Unpack(C_GREY))
+        f.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        LayoutItemMeta(f)
         f.meta:Show()
     end
     if DG and DG.ItemIcon then
@@ -2307,7 +3065,7 @@ function FV:PaintSellLab(f, grp)
     local nS = 0
     for _, ids in ipairs(grp.slots or {}) do nS = nS + #ids end
     f:SetText(format(L["%s · %d 个部位 %d 张"], grp.title, #(grp.slots or {}), nS))
-    f:SetTextColor(Unpack(C_GREY))
+    f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
 end
 
 function FV:NudgeItem(itemID)
@@ -2379,6 +3137,7 @@ function FV:MakeRewardCard(cardW)
     if HUI and ns.hui.HuiCardFX then
         ns.hui.HuiCardFX(cd, 12, 2)
     end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(cd) end
     cd.iconTex = cd:CreateTexture(nil, "ARTWORK")
     cd.iconTex:SetSize(32, 32)
     cd.iconTex:SetPoint("LEFT", cd, "LEFT", 6, 0)
@@ -2550,9 +3309,9 @@ function FV:PaintDetail()
             s.__vh = 20
             s:ClearAllPoints()
             s:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14, -y)
-            s.line:SetColorTexture(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55)
+            s.line:SetColorTexture(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55))
             s.label:SetText(STANDINGS[ti].label)
-            s.label:SetTextColor(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3])
+            s.label:SetTextColor(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3]))
             s:Show()
             FV.dCull[#FV.dCull + 1] = s
             y = y + 24
@@ -2603,9 +3362,9 @@ function FV:PaintDetail()
                 s.__vh = 20
                 s:ClearAllPoints()
                 s:SetPoint("TOPLEFT", FV.dChild, "TOPLEFT", 14, -y)
-                s.line:SetColorTexture(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55)
+                s.line:SetColorTexture(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3], 0.55))
                 s.label:SetText(STANDINGS[ti].label .. L[" · 军需官出售"])
-                s.label:SetTextColor(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3])
+                s.label:SetTextColor(_G.DF_NS.VisualComp.RGB(STANDINGS[ti].color[1], STANDINGS[ti].color[2], STANDINGS[ti].color[3]))
                 s:Show()
                 FV.dCull[#FV.dCull + 1] = s
                 y = y + 24
@@ -2683,33 +3442,106 @@ function FV:PaintDetail()
     NameWaitArm()
 end
 
+local AUTO_CAT_ORDER = { "log", "available", "repeatable", "later", "completed", "inelig" }
+local AUTO_CAT_LABEL = {
+    log = L["任务日志"],
+    available = L["可接的任务"],
+    repeatable = L["可重复的任务"],
+    later = L["条件不满足"],
+    completed = L["已完成的任务"],
+    inelig = L["不可接取"],
+}
+local AUTO_OPEN_DEFAULT = { log = true, available = true, repeatable = true }
+
+function FV:AutoGroupOpen(key, defaultOpen)
+    if type(FV.__qSearch) == "string" and FV.__qSearch ~= "" then return true end
+    if (FV.__qFilter or "all") ~= "all" then return true end
+    local v = FV.__qtreeOpen and FV.__qtreeOpen[key]
+    if v == nil then return defaultOpen == true end
+    return v == true
+end
+
+function FV:ToggleAutoGroup(key, wasOpen)
+    FV.__qtreeOpen = FV.__qtreeOpen or {}
+    FV.__qtreeOpen[key] = not wasOpen
+    FV:PaintQuestList()
+end
+
+function FV:AutoTreeRows(fid, list)
+    local cats = {}
+    for _, q in ipairs(list) do
+        local st = q.state or "available"
+        local c = cats[st]
+        if not c then c = {}; cats[st] = c end
+        c[#c + 1] = q
+    end
+    local out = {}
+    for _, st in ipairs(AUTO_CAT_ORDER) do
+        local items = cats[st]
+        if items and #items > 0 then
+            local ck = "cat:" .. st
+            local open = FV:AutoGroupOpen(ck, AUTO_OPEN_DEFAULT[st])
+            out[#out + 1] = { kind = "group", group = "cat", state = st, key = ck, open = open,
+                title = AUTO_CAT_LABEL[st], count = #items }
+            if open then
+                if st == "available" or st == "later" then
+                    local zones, zlist = {}, {}
+                    for _, q in ipairs(items) do
+                        local zk = tonumber(q.zone) or 0
+                        local zl = zones[zk]
+                        if not zl then
+                            zl = { key = zk, name = q.zoneName or L["其他"], items = {}, rep = 0 }
+                            zones[zk] = zl
+                            zlist[#zlist + 1] = zl
+                        end
+                        zl.items[#zl.items + 1] = q
+                        for _, rr in ipairs(q.rep or {}) do
+                            if rr[1] == fid then zl.rep = zl.rep + (tonumber(rr[2]) or 0) end
+                        end
+                    end
+                    table.sort(zlist, function(a, b)
+                        if a.rep ~= b.rep then return a.rep > b.rep end
+                        if a.name ~= b.name then return a.name < b.name end
+                        return a.key < b.key
+                    end)
+                    for _, zl in ipairs(zlist) do
+                        local zkey = "zone:" .. st .. ":" .. zl.key
+                        local zopen = FV:AutoGroupOpen(zkey, false)
+                        out[#out + 1] = { kind = "group", group = "zone", state = st, key = zkey, open = zopen,
+                            title = zl.name, count = #zl.items }
+                        if zopen then
+                            for _, q in ipairs(zl.items) do
+                                q.__treeNest = 1
+                                out[#out + 1] = q
+                            end
+                        end
+                    end
+                else
+                    for _, q in ipairs(items) do
+                        q.__treeNest = 0
+                        out[#out + 1] = q
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
 function FV:PaintQuestList()
     if not FV.qRows then return end
     local fid = Cfg().sel
     local list = QuestListOf(fid)
     local stage = StageOf(list)
+    local auto = type(list) == "table" and list.__auto == true
     local cull = {}
     FV.qCull = cull
+    if FV.qScroll and FV.qPage then
+        FV.qScroll:SetPoint("TOPLEFT", FV.qPage, "TOPLEFT", 0, -FV.QTOOL_H)
+    end
 
     for _, bt in ipairs(FV.stageBtns or {}) do
-        local n = 0
-        if type(list) == "table" then
-            for _, q in ipairs(list) do
-                if q.tier == bt.__key then n = n + 1 end
-            end
-        end
-        bt:SetText(format("%s |cff5a6274%d|r", QT_BTN[bt.__key], n))
-        local on = (bt.__key == stage)
-        SetButtonSelected(bt, on, "tab")
-        local fs = bt.GetFontString and bt:GetFontString()
-        if fs then
-            if on then
-                fs:SetTextColor(1, 1, 1)
-            else
-                local col = QT_COLOR[bt.__key]
-                fs:SetTextColor(col[1], col[2], col[3])
-            end
-        end
+        bt:Hide()
     end
 
     for i = 1, #FV.qRows do
@@ -2724,103 +3556,301 @@ function FV:PaintQuestList()
     if type(list) ~= "table" then
         FV.qEmpty:ClearAllPoints()
         FV.qEmpty:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, 0)
+        FV.qEmpty:SetText(L["本阵营暂无任务数据"])
         FV.qEmpty:Show()
         FV.qChild:SetHeight(24)
         FV:CullQuestList()
         return
     end
 
-    local rows = {}
-    for _, q in ipairs(list) do
-        if q.tier == stage then rows[#rows + 1] = q end
+    local needle = type(FV.__qSearch) == "string" and FV.__qSearch or ""
+    local stateFilter = type(FV.__qFilter) == "string" and FV.__qFilter or "all"
+    local work = list
+    if needle ~= "" or (auto and stateFilter ~= "all") then
+        work = {}
+        for _, q in ipairs(list) do
+            local keep = true
+            if auto and stateFilter == "done" and q.state ~= "completed" then keep = false end
+            if auto and stateFilter == "todo" and q.state == "completed" then keep = false end
+            if keep and needle ~= "" then
+                local qn = string.lower(QName(q) or "")
+                local id1 = q.id and q.id[1]
+                local hit = string.find(qn, needle, 1, true) ~= nil
+                if not hit and id1 ~= nil then hit = string.find(tostring(id1), needle, 1, true) ~= nil end
+                if not hit then keep = false end
+            end
+            if keep then work[#work + 1] = q end
+        end
+    end
+
+    local rows
+    if auto then
+        rows = FV:AutoTreeRows(fid, work)
+    else
+        rows = {}
+        for _, q in ipairs(work) do
+            if q.tier == stage then rows[#rows + 1] = q end
+        end
     end
     local cur = SelQuestOf(fid, list, stage)
-    local y = 0
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local headH = auto and 0 or FV.QHEAD_H
+    local rowY0 = auto and (native and 5 or 2) or headH + (native and 5 or 4)
 
-    local head = FV.qHead
-    local hcol = QT_COLOR[stage]
-    head:ClearAllPoints()
-    head:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, 0)
-    head.lab:SetText(QT_LABEL[stage])
-    head.lab:SetTextColor(hcol[1], hcol[2], hcol[3])
-    head.line:ClearAllPoints()
-    head.line:SetPoint("LEFT", head.lab, "RIGHT", 6, 0)
-    head.line:SetPoint("RIGHT", head, "RIGHT", 0, 0)
-    head.line:SetColorTexture(hcol[1], hcol[2], hcol[3], 0.5)
-    head:Show()
-    head.__active = true
-    head.__vtop = 0
-    head.__vh = FV.QHEAD_H
-    cull[#cull + 1] = head
-    y = FV.QHEAD_H + 4
+    if not auto then
+        local head = FV.qHead
+        local hcol = QT_COLOR[stage]
+        head:ClearAllPoints()
+        head:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, 0)
+        head.lab:SetText(QT_LABEL[stage])
+        head.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(hcol[1], hcol[2], hcol[3]))
+        head.line:ClearAllPoints()
+        head.line:SetPoint("LEFT", head.lab, "RIGHT", 6, 0)
+        head.line:SetPoint("RIGHT", head, "RIGHT", 0, 0)
+        head.line:SetColorTexture(_G.DF_NS.VisualComp.RGB(hcol[1], hcol[2], hcol[3], 0.5))
+        head:Show()
+        head.__active = true
+        head.__vtop = 0
+        head.__vh = headH
+        cull[#cull + 1] = head
+    end
 
     local n = #rows
     if n == 0 then
         FV.qEmpty:ClearAllPoints()
-        FV.qEmpty:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, -y)
+        FV.qEmpty:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, -rowY0)
+        if needle ~= "" or (auto and stateFilter ~= "all") then
+            FV.qEmpty:SetText(L["没有符合条件的任务"])
+        else
+            FV.qEmpty:SetText(L["本阵营暂无任务数据"])
+        end
         FV.qEmpty:Show()
     end
 
-    for i, q in ipairs(rows) do
-        local r = FV.qRows[i]
-        if not r then
-            r = MakeQRow(FV.qChild)
-            FV.qRows[i] = r
+    local tops, hs = {}, {}
+    local ycur = rowY0
+    local gap = native and FV.QROW_GAP_NATIVE or 2
+    for i = 1, n do
+        local q = rows[i]
+        local h
+        if native then
+            h = (q.kind == "group") and FV.QGROUP_H_NATIVE or FV.QLEAF_H_NATIVE
+        else
+            h = FV.QROW_H
         end
-        local qid = q.id[1]
-        local sel = false
-        if cur then
-            for _, id in ipairs(cur.id or {}) do
-                if id == qid then sel = true end
+        tops[i] = ycur
+        hs[i] = h
+        ycur = ycur + h + gap
+    end
+    local totalH
+    if n > 0 then
+        totalH = tops[n] + hs[n] + gap + (native and 5 or 4)
+    else
+        totalH = rowY0 + (native and 5 or 4)
+    end
+    FV.qChild:SetHeight(max(10, totalH))
+    local viewH = tonumber(FV.qScroll.GetHeight and FV.qScroll:GetHeight()) or 0
+    if viewH <= 0 then viewH = 600 end
+    local maxScroll = totalH - viewH
+    if maxScroll < 0 then maxScroll = 0 end
+    local v0 = tonumber(FV.qScroll.GetVerticalScroll and FV.qScroll:GetVerticalScroll()) or 0
+    local needScroll = false
+    local v = v0
+    if v > maxScroll then v = maxScroll; needScroll = true end
+    if v < 0 then v = 0; needScroll = true end
+
+    local first, last = 1, 0
+    if n > 0 then
+        local fi, li = nil, nil
+        local vtop, vbot = v - 2, v + viewH + 2
+        for i = 1, n do
+            local top = tops[i]
+            if (top + hs[i]) > vtop and top < vbot then
+                if not fi then fi = i end
+                li = i
             end
         end
-        local own
-        for _, rr in ipairs(q.rep or {}) do
-            if rr[1] == fid then own = rr[2] break end
+        if fi then
+            first = fi - 4
+            if first < 1 then first = 1 end
+            last = li + 4
+            if last > n then last = n end
         end
-        r.__qid = qid
-        r.__selActive = sel or nil
-        r.name:SetText(QName(q))
-        if sel then
-            r.name:SetTextColor(1, 1, 1)
-        elseif own and own > 0 and not q.rp then
-            r.name:SetTextColor(Unpack(C_TEXT))
+    end
+
+    local used = 0
+    local needName = false
+    for i = first, last do
+        local q = rows[i]
+        used = used + 1
+        local r = FV.qRows[used]
+        if not r then
+            r = MakeQRow(FV.qChild)
+            FV.qRows[used] = r
+        end
+        r.__tip = nil
+        r.__kind = nil
+        r.__key = nil
+        r.__open = nil
+        if q.kind == "group" then
+            local isZone = q.group == "zone"
+            local col = (isZone and not native) and C_TEXT or C_GOLD
+            local x = isZone and 22 or 12
+            r.__qGroup = true
+            r.__qid = nil
+            r.__selActive = nil
+            r.__kind = "group"
+            r.__key = q.key
+            r.__open = q.open
+            r.__tip = L["点击折叠 / 展开该组"]
+            r.name:ClearAllPoints()
+            r.name:SetPoint("LEFT", r, "LEFT", x, 0)
+            r.name:SetWidth(FV.QROW_W - x - 28)
+            r.name:SetText(q.title .. "  "
+                .. _G.DF_NS.VisualComp.Code("5a6274") .. "(" .. q.count .. ")|r")
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
+            r.sub:SetText("")
+            r.stDisc:Hide()
+            r.stGlyph:Hide()
+            if r.tog then
+                if native then
+                    r.tog:Hide()
+                else
+                    r.tog:ClearAllPoints()
+                    r.tog:SetPoint("RIGHT", r, "RIGHT", -8, 0)
+                    r.tog:SetText(q.open and "-" or "+")
+                    r.tog:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
+                    r.tog:Show()
+                end
+            end
+            if r.togTex then
+                if native then
+                    r.togTex:SetAtlas(q.open and "common-button-list-minus" or "common-button-list-plus", true)
+                    r.togTex:SetVertexColor(1, 1, 1, 1)
+                    r.togTex:Show()
+                else
+                    r.togTex:Hide()
+                end
+            end
+            if native then
+                if r.rule then r.rule:Hide() end
+            else
+                local tw = r.name:GetStringWidth() or 0
+                if type(tw) ~= "number" or tw < 0 then tw = 0 end
+                if r.rule and x + tw + 10 < FV.QROW_W - 26 then
+                    r.rule:ClearAllPoints()
+                    r.rule:SetPoint("LEFT", r, "LEFT", x + tw + 8, 0)
+                    r.rule:SetPoint("RIGHT", r, "RIGHT", -24, 0)
+                    r.rule:SetHeight(1)
+                    r.rule:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], isZone and 0.18 or 0.36))
+                    r.rule:Show()
+                elseif r.rule then
+                    r.rule:Hide()
+                end
+            end
+            if ns.ForeverSkin and ns.ForeverSkin.LegacyCard then
+                ns.ForeverSkin.LegacyCard(r, "header", false)
+            end
+            if HUI and r.__huiCard and ns.hui.HuiCardState then
+                ns.hui.HuiCardState(r, native and "norm" or "flat")
+                r.__hst = native and "norm" or "flat"
+            end
+            if HUI and ns.hui.PaintRowSelect then
+                ns.hui.PaintRowSelect(r, false, Q_ROWSEL)
+            end
         else
-            r.name:SetTextColor(Unpack(C_GREY))
+            r.__qGroup = nil
+            if r.tog then r.tog:Hide() end
+            if r.togTex then r.togTex:Hide() end
+            if r.rule then r.rule:Hide() end
+            local qid = q.id[1]
+            local sel = false
+            if cur then
+                for _, id in ipairs(cur.id or {}) do
+                    if id == qid then sel = true end
+                end
+            end
+            local own
+            for _, rr in ipairs(q.rep or {}) do
+                if rr[1] == fid then own = rr[2] break end
+            end
+            r.__qid = qid
+            r.__selActive = sel or nil
+            local nest = q.__treeNest == 1 and 22 or 0
+            r.name:ClearAllPoints()
+            r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 12 + nest, -5)
+            r.name:SetWidth(FV.QROW_W - 12 - nest - FV.QST_H - 14)
+            r.sub:ClearAllPoints()
+            r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 12 + nest, -24)
+            r.sub:SetWidth(FV.QROW_W - 12 - nest - FV.QST_H - 14)
+            r.stDisc:Show()
+            r.stGlyph:Show()
+            if native then
+                r.name:ClearAllPoints()
+                r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 12 + nest, -2)
+                r.sub:ClearAllPoints()
+                r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 12 + nest, -20)
+            end
+            local qn = QName(q)
+            r.name:SetText(qn)
+            if qn == format(L["任务 #%d"], qid) then needName = true end
+            if sel then
+                r.name:SetTextColor(1, 1, 1)
+            elseif native then
+                if q.state == "completed" or q.state == "inelig" then
+                    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+                else
+                    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
+                end
+            elseif own and own > 0 and not q.rp then
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
+            else
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+            end
+            local bits = {}
+            if own then bits[#bits + 1] = format("%s%d", own > 0 and "+" or "", own) end
+            if q.lv then bits[#bits + 1] = format("L%d", q.lv) end
+            if q.rp then bits[#bits + 1] = L["可重复"] end
+            r.sub:SetText(table.concat(bits, " · "))
+            local dc, gtex, gc = QBadgeSpec(QStateOf(qid))
+            r.stDisc:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3], 1))
+            r.stGlyph:SetTexture(gtex)
+            r.stGlyph:SetVertexColor(_G.DF_NS.VisualComp.RGB(gc[1], gc[2], gc[3], 1))
+            if ns.ForeverSkin and ns.ForeverSkin.LegacyCard then
+                ns.ForeverSkin.LegacyCard(r, "leaf", sel)
+            end
+            if HUI and r.__huiCard and ns.hui.HuiCardState then
+                ns.hui.HuiCardState(r, "norm")
+                r.__hst = "norm"
+            end
+            if HUI and ns.hui.PaintRowSelect then
+                ns.hui.PaintRowSelect(r, (not native) and sel, Q_ROWSEL)
+            end
+            if native and r.__huiRowSelTex then
+                r.__huiRowSelTex:Hide()
+            end
         end
-        local bits = {}
-        if own then bits[#bits + 1] = format("%s%d", own > 0 and "+" or "", own) end
-        if q.lv then bits[#bits + 1] = format("L%d", q.lv) end
-        if q.rp then bits[#bits + 1] = L["可重复"] end
-        r.sub:SetText(table.concat(bits, " · "))
-        local dc, gtex, gc = QBadgeSpec(QStateOf(qid))
-        r.stDisc:SetVertexColor(dc[1], dc[2], dc[3], 1)
-        r.stGlyph:SetTexture(gtex)
-        r.stGlyph:SetVertexColor(gc[1], gc[2], gc[3], 1)
-        if HUI and r.__huiCard and ns.hui.HuiCardState then
-            ns.hui.HuiCardState(r, "norm")
-            r.__hst = "norm"
-        end
-        if HUI and ns.hui.PaintRowSelect then
-            ns.hui.PaintRowSelect(r, sel, Q_ROWSEL)
-        end
+        local y = tops[i]
+        local h = hs[i]
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", FV.qChild, "TOPLEFT", 0, -y)
+        r:SetHeight(h)
         r:Show()
         r.__active = true
         r.__vtop = y
-        r.__vh = FV.QROW_H
+        r.__vh = h
         cull[#cull + 1] = r
-        y = y + FV.QROW_PITCH
-        if i % 6 == 0 then PY() end
+        if used % 6 == 0 then PY() end
     end
 
-    FV.qChild:SetHeight(max(10, y + 4))
-    local viewH = tonumber(FV.qScroll.GetHeight and FV.qScroll:GetHeight()) or 0
-    local maxScroll = FV.qChild:GetHeight() - viewH
-    if maxScroll < 0 then maxScroll = 0 end
-    local v = tonumber(FV.qScroll.GetVerticalScroll and FV.qScroll:GetVerticalScroll()) or 0
-    if v > maxScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(maxScroll) end
+    for i = used + 1, #FV.qRows do
+        local r = FV.qRows[i]
+        r.__active = false
+        r:Hide()
+    end
+
+    if needName then FV:ScheduleNameRefresh() end
+    if needScroll and FV.qScroll.SetVerticalScroll then FV.qScroll:SetVerticalScroll(v) end
     FV:CullQuestList()
 end
 
@@ -2859,6 +3889,17 @@ function FV:PaintQuestDetail()
         y = y + h
     end
 
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local function putText(f, text, height, padding)
+        if native or text.__fitQuest then
+            text:SetWordWrap(native)
+            text.__fitQuest = native
+            if native then height = max(height, math.ceil(TxtH(text,0)) + padding) end
+            if f ~= text then f:SetHeight(height) end
+        end
+        put(f,height)
+    end
+
     local function gap(h)
         y = y + h
     end
@@ -2869,26 +3910,33 @@ function FV:PaintQuestDetail()
         local f = FV.qdLab[nLab]
         if not f then return end
         f:SetText(text)
-        f:SetTextColor(Unpack(C_TEXT))
+        f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         f:SetWidth(W)
         put(f, 20)
     end
 
     if not q then
         FV.qdName:SetText(L["点左侧任务查看详情"])
-        FV.qdName:SetTextColor(Unpack(C_GREY))
+        FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         FV.qdName:SetWidth(W)
-        put(FV.qdName, 24)
+        putText(FV.qdName, FV.qdName, 24, 6)
         child:SetHeight(60)
         FV:CullQuestDetail()
         return
     end
 
     local qid = q.id[1]
+    if q.__auto then
+        FV:HydrateRow(q)
+        if not q.__hyd then FV:ScheduleDetailRefresh(q) end
+    end
+    if q.obj == nil and not FV:FillQuestObj(q) then
+        if q.__auto then FV:ScheduleDetailRefresh(q) else FV:ScheduleHydrate() end
+    end
     FV.qdName:SetText(QName(q))
-    FV.qdName:SetTextColor(Unpack(C_GOLD))
+    FV.qdName:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     FV.qdName:SetWidth(W)
-    put(FV.qdName, 22)
+    putText(FV.qdName, FV.qdName, 22, 6)
 
     local sub = {}
     if q.lv then sub[#sub + 1] = format(L["等级 %d"], q.lv) end
@@ -2896,7 +3944,7 @@ function FV:PaintQuestDetail()
     if q.side and QSIDE_TXT[q.side] then sub[#sub + 1] = QSIDE_TXT[q.side] end
     FV.qdSub:SetText(table.concat(sub, "   ·   "))
     FV.qdSub:SetWidth(W)
-    put(FV.qdSub, 20)
+    putText(FV.qdSub, FV.qdSub, 20, 5)
 
     local chipY = y + 2
     local chipX = 0
@@ -2904,15 +3952,20 @@ function FV:PaintQuestDetail()
         nChip = nChip + 1
         local f = FV.qdChip[nChip]
         if not f then return end
+        PaintChip(f, text, color)
+        local cw = f:GetWidth() or 0
+        if chipX > 0 and chipX + cw > W then
+            chipX = 0
+            chipY = chipY + 22
+        end
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", child, "TOPLEFT", chipX, -chipY)
-        PaintChip(f, text, color)
         f:Show()
         f.__active = true
         f.__vtop = chipY
         f.__vh = 18
         cull[#cull + 1] = f
-        chipX = chipX + f:GetWidth() + 6
+        chipX = chipX + cw + 6
     end
     for _, rr in ipairs(q.rep or {}) do
         local delta = rr[2] or 0
@@ -2920,6 +3973,12 @@ function FV:PaintQuestDetail()
         addChip(txt, delta >= 0 and Q_GREEN or Q_RED)
     end
     if q.rp then addChip(L["可重复"], Q_GREEN) end
+    if q.minRep then
+        addChip(format("%s %s %s", L["需要声望"], FacNameByID(q.minRep[1]), NumStr(q.minRep[2])), { 0.72, 0.72, 0.72 })
+    end
+    if q.maxRep then
+        addChip(format("%s %s %s", L["声望上限"], FacNameByID(q.maxRep[1]), NumStr(q.maxRep[2])), { 0.72, 0.72, 0.72 })
+    end
     if nChip > 0 then y = chipY + 20 end
 
     local function addNpcRow(label, nid)
@@ -2939,7 +3998,7 @@ function FV:PaintQuestDetail()
         f.fs:SetText(txt)
         f.fs:SetWidth(loc and (W - 74) or W)
         f.btn:SetShown(loc and true or false)
-        put(f, 24)
+        putText(f,f.fs,24,6)
     end
 
     local sN = 0
@@ -2967,7 +4026,7 @@ function FV:PaintQuestDetail()
                 f.__qid = pid
                 f.txt:SetText(format("《%s》", QNameByID(pid)))
                 f.txt:SetWidth(W - 20)
-                put(f, 30)
+                putText(f,f.txt,30,12)
                 gap(6)
             end
         end
@@ -2994,7 +4053,7 @@ function FV:PaintQuestDetail()
                 else
                     f.txt:SetText(Q_INK_GOLD .. nm .. Q_END)
                 end
-                put(f, 20)
+                putText(f,f.txt,20,5)
             end
         end
     end
@@ -3058,7 +4117,7 @@ function FV:PaintQuestDetail()
 
     local st = QStateOf(qid)
     FV.qdState:SetText(Q_STATE_TXT[st] or Q_STATE_TXT.todo)
-    FV.qdState:SetTextColor(Unpack(QStateCol(st)))
+    FV.qdState:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(QStateCol(st))))
     FV.qdState:SetWidth(W)
     put(FV.qdState, 20)
 
@@ -3104,6 +4163,10 @@ end
 
 function FV.Open()
     if not FV.built then return end
+    FV.__hydTries = 0
+    FV.__qnTries = 0
+    FV.__qdRef = nil
+    FV.__qdTries = 0
     local c = Cfg()
     if not FacBySel(c.sel) then
         local pside = PlayerSide()

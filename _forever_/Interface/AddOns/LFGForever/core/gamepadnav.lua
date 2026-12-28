@@ -563,7 +563,7 @@ end
 
 --- Where the highlight starts in our popup: its box when it shows one, else
 --- its first button, even where that button acts (the Reset popups' Okay,
---- the 1-star warning's Send to chat; gamepad-navigation.md, N13). Called by core/gamepadui.lua
+--- gamepad-navigation.md, N13). Called by core/gamepadui.lua
 --- only right after Blizzard's manager was told of the popup, which gives
 --- the popup its navigation state and makes it the active frame
 --- (FrameControlsManager.lua, EnableNavigation; SmartNavigation.lua,

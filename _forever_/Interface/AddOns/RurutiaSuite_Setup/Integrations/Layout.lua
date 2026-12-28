@@ -110,6 +110,7 @@ local function ApplyKiraPosition(side, option, key, method)
 end
 
 local function ApplyKira(side, result, provider)
+    if not ns.ProductManifest:Check("kiraLayout") then return true end
     -- Party cooldown attachment is calibrated for Ellesmere frames only.
     if provider ~= "ndui" then result.kira, result.kiraReason = ApplyKiraParty(side) end
     result.kiraInterrupts, result.kiraInterruptsReason = ApplyKiraPosition(side, "adjustKiraInterrupts", "interrupts", "IKApply")
@@ -119,6 +120,7 @@ end
 
 function Integration:Apply(side, passive, provider)
     if not SIDES[side] then return false, "invalid-layout-side" end
+    if side == "middle" and not ns.ProductManifest:Check("middleLayout") then return false, "unsupported-on-current-build" end
     if InCombat() then return false, "combat-lockdown" end
     provider = provider or "ellesmere"
     if provider ~= "ellesmere" and provider ~= "ndui" then return false, "unsupported-layout-provider" end
@@ -141,6 +143,7 @@ end
 
 -- Explicit one-click installation only; never queue a later login/combat write.
 function Integration:ApplyKiraCurrent()
+    if not ns.ProductManifest:Check("kiraLayout") then return true, { skipped = true, reason = "unsupported-on-current-build" } end
     if not self.enabled then return false, "disabled" end
     if InCombat() then return false, "combat-lockdown" end
     local ok, inspected, state = pcall(ns.ProfileSwitcher.Inspect, ns.ProfileSwitcher)

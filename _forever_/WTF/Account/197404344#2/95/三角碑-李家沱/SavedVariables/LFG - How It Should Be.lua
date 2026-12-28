@@ -2,14 +2,9 @@
 LFGEnhancedCharacterDB = {
 ["playerRoles"] = {
 },
-["listingSort"] = {
-["group"] = {
+["classFilters"] = {
 },
-["player"] = {
-},
-["whispers"] = {
-},
-},
+["autoMatch"] = false,
 ["playstyles"] = {
 true,
 true,
@@ -19,116 +14,107 @@ true,
 ["searchLanguages"] = {
 ["zhCN"] = true,
 },
-["autoMatch"] = false,
 ["roles"] = {
 },
 ["openings"] = {
 },
-["classFilters"] = {
+["useStandardBrowse"] = false,
+["listingSort"] = {
+["group"] = {
+},
+["player"] = {
+},
+["whispers"] = {
+},
 },
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
 {
-["id"] = "whisper:主角 迪澳",
-["name"] = "主角 迪澳",
+["id"] = "whisper:修电筒拔牙齿 中登老花丷",
 ["messages"] = {
 {
-["text"] = "老哥，路过看到你的帐篷，求带一下~ 坐会儿就走 给你50Y辛苦费~",
+["text"] = "老哥在吗，想要个力量祝福，多谢！",
+["outgoing"] = true,
+},
+{
+["text"] = "感谢老哥的力量祝福！",
 ["outgoing"] = true,
 },
 },
+["name"] = "修电筒拔牙齿 中登老花丷",
 },
 {
-["id"] = "whisper:冇名 小卒",
-["name"] = "冇名 小卒",
+["id"] = "whisper:阿瓦达索命 砰",
 ["messages"] = {
 {
-["text"] = "想要个力量祝福，好人一生平安",
+["text"] = "收到野性印记啦，谢谢老哥！",
+["outgoing"] = true,
+},
+{
+["text"] = "老哥辛苦啦，跟你组队真舒服，下次接着组~",
 ["outgoing"] = true,
 },
 },
+["name"] = "阿瓦达索命 砰",
 },
 {
-["id"] = "whisper:吐个大泡泡 巨婴",
-["name"] = "吐个大泡泡 巨婴",
+["id"] = "whisper:拉麵 大師",
 ["messages"] = {
 {
-["text"] = "老哥哈喽，能帮忙加个野性印记吗？谢拉~",
-["outgoing"] = true,
-},
-{
-["text"] = "谢谢老哥的野性印记~",
+["text"] = "老哥辛苦啦，跟你组队真舒服，下次接着组~",
 ["outgoing"] = true,
 },
 },
+["name"] = "拉麵 大師",
 },
 {
-["id"] = "whisper:小白菟 兽性大发",
-["name"] = "小白菟 兽性大发",
+["id"] = "whisper:嘶哑的嚎 死亡才是起点",
 ["messages"] = {
 {
-["text"] = "打扰下老哥，曾个力量祝福，多谢！",
-["outgoing"] = true,
-},
-},
-},
-{
-["id"] = "whisper:看心情 爱谁谁",
-["name"] = "看心情 爱谁谁",
-["messages"] = {
-{
-["text"] = "嗨 老哥，能帮忙加个耐力吗？谢啦~",
+["text"] = "解诅咒",
 ["outgoing"] = true,
 },
 {
-["text"] = "耐力收到，多谢老哥~",
+["text"] = "老哥辛苦啦，跟你组队真舒服，下次接着组~",
 ["outgoing"] = true,
 },
 },
+["name"] = "嘶哑的嚎 死亡才是起点",
 },
 },
 ["contacts"] = {
 {
 ["messages"] = {
 {
-["text"] = "。",
+["text"] = "能帮忙加个野性印记吗？谢谢~",
 ["outgoing"] = true,
 },
 {
-["text"] = "确实日白",
-["outgoing"] = true,
-},
-{
-["text"] = "日白哥",
+["text"] = "加不上 你的那个更高级",
 ["outgoing"] = false,
 },
-},
-["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
-["class"] = "SHAMAN",
-["waitingUnread"] = true,
-["name"] = "咆哮特斯拉 诛你惊叫唤",
-["className"] = "萨满祭司",
-["level"] = 60,
-["unread"] = 0,
-["comment"] = "日白哥",
+{
+["text"] = "与<三角碑-李家沱>的交易成功了。给予||cnIQ1:[初级防御药剂](18)等1件物品。",
+["outgoing"] = false,
 },
 {
-["isLFG"] = false,
-["comment"] = "分配改一下不",
-["id"] = "whisper:夭夭 彡",
+["text"] = "与<三角碑-李家沱>的交易成功了。给予||cnIQ1:[初级坚韧药剂](13)等1件物品。",
+["outgoing"] = false,
+},
+{
+["text"] = "多谢老哥，配合太顺了，祝你早日60、天天出紫！",
+["outgoing"] = true,
+},
+},
+["id"] = "whisper:德 丶二",
 ["class"] = "DRUID",
 ["waitingUnread"] = true,
-["name"] = "夭夭 彡",
+["name"] = "德 丶二",
 ["className"] = "德鲁伊",
-["level"] = 20,
+["level"] = 24,
 ["unread"] = 0,
-["messages"] = {
-{
-["text"] = "分配改一下不",
-["outgoing"] = false,
-},
-},
+["comment"] = "与<三角碑-李家沱>的交易成功了。给予||cnIQ1:[初级坚韧药剂](13)等1件物品。",
 },
 },
 }

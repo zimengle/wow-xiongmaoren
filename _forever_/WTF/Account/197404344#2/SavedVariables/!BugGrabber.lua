@@ -1,6 +1,6 @@
 
 BugGrabberDB = {
-["session"] = 382,
+["session"] = 388,
 ["lastSanitation"] = 3,
 ["errors"] = {
 {
@@ -788,6 +788,14 @@ BugGrabberDB = {
 ["stack"] = "[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:1691: in function 'RegisterAuraInstanceIDItemFrame'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:259: in function 'OnAuraInstanceInfoSet'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewerItemData.lua]:378: in function 'SetAuraInstanceInfo'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewerItemData.lua]:796: in function 'RefreshAuraInstance'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:1447: in function 'RefreshData'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:1896: in function 'RefreshActiveFramesForTargetChange'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:1889: in function 'OnPlayerTargetChanged'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:1791: in function 'OnEvent'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:2273: in function 'OnEvent'\n[Interface/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua]:2296: in function <...ce/AddOns/Blizzard_CooldownViewer/CooldownViewer.lua:2295>\n[C]: in function 'TurnOrActionStop'\n[TURNORACTION]:4: in function <[string \"TURNORACTION\"]:1>\n",
 ["session"] = 378,
 ["counter"] = 8,
+},
+{
+["message"] = "...terface/AddOns/Auctionator/Data_Forever/Suffixes.lua:116: attempt to concatenate a nil value",
+["time"] = 1798463439,
+["locals"] = "(*temporary)=nil\n(*temporary)=\" \"\n(*temporary)=10259\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=nil\n(*temporary)=\"attempt to concatenate a nil value\"\nitemID=10259\nlink=\"item:10259::::::::14:1485::1:1:12753:1:28:5239:::::\"\n",
+["stack"] = "[Interface/AddOns/Auctionator/Data_Forever/Suffixes.lua]:116: in function <...terface/AddOns/Auctionator/Data_Forever/Suffixes.lua:115>\n[C]: in function 'xpcall'\n[Interface/AddOns/Blizzard_ObjectAPI/Mainline/AsyncCallbackSystem.lua]:76: in function 'FireCallbacks'\n[Interface/AddOns/Blizzard_ObjectAPI/Mainline/AsyncCallbackSystem.lua]:35: in function <.../Blizzard_ObjectAPI/Mainline/AsyncCallbackSystem.lua:31>\n",
+["session"] = 383,
+["counter"] = 1,
 },
 },
 }

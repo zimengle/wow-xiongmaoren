@@ -316,7 +316,7 @@ function View:BindCelestialBar(module, bar)
     bar:SetScript("OnEnter", function(owner)
         if not tooltip then return end
         tooltip:SetOwner(owner, "ANCHOR_TOP")
-        tooltip:SetText(module.celestialTooltipTitle or "天神能量条", 1, 1, 1)
+        tooltip:SetText(module.celestialTooltipTitle or "特殊能量条", 1, 1, 1)
         if module.celestialTooltipText then tooltip:AddLine(module.celestialTooltipText, 0.85, 0.85, 0.85, true) end
         tooltip:Show()
     end)
@@ -459,7 +459,7 @@ function View:EnsureCelestialMover(module, profile)
             module:RefreshCelestialBar()
         end
         module.celestialMoveConfig = {
-            id = "CelestialBar", label = "天神能量条",
+            id = "CelestialBar", label = "特殊能量条",
             relatedFrames = { module.simpleCelestialBar },
             createFrame = function(parent)
                 return module:CreateFrame("Button", nil, parent, "BackdropTemplate", CleanupFrame, "Celestial move overlay")
@@ -472,7 +472,7 @@ function View:EnsureCelestialMover(module, profile)
             end,
             onSettings = Settings,
             nudgeConfig = {
-                label = "天神能量条", onSettings = Settings,
+                label = "特殊能量条", onSettings = Settings,
                 canApply = function() return module.isUnlocked and not Adapter:IsInCombat() end,
                 getPosition = function()
                     local p = module:GetCelestialBarDB()

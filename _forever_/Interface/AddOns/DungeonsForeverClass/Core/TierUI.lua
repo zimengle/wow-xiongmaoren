@@ -4,6 +4,7 @@ if not ns.LoadForeverPages then return end
 
 local format = string.format
 local L = ns.L
+local skin = ns.ForeverSkin
 
 local Host = ns.ProfHost
 if not Host then return end
@@ -348,7 +349,7 @@ local function Spellify(text)
         local nm = SpellName(sid)
         local tex = SpellTex(sid)
         local icon = tex and format("|T%s:16:16:0:0:16:16|t ", tex) or ""
-        return format("|cff71d5ff|Hspell:%s|h%s[%s]|h|r", id, icon, nm)
+        return format((_G.DF_NS.VisualComp.Code("71d5ff") .. "|Hspell:%s|h%s[%s]|h|r"), id, icon, nm)
     end)
 end
 
@@ -364,12 +365,16 @@ local function HyperTip(frame, link)
     GameTooltip:ClearLines()
     local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, link)
     if not ok or (GameTooltip.NumLines and (GameTooltip:NumLines() or 0) == 0) then
-        GameTooltip:AddLine(link, 0.8, 0.8, 0.8, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, link, 0.8, 0.8, 0.8, true)
     end
     GameTooltip:Show()
 end
 
-local function Cardify(frame, alpha)
+local function Cardify(frame, alpha, asCard)
+    if asCard and ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(frame, nil, 2) then
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(frame) end
+        return
+    end
     if ns.hui and ns.hui.SkinPopup then
         ns.hui.SkinPopup(frame, 6, nil, ns.hui.layer.L2)
     elseif frame.SetBackdrop then
@@ -416,24 +421,60 @@ local function CellTip(cell)
     GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
     local tc = TT.COLOR[cell.tierKey] or TT.COLOR.D
-    GameTooltip:AddLine(format(L["%s 档"], cell.tierKey), tc[1], tc[2], tc[3])
+    GameTooltip:AddLine(format(L["%s 档"], cell.tierKey),_G.DF_NS.VisualComp.RGB( tc[1], tc[2], tc[3]))
     local cr, cg, cb = ClassColor(cls)
-    GameTooltip:AddLine(ClassName(cls) .. " · " .. rec.name, cr, cg, cb)
+    GameTooltip:AddLine(ClassName(cls) .. " · " .. rec.name,_G.DF_NS.VisualComp.RGB( cr, cg, cb))
     if rec.nameEn and rec.nameEn ~= "" then
-        GameTooltip:AddLine(rec.nameEn, 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(rec.nameEn,_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
     end
     if cls == cell.own then
-        GameTooltip:AddLine(L["你的职业"], 0.47, 0.75, 0.45)
+        GameTooltip:AddLine(L["你的职业"],_G.DF_NS.VisualComp.RGB( 0.47, 0.75, 0.45))
     end
     GameTooltip:Show()
 end
 
+local function PlaceNav(bt, native)
+    local tile, fs = bt.__tile, bt:GetFontString()
+    local size = native and 18 or TT.NAV_ICON
+    tile:SetSize(size, size)
+    tile:SetPoint("LEFT", bt, "LEFT", native and 8 or 5, 0)
+    fs:SetPoint("LEFT", bt, "LEFT", native and 32 or 10 + TT.NAV_ICON, 0)
+    local font, height, flags = Fnt(native and 14 or TT.NAV_FS)
+    fs:SetFont(font, height, flags)
+    if bt.__rankNavY then
+        bt:SetPoint("TOPLEFT", TT.page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD,
+            native and -bt.__rankNavY or -bt.__defaultNavY)
+    end
+    if bt == TT.navLegBtn then
+        SetIcon(bt.__icon, native and "Interface\\Icons\\inv_hammer_unique_sulfuras"
+            or "Interface\\Icons\\INV_Misc_DarkPortal2")
+    end
+end
+
+local function RegisterNav(bt)
+    if not skin then return end
+    skin.SideRow(bt)
+    if not bt.__cls then
+        bt.__defaultNavY = -select(5, bt:GetPoint())
+        bt.__rankNavY = TT.NAV_RANK_Y + 2 + #TT.nav * 29
+    end
+    TT.nav[#TT.nav + 1] = bt
+    if skin.IsActive() then PlaceNav(bt, true) end
+end
+
+local RefreshTierLayout
+
 local function BuildNav(page)
     TT.nav = {}
+    if skin then
+        page.__tierNative = skin.IsActive()
+        ns.hui.AddRepaint(page, RefreshTierLayout)
+    end
     local label = MakeFS(page, TT.NAV_HEAD_FS, C_GREY, "LEFT")
     label:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD + 2, -TT.NAV_HEAD_Y)
     label:SetText(L["指南"])
     TT.navLabel = label
+    if skin then skin.Register(label, "rowLabel", { size = 14 }) end
 
     local bt = NewButton(page, L["职业排行"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
     bt:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_RANK_Y)
@@ -455,10 +496,10 @@ local function BuildNav(page)
     end)
     TT.navBtn = bt
 
-    local pb = NewButton(page, L["团本前推荐任务"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
+    local pb = NewButton(page, L["团前任务"], TT.NAV_W, TT.NAV_ITEM_H, TT.NAV_FS)
     pb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -TT.NAV_PREP_Y)
     SetButtonSelected(pb, false, "tab")
-    pb.__name = L["团本前推荐任务"]
+    pb.__name = L["团前任务"]
     local pfs = pb:GetFontString()
     pfs:ClearAllPoints()
     pfs:SetPoint("LEFT", pb, "LEFT", 5 + TT.NAV_ICON + 5, 0)
@@ -592,6 +633,7 @@ local function BuildNav(page)
         ns.PlaySound(1)
     end)
     TT.navBiomeBtn = bb
+    for _, button in ipairs({bt, pb, lb, eb, rb, gb, bb}) do RegisterNav(button) end
 
     G = EnsureCG()
     if not G then return end
@@ -599,6 +641,7 @@ local function BuildNav(page)
     glabel:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD + 2, -TT.NAV_GROUP_Y)
     glabel:SetText(L["专精指南"])
     TT.navGroup = glabel
+    if skin then skin.Register(glabel, "rowLabel", { size = 14 }) end
 
     TT.classBtns = {}
     local y = TT.NAV_FIRST_Y
@@ -630,6 +673,7 @@ local function BuildNav(page)
             cb.__icon = ic
             cb.__tile = tile
             TT.classBtns[cls] = cb
+            RegisterNav(cb)
             cb:SetPoint("TOPLEFT", page, "TOPLEFT", TT.NAV_X + TT.NAV_PAD, -y)
             y = y + TT.NAV_ITEM_STEP
         end
@@ -650,6 +694,7 @@ local function BuildSubTabs(page)
             ns.PlaySound(1)
         end)
         TT.subBtns[p.key] = bt
+        if skin then skin.Register(bt, "action", { size = TT.TAB_FS }) end
         x = x + TT.SUB_STEP
     end
 
@@ -817,7 +862,10 @@ local function PrepList(side)
 end
 
 local function PrepCardBG(f, lvl, hover)
-    if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, hover and 6 or nil, lvl) then return end
+    if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, hover and 6 or nil, lvl) then
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+        return
+    end
     Cardify(f, 0.03)
 end
 
@@ -832,7 +880,7 @@ local function SetStepGlow(f, on)
     for i = 1, #pieces do
         local t = pieces[i]
         if on then
-            pcall(t.SetVertexColor, t, PREP_GLOW[1], PREP_GLOW[2], PREP_GLOW[3])
+            pcall(t.SetVertexColor, t,_G.DF_NS.VisualComp.RGB( PREP_GLOW[1], PREP_GLOW[2], PREP_GLOW[3]))
             if t.SetAlpha then t:SetAlpha(0.85) end
             t:Show()
         else
@@ -937,7 +985,7 @@ local function PrepPlaceItem(b, id, host)
     PrepTip(b, id, host)
     local r, g, bb = PrepItemColor(id)
     b.nm:SetText(DG.ItemName(id))
-    b.nm:SetTextColor(r, g, bb)
+    b.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
     local tw = b.nm:GetStringWidth()
     if type(tw) ~= "number" or tw < 10 then tw = #(DG.ItemName(id)) * 12 end
     b:SetWidth(b.__sz + 6 + tw)
@@ -1047,7 +1095,7 @@ function PREP.BuildHeader()
 
     PREP.title = MakeFS(host, 16, C_WHITE, "LEFT")
     PREP.title:SetPoint("LEFT", TT.page, "TOPLEFT", TT.RIGHT_X, -(PREP_HDR_Y + PREP_HDR_H / 2))
-    PREP.title:SetText(L["团本前推荐任务"])
+    PREP.title:SetText(L["团前任务"])
     PREP.title:SetWordWrap(false)
 
     host:EnableMouseWheel(true)
@@ -1092,7 +1140,7 @@ function PREP.BuildHeader()
         fs:SetPoint("LEFT", bt, "LEFT", 7 + 16 + 5, 0)
         fs:SetJustifyH("LEFT")
         local c = PREP_FAC_TXT[key]
-        fs:SetTextColor(c[1], c[2], c[3])
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
         bt:SetScript("OnClick", function(self)
             PREP.side = self.__fac
             DB().prepSide = self.__fac
@@ -1118,7 +1166,7 @@ function PREP.PaintHeader(side, both)
         SetButtonSelected(bt, side == bt.__fac)
         local c = PREP_FAC_TXT[bt.__fac]
         local fs = bt:GetFontString()
-        if fs then fs:SetTextColor(c[1], c[2], c[3]) end
+        if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
     end
 end
 
@@ -1208,6 +1256,7 @@ function PREP.BuildLeftScroll()
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
 end
 
 function PREP.UpdateBarL()
@@ -1344,7 +1393,22 @@ function PREP.PaintCards()
             st = PREP.StateOf(d, side)
         end
         c.st:SetText(stTxt or PrepStateText(st))
-        c.st:SetTextColor(PrepStateColor(st))
+        c.st:SetTextColor(_G.DF_NS.VisualComp.RGB(PrepStateColor(st)))
+        if skin then
+            skin.Select(c, on)
+            if skin.IsActive() then
+                skin.FitLabel(c.nm, PREP_W - 40 - 18 - c.st:GetStringWidth(), 14, 12)
+                skin.FitLabel(c.zone, PREP_W - 32 - 18 - c.lv:GetStringWidth(), 14, 12)
+            elseif c.__prepNative then
+                local path, size, flags = c.nm:GetFont()
+                if size ~= 14 then c.nm:SetFont(path, 14, flags or "") end
+                path, size, flags = c.zone:GetFont()
+                if size ~= 14 then c.zone:SetFont(path, 14, flags or "") end
+                c.nm:SetWidth(146)
+                c.zone:SetWidth(132)
+            end
+            c.__prepNative = skin.IsActive()
+        end
         c:SetHeight(PREP_CARD_H)
         c:ClearAllPoints()
         c:SetPoint("TOPLEFT", PREP.lc, "TOPLEFT", 0, -y)
@@ -1362,7 +1426,7 @@ end
 function PREP.BuildRight()
     if PREP.rs then return end
     local card = CreateFrame("Frame", nil, TT.page, "BackdropTemplate")
-    Cardify(card)
+    Cardify(card, 0.03, true)
     card:SetPoint("TOPLEFT", TT.page, "TOPLEFT", PREP_DX, -PREP_BODY)
     card:SetPoint("BOTTOMRIGHT", TT.page, "BOTTOMRIGHT", -(TT.EDGE + TT.INSET), TT.EDGE + TT.INSET)
     card:EnableMouse(true)
@@ -1458,6 +1522,7 @@ function PREP.BuildRight()
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     hookWheel(thumb)
 
     ch.title = MakeFS(ch, 18, C_WHITE, "LEFT")
@@ -1560,6 +1625,11 @@ function PREP.BuildRight()
     ch.note = MakeFS(ch, 14, C_DIM, "LEFT")
     ch.note:SetWidth(w)
     ch.note:SetWordWrap(true)
+    if skin then
+        skin.OnChange(function()
+            if PREP.shown and TT.page:IsVisible() then PREP.Refresh() end
+        end)
+    end
 end
 
 function PREP.UpdateBar()
@@ -1611,6 +1681,7 @@ function PREP.PaintRight()
     local ch = PREP.rc
     local w = ch:GetWidth() or 1
     local cw = w - PREP_STEP_INSET * 2
+    local native = skin and skin.IsActive()
 
     local hH, hA = false, false
     for i = 1, #(d.flow or {}) do
@@ -1686,14 +1757,28 @@ function PREP.PaintRight()
     local kv = ch.kv
     kv[1]:ClearAllPoints()
     kv[1]:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y)
-    kv[1]:SetText(format("|cff8a93a6%s|r  |cffc8a95b%s|r |cff6b7484· %s|r", L["起始"], first.f or "", first.fl or ""))
+    kv[1]:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r  " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["起始"], first.f or "", first.fl or ""))
     kv[2]:ClearAllPoints()
     kv[2]:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y - 22)
-    kv[2]:SetText(format("|cff8a93a6%s|r  |cffc8a95b%s|r |cff6b7484· %s|r", L["结束"], last.t or "", last.tl or ""))
+    kv[2]:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r  " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["结束"], last.t or "", last.tl or ""))
     kv[3]:ClearAllPoints()
     kv[3]:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y - 44)
-    kv[3]:SetText(format("|cff8a93a6%s|r  |cffd8dce4%s · %s|r", L["等级"], format(L["%d 级起"], d.lv), fac))
-    y = y - 72
+    kv[3]:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r  " .. _G.DF_NS.VisualComp.Code("d8dce4") .. "%s · %s|r"), L["等级"], format(L["%d 级起"], d.lv), fac))
+    if native then
+        for i = 1, 3 do
+            local line = kv[i]
+            line:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, y)
+            line:SetWordWrap(true)
+            y = y - math.max(22, math.ceil(line:GetStringHeight()) + 6)
+        end
+        y = y - 6
+    else
+        if ch.__prepNative then
+            for i = 1, 3 do kv[i]:SetWordWrap(false) end
+        end
+        y = y - 72
+    end
+    ch.__prepNative = native
 
     for i = 1, 4 do
         local bt = ch.t05Btns and ch.t05Btns[i]
@@ -1728,38 +1813,58 @@ function PREP.PaintRight()
             local fill = PREP_FILL[mk] or PREP_FILL.todo
             local ink = PREP_MARK_INK[mk] or PREP_MARK_INK.todo
             f.disc:SetTexture(PREP_DISC)
-            f.disc:SetVertexColor(fill[1], fill[2], fill[3], 1)
+            f.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(fill[1], fill[2], fill[3], 1))
             f.mark:SetTexture(PREP_MARK[mk])
-            f.mark:SetVertexColor(ink[1], ink[2], ink[3], 1)
+            f.mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
             local qt = "《" .. (s.q or "") .. "》"
+            if native or f.__prepNative then
+                f.q:SetWordWrap(native)
+                f.q:SetWidth(native and (cw - 46) or (cw - 230))
+                f.from:SetWordWrap(native)
+                f.to:SetWordWrap(native)
+            end
             f.q:SetText(qt)
             local qw = f.q:GetStringWidth()
             if type(qw) ~= "number" or qw <= 0 then qw = TextChars(qt) * 14 end
-            if qw > cw - 300 then qw = cw - 300 end
+            if not native and qw > cw - 300 then qw = cw - 300 end
             local qid = "#" .. tostring(s.id or "")
             f.qid:SetText(qid)
             local qidw = f.qid:GetStringWidth()
             if type(qidw) ~= "number" or qidw <= 0 then qidw = #qid * 8 end
+            local metaY = native and (10 + math.max(20, math.ceil(f.q:GetStringHeight()) + 5)) or 10
+            local metaX = native and 34 or (34 + qw + 6)
             f.qid:ClearAllPoints()
-            f.qid:SetPoint("TOPLEFT", f, "TOPLEFT", 34 + qw + 6, -10)
+            f.qid:SetPoint("TOPLEFT", f, "TOPLEFT", metaX, -metaY)
             f.qid:Show()
             local anc = f.qid
             if s.sl then
                 f.lvl:SetText(format(L["%d 级可接"], s.sl))
                 f.lvl:ClearAllPoints()
-                f.lvl:SetPoint("TOPLEFT", f, "TOPLEFT", 34 + qw + 6 + qidw + 10, -11)
+                f.lvl:SetPoint("TOPLEFT", f, "TOPLEFT", metaX + qidw + 10, -metaY - 1)
                 f.lvl:Show()
                 anc = f.lvl
             else
                 f.lvl:Hide()
             end
-            f.from:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", L["起始"], s.f or "", s.fl or ""))
-            f.to:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", L["结束"], s.t or "", s.tl or ""))
+            f.from:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["起始"], s.f or "", s.fl or ""))
+            f.to:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), L["结束"], s.t or "", s.tl or ""))
             f.go:SetText(s.go or "")
             local chars = TextChars(s.go or "")
             local per = math.max(8, math.floor((cw - 48) / 14))
             local lines = math.max(1, math.ceil(chars / per))
             local h = 118 + (lines - 1) * 18
+            if native or f.__prepNative then
+                local fromY = metaY + 26
+                local toY = fromY + (native and math.max(26, math.ceil(f.from:GetStringHeight()) + 6) or 26)
+                local goY = toY + (native and math.max(26, math.ceil(f.to:GetStringHeight()) + 6) or 26)
+                f.from:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -fromY)
+                f.to:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -toY)
+                f.mapS:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 5 - fromY)
+                f.mapE:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, 5 - toY)
+                f.go:SetPoint("TOPLEFT", f, "TOPLEFT", 34, -goY)
+                if native then h = goY + math.max(16, math.ceil(f.go:GetStringHeight())) + 12 end
+                f.__prepNative = native
+            end
             f:SetHeight(h)
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", ch, "TOPLEFT", PREP_STEP_INSET, y)
@@ -1935,7 +2040,7 @@ local function BuildCards(parent)
     for i = 1, 5 do
         local card = CreateFrame("Frame", nil, parent)
         card:SetWidth(TT.CARD_W)
-        Cardify(card, 0.03)
+        Cardify(card, 0.03, true)
         local badge = CreateFrame("Frame", nil, card, "BackdropTemplate")
         badge:SetSize(TT.BADGE_W, TT.EMPTY_H)
         local badgeColor = { 1, 1, 1, 1 }
@@ -1951,7 +2056,11 @@ local function BuildCards(parent)
         else
             PatchBadge(badge)
         end
-        local letter = MakeFS(badge, 16, TT.BADGE_TEXT, "CENTER")
+        if ns.ForeverSkin and ns.ForeverSkin.Register then
+            ns.ForeverSkin.Register(badge, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(badge) end
+        end
+        local letter = MakeFS(badge, 18, TT.BADGE_TEXT, "CENTER")
         letter:SetAllPoints()
         local empty = MakeFS(card, 14, C_GREY, "LEFT")
         empty:SetText(L["本档为空"])
@@ -2022,13 +2131,14 @@ local function BuildSpecHero(page)
     local topCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     if ns.hui and ns.hui.SkinPopup then
         ns.hui.SkinPopup(topCard, 6, nil, ns.hui.layer.L2)
+        if ns.ForeverSkin then ns.ForeverSkin.Chamfer(topCard,6) end
     else
         topCard:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
             edgeFile = "Interface\\Buttons\\WHITE8x8",
             edgeSize = 1,
         })
-        topCard:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        topCard:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.086, 0.102, 0.133, 1))
         topCard:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     topCard:SetPoint("TOPLEFT", page, "TOPLEFT", TT.RIGHT_X, -TT.TOPCARD_TOP)
@@ -2100,6 +2210,10 @@ local function BuildSpecPool(parent)
         if i % 2 == 0 then coroutine.yield() end
         local fr = CreateFrame("Frame", nil, child)
         fr:SetWidth(TT.FULL_W)
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Register(fr, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
+        end
         fr:Hide()
         local title = MakeFS(fr, 14, C_WHITE, "LEFT")
         title:SetPoint("TOPLEFT", fr, "TOPLEFT", TT.CARD_PAD, -TT.CARD_PAD)
@@ -2140,6 +2254,10 @@ local function BuildSpecPool(parent)
         cf:SetHeight(TT.CHIP_H)
         cf:Hide()
         SkinChip(cf)
+        if ns.ForeverSkin and ns.ForeverSkin.Register then
+            ns.ForeverSkin.Register(cf, "card", { plain = true })
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(cf) end
+        end
         local cfs = MakeFS(cf, 14, C_TEXT, "CENTER")
         cfs:SetPoint("CENTER", cf, "CENTER", 0, 0)
         TT.chipPool[i] = { frame = cf, fs = cfs }
@@ -2305,7 +2423,7 @@ local function RichFlow(text, size, color, x, y, w)
                     SetFont(fs, size)
                     fs:SetWidth((FlowMeasure(sg.text, size)) + 4)
                     fs:SetText(sg.text)
-                    fs:SetTextColor(color[1], color[2], color[3])
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
                     fs:Show()
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx, cy)
@@ -2318,7 +2436,7 @@ local function RichFlow(text, size, color, x, y, w)
                     SetFont(fs, size)
                     fs:SetWidth(nameW + 4)
                     fs:SetText(sg.name)
-                    fs:SetTextColor(0.44, 0.72, 1)
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.44, 0.72, 1))
                     fs:Show()
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", lx + ICON + GAP, cy)
@@ -2407,7 +2525,7 @@ local function PutRow(text, size, color, x, y, w)
     SetFont(fs, size)
     fs:SetWidth(w)
     fs:SetText(Prep(text))
-    fs:SetTextColor(color[1], color[2], color[3])
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3]))
     fs:Show()
     local h = FSHeight(fs)
     fs:ClearAllPoints()
@@ -2490,7 +2608,7 @@ local function AddRaces(items, innerW)
         SetFont(lfs, 14)
         lfs:SetWidth(innerW)
         lfs:SetText(label)
-        lfs:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+        lfs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         local lw = tonumber(lfs:GetStringWidth()) or 30
         lfs:ClearAllPoints()
         lfs:SetPoint("TOPLEFT", card.frame, "TOPLEFT", TT.CARD_PAD, rowY)
@@ -2745,7 +2863,7 @@ TT.PaintHeader = function()
 
     local cr, cg, cb = ClassColor(cls)
     TT.specTitle:SetText(ClassName(cls) .. " · " .. (spRec and spRec.name or spec))
-    TT.specTitle:SetTextColor(cr, cg, cb)
+    TT.specTitle:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     TT.specMeta:SetText("")
     TT.specMeta:Hide()
     SetIcon(TT.heroIcon, spRec and spRec.icon)
@@ -2926,6 +3044,7 @@ local function BuildScroll(page)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     TT.sbarTrack, TT.sbarThumb = track, thumb
     local child = CreateFrame("Frame", nil, page)
     child:SetSize(TT.FULL_W + 2 * TT.OUTER_PAD, 10)
@@ -3039,6 +3158,10 @@ function TT.Build(page)
         if ns.hui and ns.hui.SkinPopup then
             ns.hui.SkinPopup(navCard, 6)
             ns.hui.SkinPopup(contentCard, 6)
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Chamfer(navCard,6)
+                ns.ForeverSkin.Chamfer(contentCard,6)
+            end
         else
             for _, f in ipairs({ navCard, contentCard }) do
                 f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -3132,7 +3255,7 @@ function TT.Build(page)
                 TT.Build(TT.__buildPage)
             end)
         else
-            print("|cffff5040[无限副本手册] 职业指南界面构建失败：|r" .. tostring(msg))
+            print((_G.DF_NS.VisualComp.Code("ff5040") .. "[无限副本手册] 职业指南界面构建失败：|r") .. tostring(msg))
         end
     end)
 end
@@ -3159,7 +3282,7 @@ function TT.PaintNav()
             local sel = specMode and (cls == db.cls)
             SetButtonSelected(cb, sel, "tab")
             local cr, cg, cbc = ClassColor(cls)
-            cb.__txt:SetTextColor(cr, cg, cbc)
+            cb.__txt:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cbc))
             cb.__txt:SetAlpha(sel and 1 or 0.82)
         end
     end
@@ -3463,6 +3586,73 @@ function TT.Render()
     end
 end
 
+local function PlaceTier(ui, tier, y, native)
+    local count, key = #tier.specs, tier.key
+    local col = TT.COLOR[key] or TT.COLOR.D
+    local bc = ui.badgeColor
+    local strength = native and 0.17 or 1
+    bc[1], bc[2], bc[3], bc[4] = col[1] * strength, col[2] * strength, col[3] * strength, 1
+    if ui.badgeRepaint then
+        ui.badgeRepaint()
+    elseif ui.badge.SetBackdropColor then
+        ui.badge:SetBackdropColor(_G.DF_NS.VisualComp.RGB(bc[1], bc[2], bc[3], 1))
+    end
+    if native then
+        ui.letter:SetTextColor(_G.DF_NS.VisualComp.RGB(
+            0.43 + 0.57 * col[1], 0.43 + 0.57 * col[2], 0.43 + 0.57 * col[3]))
+    else
+        ui.letter:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(TT.BADGE_TEXT)))
+    end
+    local x = native and 52 or TT.LIST_PAD + TT.BADGE_W + 16
+    local gridW = TT.CARD_W - x - TT.LIST_PAD
+    local cols = native and gridW >= 9 * 74 and 9 or TT.GRID_COLS
+    local rowH = native and 50 or TT.CELL_H
+    local h = math.max(TT.EMPTY_H, math.ceil(count / cols) * rowH + 2 * TT.LIST_PAD)
+    ui.frame:SetHeight(h)
+    ui.frame:ClearAllPoints()
+    ui.frame:SetPoint("TOPLEFT", TT.page, "TOPLEFT", TT.RIGHT_X, -(TT.BODY_TOP + y))
+    ui.badge:ClearAllPoints()
+    if native then
+        ui.badge:SetSize(48, 48)
+        ui.badge:SetPoint("LEFT", ui.frame, "LEFT", 4, 0)
+    else
+        ui.badge:SetSize(TT.BADGE_W, h - 2 * TT.LIST_PAD)
+        ui.badge:SetPoint("TOPLEFT", ui.frame, "TOPLEFT", TT.LIST_PAD, -TT.LIST_PAD)
+    end
+    local width = native and gridW / cols or ui.cellW
+    for c = 1, count do
+        local cell = ui.cells[c]
+        local gridCol, gridRow = (c - 1) % cols, math.floor((c - 1) / cols)
+        cell:SetSize(width, rowH)
+        cell:SetPoint("TOPLEFT", ui.frame, "TOPLEFT", x + gridCol * width, -TT.LIST_PAD - gridRow * rowH)
+        local ic = cell.icon:GetParent()
+        ic:SetPoint("TOP", cell, "TOP", 0, native and -2 or 0)
+        cell.name:SetPoint("TOP", ic, "BOTTOM", 0, native and -3 or 0)
+    end
+    return y + h + TT.CARD_GAP
+end
+
+local function PlaceRank(tiers)
+    local native = skin and skin.IsActive()
+    local y = 0
+    for i, ui in ipairs(TT.cards) do
+        local tier = tiers[i]
+        if tier and tier.specs and #tier.specs > 0 then y = PlaceTier(ui, tier, y, native) end
+    end
+    TT.__rankTop = TT.BODY_TOP + y
+end
+
+RefreshTierLayout = function()
+    local native = skin.IsActive()
+    if not TT.page or TT.page.__tierNative == native then return end
+    TT.page.__tierNative = native
+    for _, bt in ipairs(TT.nav) do PlaceNav(bt, native) end
+    if not TT.built or TT.__mode ~= "rank" then return end
+    PlaceRank(PageFor(DB().tab).tiers or {})
+    TT.PlaceScroll(TT.__rankTop)
+    TierWheel(0)
+end
+
 function TT.RenderRank()
     TT.__renderGen = (TT.__renderGen or 0) + 1
     if not TT.built then return end
@@ -3484,9 +3674,8 @@ function TT.RenderRank()
     end
     TT.intro:SetWidth(math.max(160, TT.CARD_W - leadW))
 
-    local y = 0
-
     local tiers = p.tiers or {}
+    PlaceRank(tiers)
     for i = 1, 5 do
         local ui = TT.cards[i]
         local tier = tiers[i]
@@ -3495,31 +3684,8 @@ function TT.RenderRank()
         if tier and tier.specs and #tier.specs > 0 then
             local key = tier.key
             local specs = tier.specs or {}
-            local col = TT.COLOR[key] or TT.COLOR.D
-            local bc = ui.badgeColor
-            bc[1], bc[2], bc[3], bc[4] = col[1], col[2], col[3], 1
-            if ui.badgeRepaint then
-                ui.badgeRepaint()
-            elseif ui.badge.SetBackdropColor then
-                ui.badge:SetBackdropColor(col[1], col[2], col[3], 1)
-            end
             ui.letter:SetText(key)
-            ui.letter:SetTextColor(TT.BADGE_TEXT[1], TT.BADGE_TEXT[2], TT.BADGE_TEXT[3])
-            local rows = math.ceil(#specs / TT.GRID_COLS)
-            local h = math.max(TT.EMPTY_H, rows * TT.CELL_H + 2 * TT.LIST_PAD)
-            ui.frame:SetHeight(h)
-            ui.frame:ClearAllPoints()
-            ui.frame:SetPoint("TOPLEFT", TT.page, "TOPLEFT", TT.RIGHT_X, -(TT.BODY_TOP + y))
-            ui.badge:SetHeight(h - 2 * TT.LIST_PAD)
-            ui.badge:ClearAllPoints()
-            ui.badge:SetPoint("TOPLEFT", ui.frame, "TOPLEFT", TT.LIST_PAD, -TT.LIST_PAD)
-            if #specs == 0 then
-                ui.empty:ClearAllPoints()
-                ui.empty:SetPoint("LEFT", ui.badge, "RIGHT", 16, 0)
-                ui.empty:Show()
-            else
-                ui.empty:Hide()
-            end
+            ui.empty:Hide()
             for c = 1, TT.GRID_COLS * TT.GRID_ROWS do
                 local cell = ui.cells[c]
                 local e = specs[c]
@@ -3530,16 +3696,10 @@ function TT.RenderRank()
                     cell.rec = rec
                     cell.tierKey = key
                     cell.own = (e.class == own) and true or false
-                    local gridCol = (c - 1) % TT.GRID_COLS
-                    local gridRow = math.floor((c - 1) / TT.GRID_COLS)
-                    cell:ClearAllPoints()
-                    cell:SetPoint("TOPLEFT", ui.frame, "TOPLEFT",
-                        TT.LIST_PAD + TT.BADGE_W + 16 + gridCol * ui.cellW,
-                        -TT.LIST_PAD - gridRow * TT.CELL_H)
                     SetIcon(cell.icon, rec and rec.icon)
                     cell.name:SetText(rec and rec.name or "?")
                     local cr2, cg2, cb2 = ClassColor(e.class)
-                    cell.name:SetTextColor(cr2, cg2, cb2)
+                    cell.name:SetTextColor(_G.DF_NS.VisualComp.RGB(cr2, cg2, cb2))
                     cell:Show()
                     PaintCell(cell, cell.own, false)
                 else
@@ -3550,12 +3710,10 @@ function TT.RenderRank()
                 if c % 2 == 0 then PY() end
             end
             ui.frame:Show()
-            y = y + h + TT.CARD_GAP
         end
     end
 
-    TT.__rankTop = TT.BODY_TOP + y
-    y = 8
+    local y = 8
     TT.factorTitle:ClearAllPoints()
     TT.factorTitle:SetPoint("TOPLEFT", TT.child, "TOPLEFT", 0, -y)
     TT.factorTitle.__cy, TT.factorTitle.__ch = y, FSHeight(TT.factorTitle)
@@ -3572,7 +3730,7 @@ function TT.RenderRank()
         local f = factors[i]
         if f then
             row:SetWidth(TT.CARD_W)
-            row:SetText(format("|cffffd100%s|r  %s", f[1] or "", f[2] or ""))
+            row:SetText(format((_G.DF_NS.VisualComp.Code("ffd100") .. "%s|r  %s"), f[1] or "", f[2] or ""))
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", TT.child, "TOPLEFT", 0, -y)
             row:Show()
@@ -3945,8 +4103,6 @@ local function LGItemToken(s)
     return nil
 end
 
-
-
 local function ItemTip(btn, id)
     if not (btn and id) then return end
     btn:EnableMouse(true)
@@ -3988,7 +4144,7 @@ local function RoundBG(f, lv)
     end
     if f.SetBackdrop then
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.086, 0.102, 0.133, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.086, 0.102, 0.133, 1))
         f:SetBackdropBorderColor(1, 1, 1, 0.10)
     end
 end
@@ -4160,6 +4316,7 @@ local function Build()
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
 
     local ttl = MakeFS(ch, 18, C_WHITE, "LEFT")
     ttl:SetPoint("TOPLEFT", ch, "TOPLEFT", 0, -4)
@@ -4294,9 +4451,9 @@ local function Build()
                     GameTooltip:ClearLines()
                     GameTooltip:AddLine(d[2] or "", 1, 1, 1)
                     if d[4] and d[4] ~= "" then
-                        GameTooltip:AddLine(d[4], 0.85, 0.85, 0.85, true)
+                        _G.DF_NS.VisualComp.AddLine(GameTooltip, d[4], 0.85, 0.85, 0.85, true)
                     end
-                    GameTooltip:AddLine("技能 #" .. tostring(d[1]), 0.55, 0.55, 0.55)
+                    GameTooltip:AddLine("技能 #" .. tostring(d[1]),_G.DF_NS.VisualComp.RGB( 0.55, 0.55, 0.55))
                     GameTooltip:Show()
                 end
             end)
@@ -4534,7 +4691,7 @@ local function PaintRight(p)
                 r.itName:ClearAllPoints()
                 r.itName:SetPoint("LEFT", r.itBtn, "RIGHT", 4, 0)
                 r.itName:SetText(ItemName(kUse))
-                r.itName:SetTextColor(ir, ig, ib)
+                r.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
                 r.itBtn:Show()
                 r.itName:Show()
                 PlaceHover(r.nhb, r.itName, kUse)
@@ -4624,9 +4781,9 @@ local function PaintRight(p)
             local fill = LG_STATE_FILL[mk] or LG_STATE_FILL.todo
             local ink = LG_STATE_MARK_INK[mk] or LG_STATE_MARK_INK.todo
             f.disc:SetTexture(LG_STATE_DISC)
-            if f.disc.SetVertexColor then f.disc:SetVertexColor(fill[1], fill[2], fill[3], 1) end
+            if f.disc.SetVertexColor then f.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(fill[1], fill[2], fill[3], 1)) end
             f.mark:SetTexture(LG_STATE_MARK[mk] or LG_STATE_MARK.todo)
-            if f.mark.SetVertexColor then f.mark:SetVertexColor(ink[1], ink[2], ink[3], 1) end
+            if f.mark.SetVertexColor then f.mark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1)) end
             local fromRow, toRow = nil, nil
             local rest = {}
             for k = 1, #(st.rows or {}) do
@@ -4640,7 +4797,7 @@ local function PaintRight(p)
                 if not rv then fs:Hide() return end
                 local nm, loc = rv[2] or "", rv[3] or ""
                 local lab = rv[1] or ""
-                fs:SetText(format("|cff8a93a6%s|r |cffc8a95b%s|r |cff6b7484· %s|r", lab, nm, loc))
+                fs:SetText(format((_G.DF_NS.VisualComp.Code("8a93a6") .. "%s|r " .. _G.DF_NS.VisualComp.Code("c8a95b") .. "%s|r " .. _G.DF_NS.VisualComp.Code("6b7484") .. "· %s|r"), lab, nm, loc))
                 fs:Show()
             end
             paintFromTo(f.fromFS, fromRow)
@@ -4693,7 +4850,7 @@ local function PaintRight(p)
                         rf.itName:ClearAllPoints()
                         rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
                         rf.itName:SetText(ItemName(showItem))
-                        rf.itName:SetTextColor(ir, ig, ib)
+                        rf.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(ir, ig, ib))
                         rf.itBtn:Show()
                         rf.itName:Show()
                         PlaceHover(rf.nhb, rf.itName, showItem)
@@ -4724,7 +4881,7 @@ local function PaintRight(p)
                             rf.itName:ClearAllPoints()
                             rf.itName:SetPoint("LEFT", rf.itBtn, "RIGHT", 4, 0)
                             rf.itName:SetText(ItemName(dnum))
-                            rf.itName:SetTextColor(dr, dg, db)
+                            rf.itName:SetTextColor(_G.DF_NS.VisualComp.RGB(dr, dg, db))
                             rf.itBtn:Show()
                             rf.itName:Show()
                             PlaceHover(rf.nhb, rf.itName, dnum)
@@ -4815,7 +4972,7 @@ local function PaintRight(p)
                             r.nm:SetPoint("LEFT", r.btn, "RIGHT", 5, 0)
                             r.nm:SetWidth(colW - 21)
                             r.nm:SetText(skd2[2] or "")
-                            r.nm:SetTextColor(1, 0.82, 0)
+                            r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
                             r.nm:Show()
                             if r.hb then
                                 local hw = r.nm.GetStringWidth and (r.nm:GetStringWidth() or 0) or 0
@@ -4829,9 +4986,9 @@ local function PaintRight(p)
                                         GameTooltip:ClearLines()
                                         GameTooltip:AddLine(skd2[2] or "", 1, 1, 1)
                                         if skd2[4] and skd2[4] ~= "" then
-                                            GameTooltip:AddLine(skd2[4], 0.85, 0.85, 0.85, true)
+                                            _G.DF_NS.VisualComp.AddLine(GameTooltip, skd2[4], 0.85, 0.85, 0.85, true)
                                         end
-                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]), 0.55, 0.55, 0.55)
+                                        GameTooltip:AddLine("技能 #" .. tostring(skd2[1]),_G.DF_NS.VisualComp.RGB( 0.55, 0.55, 0.55))
                                         GameTooltip:Show()
                                     end
                                 end)
@@ -4925,7 +5082,7 @@ local function PaintRight(p)
                             m.nm:ClearAllPoints()
                             m.nm:SetPoint("LEFT", m.btn, "RIGHT", 4, 0)
                             m.nm:SetText(ItemName(mid))
-                            m.nm:SetTextColor(mr, mg, mb)
+                            m.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(mr, mg, mb))
                             m.nm:Show()
                             PlaceHover(m.hb, m.nm, mid)
                             m.cnt:ClearAllPoints()
@@ -4981,7 +5138,7 @@ local function PaintRight(p)
                             q.nm:ClearAllPoints()
                             q.nm:SetPoint("LEFT", q.btn, "RIGHT", 4, 0)
                             q.nm:SetText(ItemName(qid))
-                            q.nm:SetTextColor(qr, qg, qb)
+                            q.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
                             q.nm:Show()
                             PlaceHover(q.hb, q.nm, qid)
                             if qcnt and qcnt > 0 then
@@ -5040,7 +5197,7 @@ local function PaintRight(p)
                 c.rnm:ClearAllPoints()
                 c.rnm:SetPoint("LEFT", c.rbtn, "RIGHT", 4, 0)
                 c.rnm:SetText(ItemName(cd.rareid))
-                c.rnm:SetTextColor(rr2, rg2, rb2)
+                c.rnm:SetTextColor(_G.DF_NS.VisualComp.RGB(rr2, rg2, rb2))
                 c.rbtn:Show()
                 c.rnm:Show()
                 PlaceHover(c.rhb, c.rnm, cd.rareid)
@@ -5453,6 +5610,41 @@ ns.ClassBiome = {
             7506, 9418, 9446, 17733, 18388, 18537, 275700,
         } },
     },
+    utilities = {
+        { key = "speed", cn = "移动速度", kw = { "移动速度", "奔跑速度", "坐骑速度", "游泳速度" }, items = {
+                2042, 2820, 4984, 6321, 6693, 7391, 10724, 11122, 13505, 18410, 20048, 20049,
+                20050, 20051, 20052, 20053, 20054, 20091, 20092, 20093, 20094, 20095, 20096, 20100,
+                20101, 20102, 20109, 20110, 20111, 20112, 20113, 20114, 20121, 20122, 20123, 20127,
+                20128, 20129, 20154, 20155, 20156, 20157, 20159, 20160, 20161, 20162, 20167, 20168,
+                20169, 20170, 20181, 20182, 20183, 20185, 20186, 20187, 20188, 20189, 20199, 20200,
+                20201, 20202, 20208, 20209, 20210, 20211, 251533, 251534, 274648, 276895, 277844, 278211,
+                278316, 278975, 279861, 279862, 279891, 280074, 281598, 282631, 284266, 285089, 287010, 287043,
+        } },
+        { key = "water", cn = "水下与游泳", kw = { "水下", "游泳", "呼吸" }, items = {
+                7052, 9452, 10506, 18411, 19979, 21526, 260308, 273084, 284699, 286646, 286998,
+        } },
+        { key = "stealth", cn = "潜行", kw = { "潜行" }, items = {
+                7953, 8197, 10625, 13385, 20255, 22003, 226829, 226831, 226851, 274042, 278480, 278503,
+                279488,
+        } },
+        { key = "detect", cn = "侦测潜行", kw = { "侦测", "察觉" }, items = {
+                6319, 10501, 16397, 16448, 16496, 16555, 18313, 19998, 22863, 23280, 272464, 272520,
+                272614, 272709, 272757, 273368, 273377, 273382, 273391, 273399, 273411, 273419, 275671, 276877,
+                278419,
+        } },
+        { key = "prof", cn = "专业技能", kw = { "钓鱼技能", "采矿技能", "草药学技能", "剥皮技能", "锻造技能", "制皮技能", "裁缝技能", "附魔技能", "炼金技能", "工程学技能", "烹饪技能", "急救技能" }, items = {
+                5444, 6365, 6367, 7349, 7996, 10542, 10919, 12225, 12709, 19022, 19969, 19970,
+                19972, 269716, 275028, 282655, 284400, 285094,
+        } },
+        { key = "wskill", cn = "武器技能", kw = { "技能提高" }, items = {
+                4548, 7951, 9414, 12775, 13056, 20005, 21126, 274929, 275669, 276102, 278477, 280016,
+                280988, 286616,
+        } },
+        { key = "cc", cn = "控制抗性", kw = { "击中的几率降低" }, items = {
+                1155, 6723, 10837, 11726, 12556, 17739, 17759, 18425, 19986, 22257, 270095, 273645,
+                273820, 278236, 278259, 278436, 278504, 278944, 278965, 280081, 280213,
+        } },
+    },
 }
 end
 do
@@ -5487,7 +5679,7 @@ local SUB_STEP = 78
 local VP_Y = 74
 local VP_H = 546
 
-local SUBLABEL = { "地形物品", "区域查询", "区域专属", "生物类型" }
+local SUBLABEL = { "地形物品", "区域查询", "区域专属", "生物类型", "功能装备" }
 local ZFLAB = { "东部王国", "卡利姆多", "副本", "战场" }
 
 local function DB()
@@ -5511,6 +5703,9 @@ local function DB()
     if type(s.biomeCrSlot) ~= "number" or s.biomeCrSlot < 1 then s.biomeCrSlot = 1 end
     if type(s.biomeCrEff) ~= "number" or s.biomeCrEff < 1 or s.biomeCrEff > 6 then s.biomeCrEff = 1 end
     if type(s.biomeCr) ~= "number" or s.biomeCr < 1 or s.biomeCr > nCr then s.biomeCr = 1 end
+    local nUtil = (type(D.utilities) == "table") and #D.utilities or 0
+    if type(s.biomeUtil) ~= "number" or s.biomeUtil < 1 or s.biomeUtil > nUtil then s.biomeUtil = 1 end
+    if type(s.biomeUtilSlot) ~= "number" or s.biomeUtilSlot < 1 then s.biomeUtilSlot = 1 end
     return s
 end
 
@@ -5739,7 +5934,7 @@ local function NewObj(parent)
     return o
 end
 
-local function Btn(parent, text, w, h, size)
+local function Btn(parent, text, w, h, size, dropdown)
     BI.btnsN = BI.btnsN + 1
     local o = BI.btns[BI.btnsN]
     if not o then
@@ -5747,6 +5942,7 @@ local function Btn(parent, text, w, h, size)
         o.bt = NewButton(parent or BI.ch, text, w, h, size or 12)
         BI.btns[BI.btnsN] = o
     else
+        if o.dropdown and not dropdown and ns.ForeverSkin then ns.ForeverSkin.Dropdown(o.bt, false) end
         o.bt:SetParent(parent or BI.ch)
         o.bt:ClearAllPoints()
         o.bt:SetSize(w, h)
@@ -5762,24 +5958,78 @@ local function Btn(parent, text, w, h, size)
             end
         end
     end
+    o.dropdown = dropdown
     o.bt:Show()
     return o.bt
 end
 
-local PaintItems, PaintZones, PaintZoneitems, PaintCreatures
+local PaintItems, PaintZones, PaintZoneitems, PaintCreatures, PaintUtilities
+
+local BUILD_BUDGET_MS = 4
+local SYNC_DRAW_MAX = 100
+
+local function CancelBuild()
+    local b = BI.build
+    if not b then return end
+    BI.build = nil
+    if b.timer then
+        if b.timer.Cancel then b.timer:Cancel() end
+    end
+end
+
+local function StartBuild(jobs, onDone)
+    CancelBuild()
+    local st = { idx = 0, jobs = jobs, onDone = onDone }
+    st.alive = function() return BI.build == st end
+    BI.build = st
+    BI.buildGen = (BI.buildGen or 0) + 1
+    st.gen = BI.buildGen
+    local function step()
+        if BI.build ~= st then return end
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while st.idx < #st.jobs do
+            if BI.build ~= st then return end
+            local idx = st.idx + 1
+            local job = st.jobs[idx]
+            local okJob, res = pcall(job or function() end)
+            if job and okJob and res == false then break end
+            st.idx = idx
+            if debugprofilestop and (debugprofilestop() - t0) > BUILD_BUDGET_MS then break end
+        end
+        if BI.build ~= st then return end
+        if st.idx >= #st.jobs then
+            BI.build = nil
+            if st.onDone then pcall(st.onDone) end
+            return
+        end
+        if C_Timer and C_Timer.After then
+            st.timer = C_Timer.After(0, step)
+        else
+            step()
+        end
+    end
+    if C_Timer and C_Timer.After then
+        st.timer = C_Timer.After(0, step)
+    else
+        step()
+    end
+end
 
 Paint = function(keep, again)
+    CancelBuild()
+    if not keep then BI.pendingScroll = nil end
     local db = DB()
     local sv = keep and BI.sc and BI.sc:GetVerticalScroll() or 0
     HideAll()
     if db.biomeSub == 1 then PaintItems(db)
     elseif db.biomeSub == 2 then PaintZones(db)
     elseif db.biomeSub == 3 then PaintZoneitems(db)
-    else PaintCreatures(db) end
+    elseif db.biomeSub == 4 then PaintCreatures(db)
+    else PaintUtilities(db) end
     if keep and BI.sc and sv > 0 then
+        BI.pendingScroll = sv
         local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
-        if sv > mx then sv = mx end
-        BI.sc:SetVerticalScroll(sv)
+        BI.sc:SetVerticalScroll(math.min(sv, mx))
     end
     for i = 1, #SUBLABEL do
         local bt = BI.subBtns and BI.subBtns[i]
@@ -5787,6 +6037,7 @@ Paint = function(keep, again)
     end
     if not again and C_Timer and C_Timer.After then
         C_Timer.After(0, function()
+            if BI.build then return end
             if BI.shown and BI.built then Paint(true, true) end
         end)
     end
@@ -5835,7 +6086,7 @@ local function TextAt(x, y, w, size, col, txt, justify)
             if ok and type(f) == "string" then flags = f end
         end
         fs:SetFont(face, size or 12, flags)
-        fs:SetTextColor(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1))
         fs:SetJustifyH(justify or "LEFT")
     end
     o.frame:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", x, -y)
@@ -6030,14 +6281,14 @@ PaintItems = function(db)
                     meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
                 end
                 s.meta = s.meta or MakeFS(btn, 12, C_DIM, "LEFT")
-                s.meta:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                s.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
                 s.meta:ClearAllPoints()
                 s.meta:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -(TDY + LH))
                 s.meta:SetWordWrap(false)
                 s.meta:SetJustifyH("LEFT")
                 s.meta:Show(); s.meta:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-                s.nm:SetTextColor(r, g, bb)
+                s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
                 s.nm:ClearAllPoints()
                 s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -TDY)
                 s.nm:SetWidth(CW - PADX - 8)
@@ -6056,7 +6307,7 @@ PaintItems = function(db)
                         fs = MakeFS(btn, 14, C_GREEN, "LEFT")
                         s.effs[j] = fs
                     end
-                    fs:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
                     fs:SetWidth(TW)
                     fs:SetWordWrap(true)
                     fs:ClearAllPoints()
@@ -6249,12 +6500,13 @@ PaintZones = function(db)
         x = x + want + GAP
     end
     local lvlab = "等级：" .. LVLABEL[lvIdx]
-    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14)
+    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14, true)
     local lw = (lbt.GetFontString and lbt:GetFontString() and lbt:GetFontString():GetStringWidth() or 0) + 30
     if lw < 24 then lw = 24 end
     lbt:SetSize(lw, 24)
     lbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw, 0)
     SetButtonSelected(lbt, lvIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(lbt) end
     lbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -6277,12 +6529,13 @@ PaintZones = function(db)
     for i = 1, #D.biomes do TFLAB[#TFLAB + 1] = D.biomes[i].cn or ("地形" .. i) end
     if tfIdx < 1 or tfIdx > #TFLAB then tfIdx = 1 end
     local tflab = "地形：" .. TFLAB[tfIdx]
-    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14)
+    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14, true)
     local tw = (tbt.GetFontString and tbt:GetFontString() and tbt:GetFontString():GetStringWidth() or 0) + 30
     if tw < 24 then tw = 24 end
     tbt:SetSize(tw, 24)
     tbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw - GAP - tw, 0)
     SetButtonSelected(tbt, tfIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(tbt) end
     tbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -6419,9 +6672,9 @@ PaintZones = function(db)
         s.lv:SetJustifyH("RIGHT")
         s.lv:Show(); s.lv:SetText(r[3] or "—")
         if r[3] then
-            s.lv:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+            s.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
         else
-            s.lv:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            s.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
         local parts = {}
         for t in string.gmatch(r[2] or "", "[^,]+") do
@@ -6510,7 +6763,7 @@ PaintZoneitems = function(db)
         local q = ItemQual(z[1]) or 1
         local r, g, b = QualColor(q)
         s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-        s.nm:SetTextColor(r, g, b)
+        s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
         s.nm:ClearAllPoints()
         s.nm:SetPoint("LEFT", btn, "LEFT", 44, 0)
         s.nm:SetWidth(150)
@@ -6546,22 +6799,37 @@ PaintZoneitems = function(db)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
 end
 
-local function TipEffect(id, tipword)
+local function TipKeyword(kws, id)
+    if type(kws) ~= "table" or #kws == 0 then return nil end
     if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
     local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
     if not ok or type(t) ~= "table" then return nil end
-    local lines = t.lines or {}
-    local fallback = nil
-    for i = 1, #lines do
-        local s = lines[i] and lines[i].leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
-                if not fallback then fallback = s end
-                if tipword and string.find(s, tipword, 1, true) then return s end
+    local wantDown = false
+    for w = 1, #kws do
+        if string.find(kws[w], "降低", 1, true) then wantDown = true end
+    end
+    local out = {}
+    for i = 1, #(t.lines or {}) do
+        local line = t.lines[i]
+        local txt = line and line.leftText or ""
+        if txt ~= "" and not string.find(txt, "正在获取", 1, true) then
+            local hit = false
+            for w = 1, #kws do
+                if string.find(txt, kws[w], 1, true) then hit = true break end
+            end
+            if hit and not wantDown then
+                if string.find(txt, "降低", 1, true) and not string.find(txt, "提高", 1, true) then
+                    hit = false
+                end
+            end
+            if hit then
+                out[#out + 1] = txt
+                if #out >= 4 then break end
             end
         end
     end
-    return fallback
+    if #out == 0 then return nil end
+    return table.concat(out, "\n")
 end
 
 local function CreatureSorted(ids)
@@ -6594,27 +6862,6 @@ local function SlotGroup(id)
     return head
 end
 
-local function EffGroup(id)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return 0 end
-    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
-    for _, ln in ipairs(t.lines or {}) do
-        local s = ln and ln.leftText or ""
-        if s ~= "" then
-            if string.find(s, "使用：", 1, true) then hasUse = true end
-            if string.find(s, "击中时可能", 1, true) then hasProc = true end
-            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
-            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
-        end
-    end
-    if hasUse then return 4 end
-    if hasProc then return 5 end
-    if hasSD then return 3 end
-    if hasAP then return 2 end
-    return 6
-end
-
 local function CrSlotList()
     local out = { "全部" }
     local seen = {}
@@ -6634,6 +6881,254 @@ local function CrSlotList()
         return a < b
     end)
     return out
+end
+
+PaintUtilities = function(db)
+    local list = D.utilities
+    if type(list) ~= "table" or #list == 0 then return end
+    local ci = db.biomeUtil or 1
+    if ci < 1 or ci > #list then ci = 1 end
+    local c = list[ci]
+    local GAP = 8
+    local x = 0
+    local y = 0
+    for i = 1, #list do
+        local lab = list[i].cn or ""
+        local bt = Btn(BI.top or BI.ch, lab, 60, 24, 14)
+        local want = (bt.GetFontString and bt:GetFontString() and bt:GetFontString():GetStringWidth() or 0) + 18
+        if want < 24 then want = 24 end
+        bt:SetSize(want, 24)
+        bt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", x, 0)
+        SetButtonSelected(bt, i == ci, "tab")
+        bt.__i = i
+        bt:SetScript("OnClick", function(self)
+            local d = DB()
+            d.biomeUtil = self.__i
+            Paint()
+            if ns.PlaySound then ns.PlaySound(1) end
+        end)
+        x = x + want + GAP
+    end
+    local SLOTS = CrSlotList()
+    local slotIdx = db.biomeUtilSlot or 1
+    if slotIdx < 1 or slotIdx > #SLOTS then slotIdx = 1 end
+    local slab = "部位：" .. SLOTS[slotIdx]
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14, true)
+    local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
+    if sw < 24 then sw = 24 end
+    sbt:SetSize(sw, 24)
+    sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - sw, 0)
+    SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sbt) end
+    sbt:SetScript("OnClick", function(self)
+        if not (ns.hui and ns.hui.ShowMenu) then return end
+        local items = {}
+        for i = 1, #SLOTS do
+            local idx = i
+            items[#items + 1] = {
+                text = SLOTS[i],
+                func = function()
+                    local d = DB()
+                    d.biomeUtilSlot = idx
+                    Paint()
+                    if ns.PlaySound then ns.PlaySound(1) end
+                end,
+            }
+        end
+        ns.hui.ShowMenu(items, { owner = self })
+    end)
+    local wantSlot = (slotIdx > 1) and SLOTS[slotIdx] or nil
+    local all = CreatureSorted(c.items or {})
+    local sorted = {}
+    for i = 1, #all do
+        local id = all[i][1]
+        if not wantSlot or SlotGroup(id) == wantSlot then
+            sorted[#sorted + 1] = all[i]
+        end
+    end
+
+    local COLS = 3
+    local CW = math.floor((W - (COLS - 1) * GAP) / COLS)
+    local TDY = 6
+    local LH = 18
+    local TW = CW - 46 - 8
+    local hs, effs = {}, {}
+    local rowsN = math.ceil(#sorted / COLS)
+    local y0 = y
+    local jobs = {}
+    local pending = #sorted
+    local function Layout()
+        local acc = y0
+        for row = 1, rowsN do
+            local rowH = 0
+            for col = 1, COLS do
+                local i = (row - 1) * COLS + col
+                local hh = hs[i] or 62
+                if hh > rowH then rowH = hh end
+            end
+            jobs[#jobs + 1] = { row = row, cy = acc }
+            acc = acc + rowH + GAP
+        end
+        SetCh(acc + 8)
+    end
+    local function BuildRow(job)
+        local cy = job.cy
+        local rowH = 0
+        for col = 1, COLS do
+            local i = (job.row - 1) * COLS + col
+            local hh = hs[i] or 62
+            if hh > rowH then rowH = hh end
+        end
+        for col = 1, COLS do
+            local i = (job.row - 1) * COLS + col
+            local id = sorted[i] and sorted[i][1]
+            if id then
+                local cx = (col - 1) * (CW + GAP)
+                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
+                btn.__id = id
+                SetItemTip(btn)
+                local sub = Sub(btn)
+                HideSubs(sub)
+                sub.ic = sub.ic or btn:CreateTexture(nil, "ARTWORK")
+                sub.ic:SetSize(32, 32)
+                sub.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(sub.ic) end
+                sub.ic:ClearAllPoints()
+                sub.ic:SetPoint("TOPLEFT", btn, "TOPLEFT", 8, -TDY)
+                sub.ic:Show(); sub.ic:SetTexture(ItemIcon(id))
+                local q = ItemQual(id) or 1
+                local r, g, bb = QualColor(q)
+                local slot = (DG.ItemMeta and DG.ItemMeta(id)) or ""
+                local ilvl = ItemLevel(id)
+                local meta = slot
+                if ilvl and ilvl > 0 then
+                    meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
+                end
+                sub.sl = sub.sl or MakeFS(btn, 12, C_DIM, "LEFT")
+                sub.sl:ClearAllPoints()
+                sub.sl:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH))
+                sub.sl:SetWordWrap(false)
+                sub.sl:SetJustifyH("LEFT")
+                sub.sl:Show(); sub.sl:SetText(meta)
+                sub.nm = sub.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
+                sub.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
+                sub.nm:ClearAllPoints()
+                sub.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -TDY)
+                sub.nm:SetWidth(CW - 54)
+                sub.nm:SetWordWrap(false)
+                sub.nm:Show(); sub.nm:SetText(ItemName(id))
+                sub.ef = sub.ef or MakeFS(btn, 14, C_GREEN, "LEFT")
+                sub.ef:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
+                sub.ef:SetWidth(TW)
+                sub.ef:SetWordWrap(true)
+                sub.ef:ClearAllPoints()
+                sub.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
+                sub.ef:Show(); sub.ef:SetText(effs[i] or "查看客户端物品详情")
+            end
+        end
+    end
+    local measure = {}
+    for i = 1, #sorted do
+        measure[#measure + 1] = i
+    end
+    local mi = 0
+    local allJobs = {}
+    local function MeasureChunk()
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while mi < #measure do
+            mi = mi + 1
+            local idx = measure[mi]
+            local id = sorted[idx][1]
+            local eff = TipKeyword(c.kw, id) or "查看客户端物品详情"
+            effs[idx] = eff
+            hs[idx] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
+            pending = pending - 1
+            if debugprofilestop and (debugprofilestop() - t0) > BUILD_BUDGET_MS then break end
+        end
+        if mi >= #measure then
+            Layout()
+            for r = 1, #jobs do
+                local job = jobs[r]
+                allJobs[#allJobs + 1] = function()
+                    if not (BI.build and BI.build.alive and BI.build.alive()) then return end
+                    BuildRow(job)
+                end
+            end
+            return true
+        end
+        return false
+    end
+    if #sorted == 0 then
+        SetCh(y0 + 8)
+        return
+    end
+    local keepScroll = BI.pendingScroll
+    BI.pendingScroll = nil
+    if #sorted <= SYNC_DRAW_MAX then
+        for i = 1, #measure do
+            local idx = measure[i]
+            local id = sorted[idx][1]
+            local eff = TipKeyword(c.kw, id) or "查看客户端物品详情"
+            effs[idx] = eff
+            hs[idx] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
+        end
+        Layout()
+        for r = 1, #jobs do
+            BuildRow(jobs[r])
+        end
+        if BI.sc and keepScroll and keepScroll > 0 then
+            local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
+            BI.sc:SetVerticalScroll(math.min(keepScroll, mx))
+        end
+        return
+    end
+    table.insert(allJobs, 1, MeasureChunk)
+    StartBuild(allJobs, function()
+        if BI.sc and keepScroll and keepScroll > 0 then
+            local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
+            BI.sc:SetVerticalScroll(math.min(keepScroll, mx))
+        end
+    end)
+end
+
+local function TipEffect(id, tipword)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return nil end
+    local lines = t.lines or {}
+    local fallback = nil
+    for i = 1, #lines do
+        local s = lines[i] and lines[i].leftText or ""
+        if s ~= "" and not string.find(s, "正在获取", 1, true) then
+            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
+                if not fallback then fallback = s end
+                if tipword and string.find(s, tipword, 1, true) then return s end
+            end
+        end
+    end
+    return fallback
+end
+
+local function EffGroup(id)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return 0 end
+    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
+    for _, ln in ipairs(t.lines or {}) do
+        local s = ln and ln.leftText or ""
+        if s ~= "" then
+            if string.find(s, "使用：", 1, true) then hasUse = true end
+            if string.find(s, "击中时可能", 1, true) then hasProc = true end
+            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
+            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+        end
+    end
+    if hasUse then return 4 end
+    if hasProc then return 5 end
+    if hasSD then return 3 end
+    if hasAP then return 2 end
+    return 6
 end
 
 PaintCreatures = function(db)
@@ -6668,12 +7163,13 @@ PaintCreatures = function(db)
     local effIdx = db.biomeCrEff or 1
     if effIdx < 1 or effIdx > #EFFLAB then effIdx = 1 end
     local elab = "特效：" .. EFFLAB[effIdx]
-    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14)
+    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14, true)
     local ew = (ebt.GetFontString and ebt:GetFontString() and ebt:GetFontString():GetStringWidth() or 0) + 30
     if ew < 24 then ew = 24 end
     ebt:SetSize(ew, 24)
     ebt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew, 0)
     SetButtonSelected(ebt, effIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(ebt) end
     ebt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -6692,12 +7188,13 @@ PaintCreatures = function(db)
         ns.hui.ShowMenu(items, { owner = self })
     end)
     local slab = "部位：" .. SLOTS[slotIdx]
-    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14)
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14, true)
     local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
     if sw < 24 then sw = 24 end
     sbt:SetSize(sw, 24)
     sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew - GAP - sw, 0)
     SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sbt) end
     sbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -6786,14 +7283,14 @@ PaintCreatures = function(db)
                 s.sl:SetJustifyH("LEFT")
                 s.sl:Show(); s.sl:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-                s.nm:SetTextColor(r, g, bb)
+                s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
                 s.nm:ClearAllPoints()
                 s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -TDY)
                 s.nm:SetWidth(CW - 54)
                 s.nm:SetWordWrap(false)
                 s.nm:Show(); s.nm:SetText(ItemName(id))
                 s.ef = s.ef or MakeFS(btn, 14, C_GREEN, "LEFT")
-                s.ef:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                s.ef:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
                 s.ef:ClearAllPoints()
                 s.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
                 s.ef:SetWidth(TW)

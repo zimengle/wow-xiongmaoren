@@ -1,9 +1,11 @@
 
 LueurCharDB = {
 ["nodeSwitchYards"] = 15,
-["bodyShift"] = 0,
+["profile"] = 1,
 ["nodeSwitch"] = false,
 ["bodyScale"] = 100,
+["nodeSwitchRest"] = true,
+["otherReadables"] = false,
 ["categories"] = {
 ["chest"] = true,
 ["bobber"] = true,
@@ -12,7 +14,5 @@ LueurCharDB = {
 ["quest"] = true,
 ["herb"] = true,
 },
-["otherReadables"] = false,
-["nodeSwitchRest"] = true,
-["profile"] = 1,
+["bodyShift"] = 0,
 }

@@ -188,7 +188,8 @@ function LH.HelpWeek(add)
 end
 function LH.Available()
     local d = LY.DB()
-    return d.on and d.helper and not queued() and (LH.PopOn() and not ns.QuietToday() or d.autoHelp == true or LH.autoAll)
+    return d.on and d.helper and not queued() and LH.InviteRoom() > 0
+        and (LH.PopOn() and not ns.QuietToday() or d.autoHelp == true or LH.autoAll)
 end
 LY.AddFields(function(t, scope)
     if LH.Available() then t.hp = 1 end
@@ -341,7 +342,7 @@ local function watch(p)
         if c and c.sent and not c.miss then res("t") end
         LH.SetResult(false, text)
     end
-    -- 刚换图时给迟到的心跳留机会，点名不会重置本轮倒计时。
+    -- 首发时没有可点名的帮手，才需要等迟到的心跳。
     if p.broadcast then
         local function supplement()
             if not canSend(p) or p.names then return end
@@ -361,7 +362,7 @@ end
 LH.Watch = watch
 
 -- 求助走公会与已选择的公共频道。首次开启公共频道时，只补发尚未过期的请求。
-function LH.Request(z)
+function LH.Request(z, initialBatch)
     local st, txt = LH.AlreadyMoved(z, z ~= nil)
     if st then return false, st, txt end
     local why = LH.Blocked()
@@ -432,6 +433,9 @@ function LH.Request(z)
                 end
             end })
     end
+    -- 广播和点名用同一个请求号，同一位帮手只处理一次。
+    local _, detail = LH.Supplement(pending, true, initialBatch)
+    if detail then return true, nil, detail end
     if not pending.sent then
         return true, nil, L("正在重试发送换层求助，请稍候。", "Retrying the request. Please wait.")
     end
@@ -489,15 +493,16 @@ local function sendBatch(p, batch)
     return string.format(L("已请 %s 拉你，收到邀请后请手动点「接受」。", "Asked %s. Click Accept when invited."), LH.WaitingFor(p))
 end
 
-function LH.Supplement(p)
+function LH.Supplement(p, immediate, batch)
     if not canSend(p) or p.names then return false end
-    local rc = LH.HelpWeek() >= 5
-    local list = LH.Candidates(p.z, p.xset, rc)
-    local batch = pickBatch(list, p.far, p.z, rc)
+    if not batch then
+        local rc = not immediate and LH.HelpWeek() >= 5
+        batch = pickBatch(LH.Candidates(p.z, p.xset, rc), p.far, p.z, rc)
+    end
     if #batch == 0 then return false end
     local text = sendBatch(p, batch)
-    LY.Flash(text)
-    return true
+    if not immediate then LY.Flash(text) end
+    return true, text
 end
 
 function LH.AskChain(list, far, z)
@@ -508,11 +513,10 @@ function LH.AskChain(list, far, z)
     local batch = pickBatch(list, far, z)
     if #batch == 0 then return nil, "nobody" end
     if z and #batch == LH.BATCH_MAX and #LH.Candidates(z) > LH.BATCH_MAX then
-        local ok, reason, detail = LH.Request(z)
+        local ok, reason, detail = LH.Request(z, batch)
         if not ok then return nil, reason, detail end
         LH.pending.far = far
-        return L("该层帮手", "helpers on that layer"), nil, detail or
-            string.format(L("已向该层广播，%d 秒无人认领将并行点名。", "Broadcast sent. Asking helpers in parallel after %ds if unclaimed."), LH.BATCH_DELAY)
+        return LH.WaitingFor(LH.pending) or L("该层帮手", "helpers on that layer"), nil, detail
     end
     local m, myZ = LY.Mine()
     local p = { m=m, from=myZ, z=z, n=nonce(), t=now(), hop=true }
@@ -889,6 +893,32 @@ LY.OnEvent("GROUP_ROSTER_UPDATE", function()
 end)
 
 -- ---------- 帮手侧 ----------
+-- 未答复的邀请预留一个位置。刚进队的玩家只算一次，离队后立即释放。
+-- 只有自己带队且队友全是本轮拉来的求助者，才允许组队后继续自动拉人。
+function LH.InviteRoom()
+    local grouped = IsInGroup and IsInGroup()
+    local raid = grouped and IsInRaid and IsInRaid()
+    local size = grouped and (GetNumGroupMembers and GetNumGroupMembers() or 0) or 1
+    local reserved, joined, t = 0, 0, now()
+    for name, inv in pairs(LY.invited) do
+        if t - inv.t >= LH.ACCEPT_WIN then
+            LY.invited[name] = nil
+        elseif grouped and LY.InMyGroup(name) then
+            inv.joined = true
+            if inv.hop then joined = joined + 1 end
+        elseif inv.joined then
+            LY.invited[name] = nil
+        else
+            reserved = reserved + 1
+        end
+    end
+    if raid or size < 1 then return 1, false end -- 保留已有的手动单人邀请
+    local free = math.max(0, 5 - size - reserved)
+    local own = not grouped or (size > 1 and joined == size - 1 and UnitIsGroupLeader and UnitIsGroupLeader("player"))
+    return free, own and free > 0
+end
+LY.OnEvent("GROUP_ROSTER_UPDATE", LH.InviteRoom)
+
 function LH.SetHelper(on)
     local d = LY.DB()
     d.helper = on and true or false
@@ -915,9 +945,9 @@ end
 
 function LH.AutoInvite(n)
     local p = LH.popups[n]
-    if IsInGroup and IsInGroup() then LH.popups[n] = nil; return false end
-    if not p or not LH.CanHelp(p.any) then return false end
-    if LY.InCombat() or LY.InInstance() then return LH.ShowPopup(n) end
+    if not p then return false end
+    local _, auto = LH.InviteRoom()
+    if not auto or not LH.CanHelp(p.any) then LH.popups[n] = nil; return false end
     if now() - (p.t or 0) > LY.ASK_FRESH then LH.popups[n] = nil; return false end
     if LY.DB().autoHelp ~= true and not LH.autoAll then return LH.AskHelp(n) end
     local ok = LH.HelpInvite(n)
@@ -936,7 +966,7 @@ function LH.AskHelp(n)
     end
     if ns.QuietToday and ns.QuietToday() then return LH.ShowPopup(n) end
     local r = LY.AskOnce("autoHelp", {
-        text = string.format(L("%s 想换到你这层。以后单人时，收到公会和同图玩家的换层求助都自动邀请吗？", "%s wants to join your layer. Auto-invite guild and public requests when solo?"), tostring(p.from)),
+        text = string.format(L("%s 想换到你这层。以后单人时，自动邀请同批求助的公会和同图玩家吗？最多 4 人。", "%s wants to join your layer. When solo, automatically invite up to 4 players who request help through your guild or map channel?"), tostring(p.from)),
         yes = L("以后都直接拉", "Always invite"), no = L("每次问我", "Ask me each time"),
         onYes = function() LH.AutoInvite(n) end,
         onNo = fallback, onClose = fallback,
@@ -982,12 +1012,16 @@ LY.handlers.R = function(t, s, via, sender)
     if LH.seenReq[t.n] then return end
     LH.seenReq[t.n] = now()
     for k, at in pairs(LH.seenReq) do if now() - at > 600 then LH.seenReq[k] = nil end end
+    local free, auto = LH.InviteRoom()
+    if free == 0 or LY.invited[s] or LY.InMyGroup(s) then return end
     if t.to ~= nil then
         if now() - (LH.askedBy[s] or -1e9) < LH.REASK then return end
         LH.askedBy[s] = now()
     end
-    if t.to == nil and (IsInGroup and IsInGroup() or queued()) then
-        LY.Log("收到群发求助 from=" .. tostring(s) .. "：我在队伍里 / 排队中，不打扰")
+    local ah = LY.DB().autoHelp
+    local grouped = IsInGroup and IsInGroup()
+    if t.to == nil and (grouped and not (auto and (LH.autoAll or ah)) or queued()) then
+        LY.Log("收到群发求助 from=" .. tostring(s) .. "：普通队伍或排队中，不打扰")
         return
     end
     local c, p = LH.ctx, LH.pending
@@ -1005,10 +1039,9 @@ LY.handlers.R = function(t, s, via, sender)
     end
     LY.Log("收到求助 from=" .. tostring(s) .. " via=" .. tostring(via) .. (t.to and " 点名我" or "") .. (any and " 别图" or "") .. " 能帮=" .. tostring(can))
     local delay = math.random() * 1.5
-    local ah = LY.DB().autoHelp
-    local fn = (can and not (IsInGroup and IsInGroup()) and (LH.autoAll or ah or ah == nil and not ng)) and LH.AutoInvite or LH.ShowPopup
+    local fn = (can and auto and (LH.autoAll or ah or not grouped and ah == nil and not ng)) and LH.AutoInvite or LH.ShowPopup
     if fn == LH.ShowPopup then delay = LH.POP_DELAY + delay end
-    LH.popups[t.n] = { from = s, full = sender, q = tonumber(t.q), t = now() + delay, any = any, ng = ng, hn = tonumber(t.hn) }
+    LH.popups[t.n] = { from = s, full = sender, q = tonumber(t.q), t = now() + delay, any = any, ng = ng, hn = tonumber(t.hn), hop = true }
     if C_Timer and C_Timer.After then C_Timer.After(delay, function() fn(t.n) end) else fn(t.n) end
 end
 LY.handlers.C = function(t, s, via)
@@ -1029,7 +1062,12 @@ LY.handlers.D = function(t, s)
     local who
     for k in ((t.n or "") .. "," .. (t.ns or "")):gmatch("[^,]+") do
         if LH.popups[k] then LH.popups[k] = nil; LH.HidePopup(k) end
-        if LH.myInvites and LH.myInvites[k] then who = LH.myInvites[k]; LH.myInvites[k] = nil end
+        if LH.myInvites and LH.myInvites[k] then
+            who = LH.myInvites[k]
+            LH.myInvites[k] = nil
+            local inv = LY.invited[who]
+            if inv and inv.n == k and not LY.InMyGroup(who) then LY.invited[who] = nil end
+        end
     end
     if s then
         for k, q in pairs(LH.popups) do
@@ -1055,24 +1093,31 @@ end
 function LH.HelpInvite(n)
     local p = LH.popups[n]
     if not p then return false end
+    local free, auto = LH.InviteRoom()
+    if free == 0 then return false end
     LH.popups[n] = nil
+    if LY.invited[p.from] or LY.InMyGroup(p.from) then LH.HidePopup(n); return false end
     if LH.pending and LH.pending.hop and now() - LH.pending.t < LH.JOIN_WIN and not LH.pending.joinedAt then
         LY.Log("跳过邀请 " .. tostring(p.from) .. "：我自己正在等别人拉")
         LH.HidePopup(n)
         return false
     end
-    local to = "WHISPER:" .. (p.full or p.from)
-    local cm = LY.Encode("C", { n = n, h = me() })
-    if not LY._rawSend(to, cm) then LY.Queue(to, cm, true) end
     local ok = LY.Invite(p.full or p.from)
     if ok then
         LH.helped[#LH.helped + 1] = now()
         LH.helpLog[#LH.helpLog + 1] = now()
         local who = tostring(p.from or "?"):gsub("%-.*$", "")
+        LY.invited[who] = { t = now(), n = n, hop = auto and p.hop }
+        -- 同一个人可能换了请求号再求助，不能等预留位置到期后又显示旧请求。
+        for k, q in pairs(LH.popups) do
+            if q.from == p.from then LH.popups[k] = nil; LH.HidePopup(k) end
+        end
         LH.myInvites = LH.myInvites or {}
         LH.myInvites[n] = who
         LY.Flash(string.format(L("正在把 %s 拉到你这层…", "Pulling %s to your layer..."), who))
         local c = LY.Encode("C", { n = n, h = me() })
+        local to = "WHISPER:" .. (p.full or p.from)
+        if not LY._rawSend(to, c) then LY.Queue(to, c, true) end
         if IsInGuild and IsInGuild() then LY.Queue("GUILD", c) end
         LY.Queue("PUB", c)
     end
@@ -1080,7 +1125,54 @@ function LH.HelpInvite(n)
     return ok
 end
 
+-- 小球和弹窗共用同一批候选。优先保留当前弹窗的玩家，再按互助优先级和到达时间选人。
 local pop
+function LH.InviteList()
+    local list, t = {}, now()
+    if not next(LH.popups) then return list end
+    local free = LH.InviteRoom()
+    if free == 0 then return list end
+    local selected = pop and pop:IsShown() and pop.n
+    for n, p in pairs(LH.popups) do
+        if t - p.t >= LH.POP_LIVE then
+            LH.popups[n] = nil
+        elseif p.t <= t and not LY.invited[p.from] and not LY.InMyGroup(p.from) then
+            list[#list+1] = n
+        end
+    end
+    table.sort(list, function(a, b)
+        if a == selected or b == selected then return a == selected and a ~= b end
+        local pa, pb = LH.popups[a], LH.popups[b]
+        local left, right = pa.pr or pa.hn or 0, pb.pr or pb.hn or 0
+        if left ~= right then return left > right end
+        if pa.t ~= pb.t then return pa.t < pb.t end
+        return a < b
+    end)
+    local batch, seen = {}, {}
+    for _, n in ipairs(list) do
+        local name = LH.popups[n].from
+        if not seen[name] then
+            seen[name] = true
+            batch[#batch+1] = n
+            if #batch >= free then break end
+        end
+    end
+    return batch
+end
+
+function LH.InviteBatch(batch)
+    local sent, free = 0, LH.InviteRoom()
+    for _, n in ipairs(batch or LH.InviteList()) do
+        if sent >= free then break end
+        local p = LH.popups[n]
+        if p and now() - p.t < LH.POP_LIVE and LH.HelpInvite(n) then
+            LY.Stat("c")
+            sent = sent + 1
+        end
+    end
+    return sent > 0
+end
+
 function LH.PopOn() return not (ns.db and type(ns.db.layer) == "table" and ns.db.layer.hopPop == false) end
 function LH.SetPop(v)
     if v then LY.DB().hopPop = nil else LY.DB().hopPop = false end
@@ -1116,8 +1208,21 @@ function LH.ShowPopup(n)
         pop.no:SetPoint("RIGHT", pop.mute, "LEFT", -4, 0)
         pop.yes = ns.Button(pop, L("邀请", "Invite"), 56, 22, function() if pop.n and LH.HelpInvite(pop.n) then LY.Stat("c") end end)
         pop.yes:SetPoint("RIGHT", pop.no, "LEFT", -4, 0)
-        pop.all = ns.Button(pop, L("这次登录全自动", "Auto this session"), 104, 22, function() LH.autoAll = true; ns.Print(L("这次登录没组队时自动拉人（重登恢复）", "Auto-invite while solo this session")); if pop.n and LH.HelpInvite(pop.n) then LY.Stat("c") end; pop:Hide() end)
+        pop.all = ns.Button(pop, L("这次登录全自动", "Auto this session"), 104, 22, function() LH.autoAll = true; ns.Print(L("这次登录单人时自动邀请同批求助者（重登恢复）", "Auto-invite batches when solo this session")); if pop.n then LH.InviteBatch() end; pop:Hide() end)
         pop.all:SetPoint("RIGHT", pop.yes, "LEFT", -4, 0)
+        pop.batch = ns.Button(pop, "", 100, 22, function() return LH.InviteBatch(pop.ids) end)
+        pop.batch:SetPoint("RIGHT", pop.all, "LEFT", -4, 0)
+        pop.batch:SetScript("OnEnter", function(self)
+            local names = {}
+            for _, id in ipairs(pop.ids) do
+                local q = LH.popups[id]
+                if q then names[#names+1] = q.from end
+            end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(table.concat(names, L("、", ", ")))
+            GameTooltip:Show()
+        end)
+        pop.batch:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
     pop.n = n
     pop.yes:Show(); pop.no:Show(); pop.mute:Show(); pop.never:Show(); pop.all:Show()
@@ -1129,9 +1234,13 @@ function LH.ShowPopup(n)
     local function paint()
         local left = math.max(0, math.ceil(untilT - now()))
         pop.text:SetText(base .. "  |cff888888" .. string.format(L("（还剩 %d 秒）", "(%ds left)"), left) .. "|r")
+        pop.ids = LH.InviteList()
+        local count = #pop.ids
+        pop.batch:SetShown(count > 1)
+        if count > 1 then pop.batch:SetText(string.format(L("一起邀请 %d 人", "Invite %d"), count)) end
+        pop:SetWidth(math.max(640, (tonumber(pop.text:GetStringWidth()) or 0) + (count > 1 and 514 or 410)))
     end
     paint()
-    pop:SetWidth(math.max(640, (tonumber(pop.text:GetStringWidth()) or 0) + 410))
     pop.untilT, pop.tick = untilT, 0
     pop:SetScript("OnUpdate", function(self, el)
         self.tick = (self.tick or 0) + (el or 0)
@@ -1152,7 +1261,7 @@ function LH.ClaimedPopup(n, by)
     if not (pop and pop:IsShown() and pop.n == n) then return false end
     local who = tostring(by or "?"):gsub("%-.*$", "")
     pop:SetScript("OnUpdate", nil)
-    pop.yes:Hide(); pop.no:Hide(); pop.mute:Hide(); pop.never:Hide(); pop.all:Hide()
+    pop.yes:Hide(); pop.no:Hide(); pop.mute:Hide(); pop.never:Hide(); pop.all:Hide(); pop.batch:Hide()
     pop.text:SetText("|cff88ff88" .. string.format(L("%s 已经在拉他了，不用你邀请", "%s is already pulling them - nothing to do"), ns.EnSafe(who)) .. "|r")
     pop.n = nil
     if C_Timer and C_Timer.After then C_Timer.After(LH.CLAIMED_LINGER, function() if pop.n == nil then pop:Hide() end end) end

@@ -1445,7 +1445,7 @@ local function BuildFeeForm()
     eb:SetNumeric(true)
     eb:SetMaxLetters(2)
     eb:SetJustifyH("CENTER")
-    eb:SetTextColor(1, 0.82, 0)
+    eb:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
     f.eb = eb
     local okBtn = NewButton(f, L["确定"], 64, 24, 14)
     okBtn:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -16, 14)
@@ -1468,13 +1468,7 @@ local function BuildFeeForm()
     cancelBtn:SetScript("OnClick", function() closeForm() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
-    if type(UISpecialFrames) == "table" then
-        local listed = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DungeonsForeverFeeForm" then listed = true break end
-        end
-        if not listed then table.insert(UISpecialFrames, "DungeonsForeverFeeForm") end
-    end
+    if _G.DF_NS and _G.DF_NS.RegisterSpecialFrame then _G.DF_NS.RegisterSpecialFrame("DungeonsForeverFeeForm") end
     return f
 end
 
@@ -1560,7 +1554,7 @@ local function BuildBudgetForm()
     eb:SetNumeric(true)
     eb:SetMaxLetters(7)
     eb:SetJustifyH("CENTER")
-    eb:SetTextColor(1, 0.82, 0)
+    eb:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
     local unitFS = MakeFS(f, 14, { 1, 0.82, 0 })
     unitFS:SetPoint("LEFT", eb, "RIGHT", 6, 0)
     unitFS:SetText(L["金"])
@@ -1587,13 +1581,7 @@ local function BuildBudgetForm()
     cancelBtn:SetScript("OnClick", function() closeForm() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() submit() end)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() closeForm() end)
-    if type(UISpecialFrames) == "table" then
-        local listed = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DungeonsForeverBudgetForm" then listed = true break end
-        end
-        if not listed then table.insert(UISpecialFrames, "DungeonsForeverBudgetForm") end
-    end
+    if _G.DF_NS and _G.DF_NS.RegisterSpecialFrame then _G.DF_NS.RegisterSpecialFrame("DungeonsForeverBudgetForm") end
     return f
 end
 
@@ -2175,6 +2163,7 @@ PD.PC_TAG_GAP = 6
 PD.PC_TAG_H = 16
 PD.PC_ACCENT = { 0.25, 0.44, 0.85, 1 }
 PD.PC_WARN = { 0.93, 0.76, 0.35, 1 }
+PD.PC_BRONZE = { 0.47, 0.37, 0.22 }
 
 PD.RECIPE_NAME_PAD = 16
 PD.RECIPE_BADGE_W = 26
@@ -2500,7 +2489,11 @@ PD.Wrap = function(text, fs, width)
     return out
 end
 
-PD.TIER_HEX = { "|cffffd100", "|cff40d940", "|cff8c8c8c" }
+PD.TIER_HEX = { (_G.DF_NS.VisualComp.Code("ffd100")), (_G.DF_NS.VisualComp.Code("40d940")), (_G.DF_NS.VisualComp.Code("8c8c8c")) }
+_G.DF_NS.VisualComp.OnRefresh(function()
+    local VC = _G.DF_NS.VisualComp
+    for i = 1, #PD.TIER_HEX do PD.TIER_HEX[i] = VC.Text(PD.TIER_HEX[i]) end
+end)
 PD.TierText = function(a, b, c)
     return format("%s%s|r/%s%s|r/%s%s|r",
                   PD.TIER_HEX[1], tostring(a or "—"),
@@ -2595,10 +2588,11 @@ end
 function PD.SetRowHover(r, on)
     on = on and true or false
     r.__hlOn = on
+    if gns and gns.ForeverSkin then gns.ForeverSkin.CardHover(r,on) end
     if on then
         if getHui() and getHui().layer then
             local c4 = getHui().layer.L4
-            r:SetBackdropColor(c4[1], c4[2], c4[3], c4[4] or 1)
+            r:SetBackdropColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3], c4[4] or 1))
         else
             r:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG_HOVER", 0.08))
         end
@@ -2615,6 +2609,12 @@ end
 function PD.SyncHover()
     if not PD.rows then return end
     local function one(r)
+        local bg = r.__pcBg
+        if bg and bg.__dfLook and bg.__dfLook.role == "card"
+            and gns and gns.ForeverSkin and gns.ForeverSkin.CardHover then
+            local over = (r.IsMouseOver and r:IsMouseOver()) and true or false
+            if over ~= (bg.__dfLook.over and true or false) then gns.ForeverSkin.CardHover(bg, over) end
+        end
         if r.__noHover then
             if r.__hlOn then PD.SetRowHover(r, false) end
         else
@@ -2673,19 +2673,19 @@ function PD.MakePill(parent, col, cr)
     f.capL = f:CreateTexture(nil, "BACKGROUND")
     f.capL:SetTexture(PD.PILL_CAP_TEX)
     f.capL:SetTexCoord(0, 0.5, 0, 1)
-    f.capL:SetVertexColor(col[1], col[2], col[3], a)
+    f.capL:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], a))
     f.capL:SetWidth(cw)
     f.capL:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
     f.capL:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
     f.capR = f:CreateTexture(nil, "BACKGROUND")
     f.capR:SetTexture(PD.PILL_CAP_TEX)
     f.capR:SetTexCoord(0.5, 1, 0, 1)
-    f.capR:SetVertexColor(col[1], col[2], col[3], a)
+    f.capR:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], a))
     f.capR:SetWidth(cw)
     f.capR:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
     f.capR:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
     f.mid = f:CreateTexture(nil, "BACKGROUND")
-    f.mid:SetColorTexture(col[1], col[2], col[3], a)
+    f.mid:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], a))
     f.mid:SetPoint("TOPLEFT", f.capL, "TOPRIGHT", 0, 0)
     f.mid:SetPoint("BOTTOMRIGHT", f.capR, "BOTTOMLEFT", 0, 0)
     return f
@@ -2735,6 +2735,7 @@ function PD.Row(i)
         bgFile = "Interface\\Buttons\\WHITE8x8",
     })
     r.__hlOn = false
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Register(r,"listRow") end
     PD.SetRowHover(r, false)
     r:EnableMouse(true)
     if type(r.SetHyperlinksEnabled) == "function" then pcall(r.SetHyperlinksEnabled, r, true) end
@@ -2971,6 +2972,10 @@ function PD.Row(i)
             if handled then return end
         end
         if button == "LeftButton" and type(IsShiftKeyDown) == "function" and IsShiftKeyDown() then
+            if self.__ahMats and PD.AHSearchMats and PD.AHSearchMats(self.__ahMats, self.__it) then
+                playSoundSafe(1)
+                return
+            end
             if self.__it then
                 local hb = getHostBridge()
                 if hb and hb.ItemShiftClick and hb.ItemShiftClick(self, button) then
@@ -3036,10 +3041,10 @@ function PD.PCRowEnsure(r, n)
         local df = MakeFS(del, 14, C_GREY, "CENTER")
         df:SetPoint("CENTER", del, "CENTER", 0, 0)
         df:SetText("×")
-        df:SetTextColor(0.78, 0.42, 0.42)
+        df:SetTextColor(_G.DF_NS.VisualComp.RGB(0.78, 0.42, 0.42))
         del.__fs = df
         del:SetScript("OnEnter", function(self)
-            if self.__fs then self.__fs:SetTextColor(1, 0.36, 0.36) end
+            if self.__fs then self.__fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.36, 0.36)) end
             local tip = self.__tip
             if type(tip) == "string" and tip ~= "" and GameTooltip and GameTooltip.SetOwner then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -3048,7 +3053,7 @@ function PD.PCRowEnsure(r, n)
             end
         end)
         del:SetScript("OnLeave", function(self)
-            if self.__fs then self.__fs:SetTextColor(0.78, 0.42, 0.42) end
+            if self.__fs then self.__fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.78, 0.42, 0.42)) end
             if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
         end)
         del:SetScript("OnClick", function(self, m)
@@ -3073,6 +3078,10 @@ function PD.PCEnsure(r)
     bg:SetFrameLevel(r:GetFrameLevel() or 0)
     if not (hui and hui.HuiCardFX and hui.HuiCardFX(bg, 1, 2)) then
         PD.PCSolid(bg, PD.PC_RAD, hui and hui.layer and hui.layer.L2, 1, true)
+    end
+    if gns and gns.ForeverSkin then
+        gns.ForeverSkin.LargeCard(bg)
+        if gns.ForeverSkin.WardrobeCard then gns.ForeverSkin.WardrobeCard(bg) end
     end
     r.__pcBg = bg
     r.__pcNumBg = CreateFrame("Frame", nil, r)
@@ -3159,12 +3168,19 @@ function PD.PCWipe(r)
     end
     if r.__pcDiv then r.__pcDiv:Hide() end
     if r.pcRowName then
-        for k = 1, PD.PC_ROW_MAX do
+        local clearAll = r.__watchNative or PD.NativeSkin()
+        local count = clearAll and r.__pcRowCount or PD.PC_ROW_MAX
+        for k = 1, count do
             r.pcRowName[k]:SetText("")
             r.pcRowName[k]:Hide()
             if r.pcRowChip[k] then r.pcRowChip[k]:Hide() end
-            if r.pcRowDel and r.pcRowDel[k] then r.pcRowDel[k]:Hide() end
+            local del = r.pcRowDel and r.pcRowDel[k]
+            if del then
+                del:Hide()
+                if clearAll then del.__act, del.__tip = nil, nil end
+            end
         end
+        r.__watchNative = nil
     end
     if r.pcBtn then
         for k = 1, 2 do
@@ -3209,7 +3225,29 @@ function PD.PCAccent()
     return { 0x46 / 255, 0xbf / 255, 0x72 / 255, 1 }
 end
 
+function PD.NativeSkin()
+    return gns and gns.ForeverSkin and gns.ForeverSkin.IsActive()
+end
+
+function PD.PCSpacing(fs)
+    if PD.NativeSkin() then
+        if fs.__pcSpacing == nil then
+            fs.__pcSpacing = fs:GetSpacing()
+            fs:SetSpacing(2)
+        end
+    elseif fs.__pcSpacing ~= nil then
+        fs:SetSpacing(fs.__pcSpacing)
+        fs.__pcSpacing = nil
+    end
+end
+
 function PD.PC_TxDy(d)
+    if PD.NativeSkin() then
+        if d.flat then return PD.PC_INSET + PD.PC_PAD end
+        local y = PD.PC_INSET + PD.PC_PAD + PD.PC_ICON + 8
+        if (d.maxLv or 0) > 0 then y = y + PD.PC_ChipH() + 8 end
+        return y
+    end
     if d.flat then return PD.PC_PAD end
     if (d.maxLv or 0) > 0 then return PD.PC_LV_DY + PD.PC_ChipH() + PD.PC_TAG_GAP + 2 end
     return PD.PC_TX_DY_NOLV
@@ -3233,6 +3271,7 @@ function PD.PCTextHeight(text, w, fs)
             mfs:SetJustifyV("TOP")
             PD.__pcMeasureFS[fontSz] = mfs
         end
+        PD.PCSpacing(mfs)
         mfs:SetWidth(innerW)
         mfs:SetText(text)
         local ok, sh = pcall(mfs.GetStringHeight, mfs)
@@ -3241,6 +3280,7 @@ function PD.PCTextHeight(text, w, fs)
         end
     end
     local lines = PD.PCLines(text, w, fontSz)
+    if PD.NativeSkin() then return lines * (PD.PC_LH + 2) end
     return lines * ((fontSz == PD.PC_FS_SM and lines == 1) and PD.PC_TAG_H or PD.PC_LH)
 end
 
@@ -3252,6 +3292,12 @@ function PD.PCHeight(d, w)
         return h
     end
     local txH = PD.PCTextHeight(d.tx, w, PD.PC_FS_TX)
+    if PD.NativeSkin() and d.lvText then
+        for k = 1, math.min(d.maxLv or 0, PD.PC_MAXLV) do
+            local text = d.lvText(k)
+            if text ~= d.tx then txH = math.max(txH, PD.PCTextHeight(text, w, PD.PC_FS_TX)) end
+        end
+    end
     local tagH = PD.PCTextHeight(d.tags, w, PD.PC_FS_SM)
     local h = PD.PC_TxDy(d) + txH
     if tagH > 0 then
@@ -3266,6 +3312,8 @@ function PD.PCLvInk(k, lv, hov)
     local base
     if k == lv then
         base = PD.PCAccent()
+    elseif PD.NativeSkin() then
+        base = PD.PC_BRONZE
     else
         local hui = getHui()
         base = (hui and hui.CTRL_BORDER) or (hui and hui.layer and hui.layer.L5) or { 0.35, 0.38, 0.44 }
@@ -3284,6 +3332,7 @@ function PD.PCLvPaint(r, hovK)
     local n = d.maxLv or 0
     local lv = d.lv or n
     local cx = PD.PC_INSET + PD.PC_PAD
+    local dy = PD.NativeSkin() and (cx + PD.PC_ICON + 8) or PD.PC_LV_DY
     local hui = getHui()
     for k = 1, PD.PC_MAXLV do
         local f = r.pcChips[k]
@@ -3291,7 +3340,7 @@ function PD.PCLvPaint(r, hovK)
             local on = (k == lv)
             local hov = (hovK == k) or (f.__hov and f:IsMouseOver() and true or false)
             f.__lv = k
-            f.__onLv = function(v) PD.PCSetLv(r, v) end
+            f.__onLv = f.__onLv or function(v) PD.PCSetLv(r, v) end
             local lbl = on and format(L["等级%d"], k) or tostring(k)
             if hui and hui.PaintSolidChip then
                 hui.PaintSolidChip(f, lbl, PD.PCLvInk(k, lv, hov), nil, PD.PC_CHIP_FS)
@@ -3299,7 +3348,7 @@ function PD.PCLvPaint(r, hovK)
                 f.t:SetText(lbl)
             end
             f:ClearAllPoints()
-            f:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -PD.PC_LV_DY)
+            f:SetPoint("TOPLEFT", r, "TOPLEFT", cx, -dy)
             cx = cx + (f:GetWidth() or 0) + PD.PC_CHIP_GAP
             f:Show()
         else
@@ -3388,7 +3437,7 @@ function PD.FitName(str, maxw, fs)
     return str
 end
 
-function PD.PCApply(r, spec, w, h)
+function PD.PCApply(r, spec, w, h, reflow)
     PD.PCEnsure(r)
     r.__pcSpec = spec
     r.__noHover = true
@@ -3439,9 +3488,9 @@ function PD.PCApply(r, spec, w, h)
         r.a:SetJustifyH("LEFT")
         r.a:SetText(PD.FitName(d.name, nw, 14))
         if d.on then
-            r.a:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+            r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
         else
-            r.a:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
         r.__pcRight:Hide()
         local bx, by2 = pad, pad + 26
@@ -3504,7 +3553,7 @@ function PD.PCApply(r, spec, w, h)
     r.__pcLeft = nil
     local hBtnSpec = d.headerBtn
     local hBtnW = 0
-    if r.pcBtn then
+    if r.pcBtn and not reflow then
         local btn1 = r.pcBtn[1]
         if btn1 and type(hBtnSpec) == "table" then
             btn1:SetText(hBtnSpec.text or "")
@@ -3584,7 +3633,13 @@ function PD.PCApply(r, spec, w, h)
         nx = pad
     end
     r.__pcRight:ClearAllPoints()
-    r.__pcRight:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -PD.PC_NAME_DY)
+    local native = PD.NativeSkin()
+    local stacked = native and not d.flat and hBtnW == 0 and (d.right or "") ~= ""
+    if stacked then
+        r.__pcRight:SetPoint("TOPLEFT", r, "TOPLEFT", nx, -(pad + 18))
+    else
+        r.__pcRight:SetPoint("TOPRIGHT", r, "TOPRIGHT", -pad, -PD.PC_NAME_DY)
+    end
     local rfs = d.rightFs or PD.PC_FS_SM
     if r.__rfs ~= rfs then
         r.__rfs = rfs
@@ -3593,37 +3648,52 @@ function PD.PCApply(r, spec, w, h)
     end
     local rc = d.rightColor
     if rc then
-        r.__pcRight:SetTextColor(rc[1], rc[2], rc[3])
+        r.__pcRight:SetTextColor(_G.DF_NS.VisualComp.RGB(rc[1], rc[2], rc[3]))
+    elseif native then
+        r.__pcRight:SetTextColor(_G.DF_NS.VisualComp.RGB(0.79, 0.69, 0.50))
     else
-        r.__pcRight:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+        r.__pcRight:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
     end
-    r.__pcRight:SetText((hBtnW > 0) and "" or (d.right or ""))
+    r.__pcRight:SetText(stacked and PD.Fit(d.right, rfs, w - nx - pad) or ((hBtnW > 0) and "" or (d.right or "")))
     local rw = hBtnW
     if hBtnW == 0 and (d.right or "") ~= "" then
         r.__pcRight:Show()
-        local okw, ww = pcall(r.__pcRight.GetStringWidth, r.__pcRight)
-        if okw and type(ww) == "number" and ww > 0 then rw = ww end
+        if not stacked then
+            local okw, ww = pcall(r.__pcRight.GetStringWidth, r.__pcRight)
+            if okw and type(ww) == "number" and ww > 0 then rw = ww end
+        end
     else
         r.__pcRight:Hide()
     end
     local nmMax = math.max(w - nx - pad - math.max(rw + 8, 24), 52)
     local nameDy = (hBtnW > 0 and (d.maxLv or 0) == 0) and (pad + 8) or PD.PC_NAME_DY
+    if native and hBtnW == 0 then
+        nameDy = stacked and pad or pad + 8
+        nmMax = w - nx - pad
+    end
     r.a:ClearAllPoints()
     r.a:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.PC_FS_NAME, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
     r.a:SetPoint("TOPLEFT", r, "TOPLEFT", nx, -nameDy)
     r.a:SetWidth(nmMax)
     r.a:SetJustifyH("LEFT")
-    r.a:SetText(PD.FitName(d.name, nmMax, PD.PC_FS_NAME))
-    r.a:SetTextColor(d.nameColor and d.nameColor[1] or C_WHITE[1],
+    r.a:SetText(native and PD.Fit(d.name, PD.PC_FS_NAME, nmMax) or PD.FitName(d.name, nmMax, PD.PC_FS_NAME))
+    r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(d.nameColor and d.nameColor[1] or C_WHITE[1],
                      d.nameColor and d.nameColor[2] or C_WHITE[2],
-                     d.nameColor and d.nameColor[3] or C_WHITE[3])
+                     d.nameColor and d.nameColor[3] or C_WHITE[3]))
     local n = d.maxLv or 0
     for k = 1, PD.PC_MAXLV do
         if k > n then r.pcChips[k]:Hide() end
     end
     local txDy = PD.PC_TxDy(d)
     local innerW = math.max(w - 2 * pad, 80)
-    local hasTx = (d.tx or "") ~= ""
+    local hasTx = (d.tx or "") ~= "" or (native and n > 0 and d.lvText ~= nil)
+    PD.PCSpacing(r.__pcTx)
+    PD.PCSpacing(r.__pcTags)
+    if native then
+        r.__pcTags:SetTextColor(_G.DF_NS.VisualComp.RGB(0.76, 0.70, 0.59))
+    else
+        r.__pcTags:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+    end
     r.__pcTx:ClearAllPoints()
     r.__pcTx:SetPoint("TOPLEFT", r, "TOPLEFT", pad, -txDy)
     r.__pcTx:SetWidth(innerW)
@@ -3651,6 +3721,7 @@ function PD.PCApply(r, spec, w, h)
         local accent = PD.PCAccent()
         local mute = { 0.62, 0.62, 0.68, 1 }
         local rowCount = #d.rows
+        if native then r.__watchNative = true end
         PD.PCRowEnsure(r, rowCount)
         for k = 1, rowCount do
             local nm, chip = r.pcRowName[k], r.pcRowChip[k]
@@ -3693,13 +3764,13 @@ function PD.PCApply(r, spec, w, h)
                 nm:SetText(row.name or "")
                 local cc = PD.RowClassColor(row.cls)
                 if row.empty or row.more then
-                    nm:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+                    nm:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
                 elseif cc then
-                    nm:SetTextColor(cc[1], cc[2], cc[3])
+                    nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cc[1], cc[2], cc[3]))
                 elseif row.cur then
-                    nm:SetTextColor(accent[1], accent[2], accent[3])
+                    nm:SetTextColor(_G.DF_NS.VisualComp.RGB(accent[1], accent[2], accent[3]))
                 else
-                    nm:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+                    nm:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
                 end
                 nm:Show()
             else
@@ -3720,11 +3791,12 @@ function PD.PCApply(r, spec, w, h)
     end
     r.__spell = d.spell
     r.__it = d.it
+    r.__ahMats = d.ahMats
     r.__lines = d.tipLines
-    r.__noTip = (d.tipLines == nil) and true or false
+    r.__noTip = (d.tipLines == nil and not (d.itemTip and d.it)) and true or false
     r.__tipTitle = nil
     r.__tipExtra = nil
-    r.__act = d.act and function() d.act() end or nil
+    if not reflow then r.__act = d.act and function() d.act() end or nil end
 end
 
 function PD.RowHeight(spec)
@@ -3881,6 +3953,22 @@ function PD.FlushPendingRows()
     st.Run()
 end
 
+function PD.ReflowOverviewRow(r, spec)
+    r.__pcMoved = nil
+    r.__top = spec.__gtop
+    r:SetPoint("TOPLEFT", PD.child, "TOPLEFT", spec.__gx, -spec.__gtop)
+    r:SetSize(spec.__gw, spec.__gh)
+    if spec.kind == "pcard" then
+        if spec.pc.headerBtn then
+            if PD.NativeSkin() then r.__watchNative = true end
+        elseif not spec.pc.compact then
+            PD.PCApply(r, spec, spec.__gw, spec.__gh, true)
+        end
+    elseif spec.kind == "head" then
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(PD.NativeSkin() and C_GOLD or C_WHITE)))
+    end
+end
+
 function PD.CullRows()
     local sc = PD.scroll
     if not (sc and PD.visMode and PD.curRows) then return end
@@ -3898,6 +3986,11 @@ function PD.CullRows()
             local r = PD.rows[i]
             if (spec.__gtop + spec.__gh) > vT and spec.__gtop < vB then
                 if r and r.__spec == spec and r.IsShown and not r:IsShown() then
+                    if r.__pcMoved then PD.ReflowOverviewRow(r, spec) end
+                    if spec.recipeCols and spec.recipe and r.__recipePad
+                        and (not not r.__recipeNative) ~= (not not PD.NativeSkin()) then
+                        PD.PlaceRecipeTitle(r,spec)
+                    end
                     r:Show()
                     if spec.kind == "rechead" then
                         PD.SetRowHover(r, false)
@@ -4014,7 +4107,38 @@ function PD.PaintSide(list)
     end
 end
 
-function PD.PaintRows(rows)
+function PD.RefreshPCLayout()
+    if not PD.curRows or not pageVisible(PD.page) then return end
+    if PD.wantTrainerBoard and PD.trainerBoard then
+        if PD.trainerBoard.__native ~= PD.NativeSkin() then
+            if PD.__inRender then PD.__pend = true; return end
+            PD.PaintRows(PD.curRows, true)
+        end
+        return
+    end
+    if not PD.pcSpanAll then return end
+    if PD.__inRender then PD.__pend = true; return end
+    local native = PD.NativeSkin()
+    local rows, i, changed = PD.curRows, 1, PD.__pcNative ~= native
+    while i <= #rows do
+        local s = rows[i]
+        if s.kind ~= "pcard" or s.pcNative == native then
+            i = i + 1
+        else
+            local j, h = i, 0
+            repeat
+                local sp = rows[j]
+                h = math.max(h, PD.PCHeight(sp.pc, sp.colw or (PD.GRID_W - PD.SEC_IN)))
+                j = j + 1
+            until not rows[j] or rows[j].kind ~= "pcard" or rows[j].col == 1
+            for k = i, j - 1 do rows[k].h, rows[k].pcNative = h, native end
+            changed, i = true, j
+        end
+    end
+    if changed then PD.PaintRows(rows, true) end
+end
+
+function PD.PaintRows(rows, reflow)
     local y0 = PD.hasSecs and PD.SEC_PAD or 0
     local y = { y0, y0, y0, y0, y0, y0 }
     local bb = {}
@@ -4049,6 +4173,7 @@ function PD.PaintRows(rows)
     end
     PD.visMode = vis
     PD.curRows, PD.curN = rows, n
+    if PD.pcSpanAll then PD.__pcNative = PD.NativeSkin() end
     PD.__rowGen = (PD.__rowGen or 0) + 1
     local gen = PD.__rowGen
     for i = 1, n do
@@ -4139,7 +4264,10 @@ function PD.PaintRows(rows)
                 sideSpecs[#sideSpecs + 1] = spec
                 if r and r.IsShown and r:IsShown() then r:Hide() end
             elseif (not vis) or ((top + h) > vTop and top < vBot) then
-                if r and ((not vis) or i <= syncN) then
+                if reflow and PD.pcSpanAll and r and r.__spec == spec then
+                    PD.ReflowOverviewRow(r, spec)
+                    r:Show()
+                elseif r and ((not vis) or i <= syncN) then
                     r:ClearAllPoints()
                     r:SetPoint("TOPLEFT", PD.child, "TOPLEFT", x, -top)
                     r:SetSize(w, h)
@@ -4149,8 +4277,9 @@ function PD.PaintRows(rows)
                     PD.__pendRows[#PD.__pendRows + 1] =
                         { idx = i, spec = spec, x = x, w = w, top = top, h = h, gen = gen }
                 end
-            elseif r and r.IsShown and r:IsShown() then
-                r:Hide()
+            elseif r then
+                if reflow and PD.pcSpanAll and r.__spec == spec then r.__pcMoved = true end
+                if r.IsShown and r:IsShown() then r:Hide() end
             end
             if spec.sec then
                 local b = bb[spec.sec]
@@ -4297,16 +4426,17 @@ end
 
 function PD.RowBorder(r, on)
     local show = on and true or false
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Select(r,show) end
     r.bT:SetShown(show)
     r.bB:SetShown(show)
     r.bL:SetShown(show)
     r.bR:SetShown(show)
     if not show then return end
     local cr, cg, cb = PD.NavAccent()
-    r.bT:SetColorTexture(cr, cg, cb, 0.95)
-    r.bB:SetColorTexture(cr, cg, cb, 0.95)
-    r.bL:SetColorTexture(cr, cg, cb, 0.95)
-    r.bR:SetColorTexture(cr, cg, cb, 0.95)
+    r.bT:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 0.95))
+    r.bB:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 0.95))
+    r.bL:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 0.95))
+    r.bR:SetColorTexture(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 0.95))
 end
 
 PD.SCAN_BTN_H = 26
@@ -4336,7 +4466,7 @@ function PD.BindScanAct(r, spec)
         chip:Show()
     end
     r.c:SetText(act.right or "")
-    r.c:SetTextColor(Unpack(C_DIM))
+    r.c:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
     r.c:ClearAllPoints()
     r.c:SetPoint("RIGHT", r, "RIGHT", -6, 0)
 end
@@ -4346,6 +4476,7 @@ function PD.BindRow(r, spec, h)
         PD.MaterializeRecipeSpec(spec)
     end
     r.__wiped = nil
+    r.__recipeNative, r.__recipePad, r.__pcMoved = nil, nil, nil
     if spec.kind == "pcard" then
             PD.WipeRow(r, true)
         PD.PCApply(r, spec, r:GetWidth(), h)
@@ -4368,6 +4499,7 @@ function PD.BindRow(r, spec, h)
     PD.SetRowHover(r, (not r.__noHover) and r.IsMouseOver and r:IsMouseOver())
     r.__it = spec.it
     r.__spell = spec.spell
+    r.__ahMats = spec.ahMats
     r.__noTip = spec.noTip
     r.__lines = spec.lines
     r.__mkLines = spec.mkLines
@@ -4492,7 +4624,8 @@ function PD.BindRow(r, spec, h)
     end
 
     if spec.kind == "head" then
-        r.a:SetTextColor(Unpack(C_WHITE))
+        local heading = PD.pcSpanAll and PD.NativeSkin() and C_GOLD or C_WHITE
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(heading)))
         r.a:SetText(spec.text or "")
         if PD.curHeadW == nil then
             local okw, ww = pcall(r.a.GetStringWidth, r.a)
@@ -4518,7 +4651,7 @@ function PD.BindRow(r, spec, h)
             local sf = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
             r.b:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, sf)
             r.b:SetText(spec.sub)
-            r.b:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+            r.b:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
             r.b:ClearAllPoints()
             r.b:SetPoint("LEFT", r.a, "RIGHT", spec.subGap or 12, 0)
             r.b:Show()
@@ -4529,7 +4662,7 @@ function PD.BindRow(r, spec, h)
             local ax, ay = 6, 0
             if itemID or iconName then ax = 32 end
             for _, at in ipairs({ r.foldArrD, r.foldArrU }) do
-                at:SetVertexColor(C_WHITE[1], C_WHITE[2], C_WHITE[3], 0.8)
+                at:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_WHITE[1], C_WHITE[2], C_WHITE[3], 0.8))
                 at:ClearAllPoints()
                 at:SetPoint("LEFT", r, "LEFT", ax, ay)
                 at:Show()
@@ -4546,7 +4679,7 @@ function PD.BindRow(r, spec, h)
             r.foldZone:Show()
         end
         if spec.right and spec.right ~= "" then
-            r.c:SetTextColor(Unpack(spec.rightColor or C_GREY))
+            r.c:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.rightColor or C_GREY)))
             r.c:SetText(spec.right)
             r.c:ClearAllPoints()
             r.c:SetWordWrap(false)
@@ -4556,7 +4689,7 @@ function PD.BindRow(r, spec, h)
         end
         r.c2:SetText("")
         if spec.suffix and spec.suffix ~= "" then
-            r.c2:SetTextColor(Unpack(C_GREY))
+            r.c2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             r.c2:SetText(spec.suffix)
             r.c2:ClearAllPoints()
             r.c2:SetWordWrap(false)
@@ -4575,7 +4708,7 @@ function PD.BindRow(r, spec, h)
                     bt:SetPoint("LEFT", prev or r.a, "RIGHT", prev and 6 or 12, 0)
                     bt:SetText(seg.text)
                     SetButtonSelected(bt, seg.on and true or false)
-                    bt:GetFontString():SetTextColor(Unpack(seg.on and C_WHITE or C_GREY))
+                    bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(seg.on and C_WHITE or C_GREY)))
                     bt.__segKey = seg.key
                     bt:Show()
                     prev = bt
@@ -4654,8 +4787,8 @@ function PD.BindRow(r, spec, h)
             end
         end
         local function _hc(fs, on)
-            if on then fs:SetTextColor(PD.NavAccent())
-            else fs:SetTextColor(Unpack(C_GREY)) end
+            if on then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(PD.NavAccent()))
+            else fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end
         end
         local onAh = PD.recipeSort == "ah"
         local u1, d1 = PD.HeadArrow(r, 1)
@@ -4706,7 +4839,7 @@ function PD.BindRow(r, spec, h)
         return
     end
     if spec.kind == "text" then
-        r.a:SetTextColor(Unpack(spec.color or C_TEXT))
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.color or C_TEXT)))
         r.a:SetText(spec.text or "")
         r.a:ClearAllPoints()
         if spec.center then
@@ -4734,7 +4867,7 @@ function PD.BindRow(r, spec, h)
         }
         for _, column in ipairs(columns) do
             local text = column[1]
-            text:SetTextColor(Unpack(C_GREY))
+            text:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             text:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, hout)
             text:SetText(column[2])
             text:ClearAllPoints()
@@ -4763,11 +4896,11 @@ function PD.BindRow(r, spec, h)
             PD.PaintCard(r, nil)
             return
         end
-        r.a:SetTextColor(Unpack(C_GREY))
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.a:SetText(spec.text or "")
         r.a:ClearAllPoints()
         r.a:SetPoint("LEFT", r, "LEFT", 6, 0)
-        r.c:SetTextColor(Unpack(C_GREY))
+        r.c:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.c:SetText(spec.right or "")
         r.c:ClearAllPoints()
         r.c:SetWordWrap(false)
@@ -4781,7 +4914,7 @@ function PD.BindRow(r, spec, h)
         local u2, d2 = PD.HeadArrow(r, 2)
         local u3, d3 = PD.HeadArrow(r, 3)
         if spec.ownAct then
-            r.c2:SetTextColor(Unpack(C_GREY))
+            r.c2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             r.c2:SetText(spec.ownRight or "")
             r.c2:ClearAllPoints()
             r.c2:SetWordWrap(false)
@@ -4819,7 +4952,7 @@ function PD.BindRow(r, spec, h)
         end
         r.b:SetText(""); r.d:SetText(""); r.e:SetText(""); r.f:SetText("")
         if spec.craftAct then
-            r.d:SetTextColor(Unpack(C_GREY))
+            r.d:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             do
                 local _, dfs = r.d:GetFont()
                 if dfs ~= 12 then
@@ -4864,10 +4997,10 @@ function PD.BindRow(r, spec, h)
             PD.WireTipZone(b, r)
             b.__noHover = true
             b:HookScript("OnEnter", function(self)
-                if self.lab then self.lab:SetTextColor(1, 0.82, 0) end
+                if self.lab then self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end
             end)
             b:HookScript("OnLeave", function(self)
-                if self.lab then self.lab:SetTextColor(Unpack(C_TEXT)) end
+                if self.lab then self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end
             end)
             r.__wbtn = b
         end
@@ -4879,7 +5012,7 @@ function PD.BindRow(r, spec, h)
         b:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
         b:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
         b.lab:SetText(spec.text or "")
-        b.lab:SetTextColor(Unpack(C_TEXT))
+        b.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         b.__tipLines = spec.tipLines
         b.__act = spec.act
         b.__it = nil
@@ -4935,7 +5068,7 @@ function PD.BindRow(r, spec, h)
                 local labMax = math.max(1, cw - 16 - badgeW)
                 c.lab:SetWidth(labMax)
                 c.lab:SetText(PD.Fit(d.lab or "", 12, labMax))
-                c.lab:SetTextColor(Unpack(d.win and C_WHITE or C_GREY))
+                c.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(d.win and C_WHITE or C_GREY)))
                 local priceStr = d.price or "—"
                 local priceFs = (d.priceOk == false and priceStr ~= "—") and 11 or 15
                 if c.__priceFs ~= priceFs then
@@ -4943,10 +5076,10 @@ function PD.BindRow(r, spec, h)
                     c.price:SetFont(fontPath, priceFs, fontFlags)
                 end
                 local pc = d.win and { 0.42, 0.94, 0.62 } or (d.priceOk and C_WHITE or C_GREY)
-                c.price:SetTextColor(Unpack(pc))
+                c.price:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(pc)))
                 c.price:SetWidth(math.max(1, cw - 16))
                 c.price:SetText(priceStr)
-                c.nm:SetTextColor(Unpack(d.dim and C_GREY or C_TEXT))
+                c.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(d.dim and C_GREY or C_TEXT)))
                 local nx = d.it and 30 or 8
                 local nmMax = math.max(1, cw - nx - 6)
                 c.nm:ClearAllPoints()
@@ -5015,7 +5148,7 @@ function PD.BindRow(r, spec, h)
             end
             c.nm:SetText(d.name or "")
             c.st:SetText(d.modeText or "")
-            c.st:SetTextColor(Unpack(d.color or C_GREY))
+            c.st:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(d.color or C_GREY)))
             c.src:SetText(d.src or "")
             c.z.__tipLines = d.tips
             c.z.__it = nil
@@ -5036,11 +5169,11 @@ function PD.BindRow(r, spec, h)
     end
 
     if spec.gr3 then
-        r.a:SetTextColor(Unpack(C_GOLD))
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         r.a:SetText(spec.lv or "")
         r.a:ClearAllPoints()
         r.a:SetPoint("LEFT", r, "LEFT", PD.GR_LV_X, 0)
-        r.b:SetTextColor(Unpack(C_TEXT))
+        r.b:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         r.b:SetText(spec.loc or "")
         r.b:ClearAllPoints()
         r.b:SetPoint("LEFT", r, "LEFT", PD.GR_LOC_X, 0)
@@ -5078,7 +5211,7 @@ function PD.BindRow(r, spec, h)
             end
         else
             r.e:SetText(spec.text or "")
-            r.e:SetTextColor(Unpack(gcol or C_TEXT))
+            r.e:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(gcol or C_TEXT)))
             r.e:ClearAllPoints()
             r.e:SetPoint("RIGHT", r, "RIGHT", -6, 0)
             r.icon:SetSize(PD.GR_ICON_W, PD.GR_ICON_W)
@@ -5098,11 +5231,11 @@ function PD.BindRow(r, spec, h)
 
     if spec.lvstep then
         local colors = spec.passed and C_DIM or C_TEXT
-        r.a:SetTextColor(Unpack(colors))
-        r.d:SetTextColor(Unpack(colors))
-        r.e:SetTextColor(Unpack(spec.passed and C_DIM or C_GOLD))
-        r.c:SetTextColor(Unpack(spec.passed and C_DIM or C_GOLD))
-        r.c2:SetTextColor(Unpack(spec.passed and C_DIM or C_GOLD))
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(colors)))
+        r.d:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(colors)))
+        r.e:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.passed and C_DIM or C_GOLD)))
+        r.c:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.passed and C_DIM or C_GOLD)))
+        r.c2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.passed and C_DIM or C_GOLD)))
         r.a:SetText(tostring(spec.stepIndex or ""))
         r.d:SetText(spec.rng or "")
         r.d:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), PD.LV_FS, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
@@ -5132,7 +5265,7 @@ function PD.BindRow(r, spec, h)
                 r.__costWhy = whyFs
             end
             whyFs:SetText(spec.costWhyShort)
-            whyFs:SetTextColor(0.72, 0.72, 0.72)
+            whyFs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.72, 0.72, 0.72))
             whyFs:ClearAllPoints()
             whyFs:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -PD.LV_COST_R, 3)
             whyFs:Show()
@@ -5153,7 +5286,7 @@ function PD.BindRow(r, spec, h)
                 r.__cntSub = subFs
             end
             subFs:SetText(spec.cntSub)
-            subFs:SetTextColor(Unpack(spec.passed and C_DIM or C_GREY))
+            subFs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.passed and C_DIM or C_GREY)))
             subFs:ClearAllPoints()
             subFs:SetPoint("RIGHT", r, "RIGHT", -PD.LV_COUNT_R, -PD.LV_CNT_DY)
             subFs:Show()
@@ -5328,11 +5461,11 @@ function PD.BindRow(r, spec, h)
         local hb = getHostBridge()
         if q and hb and hb.QColor then ncol = { hb.QColor(q) } end
     end
-    r.a:SetTextColor(Unpack(ncol or C_TEXT))
+    r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ncol or C_TEXT)))
     r.a:SetText(spec.disp or spec.text or "")
     r.b:SetText((spec.is_new and L[" |cff40d940新|r"] .. " " or "") .. (spec.sub or ""))
     r.c:SetText(spec.right or "")
-    r.c:SetTextColor(Unpack(spec.rightColor or C_GOLD))
+    r.c:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.rightColor or C_GOLD)))
     r.d:SetText(spec.right2 or "")
     if spec.right2 and spec.right2 ~= "" then
         local dfsW = spec.right2Fs or PD.RIGHT2_FS
@@ -5342,19 +5475,19 @@ function PD.BindRow(r, spec, h)
         end
     end
     if spec.right2Color then
-        r.d:SetTextColor(Unpack(spec.right2Color))
+        r.d:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.right2Color)))
     end
     r.e:SetText("")
     if spec.rightOwn and h > PD.ROW_H1 then
         r.c2:SetText(spec.rightOwn)
-        r.c2:SetTextColor(Unpack(spec.rightOwnColor or C_TEXT))
+        r.c2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.rightOwnColor or C_TEXT)))
         r.c2:ClearAllPoints()
         r.c2:SetWordWrap(false)
         r.c2:SetPoint("TOPRIGHT", r, "TOPRIGHT", -PD.OwnR(), -4)
     else
         r.c2:SetText("")
     end
-    r.f:SetTextColor(Unpack(spec.matColor or C_TEXT))
+    r.f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.matColor or C_TEXT)))
     if not spec.matSegs then r.f:SetText(spec.mats or "") end
     r.a:ClearAllPoints()
     r.c:ClearAllPoints()
@@ -5422,21 +5555,21 @@ function PD.BindRow(r, spec, h)
         PD.PaintDiffBar(r, spec.sbdiff)
         if spec.costStr then
             r.e:SetText(spec.costStr)
-            r.e:SetTextColor(Unpack(C_GOLD))
+            r.e:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
             r.e:ClearAllPoints()
             r.e:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(6 + PD.DiffBarW()), -4)
             r.e:SetWordWrap(false)
         end
         if spec.ahStr then
             r.c2:SetText(spec.ahStr)
-            r.c2:SetTextColor(Unpack(C_TEXT))
+            r.c2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             r.c2:ClearAllPoints()
             r.c2:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(6 + PD.DiffBarW() + PD.REC_COST_W), -4)
             r.c2:SetWordWrap(false)
         end
         if spec.recipe and spec.gapStr then
             r.f:SetText(spec.gapStr)
-            r.f:SetTextColor(Unpack(spec.gapColor or C_GREY))
+            r.f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.gapColor or C_GREY)))
             r.f:ClearAllPoints()
             r.f:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(6 + PD.DiffBarW() + PD.REC_COST_W + PD.REC_AH_W), -4)
             r.f:SetWordWrap(false)
@@ -5444,7 +5577,7 @@ function PD.BindRow(r, spec, h)
         if spec.pct then
             local chip = PD.PctChip(r)
             chip.fs:SetText(spec.pct.text)
-            chip.fs:SetTextColor(Unpack(spec.pct.color))
+            chip.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.pct.color)))
             chip:ClearAllPoints()
             local pctBase = (spec.recipe and spec.gapStr) and r.f or r.c2
             chip:SetPoint("TOPRIGHT", pctBase, "BOTTOMRIGHT", 0, -1)
@@ -5459,7 +5592,7 @@ function PD.BindRow(r, spec, h)
     if spec.dval and h > PD.ROW_H1 then
         r.d:SetText(spec.dpre or "")
         r.dv:SetText(spec.dval)
-        r.dv:SetTextColor(Unpack(C_GREY))
+        r.dv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         do
             local flags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
             local _, dfs = r.d:GetFont()
@@ -5498,12 +5631,12 @@ function PD.BindRow(r, spec, h)
             getHui().PaintSolidFill(cfill, getHui().ChipSolidBase(ink))
             if chip.__chipBorder then
                 for _, t in ipairs(chip.__chipBorder) do
-                    t:SetVertexColor(ink[1], ink[2], ink[3])
+                    t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                     t:SetAlpha(1)
                 end
             end
         else
-            chip.fs:SetTextColor(Unpack(ink))
+            chip.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ink)))
             chip:SetHeight(16)
         end
         chip:SetWidth(FSW(chip.fs) + ((getHui() and getHui().CHIP_S_PAD) or 5) * 2)
@@ -5538,12 +5671,12 @@ function PD.BindRow(r, spec, h)
                         getHui().PaintSolidFill(sfill, getHui().ChipSolidBase(sink))
                         if chip.__chipBorder then
                             for _, t in ipairs(chip.__chipBorder) do
-                                t:SetVertexColor(sink[1], sink[2], sink[3])
+                                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(sink[1], sink[2], sink[3]))
                                 t:SetAlpha(1)
                             end
                         end
                     else
-                        chip.fs:SetTextColor(Unpack(sink))
+                        chip.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(sink)))
                         chip:SetHeight(16)
                     end
                     chip:SetWidth(FSW(chip.fs) + ((getHui() and getHui().CHIP_S_PAD) or 5) * 2)
@@ -5558,7 +5691,7 @@ function PD.BindRow(r, spec, h)
                     z.fs:Show()
                     z.fs:SetWidth(0)
                     z.fs:SetText(lk.text)
-                    z.fs:SetTextColor(Unpack(lk.color or { 0.98, 0.82, 0.35 }))
+                    z.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(lk.color or { 0.98, 0.82, 0.35 })))
                     z.__tipLines = lk.lines
                     z.__act = lk.act or function() end
                     lw = FSW(z.fs)
@@ -5603,7 +5736,7 @@ function PD.BindRow(r, spec, h)
             local flags = getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE"
             fm.lab:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 15, flags)
             fm.lab:SetText("★")
-            fm.lab:SetTextColor(1, 0.82, 0)
+            fm.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
             fm.__fav = true
             fm.__tipLines = { { L["收藏"] } }
             fm.__it = nil
@@ -5889,6 +6022,8 @@ end
 function PD.FillTrainerBoard()
     local root = PD.trainerBoard
     if not root then return 0 end
+    local native = PD.NativeSkin()
+    root.__native = native
     local ds = getDS()
     local function TrLocAndInst(npc, sp)
         local instAid, instType
@@ -6006,6 +6141,7 @@ function PD.FillTrainerBoard()
     local RAmod = getRA()
     local function ChipFX(f)
         if hui.HuiCardFX then hui.HuiCardFX(f, 6, 2) end
+        if gns and gns.ForeverSkin and gns.ForeverSkin.WardrobeCard then gns.ForeverSkin.WardrobeCard(f) end
         if hui.layer and hui.BuildCapsule and not f.__hov then
             local hp = hui.BuildCapsule(f, 6, hui.layer.L3, 1, 2)
             if hp then
@@ -6015,13 +6151,17 @@ function PD.FillTrainerBoard()
         end
         if f.__hov then
             for _, t in ipairs(f.__hov) do
-                t:SetVertexColor(hui.layer.L3[1], hui.layer.L3[2], hui.layer.L3[3])
+                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(hui.layer.L3[1], hui.layer.L3[2], hui.layer.L3[3]))
             end
         end
         f.__chipHov = true
     end
     local function ChipHover(f, on)
         if not (f and f.__hov) then return end
+        if PD.NativeSkin() and f.__dfLook then
+            local shortWardrobe = f.__dfLook.wardrobe and (tonumber(f:GetHeight()) or 0) < 40
+            if not shortWardrobe then on = false end
+        end
         for _, t in ipairs(f.__hov) do t:SetShown(on and true or false) end
     end
     local function ChipNorm(f)
@@ -6102,7 +6242,7 @@ function PD.FillTrainerBoard()
             root.__bands[bandN] = band
         end
         band:SetHeight(2)
-        band:SetColorTexture(color[1], color[2], color[3], color[4] or 0.9)
+        band:SetColorTexture(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3], color[4] or 0.9))
         band:ClearAllPoints()
         band:SetPoint("TOPLEFT", root, "TOPLEFT", x0, yPos)
         band:SetPoint("RIGHT", root, "TOPLEFT", x0 + width, yPos)
@@ -6168,6 +6308,23 @@ function PD.FillTrainerBoard()
             c.xy:SetText("")
         end
         c.xy:Show()
+        if native then
+            local inner = math.max(1, chipW - 16)
+            c.n:SetWidth(inner)
+            c.l:SetWidth(math.max(1, inner - FSW(c.xy) - 6))
+            local locY = math.max(22, 8 + math.ceil(c.n:GetStringHeight()))
+            c.l:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -locY)
+            c.xy:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -locY)
+            local condY = locY + math.max(15, math.ceil(c.l:GetStringHeight()) + 3)
+            if #evTexts > 0 then c.cond:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -condY) end
+            cardH = cardH + condY - 37
+            c:SetHeight(cardH)
+            gns.ForeverSkin.Refresh(c)
+        elseif c.__trainerNative then
+            c.n:SetWidth(0)
+            c.l:SetWidth(0)
+        end
+        c.__trainerNative = native
         c.__tr = tr
         c:SetScript("OnClick", function()
             if sp and sp.uiMapID and sp.x and sp.y and PD.MarkVendorLoc then
@@ -6325,7 +6482,6 @@ function PD.FillTrainerBoard()
     return maxH
 end
 
-
 function PD.placeTrainerBoard(y)
     local h = PD.FillTrainerBoard()
     if h <= 0 then
@@ -6453,7 +6609,7 @@ function PD.FillMoonBoard()
                 end
                 local bc = MW_FAC_COLOR[z.fac] or MW_FAC_COLOR.B
                 band:SetHeight(2)
-                band:SetColorTexture(bc[1], bc[2], bc[3], 0.9)
+                band:SetColorTexture(_G.DF_NS.VisualComp.RGB(bc[1], bc[2], bc[3], 0.9))
                 band:ClearAllPoints()
                 band:SetPoint("TOPLEFT", root, "TOPLEFT", x0, -(yCur + 40))
                 band:SetPoint("RIGHT", root, "TOPLEFT", x0 + COL_W, -(yCur + 40))
@@ -6611,12 +6767,13 @@ function PD.SetCardHover(c, on)
     c.__hlOn = on
     if c.__hov then
         for _, t in ipairs(c.__hov) do t:SetShown(on) end
+        if gns and gns.ForeverSkin then gns.ForeverSkin.CardHover(c,on) end
     elseif on then
         local edgeH = hostConst("LOOT_CARD_EDGE_HOVER", 0.25)
         c:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG_HOVER", 0.08))
         if c.__ixLearned then
             local r, g, b = PD.NavAccent()
-            c:SetBackdropBorderColor(r, g, b, edgeH)
+            c:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(r, g, b, edgeH))
         else
             c:SetBackdropBorderColor(1, 1, 1, edgeH)
         end
@@ -6625,7 +6782,7 @@ function PD.SetCardHover(c, on)
         c:SetBackdropColor(1, 1, 1, hostConst("LOOT_CARD_BG", 0.04))
         if c.__ixLearned then
             local r, g, b = PD.NavAccent()
-            c:SetBackdropBorderColor(r, g, b, edgeN)
+            c:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(r, g, b, edgeN))
         else
             c:SetBackdropBorderColor(1, 1, 1, edgeN)
         end
@@ -6661,10 +6818,11 @@ function PD.BuildIndexGrid(parent)
             local gi = ixGroupOf(p)
             local c = CreateFrame("Button", nil, root, "BackdropTemplate")
             if getHui() and getHui().layer and getHui().BuildRoundedBG and getHui().BuildCapsule then
-                local _, bord = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
+                local base, bord = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
                 c.__ixBorder = bord
                 c.__hov = getHui().BuildCapsule(c, 6, getHui().layer.L4, 1, 2)
                 for _, ht in ipairs(c.__hov) do ht:Hide() end
+                if gns and gns.ForeverSkin then gns.ForeverSkin.Card(c,base,bord,c.__hov) end
             else
                 c:SetBackdrop({
                     bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -6757,7 +6915,11 @@ function PD.GCEnsure(i)
     if i > 64 or not PD.gcRoot then return nil end
     c = CreateFrame("Frame", nil, PD.gcRoot)
     if getHui() and getHui().layer and getHui().BuildRoundedBG then
-        getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
+        local base, border = getHui().BuildRoundedBG(c, 6, getHui().layer.L2, "both", true, 1)
+        if gns and gns.ForeverSkin then
+            gns.ForeverSkin.Card(c,base,border,nil,true)
+            if gns.ForeverSkin.WardrobeCard then gns.ForeverSkin.WardrobeCard(c) end
+        end
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -6839,7 +7001,7 @@ function PD.GCEnsure(i)
             end
         end)
         b:SetScript("OnLeave", function(self)
-            self.zn:SetTextColor(PD.GC_ZONE[1], PD.GC_ZONE[2], PD.GC_ZONE[3])
+            self.zn:SetTextColor(_G.DF_NS.VisualComp.RGB(PD.GC_ZONE[1], PD.GC_ZONE[2], PD.GC_ZONE[3]))
             if GameTooltip then GameTooltip:Hide() end
         end)
         b:SetScript("OnClick", function(self)
@@ -6858,10 +7020,10 @@ function PD.GCEnsure(i)
     c.more.txt:SetJustifyH("LEFT")
     c.more.txt:SetPoint("LEFT", c.more, "LEFT", 0, 0)
     c.more:SetScript("OnEnter", function(self)
-        self.txt:SetTextColor(0.85, 0.85, 0.85)
+        self.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.85, 0.85))
     end)
     c.more:SetScript("OnLeave", function(self)
-        self.txt:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3])
+        self.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3]))
     end)
     c.more:SetScript("OnClick", function(self)
         local key = self.__key
@@ -6923,7 +7085,7 @@ function PD.GCFill(c, d)
         c.nm:ClearAllPoints()
         c.nm:SetPoint("TOPLEFT", c, "TOPLEFT", PD.GC_PAD, -6)
         c.nm:SetPoint("RIGHT", c, "RIGHT", -PD.GC_PAD, 0)
-        c.nm:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+        c.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
         for k = 1, 3 do c.subs[k]:Hide() end
         local ic = d.icons or {}
         for k = 1, 4 do
@@ -6960,7 +7122,7 @@ function PD.GCFill(c, d)
         c.nm:ClearAllPoints()
         c.nm:SetPoint("TOPLEFT", c, "TOPLEFT", PD.GC_PAD + PD.GC_ICON + 9, PD.GC_NAME_DY)
         c.nm:SetPoint("RIGHT", c.lv, "LEFT", -6, 0)
-        c.nm:SetTextColor(C_TEXT[1], C_TEXT[2], C_TEXT[3])
+        c.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT[1], C_TEXT[2], C_TEXT[3]))
         for k = 1, 4 do
             c.ricos[k]:Hide()
             if getHui() and getHui().SetIconRing then getHui().SetIconRing(c.ricos[k], nil) end
@@ -7028,7 +7190,7 @@ function PD.GCFill(c, d)
             b.__zid = pl.zone
             b.__name = pl.name
             b.zn:SetText(pl.name or "")
-            b.zn:SetTextColor(PD.GC_ZONE[1], PD.GC_ZONE[2], PD.GC_ZONE[3])
+            b.zn:SetTextColor(_G.DF_NS.VisualComp.RGB(PD.GC_ZONE[1], PD.GC_ZONE[2], PD.GC_ZONE[3]))
             b.zl:SetText(pl.lv or "")
             b.zl:SetWidth(math.min(PD.GC_COLW / 3, math.max(1, PD.TextW(pl.lv or "", PD.GC_FS_ZONE - 1))))
             b:ClearAllPoints()
@@ -7122,20 +7284,21 @@ function PD.PaintIndexCards()
         if c.__ixKey ~= key then
             c.__ixKey = key
             c.__ixLearned = lv and true or false
+            if gns and gns.ForeverSkin then gns.ForeverSkin.Select(c,c.__ixLearned) end
             local r, g, b = PD.NavAccent()
             if lv then
-                c.name:SetTextColor(r, g, b, 1)
+                c.name:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
                 c.lv:SetText(format("%d/%d", lv.cur, lv.max))
-                c.lv:SetTextColor(r, g, b, 1)
+                c.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
                 c.lv:Show()
             else
-                c.name:SetTextColor(Unpack(C_TEXT))
+                c.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
                 c.lv:Hide()
             end
             if c.__ixBorder then
                 for _, t in ipairs(c.__ixBorder) do
                     if lv then
-                        t:SetVertexColor(r, g, b)
+                        t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b))
                         t:SetAlpha(1)
                     else
                         t:SetVertexColor(1, 1, 1)
@@ -7144,7 +7307,7 @@ function PD.PaintIndexCards()
                 end
             elseif c.SetBackdropBorderColor then
                 if lv then
-                    c:SetBackdropBorderColor(r, g, b, 1)
+                    c:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
                 else
                     c:SetBackdropBorderColor(1, 1, 1, hostConst("LOOT_CARD_EDGE", 0.14))
                 end
@@ -7156,7 +7319,11 @@ end
 function PD.MakeCard(f)
     local c = CreateFrame("Frame", nil, f, "BackdropTemplate")
     if getHui() and getHui().layer and getHui().BuildRoundedBG then
-        getHui().BuildRoundedBG(c, 6, getHui().layer.L1, "both", true, 1)
+        local base, border = getHui().BuildRoundedBG(c, 6, getHui().layer.L1, "both", true, 1)
+        if gns and gns.ForeverSkin then
+            gns.ForeverSkin.Card(c,base,border,nil,true)
+            gns.ForeverSkin.Chamfer(c,6)
+        end
     else
         c:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -7230,6 +7397,7 @@ function PD.Build(page)
         bt.__lv:SetPoint("RIGHT", bt, "RIGHT", -6, 0)
         bt.__lv:Hide()
         bt:SetScript("OnClick", function() PD.Show(key) end)
+        if gns and gns.ForeverSkin then gns.ForeverSkin.SideRow(bt) end
         PD.nav[#PD.nav + 1] = bt
         PD.navKey[key] = bt
         navY = navY + PD.NAV_ITEM_H + PD.NAV_GAP
@@ -7274,6 +7442,7 @@ function PD.Build(page)
             lab:SetPoint("TOPLEFT", page, "TOPLEFT", PD.NAV_X + 5,
                          -(PD.NAV_TOP + navY + 6))
             lab:SetText(g.label)
+            if gns and gns.ForeverSkin then gns.ForeverSkin.Register(lab, "rowLabel") end
             navY = navY + PD.NAV_GROUP_H
             for _, slug in ipairs(list) do
                 local p = profEntryOf(slug)
@@ -7286,6 +7455,28 @@ function PD.Build(page)
     coroutine.yield()
     if getHui() and getHui().OnThemeChange then
         getHui().OnThemeChange(function() if PD.built then pcall(PD.PickNav) end end)
+    end
+
+    if gns and gns.ForeverSkin then
+        local function applyNav(native)
+            for _, bt in ipairs(PD.nav) do
+                local size = native and math.min(PD.NAV_ICON, PD.NAV_ITEM_H - 6) or PD.NAV_ICON
+                bt.__icon:SetSize(size, size)
+                bt.__icon:SetPoint("LEFT", bt, "LEFT", native and 7 or 5, 0)
+            end
+            PD.RefreshPCLayout()
+            if PD.tab == "recipe" and PD.rows then
+                for _, row in pairs(PD.rows) do
+                    local s = row.__spec
+                    if s and s.recipeCols and s.recipe and row.__recipePad and row:IsShown() then
+                        PD.PlaceRecipeTitle(row,s)
+                    end
+                end
+            end
+        end
+        applyNav(PD.NativeSkin())
+        gns.ForeverSkin.OnChange(applyNav)
+        page:HookScript("OnShow", PD.RefreshPCLayout)
     end
 
     PD.subBtns = {}
@@ -7322,9 +7513,9 @@ function PD.Build(page)
             bfs:SetPoint("LEFT", bt, "LEFT", 26, 0)
             bfs:SetJustifyH("LEFT")
             if k == "A" then
-                bfs:SetTextColor(0.40, 0.62, 1.00, 1)
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.40, 0.62, 1.00, 1))
             else
-                bfs:SetTextColor(1.00, 0.36, 0.26, 1)
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.36, 0.26, 1))
             end
         end
         local bic = bt:CreateTexture(nil, "OVERLAY")
@@ -7382,7 +7573,7 @@ function PD.Build(page)
         PD.recipeGear = rgear
     end
     local rev = NewButton(page, L["返回上次路线"], 96, PD.SUB_H, 12)
-    rev:GetFontString():SetTextColor(0.95, 0.36, 0.36)
+    rev:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.36, 0.36))
     rev:SetPoint("TOPRIGHT", gear, "TOPLEFT", -6, 0)
     rev:Hide()
     rev:SetScript("OnClick", function()
@@ -7441,6 +7632,15 @@ function PD.Build(page)
     end)
     PD.jumpBtn = jumpBtn
     coroutine.yield()
+    local overLvl = (page:GetFrameLevel() or 0) + 5
+    for _, bt in ipairs(PD.nav) do bt:SetFrameLevel(overLvl) end
+    for _, bt in pairs(PD.subBtns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in pairs(PD.sub2Btns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in pairs(PD.trFacBtns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in ipairs(PD.toolBtns) do bt:SetFrameLevel(overLvl) end
+    for _, bt in ipairs({ PD.setGear, PD.recipeGear, PD.revertBt, PD.hudBtn, PD.jumpBtn }) do
+        if bt then bt:SetFrameLevel(overLvl) end
+    end
     local actDiv = CreateFrame("Frame", nil, page)
     actDiv:SetFrameLevel(page:GetFrameLevel() + 60)
     actDiv:SetSize(1, 16)
@@ -7452,9 +7652,17 @@ function PD.Build(page)
     coroutine.yield()
     local setCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     setCard:SetSize(PD.SET_CARD_W, PD.LV_TILE_H)
+    setCard:SetFrameLevel(overLvl)
     local hui = getHui()
+    local setPieces, setBord
     if hui and hui.BuildRoundedBG and hui.layer then
-        hui.BuildRoundedBG(setCard, 8, hui.layer.L1, "both", true, 1)
+        setPieces, setBord = hui.BuildRoundedBG(setCard, 8, hui.layer.L1, "both", true, 1)
+    end
+    local boxSkin = gns and gns.ForeverSkin
+    if boxSkin and boxSkin.Card and boxSkin.WardrobeCard and C_Texture and C_Texture.GetAtlasInfo
+        and C_Texture.GetAtlasInfo("transmog-wardrobe-border-collected") then
+        boxSkin.Card(setCard, setPieces, setBord, nil, true)
+        boxSkin.WardrobeCard(setCard)
     end
     setCard:Hide()
     PD.setCard = setCard
@@ -7471,9 +7679,11 @@ function PD.Build(page)
     }) do
         local tf = CreateFrame("Button", nil, setCard, "BackdropTemplate")
         tf:SetSize(90, PD.SET_CHIP_H)
+        tf.__huiKeepTextColor = true
+        local tfBase
         local bord
         if hui and hui.BuildRoundedBG and hui.layer then
-            _, bord = hui.BuildRoundedBG(tf, 6, hui.layer.L2, "both", true, 1)
+            tfBase, bord = hui.BuildRoundedBG(tf, 6, hui.layer.L2, "both", true, 1)
         end
         tf.__border = bord or {}
         if hui and hui.BuildCapsule and hui.layer then
@@ -7488,6 +7698,11 @@ function PD.Build(page)
         tf.val = MakeFS(tf, 16, C_WHITE, "CENTER")
         tf.val:SetWordWrap(false)
         tf.val:SetPoint("CENTER", tf, "CENTER", 0, 0)
+        tf:SetFontString(tf.val)
+        if gns and gns.ForeverSkin then
+            gns.ForeverSkin.Register(tf, "button", { mouse = true })
+            gns.ForeverSkin.Suppress(tf, tfBase, bord, tf.__hov)
+        end
         tf:EnableMouseWheel(true)
         tf:SetScript("OnMouseWheel", function(self, delta)
             local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
@@ -7496,13 +7711,20 @@ function PD.Build(page)
     end
     local resCard = CreateFrame("Frame", nil, page, "BackdropTemplate")
     resCard:SetSize(240, PD.LV_TILE_H)
+    resCard:SetFrameLevel(overLvl)
     resCard:EnableMouse(true)
     resCard:EnableMouseWheel(true)
     resCard:SetScript("OnMouseWheel", function(self, delta)
         local hb = getHostBridge(); if hb and hb.WheelScroll then hb.WheelScroll(PD.scroll, PD.child, delta) end
     end)
+    local resPieces, resBord
     if hui and hui.BuildRoundedBG and hui.layer then
-        hui.BuildRoundedBG(resCard, 8, hui.layer.L1, "both", true, 1)
+        resPieces, resBord = hui.BuildRoundedBG(resCard, 8, hui.layer.L1, "both", true, 1)
+    end
+    if boxSkin and boxSkin.Card and boxSkin.WardrobeCard and C_Texture and C_Texture.GetAtlasInfo
+        and C_Texture.GetAtlasInfo("transmog-wardrobe-border-collected") then
+        boxSkin.Card(resCard, resPieces, resBord, nil, true)
+        boxSkin.WardrobeCard(resCard)
     end
     resCard.label = MakeFS(resCard, 14, C_GREY, "LEFT")
     resCard.label:SetWordWrap(false)
@@ -7532,10 +7754,10 @@ function PD.Build(page)
     function PD.PaintTileBorder(f, c)
         for _, tex in ipairs(f.__border or {}) do
             if tex.__huiBorderStrip then
-                tex:SetColorTexture(c[1], c[2], c[3], 1)
+                tex:SetColorTexture(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
                 tex:SetAlpha(c[4] or 1)
             else
-                tex:SetVertexColor(c[1], c[2], c[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
                 tex:SetAlpha(c[4] or 1)
             end
         end
@@ -7568,7 +7790,7 @@ function PD.Build(page)
         local maxW = (card:GetWidth() or 240) - 28 - labelW - 12
         if maxW < 24 then maxW = 24 end
         f.fs:SetText(text)
-        f.fs:SetTextColor(r or 0.95, g or 0.75, b or 0.4, 1)
+        f.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(r or 0.95, g or 0.75, b or 0.4, 1))
         local w = FSW(f.fs)
         if w > maxW then
             f.fs:SetText(PD.Fit(text, 12, maxW))
@@ -7676,7 +7898,7 @@ function PD.Build(page)
         eb:SetSize(60, 20)
         eb:SetPoint("CENTER", tf, "CENTER", 0, 0)
         eb:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 14, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
-        eb:SetTextColor(1, 0.82, 0)
+        eb:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
         eb:SetJustifyH("CENTER")
         eb:SetAutoFocus(false)
         eb:SetTextInsets(4, 4, 0, 0)
@@ -7768,8 +7990,8 @@ function PD.Build(page)
     clr.txt = MakeFS(clr, 14, C_GREY, "CENTER")
     clr.txt:SetPoint("CENTER", clr, "CENTER", 0, 0)
     clr.txt:SetText("×")
-    clr:SetScript("OnEnter", function(self) self.txt:SetTextColor(Unpack(C_TEXT)) end)
-    clr:SetScript("OnLeave", function(self) self.txt:SetTextColor(Unpack(C_GREY)) end)
+    clr:SetScript("OnEnter", function(self) self.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end)
+    clr:SetScript("OnLeave", function(self) self.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end)
     clr:SetScript("OnClick", function()
         local had = seb:HasFocus()
         seb:SetText("")
@@ -7819,6 +8041,10 @@ function PD.Build(page)
     seb:SetText(PD.searchQ or "")
     SyncPh()
     PD.searchBox = sb
+    if gns and gns.ForeverSkin then
+        gns.ForeverSkin.Register(seb, "search")
+        if gns.ForeverSkin.SearchIcon then gns.ForeverSkin.SearchIcon(seb, seb, seb.ph) end
+    end
     coroutine.yield()
 
     local fb = CreateFrame("Button", nil, page, "BackdropTemplate")
@@ -7834,8 +8060,8 @@ function PD.Build(page)
     fb.lab:SetPoint("CENTER", fb, "CENTER", 0, 0)
     fb.lab:SetText(L["收藏一键导入拍卖行"])
     fb:SetWidth(math.ceil(FSW(fb.lab, PD.TextW(L["收藏一键导入拍卖行"], 13))) + 24)
-    fb:SetScript("OnEnter", function(self) self.lab:SetTextColor(1, 0.82, 0) end)
-    fb:SetScript("OnLeave", function(self) self.lab:SetTextColor(Unpack(C_TEXT)) end)
+    fb:SetScript("OnEnter", function(self) self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+    fb:SetScript("OnLeave", function(self) self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end)
     fb:SetScript("OnClick", function()
         playSoundSafe(1)
         if PD.ImportAll then PD.ImportAll() end
@@ -7860,8 +8086,8 @@ function PD.Build(page)
         b.lab:SetPoint("CENTER", b, "CENTER", 0, 0)
         b.lab:SetText(text)
         b:SetWidth(math.ceil(FSW(b.lab, PD.TextW(text, 13))) + 24)
-        b:SetScript("OnEnter", function(self) self.lab:SetTextColor(1, 0.82, 0) end)
-        b:SetScript("OnLeave", function(self) self.lab:SetTextColor(Unpack(C_TEXT)) end)
+        b:SetScript("OnEnter", function(self) self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+        b:SetScript("OnLeave", function(self) self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end)
         b:SetScript("OnClick", function()
             playSoundSafe(1)
             if onClick then onClick() end
@@ -7947,8 +8173,8 @@ function PD.Build(page)
     lvReset.txt:SetWordWrap(false)
     lvReset.txt:SetPoint("CENTER", lvReset, "CENTER", 0, 0)
     lvReset.txt:SetText(L["重置"])
-    lvReset:SetScript("OnEnter", function(self) self.txt:SetTextColor(1, 0.82, 0) end)
-    lvReset:SetScript("OnLeave", function(self) self.txt:SetTextColor(Unpack(C_WHITE)) end)
+    lvReset:SetScript("OnEnter", function(self) self.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+    lvReset:SetScript("OnLeave", function(self) self.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE))) end)
     lvReset:SetScript("OnClick", function()
         lvLo:SetText("")
         lvHi:SetText("")
@@ -8023,7 +8249,7 @@ function PD.Build(page)
     coroutine.yield()
 
     local tabRule = page:CreateTexture(nil, "BORDER")
-    tabRule:SetColorTexture(Unpack((hui and hui.CARD_BORDER) or { 1, 1, 1, 0.12 }))
+    tabRule:SetColorTexture(_G.DF_NS.VisualComp.RGB(Unpack((hui and hui.CARD_BORDER) or { 1, 1, 1, 0.12 })))
     tabRule:SetHeight(1)
     tabRule:SetPoint("TOPLEFT", page, "TOPLEFT", PD.RIGHT_X + PD.GRID_X,
                      -(PD.SUB_Y + PD.SUB_H + 4))
@@ -8101,7 +8327,7 @@ function PD.Build(page)
     sideThumb:SetScript("OnEnter", function()
         if stp and hui and hui.layer then
             local L5 = hui.layer.L5
-            for _, t in ipairs(stp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(stp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif stx then
             stx:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -8109,7 +8335,7 @@ function PD.Build(page)
     sideThumb:SetScript("OnLeave", function()
         if stp and hui and hui.layer then
             local L4 = hui.layer.L4
-            for _, t in ipairs(stp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(stp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif stx then
             stx:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -8170,6 +8396,7 @@ function PD.Build(page)
     end)
     sideThumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     sideThumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Scroll(sideTrack, sideThumb) end
     coroutine.yield()
 
     local track = CreateFrame("Frame", nil, page, "BackdropTemplate")
@@ -8204,7 +8431,7 @@ function PD.Build(page)
     thumb:SetScript("OnEnter", function()
         if tp and hui and hui.layer then
             local L5 = hui.layer.L5
-            for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -8212,7 +8439,7 @@ function PD.Build(page)
     thumb:SetScript("OnLeave", function()
         if tp and hui and hui.layer then
             local L4 = hui.layer.L4
-            for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -8279,6 +8506,7 @@ function PD.Build(page)
     thumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if gns and gns.ForeverSkin then gns.ForeverSkin.Scroll(track, thumb) end
     coroutine.yield()
 
     local hlAcc = 0
@@ -8359,13 +8587,13 @@ function PD.Build(page)
         hp.icon:SetTexture(hostMedia("HelpIcon"))
         hp.icon:SetSize(14, 14)
         hp.icon:SetPoint("CENTER")
-        hp.icon:SetVertexColor(C_HELP[1], C_HELP[2], C_HELP[3])
+        hp.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_HELP[1], C_HELP[2], C_HELP[3]))
         hp:SetScript("OnEnter", function(self)
-            self.icon:SetVertexColor(1, 0.82, 0)
+            self.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
             PD.TipShow(self, self.__tip)
         end)
         hp:SetScript("OnLeave", function(self)
-            self.icon:SetVertexColor(C_HELP[1], C_HELP[2], C_HELP[3])
+            self.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_HELP[1], C_HELP[2], C_HELP[3]))
             GameTooltip:Hide()
         end)
         hp:EnableMouseWheel(true)
@@ -8451,23 +8679,28 @@ PD.NavAccent = NavAccent
 
 function PD.PickNav()
     local learned = PD.ProfLearned()
+    local native = PD.NativeSkin()
     local function paint(bt, sel, lv)
-        local key = (sel and "1" or "0") .. "|" .. (lv and (lv.cur .. "/" .. lv.max) or "")
+        local key = (native and "f" or "") .. (sel and "1" or "0") .. "|" .. (lv and (lv.cur .. "/" .. lv.max) or "")
         if bt.__pnKey == key then return end
         bt.__pnKey = key
         SetButtonSelected(bt, sel)
         if lv then
             if sel then
-                bt:GetFontString():SetTextColor(Unpack(C_GOLD))
+                bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
             else
-                bt:GetFontString():SetTextColor(NavAccent())
+                bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(NavAccent()))
             end
             bt.__lv:SetText(format("%d/%d", lv.cur, lv.max))
-            bt.__lv:SetTextColor(NavAccent())
+            bt.__lv:SetTextColor(_G.DF_NS.VisualComp.RGB(NavAccent()))
             bt.__lv:Show()
         else
             bt.__lv:Hide()
-            bt:GetFontString():SetTextColor(Unpack(sel and C_GOLD or C_DIM))
+            bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(sel and C_GOLD or C_DIM)))
+        end
+        if native then
+            if sel then bt:GetFontString():SetTextColor(1, 1, 1)
+            elseif not lv then bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.73, 0.60)) end
         end
         bt.__icon:SetDesaturated(not sel and not lv)
     end
@@ -8626,7 +8859,7 @@ function PD.PickTabs()
                     if sel then
                         sfs:SetTextColor(1, 1, 1, 1)
                     else
-                        sfs:SetTextColor(Unpack(C_GREY))
+                        sfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     end
                 end
             end
@@ -8661,7 +8894,7 @@ function PD.PickTabs()
                         if sel then
                             sfs:SetTextColor(1, 1, 1, 1)
                         else
-                            sfs:SetTextColor(Unpack(C_GREY))
+                            sfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                         end
                     end
                 end
@@ -8685,7 +8918,7 @@ function PD.PickTabs()
         if gon then
             SetButtonSelected(PD.setGear, PD.setOpen and true or false)
             local gc = PD.setOpen and hostConst("SET_ICON_ON", { 1, 1, 1 }) or hostConst("SET_ICON_IDLE", { 0.55, 0.62, 0.70 })
-            PD.setGear.__icon:SetVertexColor(gc[1], gc[2], gc[3])
+            PD.setGear.__icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(gc[1], gc[2], gc[3]))
         end
     end
     if PD.recipeGear then
@@ -8697,7 +8930,7 @@ function PD.PickTabs()
         if rgon then
             SetButtonSelected(PD.recipeGear, PD.recipeSetOpen and true or false)
             local rgc = PD.recipeSetOpen and hostConst("SET_ICON_ON", { 1, 1, 1 }) or hostConst("SET_ICON_IDLE", { 0.55, 0.62, 0.70 })
-            PD.recipeGear.__icon:SetVertexColor(rgc[1], rgc[2], rgc[3])
+            PD.recipeGear.__icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(rgc[1], rgc[2], rgc[3]))
         end
     end
     if PD.trFacBtns then
@@ -8720,12 +8953,12 @@ function PD.PickTabs()
                     if bf then
                         if sel then
                             if k == "A" then
-                                bf:SetTextColor(0.40, 0.62, 1.00, 1)
+                                bf:SetTextColor(_G.DF_NS.VisualComp.RGB(0.40, 0.62, 1.00, 1))
                             else
-                                bf:SetTextColor(1.00, 0.36, 0.26, 1)
+                                bf:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.36, 0.26, 1))
                             end
                         else
-                            bf:SetTextColor(0.55, 0.55, 0.55, 1)
+                            bf:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.55, 0.55, 1))
                         end
                     end
                 end
@@ -8826,7 +9059,7 @@ function PD.PaintTool(list, handler, yoff)
                         .. tostring(def.tone) .. "|" .. text .. "|" .. tostring(def.right)
                         .. "|" .. tostring(def.icon) .. "|" .. tostring(def.glow)
                         .. "|" .. tostring(def.subRow) .. "|" .. tostring(def.disabled)
-                        .. "|" .. tostring(def.plain)
+                        .. "|" .. tostring(def.plain) .. (def.dd and "|dd" or "")
             bt.__tipLines = def.tip
             bt.__disabled = def.disabled and true or nil
             if def.tip and not bt.__tipHooked then
@@ -8836,11 +9069,15 @@ function PD.PaintTool(list, handler, yoff)
                 end)
                 bt:HookScript("OnLeave", function() GameTooltip:Hide() end)
             end
-            if bt.__ptk ~= key then
+            local rebind = bt.__ptk ~= key
+            if rebind then
                 bt.__ptk = key
                 local _m0 = _T0 and _T0()
                 local _g0 = _m0
                 if _AD then _AD("闸-已显", bt:IsShown() and 1 or 0) end
+                if bt.__ddArr and not def.dd and gns and gns.ForeverSkin then
+                    gns.ForeverSkin.Dropdown(bt, false)
+                end
                 bt:SetSize(w, PD.TOOL_H)
                 if _MK then _MK("闸-尺寸", _m0) end
                 _m0 = _T0 and _T0()
@@ -8869,7 +9106,7 @@ function PD.PaintTool(list, handler, yoff)
                         end
                     end
                     SetButtonSelected(bt, false, "main")
-                    bt:GetFontString():SetTextColor(Unpack(def.color or C_WHITE))
+                    bt:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(def.color or C_WHITE)))
                 else
                     bt:EnableMouse(true)
                     SetOutline(bt, false, 1, 0.82, 0)
@@ -8881,15 +9118,15 @@ function PD.PaintTool(list, handler, yoff)
                     local cr, cg, cb = Unpack(C_GREY)
                     if isDis then
                         cr, cg, cb = 0.48, 0.48, 0.48
-                        bfs:SetTextColor(0.48, 0.48, 0.48, 0.85)
+                        bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.48, 0.48, 0.48, 0.85))
                     elseif hot then
                         cr, cg, cb = 1, 1, 1
                         bfs:SetTextColor(1, 1, 1, 1)
                     elseif def.tone == "blue" then
                         cr, cg, cb = 0.37, 0.66, 0.83
-                        bfs:SetTextColor(0.37, 0.66, 0.83, 1)
+                        bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.37, 0.66, 0.83, 1))
                     else
-                        bfs:SetTextColor(Unpack(C_GREY))
+                        bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     end
                     local ar = bt.__ddArr
                     if def.dd then
@@ -8905,7 +9142,7 @@ function PD.PaintTool(list, handler, yoff)
                         bfs:SetJustifyH("CENTER")
                         ar:ClearAllPoints()
                         ar:SetPoint("RIGHT", bt, "RIGHT", -6, 0)
-                        ar:SetVertexColor(cr, cg, cb, 1)
+                        ar:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb, 1))
                         ar:Show()
                     elseif ar then
                         ar:Hide()
@@ -8942,13 +9179,16 @@ function PD.PaintTool(list, handler, yoff)
                     bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 end
                 ic:SetTexture(def.icon)
-                ic:SetVertexColor(Unpack(def.iconColor or C_WHITE))
+                ic:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(def.iconColor or C_WHITE)))
                 ic:Show()
                 bt.__tipLines = def.tip
                 if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, true) end
             else
                 if bt.__icon then bt.__icon:Hide() end
                 if getHui() and getHui().SetButtonFrameless then getHui().SetButtonFrameless(bt, def.plain and true or false) end
+                if rebind and def.dd and bt.__ddArr and gns and gns.ForeverSkin then
+                    gns.ForeverSkin.Dropdown(bt, bt.__ddArr, nil, bt:GetFontString())
+                end
             end
             if def.plain then
                 local wz = PD.WarnChip(bt, true)
@@ -9119,7 +9359,7 @@ function PD.UpdateCalculationNotice()
         notice:SetFrameLevel((type(level) == "number" and level or 0) + 150)
         local scrim = (LR and LR.L0) or { 0.04, 0.05, 0.06, 1 }
         notice:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        notice:SetBackdropColor(scrim[1], scrim[2], scrim[3], 0.62)
+        notice:SetBackdropColor(_G.DF_NS.VisualComp.RGB(scrim[1], scrim[2], scrim[3], 0.62))
         notice:EnableMouse(true)
         notice:EnableMouseWheel(true)
         notice:SetScript("OnMouseWheel", function() end)
@@ -9132,7 +9372,7 @@ function PD.UpdateCalculationNotice()
         else
             panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
                 edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            panel:SetBackdropColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+            panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
             panel:SetBackdropBorderColor(1, 1, 1, 0.1)
         end
         notice.panel = panel
@@ -9163,9 +9403,9 @@ function PD.UpdateCalculationNotice()
         notice.fill = fill
         local function paintBar()
             local tk = (LR and LR.L0) or { 0.04, 0.05, 0.06, 1 }
-            track:SetColorTexture(tk[1], tk[2], tk[3], 1)
+            track:SetColorTexture(_G.DF_NS.VisualComp.RGB(tk[1], tk[2], tk[3], 1))
             local ac = PD.PCAccent()
-            fill:SetColorTexture(ac[1], ac[2], ac[3], 1)
+            fill:SetColorTexture(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1))
         end
         paintBar()
         if hui and hui.AddRepaint then hui.AddRepaint(notice, paintBar) end
@@ -9238,9 +9478,9 @@ function PD.PaintToolBar(frac)
         fill:SetSize(1, 4)
         local function paintBar()
             local tk = (getHui() and getHui().layer and getHui().layer.L0) or { 0.04, 0.05, 0.06, 1 }
-            bg:SetColorTexture(tk[1], tk[2], tk[3], 1)
+            bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(tk[1], tk[2], tk[3], 1))
             local ac = PD.PCAccent()
-            fill:SetColorTexture(ac[1], ac[2], ac[3], 1)
+            fill:SetColorTexture(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 1))
         end
         paintBar()
         if getHui() and getHui().AddRepaint then getHui().AddRepaint(bar, paintBar) end
@@ -9285,11 +9525,11 @@ end
 
 function PD.TipTile(tf, lines)
     tf:SetScript("OnEnter", function()
-        if tf.__hov then for _, t in ipairs(tf.__hov) do t:Show() end end
+        if tf.__hov and not PD.NativeSkin() then for _, t in ipairs(tf.__hov) do t:Show() end end
         PD.TipShow(tf, lines)
     end)
     tf:SetScript("OnLeave", function()
-        if tf.__hov then for _, t in ipairs(tf.__hov) do t:Hide() end end
+        if tf.__hov and not PD.NativeSkin() then for _, t in ipairs(tf.__hov) do t:Hide() end end
         GameTooltip:Hide()
     end)
 end
@@ -9347,7 +9587,7 @@ function PD.PaintMiningGatherTiles()
 
     tiles.mode.label:SetText(L["模式"])
     tiles.mode.val:SetText(L["采集"])
-    tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+    tiles.mode.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
     tiles.mode:SetScript("OnClick", function()
         PD.ShowMiningModeMenu(tiles.mode)
@@ -9360,21 +9600,21 @@ function PD.PaintMiningGatherTiles()
 
     tiles.scheme.label:SetText(L["当前技能"])
     tiles.scheme.val:SetText(curLv and tostring(curLv) or L["未学"])
-    tiles.scheme.val:SetTextColor(Unpack(C_WHITE))
+    tiles.scheme.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     tiles.scheme:SetScript("OnClick", nil)
     PD.TipTile(tiles.scheme, { { L["读取角色当前的专业技能值"], 0.7, 0.7, 0.7 } })
     PD.PaintTileBorder(tiles.scheme, { 1, 1, 1, 0.10 })
 
     tiles.budget.label:SetText(L["路线进度"])
     tiles.budget.val:SetText(prog)
-    tiles.budget.val:SetTextColor(Unpack(C_WHITE))
+    tiles.budget.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     tiles.budget:SetScript("OnClick", nil)
     PD.TipTile(tiles.budget, { { L["列表中绿色高亮行 = 推荐当前采集的区间"], 0.7, 0.7, 0.7 } })
     PD.PaintTileBorder(tiles.budget, { 1, 1, 1, 0.10 })
 
     tiles.cost.label:SetText(L["路线范围"])
     tiles.cost.val:SetText("1 - 300")
-    tiles.cost.val:SetTextColor(Unpack(C_WHITE))
+    tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     PD.SetBadge(nil)
     PD.SetSub(nil)
     tiles.cost:SetScript("OnEnter", nil)
@@ -9409,17 +9649,17 @@ function PD.PaintGatherTiles()
     local prog = gatherProgressText(PD.cur, curLv)
     tiles.mode.label:SetText(L["当前技能"])
     tiles.mode.val:SetText(curLv and tostring(curLv) or L["未学"])
-    tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+    tiles.mode.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     PD.TipTile(tiles.mode, { { L["读取角色当前的专业技能值"], 0.7, 0.7, 0.7 } })
     PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
     tiles.scheme.label:SetText(L["路线进度"])
     tiles.scheme.val:SetText(prog)
-    tiles.scheme.val:SetTextColor(Unpack(C_WHITE))
+    tiles.scheme.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     PD.TipTile(tiles.scheme, { { L["列表中绿色高亮行 = 推荐当前采集的区间"], 0.7, 0.7, 0.7 } })
     PD.PaintTileBorder(tiles.scheme, { 1, 1, 1, 0.10 })
     tiles.cost.label:SetText(L["路线范围"])
     tiles.cost.val:SetText("1 - 300")
-    tiles.cost.val:SetTextColor(Unpack(C_WHITE))
+    tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     PD.SetBadge(nil)
     PD.SetSub(nil)
     tiles.cost:SetScript("OnEnter", nil)
@@ -9490,7 +9730,7 @@ function PD.PaintLvTiles()
     if isMiningSmelt then
         tiles.mode.label:SetText(L["模式"])
         tiles.mode.val:SetText(L["熔炼"])
-        tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+        tiles.mode.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
         PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
         local modeLines = {
             { L["熔炼路线：自动按最低成本计算熔炼升级方案"], 1, 0.82, 0 },
@@ -9504,13 +9744,13 @@ function PD.PaintLvTiles()
     elseif fixedOnly then
         tiles.mode.label:SetText(L["模式"])
         tiles.mode.val:SetText(L["固定"])
-        tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+        tiles.mode.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
         PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
         TipOn(tiles.mode, { { L["固定路线：按资料整理的分段练法逐段冲技能"], 0.7, 0.7, 0.7 } })
     else
         tiles.mode.label:SetText(L["模式"])
         tiles.mode.val:SetText(fishRoute and L["纯钓鱼"] or (auto and L["自动"] or L["固定"]))
-        tiles.mode.val:SetTextColor(Unpack(C_WHITE))
+        tiles.mode.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
         PD.PaintTileBorder(tiles.mode, { 1, 1, 1, 0.10 })
         local modeLines = {
             { fishRoute and L["鱼类自行钓取；其他材料比较 NPC 与拍卖行的实际采购费用。"]
@@ -9540,7 +9780,7 @@ function PD.PaintLvTiles()
         else
             tiles.scheme:SetScript("OnClick", function() PD.ShowSchemeMenu(tiles.scheme) end)
         end
-        tiles.scheme.val:SetTextColor(Unpack((auto or fishRoute) and C_WHITE or C_GREY))
+        tiles.scheme.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((auto or fishRoute) and C_WHITE or C_GREY)))
         local schemeDesc = {
             cost = L["按材料采购、自制中间品与图纸总支出最低选路"],
             net = L["扣除剩余产物预计回血收入后，按净花费最低选路"],
@@ -9550,9 +9790,9 @@ function PD.PaintLvTiles()
         for _, sk in ipairs(sorder) do
             local curK = auto and (not fishRoute) and (sk == sch)
             local nm = (getRA() and getRA().SchemeLabel) and getRA().SchemeLabel(sk) or sk
-            local head = curK and "|cffffd100" or "|cffffffff"
+            local head = curK and (_G.DF_NS.VisualComp.Code("ffd100")) or (_G.DF_NS.VisualComp.Code("ffffff"))
             schemeLines[#schemeLines + 1] = {
-                head .. nm .. "|r|cff8f8f8f：|r|cffb3b3b3" .. (schemeDesc[sk] or "") .. "|r",
+                head .. nm .. ("|r" .. _G.DF_NS.VisualComp.Code("8f8f8f") .. "：|r" .. _G.DF_NS.VisualComp.Code("b3b3b3")) .. (schemeDesc[sk] or "") .. "|r",
                 1, 1, 1,
             }
         end
@@ -9574,7 +9814,7 @@ function PD.PaintLvTiles()
         local isSafe = rmode ~= "expected"
         tiles.budget.label:SetText(L["备料方式"])
         tiles.budget.val:SetText(PD.ReserveModeShort(rmode))
-        tiles.budget.val:SetTextColor(Unpack(C_WHITE))
+        tiles.budget.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
         PD.PaintTileBorder(tiles.budget, { 1, 1, 1, 0.10 })
         if tiles.budget.RegisterForClicks then tiles.budget:RegisterForClicks("LeftButtonUp") end
         tiles.budget:SetScript("OnClick", function(self)
@@ -9582,9 +9822,9 @@ function PD.PaintLvTiles()
         end)
         TipOn(tiles.budget, {
             { L["调整购物清单里黄、绿配方的材料购买量，不影响升级路线。"], 0.85, 0.85, 0.85 },
-            { (isSafe and "|cffffd100" or "|cffffffff") .. L["多备余量"] .. "|r|cff8f8f8f：|r|cffb3b3b3"
+            { (isSafe and (_G.DF_NS.VisualComp.Code("ffd100")) or (_G.DF_NS.VisualComp.Code("ffffff"))) .. L["多备余量"] .. ("|r" .. _G.DF_NS.VisualComp.Code("8f8f8f") .. "：|r" .. _G.DF_NS.VisualComp.Code("b3b3b3"))
                 .. L["多买一些备用材料，尽量一次买齐冲完，少跑拍卖行补货。"] .. "|r", 1, 1, 1 },
-            { ((not isSafe) and "|cffffd100" or "|cffffffff") .. L["基础用量"] .. "|r|cff8f8f8f：|r|cffb3b3b3"
+            { ((not isSafe) and (_G.DF_NS.VisualComp.Code("ffd100")) or (_G.DF_NS.VisualComp.Code("ffffff"))) .. L["基础用量"] .. ("|r" .. _G.DF_NS.VisualComp.Code("8f8f8f") .. "：|r" .. _G.DF_NS.VisualComp.Code("b3b3b3"))
                 .. L["只按平均消耗采购，前期花钱更少，运气差时可能需要补买。"] .. "|r", 1, 1, 1 },
             { L["点击切换备料方式"], 0.7, 0.7, 0.7 },
         })
@@ -9603,13 +9843,13 @@ function PD.PaintLvTiles()
             tiles.recBudget.label:SetText(L["资金预算"])
             tiles.recBudget.val:SetText(PD.BudgetShortText(curBudget))
             if isFallback then
-                tiles.recBudget.val:SetTextColor(0.98, 0.52, 0.38)
+                tiles.recBudget.val:SetTextColor(_G.DF_NS.VisualComp.RGB(0.98, 0.52, 0.38))
                 PD.PaintTileBorder(tiles.recBudget, { 0.95, 0.45, 0.32, 0.65 })
             elseif hasBudget then
-                tiles.recBudget.val:SetTextColor(Unpack(C_GOLD))
+                tiles.recBudget.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
                 PD.PaintTileBorder(tiles.recBudget, { 1, 0.82, 0, 0.45 })
             else
-                tiles.recBudget.val:SetTextColor(Unpack(C_WHITE))
+                tiles.recBudget.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
                 PD.PaintTileBorder(tiles.recBudget, { 1, 1, 1, 0.10 })
             end
             local bTip = {
@@ -9658,19 +9898,19 @@ function PD.PaintLvTiles()
     local costLines
     if s.referenceOnly then
         tiles.cost.val:SetText(PD.PlanCostText(s))
-        tiles.cost.val:SetTextColor(Unpack(C_GOLD))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         costLines={{L["固定攻略参考；逐配方资料待补全。"],0.95,0.75,0.4}}
     elseif s.notCalculated then
         tiles.cost.val:SetText(L["—"])
-        tiles.cost.val:SetTextColor(Unpack(C_GREY))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         costLines = { { L["尚未计算升级路线，点击「开始计算」按当前设置与行情生成。"], 0.95, 0.78, 0.42 } }
     elseif s.status == "selection_required" or s.status == "recalculate_required" or s.status == "infeasible" then
         tiles.cost.val:SetText(L["—"])
-        tiles.cost.val:SetTextColor(Unpack(C_GREY))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         costLines = {{PD.PlanStatusText(s), 0.95, 0.75, 0.4}}
     elseif s.priced and s.total then
         tiles.cost.val:SetText(PD.PlanCostText(s))
-        tiles.cost.val:SetTextColor(Unpack(C_GOLD))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         costLines = {}
         if s.recipes then
             local vendor = s.vendorTotal or 0
@@ -9686,7 +9926,7 @@ function PD.PaintLvTiles()
         end
     else
         tiles.cost.val:SetText(L["—"])
-        tiles.cost.val:SetTextColor(Unpack(C_GREY))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         costLines = { { scanNotice or PD.AuctionatorStatusText(), 0.7, 0.7, 0.7 } }
     end
     local recMode = PD.RecoveryModeActive(PD.cur, s)
@@ -9757,7 +9997,7 @@ function PD.PaintLvTiles()
     end
     tiles.target.label:SetText(L["目标等级"])
     tiles.target.val:SetText(v >= 300 and L["全程"] or tostring(v))
-    tiles.target.val:SetTextColor(Unpack(C_WHITE))
+    tiles.target.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
     TipOn(tiles.target, { { L["每专业独立记忆；默认全程（300）。点击修改"], 0.7, 0.7, 0.7 } })
     local engG = getGates()
     if engG and engG.HasSpecializations and engG.HasSpecializations(PD.cur) then
@@ -9765,7 +10005,7 @@ function PD.PaintLvTiles()
         tiles.spec.__use = true
         tiles.spec.label:SetText(L["专精"])
         tiles.spec.val:SetText(st.shortLabel or L["不指定"])
-        tiles.spec.val:SetTextColor(Unpack(C_WHITE))
+        tiles.spec.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_WHITE)))
         tiles.spec:SetScript("OnClick", function()
             PD.ShowSpecChoiceMenu(tiles.spec, PD.cur)
             playSoundSafe(1)
@@ -9789,7 +10029,7 @@ function PD.PaintLvTiles()
     if scanBlocked then
         tiles.cost.label:SetText(L["拍卖行扫描"])
         tiles.cost.val:SetText(L["请扫描拍卖行"])
-        tiles.cost.val:SetTextColor(0.95,0.45,0.4)
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95,0.45,0.4))
     end
     local snapBadge, br, bg, bb = PD.SnapshotBadgeText(s)
     PD.SetBadge(snapBadge, br, bg, bb)
@@ -9828,7 +10068,7 @@ function PD.PaintLvTiles()
         local cost, madeCasts, wantCasts = PD.CraftLogCost(PD.cur)
         tiles.cost.label:SetText(L["当前总花费"])
         tiles.cost.val:SetText(cost ~= nil and PD.RecoveryMoney(cost) or L["请核对价格"])
-        tiles.cost.val:SetTextColor(Unpack(madeCasts > 0 and C_GOLD or C_GREY))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(madeCasts > 0 and C_GOLD or C_GREY)))
         costLines = {
             { format(L["按实际制作次数计：%d 次（计划 %d 次）"], madeCasts, wantCasts) },
             { L["单价取自执行方案的采购成本，自制材料不重复计费"], 0.7, 0.7, 0.7 },
@@ -9839,7 +10079,7 @@ function PD.PaintLvTiles()
         local rec = tonumber(s.recoveryTotal) or 0
         tiles.cost.label:SetText(L["预计总回血"])
         tiles.cost.val:SetText(PD.RecoveryMoney(rec))
-        tiles.cost.val:SetTextColor(Unpack(rec > 0 and { 0.49, 0.82, 0.63 } or C_GREY))
+        tiles.cost.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(rec > 0 and { 0.49, 0.82, 0.63 } or C_GREY)))
         costLines = {
             { L["按当前方案的产物售价估算，未扣拍卖行手续费以外的损耗"], 0.7, 0.7, 0.7 },
         }
@@ -9973,6 +10213,7 @@ function PD.RowsComprOverview(rows)
                 name = tName,
                 icon = sc[1],
                 it = sc[1] and { sc[1] } or nil,
+                itemTip = true,
                 tx = format("%s %s · %s %s", L["可破译于"], tostring(t.reqSkill or t.req or "—"),
                     L["变灰于"], tostring(t.greySkill or t.gray or "—")),
             }
@@ -9997,6 +10238,7 @@ function PD.RowsComprOverview(rows)
                     name = PD.ItemName(iid),
                     icon = iid,
                     it = { iid },
+                    itemTip = true,
                     right = type(pct) == "number" and format("%g%%", pct) or "—",
                 }
             end
@@ -10053,7 +10295,7 @@ function PD.PushCardRow(rows, list, cols, colw)
         for k = 0, cols - 1 do
             local d = list[i + k]
             if d then
-                rows[#rows + 1] = { kind = "pcard", col = k + 1, h = h, pc = d,
+                rows[#rows + 1] = { kind = "pcard", col = k + 1, h = h, pc = d, pcNative = PD.NativeSkin(),
                                     noHover = true, noSpan = true,
                                     cols = cols, colw = W }
             end
@@ -10065,7 +10307,7 @@ end
 function PD.PushWideCard(rows, d)
     local w = PD.GRID_W - PD.SEC_IN
     rows[#rows + 1] = { kind = "pcard", col = 1, span = true, h = PD.PCHeight(d, w),
-                        pc = d, noHover = true }
+                        pc = d, noHover = true, pcNative = PD.NativeSkin() }
 end
 
 function PD.PushPerkCards(rows, slug)
@@ -10152,7 +10394,7 @@ function PD.CampTagText(c)
     if type(stKey) == "string" and stKey ~= "" and not CAMP_STATION_EXCLUDED[stKey] then
         local stCnt = PD.CountRecipesByStation(c.profession, stKey)
         if stCnt > 0 then
-            lines[#lines + 1] = "|cff73d9ff" .. format(L["需要此设施：%d 配方（点击筛选）"], stCnt) .. "|r"
+            lines[#lines + 1] = (_G.DF_NS.VisualComp.Code("73d9ff")) .. format(L["需要此设施：%d 配方（点击筛选）"], stCnt) .. "|r"
         end
     end
     if #lines == 0 then return nil end
@@ -11059,15 +11301,15 @@ function PD.PaintHeadArrow(up, dn, on, desc)
     if on then
         local r1, g1, b1 = PD.NavAccent()
         if desc then
-            dn:SetVertexColor(r1, g1, b1, 1)
-            up:SetVertexColor(Unpack(C_ARR_DIM))
+            dn:SetVertexColor(_G.DF_NS.VisualComp.RGB(r1, g1, b1, 1))
+            up:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_ARR_DIM)))
         else
-            up:SetVertexColor(r1, g1, b1, 1)
-            dn:SetVertexColor(Unpack(C_ARR_DIM))
+            up:SetVertexColor(_G.DF_NS.VisualComp.RGB(r1, g1, b1, 1))
+            dn:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_ARR_DIM)))
         end
     else
-        up:SetVertexColor(Unpack(C_GREY))
-        dn:SetVertexColor(Unpack(C_GREY))
+        up:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+        dn:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     end
     up:SetShown(true)
     dn:SetShown(true)
@@ -11095,9 +11337,9 @@ function PD.PaintHeadRow(r)
             if fs then
                 if c.sortKey and PD.wlSort == c.sortKey then
                     local _nr, _ng, _nb = PD.NavAccent()
-                    fs:SetTextColor(_nr, _ng, _nb)
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(_nr, _ng, _nb))
                 else
-                    fs:SetTextColor(Unpack(C_GREY))
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                 end
             end
             if c.arrow and r["__ha" .. c.arrow] then
@@ -11184,11 +11426,11 @@ function PD.DumpVisiblePieces()
     for i = 1, #(PD.curRows or {}) do
         if PD.curRows[i] and PD.curRows[i].kind == "rechead" then hdr = PD.rows[i] break end
     end
-    if not hdr then print("|cffff7a66DF:|r 没找到表头行") return end
+    if not hdr then print((_G.DF_NS.VisualComp.Code("ff7a66") .. "DF:|r 没找到表头行")) return end
     local function num(v) return type(v) == "number" and v or nil end
     local hl, ht = num(hdr:GetLeft()), num(hdr:GetTop())
     local hw, hh = num(hdr:GetWidth()), num(hdr:GetHeight())
-    if not (hl and ht and hw and hh) then print("|cffff7a66DF:|r 表头没有有效矩形") return end
+    if not (hl and ht and hw and hh) then print((_G.DF_NS.VisualComp.Code("ff7a66") .. "DF:|r 表头没有有效矩形")) return end
     local hb, hr = ht - hh, hl + hw
     local seen, hit, total = {}, 0, 0
     local function pathOf(f)
@@ -11217,7 +11459,7 @@ function PD.DumpVisiblePieces()
                             local b, r2 = top - h, l + w
                             if r2 > hl and l < hr and top > hb and b < ht then
                                 hit = hit + 1
-                                print(format("|cffff7a66DF 表头相交:|r %.0fx%.0f L=%.0f T=%.0f parent=%s shadow=%s",
+                                print(format((_G.DF_NS.VisualComp.Code("ff7a66") .. "DF 表头相交:|r %.0fx%.0f L=%.0f T=%.0f parent=%s shadow=%s"),
                                     w, h, l, top, pathOf(t), tostring(t.__huiShadowPiece and true or false)))
                             end
                         end
@@ -11231,7 +11473,7 @@ function PD.DumpVisiblePieces()
         end
     end
     walk(UIParent, 1)
-    print(format("|cff7fdc7fDF 真可见 huiPiece=%d，其中与表头矩形相交=%d|r", total, hit))
+    print(format((_G.DF_NS.VisualComp.Code("7fdc7f") .. "DF 真可见 huiPiece=%d，其中与表头矩形相交=%d|r"), total, hit))
 end
 
 function PD.DumpHeaderChildren()
@@ -11239,8 +11481,8 @@ function PD.DumpHeaderChildren()
     for i = 1, #(PD.curRows or {}) do
         if PD.curRows[i] and PD.curRows[i].kind == "rechead" then hdr = PD.rows[i] break end
     end
-    if not hdr then print("|cffff7a66DF:|r 没找到表头行") return end
-    print("|cff7fdc7fDF 表头子件：|r")
+    if not hdr then print((_G.DF_NS.VisualComp.Code("ff7a66") .. "DF:|r 没找到表头行")) return end
+    print((_G.DF_NS.VisualComp.Code("7fdc7f") .. "DF 表头子件：|r"))
     local ch = hdr.GetChildren and { hdr:GetChildren() } or {}
     for i = 1, #ch do
         local c = ch[i]
@@ -11276,7 +11518,7 @@ function PD.PaintRecipeMats(r, spec)
                 if b.more then
                     local fs = PD.MatBlockFS(r, slot)
                     fs:SetText("… +" .. tostring(b.more))
-                    fs:SetTextColor(Unpack(C_GREY))
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     fs:ClearAllPoints()
                     fs:SetPoint("TOPLEFT", r, "TOPLEFT", PD.MAT_X + x, y - textDy)
                     fs:Show()
@@ -11298,7 +11540,7 @@ function PD.PaintRecipeMats(r, spec)
                     cn:Show()
                     local fs = PD.MatBlockFS(r, slot)
                     fs:SetText(b.name or "")
-                    fs:SetTextColor(Unpack(C_GREY))
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     fs:ClearAllPoints()
                     fs:SetPoint("LEFT", t, "RIGHT", PD.REC_MAT_GAP, 0)
                     fs:Show()
@@ -11375,12 +11617,12 @@ function PD.PaintTag(r, tag)
         hui.PaintSolidFill(tfill, hui.ChipSolidBase(ink))
         if chip.__chipBorder then
             for _, t in ipairs(chip.__chipBorder) do
-                t:SetVertexColor(ink[1], ink[2], ink[3])
+                t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                 t:SetAlpha(1)
             end
         end
     else
-        fs:SetTextColor(Unpack(ink))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ink)))
     end
     local pad = (hui and hui.CHIP_S_PAD) or 5
     local minw = (hui and hui.CHIP_S_MIN_W) or 24
@@ -11457,15 +11699,15 @@ function PD.FavMark(r)
     b.lab:SetPoint("CENTER", b, "CENTER", 0, 0)
     b:HookScript("OnEnter", function(self)
         if self.__act and not self.__fav and self.lab then
-            self.lab:SetTextColor(1, 0.90, 0.45)
+            self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.45))
         end
     end)
     b:HookScript("OnLeave", function(self)
         if self.__act and self.lab then
             if self.__fav then
-                self.lab:SetTextColor(1, 0.82, 0)
+                self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
             else
-                self.lab:SetTextColor(0.45, 0.47, 0.50)
+                self.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.45, 0.47, 0.50))
             end
         end
     end)
@@ -11635,6 +11877,7 @@ function PD.WireTipZone(z, r)
                 if hb and hb.ItemShiftClick then hb.ItemShiftClick(self, button) end
                 return
             end
+            if not self.__it and r and r.__ahMats and PD.AHSearchMats and PD.AHSearchMats(r.__ahMats, r.__it) then return end
             if r and r.__spell and PD.InsertSpellLink(r.__spell) then return end
             if r and r.__it and hb and hb.InsertItemLink then
                 hb.InsertItemLink(r.__it[1])
@@ -11790,7 +12033,7 @@ function PD.PaintMatSegs(r, segs, color, budget)
             local hb = getHostBridge()
             if q and hb and hb.QColor then scol = { hb.QColor(q) } end
         end
-        fs:SetTextColor(Unpack(scol))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(scol)))
         fs:SetText(segs[i].text or "")
         local natural=FSW(fs)
         local width=math.min(natural,budget-used)
@@ -11943,12 +12186,12 @@ function PD.PaintSkillBar(r, vals, lvLo, lvHi, dim)
         bg:ClearAllPoints()
         bg:SetPoint("LEFT", r, "LEFT", PD.LV_NAME_X + (k - 1) * seg, PD.SB_DY)
         bg:SetSize(seg, PD.SB_H)
-        bg:SetColorTexture(Unpack(PD.SB_COL[k]))
+        bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(Unpack(PD.SB_COL[k])))
         bg:SetAlpha(a1)
         bg:Show()
         tx:ClearAllPoints()
         tx:SetPoint("CENTER", bg, "CENTER", 0, 0)
-        tx:SetTextColor(Unpack(PD.SB_INK[k]))
+        tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(PD.SB_INK[k])))
         tx:SetAlpha(a2)
         tx:SetText(tostring(vals[k] or "—"))
         tx:Show()
@@ -12003,7 +12246,7 @@ function PD.PaintCard(r, card)
     if solid then
         tx:SetTextColor(1, 1, 1)
     else
-        tx:SetTextColor(Unpack(ink))
+        tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ink)))
     end
     tx:SetText(card.text or "")
     tx:Show()
@@ -12016,13 +12259,13 @@ function PD.PaintCard(r, card)
         hui.PaintSolidFill(bg.__pieces, hui.ChipSolidBase(ink))
         if bg.__border then
             for _, tex in ipairs(bg.__border) do
-                tex:SetVertexColor(ink[1], ink[2], ink[3])
+                tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                 tex:SetAlpha(1)
             end
         end
     else
         for _, tex in ipairs(bg.__pieces or {}) do
-            tex:SetVertexColor(col[1], col[2], col[3])
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
             tex:SetAlpha(1)
         end
     end
@@ -12842,6 +13085,7 @@ function PD.WipeRow(r, keepShown)
     r.__linesFirst = nil
     r.__it = nil
     r.__spell = nil
+    r.__ahMats = nil
     r.__act = nil
     r.__rightAct = nil
     r.__routePolicy = nil
@@ -12882,7 +13126,7 @@ function PD.PaintMats(r, blocks, cut, grey, rightX)
         if getHui() and getHui().SetIconRing then getHui().SetIconRing(b.ic, nil) end
         b.ct:SetText("")
         b.ct:Hide()
-        b.nm:SetTextColor(Unpack(grey and C_DIM or C_TEXT))
+        b.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(grey and C_DIM or C_TEXT)))
         b.nm:SetText("…")
         b.nm:ClearAllPoints()
         b.nm:SetPoint("RIGHT", r, "RIGHT", -(W - right), PD.TBL_NAME_DY)
@@ -12902,7 +13146,7 @@ function PD.PaintMats(r, blocks, cut, grey, rightX)
         b.ic:ClearAllPoints()
         b.ic:SetPoint("RIGHT", r, "RIGHT", -(W - right), 0)
         b.nm:Hide()
-        b.ct:SetTextColor(Unpack(grey and C_DIM or C_GOLD))
+        b.ct:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(grey and C_DIM or C_GOLD)))
         b.ct:SetText(format("%d", blk.cnt))
         b.ct:ClearAllPoints()
         b.ct:SetPoint("RIGHT", r, "RIGHT", -(W - right), PD.TBL_MAT_CNT_DY)
@@ -13728,7 +13972,8 @@ function PD.VendorPickToggle(zone, ents, title)
         pick.__shield = shield
         local hui = getHui()
         if hui and hui.BuildRoundedBG and hui.layer then
-            hui.BuildRoundedBG(pick, 6, hui.layer.L3, "both", true, 1)
+            local fill, border, covers = hui.BuildRoundedBG(pick, 6, hui.layer.L3, "both", true, 1)
+            if gns and gns.ForeverSkin then gns.ForeverSkin.Menu(pick, {fill, border, covers}) end
         end
         pick.title = MakeFS(pick, 11, C_GOLD, "LEFT")
         pick.title:SetPoint("TOPLEFT", pick, "TOPLEFT", PICK_PAD + 4, -PICK_PAD)
@@ -13761,6 +14006,7 @@ function PD.VendorPickToggle(zone, ents, title)
                     for _, ht in ipairs(self.__hov) do ht:Hide() end
                 end
             end)
+            if gns and gns.ForeverSkin then gns.ForeverSkin.MenuRow(r, r.__hov, r.txt) end
             rows[k] = r
         end
         r.txt:SetText(e.zone and e.zone ~= ""
@@ -13981,7 +14227,7 @@ function PD.SpellLink(id)
     end
     local nm = PD.SpellName(id)
     if not nm then return nil end
-    return "|cff71d5ff|Hspell:" .. id .. ":0|h[" .. nm .. "]|h|r"
+    return (_G.DF_NS.VisualComp.Code("71d5ff") .. "|Hspell:") .. id .. ":0|h[" .. nm .. "]|h|r"
 end
 
 function PD.InsertSpellLink(id)
@@ -14022,6 +14268,45 @@ function PD.InsertSpellLink(id)
         end)
     end
     return false
+end
+
+function PD.AHSearchMats(mats, it)
+    local hb = getHostBridge()
+    if not (hb and type(hb.AHSearchTerms) == "function") then return false end
+    local terms, seen = {}, {}
+    local function add(id, cnt)
+        id = tonumber(id)
+        if not (id and id > 0) then return end
+        local nm, got = PD.ItemName(id)
+        if not (got and type(nm) == "string" and nm ~= "") then
+            if hb.RequestItem then pcall(hb.RequestItem, id) end
+            return
+        end
+        cnt = tonumber(cnt)
+        if not cnt or cnt <= 0 then cnt = 1 end
+        local hit = seen[nm]
+        if hit then
+            hit.count = hit.count + cnt
+        else
+            local e = { name = nm, count = cnt }
+            seen[nm] = e
+            terms[#terms + 1] = e
+        end
+    end
+    if it then
+        local id = type(it) == "table" and it[1] or it
+        add(id, 1)
+    end
+    if type(mats) == "table" then
+        for i = 1, #mats do
+            local m = mats[i]
+            local id = type(m) == "table" and (m[1] or m.itemID) or m
+            local cnt = type(m) == "table" and (m[2] or m.count) or 1
+            add(id, cnt)
+        end
+    end
+    if #terms == 0 then return false end
+    return hb.AHSearchTerms(terms) and true or false
 end
 
 function PD.JoinTop(list, n, sep)
@@ -14166,7 +14451,7 @@ function PD.EnchantSpec(en)
         end
     end
     return {
-        kind = "row", is_new = isV2 and en.isNew or en[11], _mats = mats, spell = tonumber(spell),
+        kind = "row", is_new = isV2 and en.isNew or en[11], _mats = mats, ahMats = (mats and #mats > 0) and mats or nil, spell = tonumber(spell),
         it = outItem and { outItem } or nil,
         disp = PD.SpellTitle(spell),
         icon = (not outItem) and SpellIcon(spell) or nil,
@@ -14316,9 +14601,30 @@ function PD.MaterializeRecipeSpec(spec)
     return spec
 end
 
+function PD.PlaceRecipeTitle(r,s)
+    if PD.NativeSkin() then
+        r.a:SetText(s.disp or s._fullText or s.text or "")
+        gns.ForeverSkin.FitLabel(r.a, PD.MAT_X - PD.REC_NAME_X - 8, s.fs or PD.REC_FS, 12)
+        r.__recipeNative = true
+    else
+        if r.__recipeNative then
+            local path, size, flags = r.a:GetFont()
+            if size ~= (s.fs or PD.REC_FS) then r.a:SetFont(path, s.fs or PD.REC_FS, flags or "") end
+            r.a:SetText(s.disp or s.text or "")
+            r.__recipeNative = nil
+        end
+        r.a:SetWidth(math.max(1, PD.MAT_X - 8 - r.__recipePad))
+    end
+end
+
 function PD.BoundRecipeColumns(r,spec,padL)
     local nameWidth=math.max(1,PD.MAT_X-8-padL)
-    r.a:SetWidth(nameWidth)
+    if spec.recipe and gns and gns.ForeverSkin then
+        r.__recipePad = padL
+        PD.PlaceRecipeTitle(r,spec)
+    else
+        r.a:SetWidth(nameWidth)
+    end
     local subX=padL
     local point,relative,relativePoint,x=r.b:GetPoint(1)
     if relative==r and type(x)=="number" then subX=x end
@@ -14370,12 +14676,12 @@ function PD.PaintDiffBar(r, vals)
         bg:ClearAllPoints()
         bg:SetPoint("TOPRIGHT", r, "TOPRIGHT", -right, -4)
         bg:SetSize(seg, PD.SB_H)
-        bg:SetColorTexture(col[k][1], col[k][2], col[k][3], 0.95)
+        bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[k][1], col[k][2], col[k][3], 0.95))
         bg:Show()
         local tx = r.__dbTx[k]
         tx:ClearAllPoints()
         tx:SetPoint("CENTER", bg, "CENTER", 0, 0)
-        tx:SetTextColor(ink[k][1], ink[k][2], ink[k][3])
+        tx:SetTextColor(_G.DF_NS.VisualComp.RGB(ink[k][1], ink[k][2], ink[k][3]))
         tx:SetText(tostring(vals[k] or "—"))
         tx:Show()
         right = right + seg
@@ -14908,7 +15214,7 @@ function PD.RecipeSpec(r)
     local wlSlug, wlSpell, wlLabel = PD.cur, tonumber(spell), rowName
     return {
         kind = "row", is_new = isV2 and r.isNew or r[11], it = outItem and { outItem } or nil,
-        qItem = outItem, row = r, _mats = mats,
+        qItem = outItem, row = r, _mats = mats, ahMats = (mats and #mats > 0) and mats or nil,
         spell = tonumber(spell),
         icon = (not outItem) and SpellIcon(spell) or nil,
         text = rowName,
@@ -18786,7 +19092,7 @@ local function GlowCapPaint(bt, k)
             local g1 = tg + (bg - tg) * y1
             local b1 = tb + (bb - tb) * y1
             if type(CreateColor) == "function" then
-                tex:SetGradient("VERTICAL", CreateColor(r1, g1, b1), CreateColor(r0, g0, b0))
+                tex:SetGradient("VERTICAL", CreateColor(_G.DF_NS.VisualComp.RGB(r1, g1, b1)), CreateColor(_G.DF_NS.VisualComp.RGB(r0, g0, b0)))
             end
             tex:SetAlpha(1)
         end
@@ -18806,11 +19112,11 @@ function PD.GlowBorder(bt, on)
         local b = db + (1 - db) * mix
         local ring = bt.__ring
         if ring then
-            for i = 1, #ring do ring[i]:SetVertexColor(r, g, b) end
+            for i = 1, #ring do ring[i]:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b)) end
         end
         local cov = bt.__ringCover
         if cov then
-            for i = 1, #cov do cov[i]:SetVertexColor(r, g, b) end
+            for i = 1, #cov do cov[i]:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b)) end
         end
     end
     local fs = bt:GetFontString()
@@ -19420,7 +19726,7 @@ function PD.BuildRouteHistoryPopup()
         c:SetWordWrap(false)
         bt.__cost = c
         bt:SetScript("OnEnter", function(self)
-            self.__hl:SetColorTexture(HOVER[1], HOVER[2], HOVER[3], 1)
+            self.__hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(HOVER[1], HOVER[2], HOVER[3], 1))
         end)
         bt:SetScript("OnLeave", function(self) self.__hl:SetColorTexture(0, 0, 0, 0) end)
         bt:SetScript("OnClick", function(self)
@@ -19429,7 +19735,7 @@ function PD.BuildRouteHistoryPopup()
             local slug = PD.histOpenSlug or PD.cur
             PD.HideRouteHistory()
             local res, why = PD.RestoreHistoryPlan(entry)
-            local head = "|cff33ff99无限副本手册:|r "
+            local head = (_G.DF_NS.VisualComp.Code("33ff99") .. "无限副本手册:|r ")
             if DEFAULT_CHAT_FRAME then
                 if res and why == "pending" then
                     DEFAULT_CHAT_FRAME:AddMessage(head .. format(L["正在按 %s 那版重算，完成后自动切回。"],
@@ -19484,13 +19790,7 @@ function PD.BuildRouteHistoryPopup()
             if self.__gone > 0.4 then PD.HistTrace("page-gone") PD.HideRouteHistory() end
         end
     end)
-    if UISpecialFrames then
-        local listed = false
-        for i = 1, #UISpecialFrames do
-            if UISpecialFrames[i] == "DungeonsForeverRouteHistory" then listed = true break end
-        end
-        if not listed then table.insert(UISpecialFrames, "DungeonsForeverRouteHistory") end
-    end
+    if _G.DF_NS and _G.DF_NS.RegisterSpecialFrame then _G.DF_NS.RegisterSpecialFrame("DungeonsForeverRouteHistory") end
     PD.histPopup = f
     return f
 end
@@ -19631,7 +19931,7 @@ function PD.RowsLeveling(rows)
             PushGap(rows,4,1)
         else
             if scanNotice and scanAdvice then
-                PushText(rows,scanNotice.."   |cffa1a1a1"..scanAdvice.."|r",14,{0.55,0.85,0.6},1)
+                PushText(rows,scanNotice..("   " .. _G.DF_NS.VisualComp.Code("a1a1a1"))..scanAdvice.."|r",14,{0.55,0.85,0.6},1)
                 PushGap(rows,4,1)
             elseif scanNotice then
                 PushText(rows,scanNotice,14,{0.55,0.85,0.6},1)
@@ -20836,10 +21136,10 @@ function PD.PaintWatchColumns(r, spec, h, padL)
     r.a:SetWordWrap(false)
     r.a:SetJustifyH("LEFT")
     if head then
-        r.a:SetTextColor(Unpack(C_GREY))
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.a:SetText(spec.text or "")
     else
-        if spec.nameColor then r.a:SetTextColor(Unpack(spec.nameColor)) end
+        if spec.nameColor then r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec.nameColor))) end
         r.a:SetText(PD.Fit(spec.text or "", 14, nameW))
     end
     r.b:SetText("")
@@ -20863,9 +21163,9 @@ function PD.PaintWatchColumns(r, spec, h, padL)
             fs:SetText(c.text)
             if c.sortKey and PD.wlSort == c.sortKey then
                 local _nr, _ng, _nb = PD.NavAccent()
-                fs:SetTextColor(_nr, _ng, _nb)
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(_nr, _ng, _nb))
             else
-                fs:SetTextColor(Unpack(C_GREY))
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             end
             fs:Show()
             if c.zone and c.act and r[c.zone] then
@@ -20897,7 +21197,7 @@ function PD.PaintWatchColumns(r, spec, h, padL)
                 local pfs = r[c.pctFs]
                 fs:SetWidth(math.max(1, c.w - 4))
                 fs:SetText(spec[c.value] or "—")
-                fs:SetTextColor(Unpack(spec[(c.value or "") .. "Color"] or C_GREY))
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec[(c.value or "") .. "Color"] or C_GREY)))
                 fs:ClearAllPoints()
                 fs:SetPoint("TOPRIGHT", r, "TOPRIGHT", -c.r, -4)
                 fs:Show()
@@ -20907,7 +21207,7 @@ function PD.PaintWatchColumns(r, spec, h, padL)
                     pfs:SetJustifyH("RIGHT")
                     pfs:SetWidth(math.max(1, c.w - 4))
                     pfs:SetText(spec[c.pctValue] or "")
-                    pfs:SetTextColor(Unpack(spec[(c.pctValue or "") .. "Color"] or C_GREY))
+                    pfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(spec[(c.pctValue or "") .. "Color"] or C_GREY)))
                     pfs:ClearAllPoints()
                     pfs:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -c.r, 3)
                     pfs:Show()
@@ -20917,7 +21217,7 @@ function PD.PaintWatchColumns(r, spec, h, padL)
                 fs:SetText(spec[c.value] or "")
                 local ink = spec[(c.value or "") .. "Color"]
                 if not ink then ink = C_GOLD end
-                fs:SetTextColor(Unpack(ink))
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ink)))
                 fs:Show()
             end
         end
@@ -22894,7 +23194,7 @@ function PD.PlaceSettingsToggles(rows)
                     hp:SetPoint("LEFT", rr.a, "RIGHT", 6, 0)
                     hp:SetFrameLevel((rr:GetFrameLevel() or 0) + 10)
                     hp.__tip = spec.help
-                    hp.icon:SetVertexColor(C_HELP[1], C_HELP[2], C_HELP[3])
+                    hp.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(C_HELP[1], C_HELP[2], C_HELP[3]))
                     hp:Show()
                 end
             end
@@ -23057,7 +23357,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
     local doneLabel = (not head) and (spec.done or spec.doneToday) or nil
     if head then
         r.a:SetText(spec.text or "")
-        r.a:SetTextColor(Unpack(C_GREY))
+        r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.a:ClearAllPoints()
         r.a:SetPoint("LEFT", r, "LEFT", 6, 0)
         r.b:SetText(""); r.d:SetText(""); r.e:SetText(""); r.f:SetText("")
@@ -23073,12 +23373,12 @@ function PD.PaintCrateColumns(r, spec, h, padL)
         local gapAB = 2
         local gapB2 = 2
         r.b:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
-        r.b:SetTextColor(Unpack(C_GREY))
+        r.b:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         local b2 = r.b2
         if spec.sub2 then
             b2:SetFont((getFont() or "Fonts\\FRIZQT__.TTF"), 11, getHui() and getHui().FontFlags and getHui().FontFlags("OUTLINE") or "OUTLINE")
             b2:SetText(spec.sub2)
-            b2:SetTextColor(Unpack(C_GREY))
+            b2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             b2:SetWidth(nameW)
             b2:SetHeight(math.max(1, b2:GetStringHeight() or 0))
             b2:Show()
@@ -23122,7 +23422,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             r.b:SetWidth(subFit)
         end
         if doneLabel then
-            r.a:SetTextColor(Unpack(C_GREY))
+            r.a:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             if r.icon and r.icon.SetDesaturated then r.icon:SetDesaturated(true) end
             local chip = PD.DoneChip(r)
             local hui = getHui()
@@ -23134,12 +23434,12 @@ function PD.PaintCrateColumns(r, spec, h, padL)
                 hui.PaintSolidFill(cfill, hui.ChipSolidBase(ink))
                 if chip.__chipBorder then
                     for _, t in ipairs(chip.__chipBorder) do
-                        t:SetVertexColor(ink[1], ink[2], ink[3])
+                        t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
                         t:SetAlpha(1)
                     end
                 end
             else
-                chip.fs:SetTextColor(Unpack(ink))
+                chip.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ink)))
             end
             local pad = (hui and hui.CHIP_S_PAD) or 5
             local chipW = math.max(math.ceil(FSW(chip.fs, PD.TextW(doneLabel, 11)) + pad * 2), badgeMinW)
@@ -23175,16 +23475,16 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             fm.lab:SetFont(fontPath, head and 12 or 24, fontFlags)
             if head then
                 fm.lab:SetText(c.text or "")
-                fm.lab:SetTextColor(Unpack(C_GREY))
+                fm.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                 fm.__fav = nil
                 fm.__act = nil
             else
                 fm.lab:SetText("★")
                 fm.__fav = spec.fav and true or false
                 if spec.fav then
-                    fm.lab:SetTextColor(1, 0.82, 0)
+                    fm.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
                 else
-                    fm.lab:SetTextColor(0.45, 0.47, 0.50)
+                    fm.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.45, 0.47, 0.50))
                 end
                 fm.__act = spec.favAct
             end
@@ -23199,7 +23499,7 @@ function PD.PaintCrateColumns(r, spec, h, padL)
             local fs = r[c.fs]
             fs:SetFont(fontPath, 12, fontFlags)
             fs:SetText(head and c.text or spec[c.value] or "")
-            fs:SetTextColor(Unpack((head or doneLabel) and C_GREY or c.value == "rightOwn" and C_TEXT or C_GOLD))
+            fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((head or doneLabel) and C_GREY or c.value == "rightOwn" and C_TEXT or C_GOLD)))
             fs:SetJustifyH("RIGHT")
             fs:SetWordWrap(head and true or false)
             fs:ClearAllPoints()
@@ -23808,9 +24108,9 @@ function PD.WritFavFlip(item, rowRef, specRef)
             fm.__fav = nowOn and true or false
             if fm.lab then
                 if nowOn then
-                    fm.lab:SetTextColor(1, 0.82, 0)
+                    fm.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
                 else
-                    fm.lab:SetTextColor(0.45, 0.47, 0.50)
+                    fm.lab:SetTextColor(_G.DF_NS.VisualComp.RGB(0.45, 0.47, 0.50))
                 end
             end
         end
@@ -23824,7 +24124,7 @@ do
 local function WritSay(msg)
     local frame = _G.DEFAULT_CHAT_FRAME
     if type(frame) == "table" and type(frame.AddMessage) == "function" then
-        frame:AddMessage("|cffffd100" .. tostring(msg) .. "|r")
+        frame:AddMessage((_G.DF_NS.VisualComp.Code("ffd100")) .. tostring(msg) .. "|r")
     end
 end
 
@@ -25475,16 +25775,16 @@ if type(SlashCmdList) == "table" then
     SlashCmdList["DUNGEONSFOREVERPROFGATE"] = function()
         if PD.DEMO_SAVE then
             PD.EndGateDemo()
-            print("|cff46bf72[无限副本手册]|r " .. L["已还原。"])
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ") .. L["已还原。"])
             return
         end
         if not PD.built or not PD.cur then
-            print("|cff46bf72[无限副本手册]|r "
+            print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ")
                   .. L["先打开一个专业的配方页，再运行这个命令。"])
             return
         end
         PD.StartGateDemo()
-        print("|cff46bf72[无限副本手册]|r "
+        print((_G.DF_NS.VisualComp.Code("46bf72") .. "[无限副本手册]|r ")
               .. L["演示：每帧只建 2 行，进度条会走完一遍。"])
     end
 end
@@ -25517,7 +25817,7 @@ local function pfNow()
     return 0
 end
 
-local function pfOut(s) print("|cff46bf72[DF性能]|r " .. s) end
+local function pfOut(s) print((_G.DF_NS.VisualComp.Code("46bf72") .. "[DF性能]|r ") .. s) end
 
 function PD.__pfT0()
     if not PF_SUB then return nil end
@@ -25932,7 +26232,7 @@ if type(SlashCmdList) == "table" then
             pfOut(string.format("setter 单价（各 %d 次；这是实机真实引擎调用）：", N))
             bench("SetText 中文", function() fsb:SetText("全部 511 条配方") end)
             bench("SetText 空串", function() fsb:SetText("") end)
-            bench("SetTextColor", function() fsb:SetTextColor(1, 0.82, 0) end)
+            bench("SetTextColor", function() fsb:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
             bench("SetShown 切换", function() togg = not togg; f:SetShown(togg) end)
             bench("Clear+SetPoint", function()
                 f:ClearAllPoints()

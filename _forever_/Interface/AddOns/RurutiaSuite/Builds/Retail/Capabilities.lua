@@ -11,6 +11,7 @@ ns.Build.Register({
         Automation = true,
         AutoMark = true,
         ChatBar = true,
+        CombatLog = true,
         Changelog = true,
         PlayerStats = true,
         CombatReminder = true,

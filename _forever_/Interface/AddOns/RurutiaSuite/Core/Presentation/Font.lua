@@ -40,7 +40,7 @@ local CLASSIC_APPEARANCE_ROLES = {
     { role = "time", label = "时间字体" },
     { role = "experienceBar", label = "经验条字体" },
     { role = "consumableBar", label = "消耗品字体" },
-    { role = "celestialBar", label = "天神条字体" },
+    { role = "celestialBar", label = "特殊能量条字体" },
     { role = "magePortal", label = "法师动作条字体" },
 }
 
@@ -270,20 +270,21 @@ function Font:GetFontChoices()
 end
 
 function Font:GetAppearanceRoleDefinitions()
-    if self.family == "classic" then
-        if RS.Build and RS.Build.HasModule and RS.Build.HasModule("RangeMonitor") then
-            if not self.targetDisplayRoles then
-                local roles = {}
-                for i, entry in ipairs(CLASSIC_APPEARANCE_ROLES) do roles[i] = entry end
-                roles[#roles + 1] = { role = "rangeMonitor", label = "距离监控字体" }
-                roles[#roles + 1] = { role = "nameplateTarget", label = "姓名板目标字体" }
-                self.targetDisplayRoles = roles
-            end
-            return self.targetDisplayRoles
+    if self.family ~= "classic" then return RETAIL_APPEARANCE_ROLES end
+    local features = RS.ExtraToolsAdapter and RS.ExtraToolsAdapter.features
+    local supportsSpecialPower = not features or features.celestialBar == true
+    local supportsTargetDisplay = RS.Build and RS.Build.HasModule and RS.Build.HasModule("RangeMonitor")
+    local roles = {}
+    for _, entry in ipairs(CLASSIC_APPEARANCE_ROLES) do
+        if entry.role ~= "celestialBar" or supportsSpecialPower then
+            roles[#roles + 1] = entry
         end
-        return CLASSIC_APPEARANCE_ROLES
     end
-    return RETAIL_APPEARANCE_ROLES
+    if supportsTargetDisplay then
+        roles[#roles + 1] = { role = "rangeMonitor", label = "距离监控字体" }
+        roles[#roles + 1] = { role = "nameplateTarget", label = "姓名板目标字体" }
+    end
+    return roles
 end
 
 function Font:Invalidate()

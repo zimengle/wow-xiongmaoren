@@ -1,5 +1,6 @@
 local ns = _G.DF_NS or {}
 local S = ns.GlobalSearch
+local skin = ns.ForeverSkin
 if not S or not S.frame or not S.edit then return end
 
 local L = ns.L
@@ -22,6 +23,7 @@ local PAD = 6
 local RADIUS = 12
 local DROP_BG = { 0x10 / 255, 0x13 / 255, 0x1A / 255, 0.98 }
 local COL_SUB = { 0.48, 0.53, 0.60 }
+local WARM_SUB = { 0.78, 0.70, 0.55 }
 local COL_TEXT = { 0.90, 0.92, 0.95 }
 
 local function AccentRGB()
@@ -52,21 +54,44 @@ drop:SetFrameLevel(900)
 drop:SetHeight(PAD * 2 + MAX * ROW_H)
 drop:EnableMouse(true)
 drop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-drop:SetBackdropColor(DROP_BG[1], DROP_BG[2], DROP_BG[3], 1)
+drop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(DROP_BG[1], DROP_BG[2], DROP_BG[3], 1))
 if ns.hui and ns.hui.BuildRoundedBG then
-    ns.hui.BuildRoundedBG(drop, RADIUS, DROP_BG, "both", true)
+    local fill,border,covers = ns.hui.BuildRoundedBG(drop, RADIUS, DROP_BG, "both", true)
+    if skin then
+        skin.Menu(drop,fill)
+        skin.Suppress(drop,border,covers)
+    end
 end
 drop:Hide()
 
 function T.SetDropDirection(dir)
     drop:ClearAllPoints()
-    if dir == "up" then
+    if S.compact then
+        drop:SetWidth(S.frame:GetParent():GetWidth()/2)
+        drop:SetPoint("TOPRIGHT",S.frame,"BOTTOMRIGHT",0,-6)
+    elseif dir == "up" then
         drop:SetPoint("BOTTOMLEFT", S.frame, "TOPLEFT", 0, 6)
         drop:SetPoint("BOTTOMRIGHT", S.frame, "TOPRIGHT", 0, 6)
     else
         drop:SetPoint("TOPLEFT", S.frame, "BOTTOMLEFT", 0, -6)
         drop:SetPoint("TOPRIGHT", S.frame, "BOTTOMRIGHT", 0, -6)
     end
+    if T.SyncChrome and drop:IsVisible() then T.SyncChrome(true) end
+end
+
+local function HideResultTip(r)
+    if not r.__dfTip then return end
+    r.__dfTip = nil
+    local tip = _G.GameTooltip
+    if tip and tip:GetOwner() == r then tip:Hide() end
+end
+
+local function PlaceName(r, native, e)
+    local free = native and e and (not e.dist or e.dist == "") or false
+    if (not not r.__dfFree) == free then return end
+    r.__dfFree = free
+    local edge = TARGET_W + 12 + (free and 0 or DIST_W + DIST_GAP)
+    r.name:SetPoint("RIGHT",r,"RIGHT",-edge,0)
 end
 
 local rows = {}
@@ -85,7 +110,7 @@ for i = 1, MAX do
     r.type:SetJustifyH("LEFT")
     if r.type.SetWordWrap then r.type:SetWordWrap(false) end
     if r.type.SetMaxLines then r.type:SetMaxLines(1) end
-    r.type:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.type:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(16, 16)
     r.icon:SetPoint("LEFT", r, "LEFT", ICON_X, 0)
@@ -98,7 +123,7 @@ for i = 1, MAX do
     r.name:SetPoint("LEFT", r, "LEFT", NAME_X, 0)
     r.name:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + DIST_W + DIST_GAP + 12), 0)
     r.name:SetJustifyH("LEFT")
-    r.name:SetTextColor(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3])
+    r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3]))
     r.dist = r:CreateFontString(nil, "OVERLAY")
     r.dist:SetFont(ns.FONT, 11, "")
     r.dist:SetPoint("RIGHT", r, "RIGHT", -(TARGET_W + 12), 0)
@@ -106,7 +131,7 @@ for i = 1, MAX do
     r.dist:SetJustifyH("RIGHT")
     if r.dist.SetWordWrap then r.dist:SetWordWrap(false) end
     if r.dist.SetMaxLines then r.dist:SetMaxLines(1) end
-    r.dist:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.dist:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
     r.target = r:CreateFontString(nil, "OVERLAY")
     r.target:SetFont(ns.FONT, 11, "")
     r.target:SetPoint("RIGHT", r, "RIGHT", -6, 0)
@@ -114,16 +139,51 @@ for i = 1, MAX do
     r.target:SetJustifyH("RIGHT")
     if r.target.SetWordWrap then r.target:SetWordWrap(false) end
     if r.target.SetMaxLines then r.target:SetMaxLines(1) end
-    r.target:SetTextColor(COL_SUB[1], COL_SUB[2], COL_SUB[3])
+    r.target:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_SUB[1], COL_SUB[2], COL_SUB[3]))
     r:SetScript("OnEnter", function()
         T.sel = i
         T.Render()
+        if skin and skin.IsActive() and r.name:IsTruncated() then
+            local tip = _G.GameTooltip
+            tip:SetOwner(r,"ANCHOR_RIGHT")
+            tip:SetText(r.name:GetText(),_G.DF_NS.VisualComp.RGB(1,0.82,0))
+            tip:Show()
+            r.__dfTip = true
+        end
     end)
     r:SetScript("OnClick", function()
         if T.results and T.results[i] then T.Run(T.results[i]) end
     end)
+    if skin then
+        skin.SideRow(r)
+        r:HookScript("OnLeave",HideResultTip)
+        r:HookScript("OnHide",HideResultTip)
+    end
     r:Hide()
     rows[i] = r
+end
+
+local function PaintResults()
+    local native = skin and skin.IsActive()
+    local sub = native and WARM_SUB or COL_SUB
+    drop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(DROP_BG[1], DROP_BG[2], DROP_BG[3], native and 0 or 1))
+    for i = 1, #rows do
+        local r = rows[i]
+        r.type:SetTextColor(_G.DF_NS.VisualComp.RGB(sub[1], sub[2], sub[3]))
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(COL_TEXT[1], COL_TEXT[2], COL_TEXT[3]))
+        r.dist:SetTextColor(_G.DF_NS.VisualComp.RGB(sub[1], sub[2], sub[3]))
+        r.target:SetTextColor(_G.DF_NS.VisualComp.RGB(sub[1], sub[2], sub[3]))
+        if skin then
+            r.name:SetWordWrap(not native)
+            PlaceName(r,native,T.results and T.results[i])
+            if not native then HideResultTip(r) end
+        end
+    end
+end
+_G.DF_NS.VisualComp.OnRefresh(PaintResults)
+if skin then
+    skin.OnChange(PaintResults)
+    if skin.IsActive() then PaintResults() end
 end
 
 local function itemIcon(id)
@@ -173,10 +233,12 @@ function T.Render()
     for i = 1, MAX do
         local r = rows[i]
         local e = T.results[i]
+        if r.__dfTip and (not e or r.name:GetText() ~= e.name) then HideResultTip(r) end
         if e then
             r:Show()
             r.type:SetText(e.sub or KIND_LABEL[e.kind] or "")
             r.name:SetText(e.name or "")
+            if skin then PlaceName(r,skin.IsActive(),e) end
             r.dist:SetText(e.dist or "")
             r.target:SetText(e.target or "")
             if e.kind == "quest" then
@@ -187,11 +249,11 @@ function T.Render()
                 end
                 local c = qColor(st)
                 r.icon:SetTexture(CHECK_DISC)
-                r.icon:SetVertexColor(c[1], c[2], c[3], 1)
+                r.icon:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3], 1))
                 r.icon:Show()
                 local ink = Q_INK[st] or Q_INK.todo
                 r.iconMark:SetTexture(Q_MARK[st] or Q_MARK.todo)
-                r.iconMark:SetVertexColor(ink[1], ink[2], ink[3], 1)
+                r.iconMark:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
                 r.iconMark:Show()
             elseif e.kind == "item" then
                 local ic = e.icon or itemIcon(e.id)
@@ -208,8 +270,9 @@ function T.Render()
                 r.icon:Hide()
                 r.iconMark:Hide()
             end
-            if i == T.sel then
-                r.sel:SetColorTexture(ar, ag, ab, 0.20)
+            if skin then skin.Select(r,i == T.sel) end
+            if i == T.sel and not (skin and skin.IsActive()) then
+                r.sel:SetColorTexture(_G.DF_NS.VisualComp.RGB(ar, ag, ab, 0.20))
                 r.sel:Show()
             else
                 r.sel:Hide()
@@ -218,7 +281,10 @@ function T.Render()
             r:Hide()
         end
     end
-    drop:SetHeight(PAD * 2 + n * ROW_H)
+    local height = PAD * 2 + n * ROW_H
+    local resized = drop:GetHeight() ~= height
+    drop:SetHeight(height)
+    if resized and skin and skin.IsActive() and T.SyncChrome and drop:IsVisible() then T.SyncChrome(true) end
     drop:Show()
 end
 
@@ -565,32 +631,51 @@ end
 
 if ns.DB then
     local ok, db = pcall(ns.DB)
-    if ok and type(db) == "table" then T.SetDropDirection(db.gsDrop or "down") end
+    if ok and type(db) == "table" then T.SetDropDirection(S.dropOverride or db.gsDrop or "down") end
 end
 
 local hostFrame = S.frame:GetParent()
-local chrome = {}
+local chrome, hidden = {}, {}
 if hostFrame then
     local fr = hostFrame:GetRight() or 0
     local ftop = hostFrame:GetTop() or 0
     for _, c in ipairs({ hostFrame:GetChildren() }) do
         local w = c:GetWidth() or 0
         local h = c:GetHeight() or 0
+        local role = c.__dfLook and c.__dfLook.role
+        if role == "close" or role == "icon" then chrome[c] = false end
         if w >= 28 and w <= 36 and h >= 28 and h <= 36 then
             local cr = c:GetRight() or 0
             local ct = c:GetTop() or 0
             if cr >= fr - 140 and ct >= ftop - 90 then
-                chrome[#chrome + 1] = c
+                chrome[c] = true
             end
         end
     end
 end
-drop:SetScript("OnShow", function()
-    for i = 1, #chrome do pcall(chrome[i].Hide, chrome[i]) end
-end)
-drop:SetScript("OnHide", function()
-    for i = 1, #chrome do pcall(chrome[i].Show, chrome[i]) end
-end)
+function T.SyncChrome(open)
+    local native = skin and skin.IsActive()
+    local left, right, top, bottom
+    if native and open and not S.compact then
+        left, right, top, bottom = drop:GetLeft(), drop:GetRight(), drop:GetTop(), drop:GetBottom()
+    end
+    for c, original in pairs(chrome) do
+        local cover = not native and original and open
+        if left and right and top and bottom then
+            local l, r, t, b = c:GetLeft(), c:GetRight(), c:GetTop(), c:GetBottom()
+            cover = l and r and t and b and l < right and r > left and t > bottom and b < top
+        end
+        if cover and c:IsShown() then
+            hidden[c] = true
+            c:Hide()
+        elseif not cover and (hidden[c] or (not native and original and not open)) then
+            hidden[c] = nil
+            c:Show()
+        end
+    end
+end
+drop:SetScript("OnShow", function() T.SyncChrome(true) end)
+drop:SetScript("OnHide", function() T.SyncChrome(false) end)
 
 if ns.hui and ns.hui.AddRepaint then
     ns.hui.AddRepaint(drop, function()

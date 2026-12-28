@@ -331,10 +331,10 @@ function Adapter:ReadWeaponImbue(slot)
     if not weapon then return "unknown" end
     local record = reader:ReadCategoryEnchant(slot, "imbue")
     if IsSecret(record) then return "unknown" end
-    if record == false then return "missing" end
+    if record == false then return "missing", nil, weapon end
     if type(record) == "table" then
         local seconds = record.seconds
-        return "present", Number(seconds) and seconds >= 0 and seconds < math.huge and seconds or nil
+        return "present", Number(seconds) and seconds >= 0 and seconds < math.huge and seconds or nil, weapon
     end
     return "unknown"
 end
@@ -346,6 +346,11 @@ end
 function Adapter:GetWeaponEnchantEvent()
     local reader = ns.ConsumableBarAdapter
     return reader and reader:GetWeaponEnchantEvent() or "UNIT_INVENTORY_CHANGED"
+end
+
+function Adapter:GetWeaponSlotEvent()
+    local reader = ns.ConsumableBarAdapter
+    return reader and type(reader.GetWeaponSlotEvent) == "function" and reader:GetWeaponSlotEvent() or nil
 end
 
 function Adapter:IsResting()

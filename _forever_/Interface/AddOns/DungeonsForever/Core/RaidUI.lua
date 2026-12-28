@@ -3,6 +3,7 @@ local _, ns = ...
 local format = string.format
 local floor = math.floor
 local L = ns.L
+local skin = ns.ForeverSkin
 
 local Host = ns.ProfHost
 if not Host then return end
@@ -13,6 +14,7 @@ local MakeOutline, SetOutline, SetButtonSelected = Host.MakeOutline, Host.SetOut
 local Unpack = Host.Unpack
 local C_GOLD, C_GREY = Host.C_GOLD, Host.C_GREY
 local C_DIM, C_WHITE, C_TEXT = Host.C_DIM, Host.C_WHITE, Host.C_TEXT
+local C_GREEN = Host.C_GREEN
 local PAGE_INSET = Host.PAGE_INSET
 local CONTENT_W = Host.CONTENT_W
 
@@ -72,7 +74,7 @@ RU.DETAILS = {
         nameEn = "Barrow Deeps",
         levelMin = 60,
         levelMax = 60,
-        zone = "",
+        zone = "冬泉谷 / 海加尔山",
         bosses = { "寒嚎", "恐网者卡利斯", "阿梅斯拉克斯", "拉弗斯与达莉莎", "长者纠爪", "悲伤之井", "德利纳尔·歌木", "索尼娅·暗影之谷", "翁布里诺斯" },
     },
     ["海加尔峰"] = {
@@ -84,6 +86,8 @@ RU.DETAILS = {
         bosses = { "班达拉尔", "迷时军团", "老暮暗潜伏者", "鬼影缠身的卡斯里斯", "长者敏德雷尔", "荆棘议会", "荒野之王", "腐朽古树", "希尔维斯翠丝·暮歌", "深渊者加拉里斯", "阿娜拉·寒风", "追踪者静风", "缚梦者尼苏斯" },
     },
 }
+
+if ns.MapWorldModule and ns.MapWorldModule.ResetEntryIndex then pcall(ns.MapWorldModule.ResetEntryIndex) end
 
 local function DB()
     local db = ns.DB()
@@ -161,14 +165,15 @@ local function BuildTiers()
 end
 
 local function CardEdge(c, r, g, b, a)
+    if skin then skin.Refresh(c) end
     a = a or 1
     if c.__rborder then
         for _, t in ipairs(c.__rborder) do
-            t:SetVertexColor(r, g, b)
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b))
             t:SetAlpha(a)
         end
     else
-        c:SetBackdropBorderColor(r, g, b, a)
+        c:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(r, g, b, a))
     end
 end
 
@@ -228,7 +233,14 @@ function RU.NewCard(page)
     c.size:SetPoint("TOPRIGHT", c, "TOPRIGHT", -20, -32)
     c.boss = MakeFS(c, 14, C_GREY, "LEFT")
     c.boss:SetPoint("TOPLEFT", c, "TOPLEFT", 20, -54)
+    c.prog = MakeFS(c, 14, C_GOLD, "LEFT")
+    c.prog:SetPoint("BOTTOMLEFT", c, "BOTTOMLEFT", 20, 18)
+    c.prog:Hide()
     c.__hovOn = false
+    if skin then
+        skin.Register(c,"poster",{legacyCard=true})
+        skin.Suppress(c,c.__rborder)
+    end
     c:SetScript("OnEnter", function(self)
         self.__hovOn = true
         CardEdge(self, 1, 1, 1, 0.9)
@@ -242,7 +254,8 @@ function RU.NewCard(page)
     c:SetScript("OnLeave", function(self)
         self.__hovOn = false
         local e = self.__edge
-        if e then CardEdge(self, e[1], e[2], e[3], e[4]) end
+        if e then CardEdge(self, e[1], e[2], e[3], e[4])
+        elseif skin then skin.Refresh(self) end
         GameTooltip:Hide()
     end)
     c:SetScript("OnClick", function(self)
@@ -251,16 +264,49 @@ function RU.NewCard(page)
     return c
 end
 
+local function PaintRaidName(c)
+    local native = skin and skin.IsActive()
+    local color = c.rec.first and (native and ns.hui.ACCENT or C_WHITE) or (native and C_TEXT or C_DIM)
+    c.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color)))
+    if skin then c.boss:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(native and C_TEXT or C_GREY))) end
+end
+
+if skin then
+    skin.OnChange(function()
+        if not RU.cards then return end
+        for _, card in ipairs(RU.cards) do
+            if card.rec then PaintRaidName(card) end
+        end
+    end)
+end
+
 function RU.PaintCard(c, rec, ec, ea)
     c.rec = rec
+    c.__upcoming = not rec.first
     local det = RU.DETAILS[rec.name]
     c.name:SetText(rec.name or L["未定名团本"])
-    c.name:SetTextColor(Unpack(rec.first and C_WHITE or C_DIM))
+    PaintRaidName(c)
     c.size:SetText(SizeText(rec.size))
     local cr, cg, cb = SizeColor(rec.size)
-    c.size:SetTextColor(cr, cg, cb)
+    c.size:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
     local nBoss = det and det.bosses and #det.bosses or nil
     c.boss:SetText(nBoss and (nBoss .. " " .. L["个首领"]) or L["首领数量未知"])
+    local killed, total = 0, 0
+    if det and det.id and ns.RaidLockout and type(ns.RaidLockout.Progress) == "function" then
+        local ok, a, b = pcall(ns.RaidLockout.Progress, det.id)
+        if ok then
+            killed = tonumber(a) or 0
+            total = tonumber(b) or 0
+        end
+    end
+    if total > 0 then
+        c.prog:SetText(format(L["本周进度：%d/%d"], killed, total))
+        c.prog:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(killed >= total and C_GREEN or C_GOLD)))
+        c.prog:Show()
+    else
+        c.prog:SetText("")
+        c.prog:Hide()
+    end
     c.__edge = { ec[1], ec[2], ec[3], ea or 0.7 }
     if c.IsMouseOver and c:IsMouseOver() then
         c.__hovOn = true
@@ -438,6 +484,7 @@ end
 
 function RU.NewSetRow(parent)
     local bt = NewButton(parent, "", RU.SET_LIST_W, RU.SET_ROW_H, 14)
+    if skin then skin.Register(bt, "nav") end
     SetButtonSelected(bt, false)
     local it = bt:CreateTexture(nil, "ARTWORK")
     it:SetSize(RU.SET_ROW_ICON, RU.SET_ROW_ICON)
@@ -463,7 +510,8 @@ function RU.NewPieceCard(parent)
     f:SetSize(RU.SET_PIECE_W, RU.SET_PIECE_H)
     local layer = ns.hui and ns.hui.layer
     if ns.hui and ns.hui.BuildRoundedBG and layer then
-        ns.hui.BuildRoundedBG(f, 4, layer.L3, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(f, 4, layer.L3, "both", true, 1)
+        if skin then skin.Card(f,base,border) end
     else
         f.edge = f:CreateTexture(nil, "BACKGROUND")
         f.edge:SetAllPoints(f)
@@ -471,7 +519,7 @@ function RU.NewPieceCard(parent)
         f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
         f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
         f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-        f.bg:SetColorTexture(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
     end
     local it = f:CreateTexture(nil, "ARTWORK")
     it:SetSize(RU.SET_PIECE_ICON, RU.SET_PIECE_ICON)
@@ -504,6 +552,7 @@ function RU.NewPieceCard(parent)
     f:SetScript("OnClick", function(self, button)
         if Host.DG and Host.DG.ItemShiftClick then Host.DG.ItemShiftClick(self, button) end
     end)
+    if skin then skin.CardMouse(f,f.hover) end
     return f
 end
 
@@ -511,7 +560,8 @@ function RU.NewSetDetail(parent)
     local d = CreateFrame("Frame", nil, parent)
     local layer = ns.hui and ns.hui.layer
     if ns.hui and ns.hui.BuildRoundedBG and layer then
-        ns.hui.BuildRoundedBG(d, RU.SET_RADIUS, layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(d, RU.SET_RADIUS, layer.L2, "both", true, 1)
+        if skin then skin.Card(d,base,border,nil,true) end
     else
         d.edge = d:CreateTexture(nil, "BACKGROUND")
         d.edge:SetAllPoints(d)
@@ -519,7 +569,7 @@ function RU.NewSetDetail(parent)
         d.bg = d:CreateTexture(nil, "BACKGROUND", nil, 1)
         d.bg:SetPoint("TOPLEFT", d, "TOPLEFT", 1, -1)
         d.bg:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -1, 1)
-        d.bg:SetColorTexture(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        d.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
     end
 
     local ih = CreateFrame("Frame", nil, d)
@@ -533,6 +583,7 @@ function RU.NewSetDetail(parent)
 
     d.name = MakeFS(d, 16, C_WHITE, "LEFT")
     d.name:SetPoint("TOPLEFT", d, "TOPLEFT", 48, -(RU.SET_HEAD_Y + 1))
+    if skin then skin.Register(d.name, "title") end
     d.badgeBG = d:CreateTexture(nil, "ARTWORK")
     d.badgeBG:SetSize(RU.SET_BADGE_W, RU.SET_BADGE_H)
     d.badgeBG:SetPoint("TOPRIGHT", d, "TOPRIGHT", -16, -(RU.SET_HEAD_Y + 3))
@@ -579,7 +630,7 @@ function RU.PaintSetRow(row, rec)
     SetIconForRec(row.iconTex, rec)
     local fs = row:GetFontString()
     fs:SetText(rec.name or "")
-    fs:SetTextColor(Unpack(revealed and C_TEXT or C_DIM))
+    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(revealed and C_TEXT or C_DIM)))
     row.countFs:SetText(format("%d", #(rec.ids or {})))
 end
 
@@ -597,14 +648,14 @@ function RU.PaintPieceCard(f, id)
     if ok then
         if Host.DG.QColor and Host.DG.QualOf then
             local qr, qg, qb = Host.DG.QColor(Host.DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
         if Host.DG and Host.DG.ItemMeta then
             local meta = Host.DG.ItemMeta(id)
             if type(meta) == "string" and meta ~= "" then f.meta:SetText(meta) end
         end
     else
-        f.name:SetTextColor(Unpack(C_GREY))
+        f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         if Host.DG and Host.DG.RequestItem then Host.DG.RequestItem(id) end
     end
     local tex = Host.FALLBACK_ICON
@@ -642,27 +693,27 @@ function RU.PaintSetDetail(rec)
     if revealed and hasClass then
         local role = rec.role or "dps"
         local rc = SET_ROLE_COLOR[role] or SET_ROLE_COLOR.dps
-        d.badgeBG:SetColorTexture(rc[1], rc[2], rc[3], 0.18)
+        d.badgeBG:SetColorTexture(_G.DF_NS.VisualComp.RGB(rc[1], rc[2], rc[3], 0.18))
         d.badge:SetText(SET_ROLE_LABEL[role] or L["输出"])
-        d.badge:SetTextColor(rc[1], rc[2], rc[3])
+        d.badge:SetTextColor(_G.DF_NS.VisualComp.RGB(rc[1], rc[2], rc[3]))
     else
-        d.badgeBG:SetColorTexture(0.55, 0.52, 0.42, 0.20)
+        d.badgeBG:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.55, 0.52, 0.42, 0.20))
         d.badge:SetText(L["专属"])
-        d.badge:SetTextColor(0.82, 0.76, 0.55)
+        d.badge:SetTextColor(_G.DF_NS.VisualComp.RGB(0.82, 0.76, 0.55))
     end
 
     if revealed and hasClass then
         d.sub:SetText(format("%s · %s · %s · %d%s",
             ClassNameOf(rec.class), rec.spec or "", rec.armor or "",
             (SetsData() and SetsData().pieces) or 6, L[" 件套"]))
-        d.sub:SetTextColor(Host.C_GREY[1], Host.C_GREY[2], Host.C_GREY[3])
+        d.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(Host.C_GREY[1], Host.C_GREY[2], Host.C_GREY[3]))
     elseif revealed then
         d.sub:SetText(format("%d%s", #(rec.ids or {}), L[" 件套"]))
-        d.sub:SetTextColor(Host.C_GREY[1], Host.C_GREY[2], Host.C_GREY[3])
+        d.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(Host.C_GREY[1], Host.C_GREY[2], Host.C_GREY[3]))
     else
         d.sub:SetText(format("%s · %s %d",
             SET_WAIT_LABEL, SET_IDS_LABEL, #(rec.ids or {})))
-        d.sub:SetTextColor(Host.C_DIM[1], Host.C_DIM[2], Host.C_DIM[3])
+        d.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(Host.C_DIM[1], Host.C_DIM[2], Host.C_DIM[3]))
     end
 
     local y = RU.SET_BODY_Y
@@ -678,11 +729,11 @@ function RU.PaintSetDetail(rec)
             local lb, fs = d.labels[i], d.texts[i]
             if txt then
                 lb:SetText(format("%d%s", n, L["件"]))
-                lb:SetTextColor(Host.C_GOLD[1], Host.C_GOLD[2], Host.C_GOLD[3])
+                lb:SetTextColor(_G.DF_NS.VisualComp.RGB(Host.C_GOLD[1], Host.C_GOLD[2], Host.C_GOLD[3]))
                 lb:SetPoint("TOPLEFT", d, "TOPLEFT", 16, -y)
                 lb:Show()
                 fs:SetText(txt)
-                fs:SetTextColor(0.86, 0.87, 0.88)
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.86, 0.87, 0.88))
                 fs:SetPoint("TOPLEFT", d, "TOPLEFT", RU.SET_TEXT_X, -y)
                 fs:Show()
                 y = y + FSHeight(fs, RU.SET_LINE_H) + 5
@@ -768,16 +819,16 @@ function RU.PaintDropButton()
     local fs = RU.ddBtn:GetFontString()
     if cur == "ALL" then
         fs:SetText(L["职业："] .. L["全部职业"])
-        fs:SetTextColor(Unpack(C_GREY))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     else
         fs:SetText(L["职业："] .. ClassNameOf(cur))
-        fs:SetTextColor(ClassColorOf(cur))
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(ClassColorOf(cur)))
     end
     SetButtonSelected(RU.ddBtn, cur ~= "ALL")
 end
 
 function RU.OpenClassMenu(owner)
-    local batch = CurBatch()
+    local batch, current = CurBatch(), CurFilter()
     local counts = {}
     for _, rec in ipairs((SetsData() and SetsData().sets) or {}) do
         if batch == SET_BATCH_ALL or rec.batch == batch then
@@ -799,6 +850,7 @@ function RU.OpenClassMenu(owner)
         items[#items + 1] = {
             text = (key ~= "ALL" and n > 0) and format("%s · %d", name, n) or name,
             color = color,
+            nativeSelected = current == key,
             func = function() RU.SetFilter(key) end,
         }
     end
@@ -850,7 +902,7 @@ function RU.RenderSets()
             local lb = RU.secLabels and RU.secLabels[secI]
             if lb then
                 lb:SetText(format("%s · %d", seg.label, #list))
-                lb:SetTextColor(Unpack(seg.revealed and C_GOLD or C_TEXT))
+                lb:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(seg.revealed and C_GOLD or C_TEXT)))
                 lb:SetPoint("TOPLEFT", RU.setChild, "TOPLEFT", 2, -y)
                 lb:Show()
             end
@@ -935,6 +987,7 @@ function RU.BuildSets(page)
         local key = (i == 1) and SET_BATCH_ALL or batches[i - 1].key
         local label = (key == SET_BATCH_ALL) and L["全部"] or (L[batches[i - 1].label] or batches[i - 1].label)
         local bt = NewButton(sets, label, RU.SET_CHIP_W, RU.SET_CHIP_H, RU.SET_CHIP_FS)
+        if skin then skin.Register(bt, "tab") end
         SetButtonSelected(bt, false)
         bt:SetScript("OnClick", function() RU.SetBatch(key) end)
         texts[i] = TextW(bt:GetFontString(), label)
@@ -963,6 +1016,10 @@ function RU.BuildSets(page)
     end
 
     local dd = NewButton(sets, L["职业："] .. L["全部职业"], RU.SET_DD_W, RU.SET_DD_H, RU.SET_CHIP_FS)
+    if skin then
+        dd.__huiKeepTextColor = true
+        skin.Register(dd, "dropdown")
+    end
     SetButtonSelected(dd, false)
     dd:SetPoint("TOPRIGHT", page, "TOPRIGHT", -(RU.X + 2), -RU.SET_BATCH_Y)
     dd:SetScript("OnClick", function() RU.OpenClassMenu(dd) end)
@@ -980,18 +1037,76 @@ function RU.CullCards()
     if type(vh) ~= "number" then vh = 0 end
     if vh <= 0 then return end
     local bot = top + vh
+    local native = skin and skin.IsActive()
     for _, e in ipairs(RU.cullables or {}) do
         local ok = e.yTop >= top and e.yBot <= bot
+        if native then ok = e.yTop < bot and e.yBot > top end
         if e.card then
             e.f:SetShown(ok and e.card.__shown)
         else
             e.f:SetShown(ok)
         end
     end
+    if RU.cnNote and native then RU.cnNote:SetShown(RU.gdkpDesc:IsShown()) end
 end
 
 local function CullAdd(f, yTop, yBot, card)
-    RU.cullables[#RU.cullables + 1] = { f = f, yTop = yTop, yBot = yBot, card = card }
+    local entry = { f = f, yTop = yTop, yBot = yBot, card = card }
+    RU.cullables[#RU.cullables + 1] = entry
+    return entry
+end
+
+local RULE_ROW, RULE_COLUMN, RULE_DESC = 26, 478, 96
+
+local function PositionRule(entry, x, y, width, native)
+    local f = entry.f
+    entry.yTop, entry.yBot = y, y + RULE_ROW
+    f:SetPoint("TOPLEFT", RU.listChild, "TOPLEFT", x, -y)
+    if native then
+        if entry.wrap == nil then entry.wrap = f:CanWordWrap() end
+        skin.FitLabel(f, width, 14, 12)
+    elseif entry.wrap ~= nil then
+        f:SetWidth(0)
+        f:SetWordWrap(entry.wrap)
+        local path, size, flags = f:GetFont()
+        if size ~= 14 then f:SetFont(path,14,flags or "") end
+        entry.wrap = nil
+    end
+end
+
+local function LayoutRules()
+    local native = skin and skin.IsActive()
+    local layer = ns.hui and ns.hui.layer
+    local div = layer and layer.DIV
+    if div then RU.ruleLine:SetColorTexture(_G.DF_NS.VisualComp.RGB(div[1], div[2], div[3], 1)) end
+    local stride = native and RU.LS_COL_W + RU.LS_GAP or RULE_COLUMN
+    local top = RU.rulesTop + (native and 42 or 32)
+    for i, row in ipairs(RU.ruleRows) do
+        local x = RU.GRID_X + ((i - 1) % 2) * stride
+        local y = top + floor((i - 1) / 2) * RULE_ROW
+        local reserve = 0
+        if native and row.desc.f == RU.gdkpDesc then reserve = RU.cnNote:GetStringWidth() + 14 end
+        PositionRule(row.label, x, y, RULE_DESC - 8, native)
+        PositionRule(row.desc, x + RULE_DESC, y, RU.LS_COL_W - RULE_DESC - 8 - reserve, native)
+    end
+    if not native and RU.cnNote then RU.cnNote:Show() end
+    local height = top + floor((#RU.ruleRows + 1) / 2) * RULE_ROW + 16
+    RU.listChild:SetHeight(height)
+    local scroll = RU.listScroll
+    if scroll:GetHeight() > 0 then
+        local maxOffset = math.max(0,height - scroll:GetHeight())
+        if scroll:GetVerticalScroll() > maxOffset then scroll:SetVerticalScroll(maxOffset) end
+    end
+    RU.rulesDirty = nil
+end
+
+if skin then
+    skin.OnChange(function()
+        if not RU.built then return end
+        if not ns.PageVisible(RU.page) then RU.rulesDirty = true return end
+        LayoutRules()
+        RU.CullCards()
+    end)
 end
 
 function RU.DungeonRec(name)
@@ -1044,6 +1159,7 @@ function RU.OpenDetail(name)
 end
 
 function RU.RenderList()
+    if RU.rulesDirty and ns.PageVisible(RU.page) then LayoutRules() end
     local ci = 0
     for gi, g in ipairs(RU.groups) do
         local lb = RU.wallLabels[(gi - 1) * 2 + 1]
@@ -1071,6 +1187,10 @@ end
 function RU.Build(page)
     if RU.built or RU.__bld then return end
     RU.page = page
+    page:HookScript("OnShow", function()
+        if ns.RaidLockout and type(ns.RaidLockout.Request) == "function" then pcall(ns.RaidLockout.Request) end
+        if RU.built then RU.Render() end
+    end)
     RU.tiers = { BuildTiers() }
     RU.cards, RU.wallLabels, RU.groups, RU.cullables = {}, {}, {}, {}
 
@@ -1079,7 +1199,11 @@ function RU.Build(page)
     card:SetPoint("TOPLEFT", page, "TOPLEFT", RU.X, -RU.CARD_TOP)
     card:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -RU.X, RU.CARD_BOTTOM)
     if ns.hui and ns.hui.BuildRoundedBG and layer then
-        ns.hui.BuildRoundedBG(card, 6, layer.L1, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 6, layer.L1, "both", true, 1)
+        if skin then
+            skin.Card(card,base,border,nil,true)
+            skin.Chamfer(card,6)
+        end
     end
     local baseLv = page:GetFrameLevel() or 0
     card:SetFrameLevel(baseLv + 1)
@@ -1112,7 +1236,7 @@ function RU.Build(page)
         local tex = mask:CreateTexture(nil, "OVERLAY")
         tex:SetAllPoints()
         tex:SetTexture("Interface\\Buttons\\WHITE8x8")
-        tex:SetVertexColor(L0[1], L0[2], L0[3], L0[4] or 1)
+        tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(L0[1], L0[2], L0[3], L0[4] or 1))
         mask:Hide()
         RU.listFades = { mask }
     end
@@ -1125,12 +1249,13 @@ function RU.Build(page)
     for i = 1, 4 do
         if i % 2 == 1 then
             RU.wallLabels[i] = MakeFS(child, 14, C_GOLD, "LEFT")
+            if skin then skin.Register(RU.wallLabels[i], "title", {size=16}) end
         else
             RU.wallLabels[i] = MakeFS(child, 14, C_GREY, "RIGHT")
         end
     end
 
-    RU.__bld = { child = child, layer = layer }
+    RU.__bld = { child = child }
     RU.BuildNext()
 end
 
@@ -1208,40 +1333,36 @@ function RU.BuildNext()
         local y = st.y
         local rulesTop = y + 4
         local ruleRule = child:CreateTexture(nil, "ARTWORK")
-        local layer = st.layer
-        if layer and layer.DIV then
-            ruleRule:SetColorTexture(layer.DIV[1], layer.DIV[2], layer.DIV[3], 1)
-        else
-            ruleRule:SetColorTexture(1, 1, 1, 0.10)
-        end
+        RU.ruleLine = ruleRule
+        RU.rulesTop, RU.ruleRows = rulesTop, {}
+        ruleRule:SetColorTexture(1, 1, 1, 0.10)
         ruleRule:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -rulesTop)
         ruleRule:SetSize(RU.W - 2 * RU.GRID_PAD, 1)
         CullAdd(ruleRule, rulesTop, rulesTop + 1)
         local rtitle = MakeFS(child, 16, C_WHITE, "LEFT")
         rtitle:SetPoint("TOPLEFT", child, "TOPLEFT", RU.GRID_X, -(rulesTop + 14))
         rtitle:SetText(L["团本规则"])
+        if skin then skin.Register(rtitle, "title", {size=16}) end
         CullAdd(rtitle, rulesTop + 14, rulesTop + 34)
-        st.rulesTop = rulesTop
-        st.rtitle = rtitle
         st.rulesIdx = 1
         st.rulesDone = true
     end
-    local ruleRowH, ruleCol2, ruleDescX = 26, 478, 96
     while st.rulesIdx <= #RU.DATA.rules do
         local i = st.rulesIdx
         local rule = RU.DATA.rules[i]
-        local rulesTop = st.rulesTop
-        local rx = RU.GRID_X + ((i - 1) % 2) * ruleCol2
-        local ry = rulesTop + 32 + floor((i - 1) / 2) * ruleRowH
+        local rx = RU.GRID_X + ((i - 1) % 2) * RULE_COLUMN
+        local ry = RU.rulesTop + 32 + floor((i - 1) / 2) * RULE_ROW
         local rn = MakeFS(child, 14, C_TEXT, "LEFT")
         rn:SetPoint("TOPLEFT", child, "TOPLEFT", rx, -ry)
         rn:SetText(L[rule[1]])
         local rd = MakeFS(child, 14, C_DIM, "LEFT")
-        rd:SetPoint("TOPLEFT", child, "TOPLEFT", rx + ruleDescX, -ry)
+        rd:SetPoint("TOPLEFT", child, "TOPLEFT", rx + RULE_DESC, -ry)
         rd:SetText(L[rule[2]])
-        CullAdd(rn, ry, ry + ruleRowH)
-        CullAdd(rd, ry, ry + ruleRowH)
-        if rule[1] == "禁止 GDKP" then st.gdkpDesc = rd end
+        RU.ruleRows[i] = {
+            label = CullAdd(rn, ry, ry + RULE_ROW),
+            desc = CullAdd(rd, ry, ry + RULE_ROW),
+        }
+        if rule[1] == "禁止 GDKP" then RU.gdkpDesc = rd end
         st.rulesIdx = i + 1
         if (debugprofilestop and debugprofilestop() or 0) - t0 >= cap then
             if Host.DG and Host.DG.PushStep then
@@ -1253,15 +1374,21 @@ function RU.BuildNext()
             return
         end
     end
-    if st.gdkpDesc and not st.cnNoteDone then
-        local gdkpDesc = st.gdkpDesc
+    if RU.gdkpDesc and not st.cnNoteDone then
+        local gdkpDesc = RU.gdkpDesc
         RU.cnNote = MakeFS(child, 14, C_GREY, "LEFT")
         RU.cnNote:SetPoint("LEFT", gdkpDesc, "RIGHT", 14, 0)
         RU.cnNote:SetText(L["国服待确定"])
         st.cnNoteDone = true
     end
-    child:SetHeight(st.rulesTop + 32 + floor((#RU.DATA.rules + 1) / 2) * ruleRowH + 16)
+    LayoutRules()
     RU.__bld = nil
     RU.built = true
     RU.Render()
+end
+
+if ns.RaidLockout and type(ns.RaidLockout.AddListener) == "function" then
+    ns.RaidLockout.AddListener(function()
+        if RU.built then RU.Render() end
+    end)
 end

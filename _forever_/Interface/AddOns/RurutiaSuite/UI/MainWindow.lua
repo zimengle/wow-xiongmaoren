@@ -50,7 +50,7 @@ local SEARCH_KEYWORDS = {
     addonprofile = "插件管理 预设 白名单 topbar 方案 导入 导出",
     extratools = "插件增强 管理工具 EllesmereUI ElvUI BigWigs Details TinyInspect 集合石 集结号",
     ["quest"] = "任务 拾取 卖灰 自动接交 Shift 体验优化",
-    ["celestial"] = "天神能量条 天神条 天神 简洁模式 体验优化",
+    ["celestial"] = "特殊能量条 天神能量条 天神条 天神 简洁模式 体验优化",
     cvar = "cvar 伤害数字 血条距离 装备比较 画面特效 镜头",
     topBar = "顶部组件 顶部快捷按钮 快捷按钮 topbar 微型菜单 炉石",
     ["micro-menu"] = "微型菜单 微型菜单栏 菜单栏 MicroMenu 顶部组件",
@@ -986,16 +986,26 @@ function MainWindow:_GetPageSearchEntries(pageId)
     return collected
 end
 
+local function SearchMatchRank(text, query)
+    local pos = text and string.find(text, query, 1, true)
+    if pos then return text == query and 0 or (pos == 1 and 1 or 2) end
+end
+
 function MainWindow:_FindPageSearchMatches(entry, query)
     if query == "" then return true, nil end
     local indexed = entry and entry.id and self:_GetPageSearchEntries(entry.id) or nil
     local hits
     if indexed and #indexed > 0 then
         for _, item in ipairs(indexed) do
-            local pos = item.searchLower and string.find(item.searchLower, query, 1, true) or nil
-            if pos then
-                local tier = item.tier or 1
-                local rank = tier * 10 + (item.searchLower == query and 0 or (pos == 1 and 1 or 2))
+            local best = SearchMatchRank(item.searchLower, query)
+            if item.searchAliases then
+                for _, alias in ipairs(item.searchAliases) do
+                    local rank = SearchMatchRank(alias, query)
+                    if rank and (not best or rank < best) then best = rank end
+                end
+            end
+            if best then
+                local rank = (item.tier or 1) * 10 + best
                 hits = hits or {}
                 hits[#hits + 1] = { rank = rank, order = #hits + 1, item = item }
             end

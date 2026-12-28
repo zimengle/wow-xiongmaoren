@@ -1428,7 +1428,7 @@ function LFGF.BuildSearchRow(panel)
 	--- they were ticked, as a fresh copy: nothing outside can change the
 	--- selection through it. Not a search snapshot -- a tick counts before
 	--- Search is clicked. core/window.lua hands this to both whispers
-	--- (LFGF.SetActivityFilterSource, core/main.lua): the invite whisper names
+	--- (LFGF.SetActivityFilterSource, core/whispertext.lua): the invite whisper names
 	--- them when the player has no listing, and Ask to Join names the group's
 	--- ticked ones. Deliberately NOT part of FilterSnapshot: that
 	--- shape is what is saved and what My filters keep, and activities are
@@ -1472,6 +1472,13 @@ function LFGF.BuildSearchRow(panel)
 	-- was saved).
 	EventRegistry:RegisterCallback(LFGF.EVENT_SEARCH_SELECTION_FORGOTTEN, function()
 		SelectCategory(panel, 0)
+		SelectFirstCategory(panel)
+	end, panel)
+	-- 2026-12-28: restore the baked category and activities on Defaults.
+	EventRegistry:RegisterCallback(LFGF.EVENT_BAKED_DEFAULTS_APPLIED, function()
+		SelectCategory(panel, 0)
+		panel.selectionRestored = false
+		RestoreSelection(panel)
 		SelectFirstCategory(panel)
 	end, panel)
 

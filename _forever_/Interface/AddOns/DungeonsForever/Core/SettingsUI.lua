@@ -4,6 +4,7 @@ if type(ns) ~= "table" or not ns.IsTitan then ns = _G.DF_NS end
 if not ns or not ns.IsTitan then return end
 
 local FONT = ns.FONT
+local Skin = ns.IsForever and ns.ForeverSkin
 
 local SW = {}
 ns.SettingsWindow = SW
@@ -15,6 +16,7 @@ local C = {
     note = { 0.55, 0.58, 0.62 },
     nav = { 0.74, 0.76, 0.80 },
     white = { 1, 1, 1 },
+    native = { 1, 0.82, 0 },
 }
 
 local WIN_W, WIN_H = 1000, 680
@@ -50,7 +52,7 @@ H.DROP_ROW_H = 38
 H.PAGE_MASTERS = {
     tooltip = { label = "提示框",
         get = function() return H.tip().global end,
-        set = function(v) local c = H.tip(); c.global = v; if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end end },
+        set = function(v) local c = H.tip(); c.global = v; if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end; if ns.BagArrow and ns.BagArrow.Refresh then pcall(ns.BagArrow.Refresh) end end },
     reminders = { label = "地图待办",
         get = function() return H.zone().on end,
         set = function(v) local c = H.zone(); c.on = v; if ns.ZoneHint and ns.ZoneHint.CheckNow then pcall(ns.ZoneHint.CheckNow, "manual") end end },
@@ -74,25 +76,44 @@ end
 function H.fs(parent, size, color, flags)
     local t = parent:CreateFontString(nil, "OVERLAY")
     t:SetFont(FONT, size, flags or "")
-    if color then t:SetTextColor(color[1], color[2], color[3]) end
+    if color then t:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end
+    if Skin and not (H.building and H.building.capture) then
+        if color == C.hdr then Skin.Register(t, "title")
+        elseif color == C.dim or color == C.note then Skin.Register(t, "label") end
+    end
     return t
 end
 
 function H.divc(t)
     local d = ns.hui and ns.hui.layer and ns.hui.layer.DIV
-    if d then t:SetColorTexture(d[1], d[2], d[3], d[4]) else t:SetColorTexture(0.106, 0.125, 0.161, 1) end
+    if d then t:SetColorTexture(_G.DF_NS.VisualComp.RGB(d[1], d[2], d[3], d[4])) else t:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.106, 0.125, 0.161, 1)) end
 end
 
-function H.card(parent, x, y, w)
+function H.card(parent, x, y, w, heading, size)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     f:SetWidth(w)
     f:SetHeight(10)
+    local pieces, border, covers
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(f, 8, ns.hui.layer.L2, "both", true, 1)
+        pieces, border, covers = ns.hui.BuildRoundedBG(f, 8, ns.hui.layer.L2, "both", true, 1)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        f:SetBackdropColor(0.10, 0.11, 0.13, 1)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
+    end
+    local register = Skin and not (H.building and H.building.capture)
+    if heading then
+        local hd = H.fs(f, size or 14, C.hdr)
+        hd:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -10)
+        hd:SetText(heading)
+        if register then
+            Skin.Register(hd, "legend", {size = 14})
+            Skin.Register(f, "section", {legend = hd})
+            Skin.Suppress(f, pieces, border, covers)
+        end
+    elseif register and pieces then
+        Skin.Register(f, "panel")
+        Skin.Suppress(f, border, covers)
     end
     return f
 end
@@ -176,6 +197,18 @@ function H.setTab(key, v)
     H.applyQuick()
 end
 
+local function enhRowTag(r, spec, inset)
+    if Skin then r.__reserve = inset end
+    if not spec.tag then return nil end
+    local t = H.fs(r, 12, C.dim)
+    t:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(inset or 0), -5)
+    t:SetJustifyH("RIGHT")
+    if t.SetWordWrap then t:SetWordWrap(false) end
+    t:SetText(spec.tag)
+    if Skin then r.__tag = t end
+    return t
+end
+
 function H.toggle(card, spec, w)
     local h = (spec.help and not spec.inlineHelp) and 44 or 30
     local r = CreateFrame("Frame", nil, card)
@@ -197,6 +230,7 @@ function H.toggle(card, spec, w)
     end)
     r.__cb = cb
     if spec.onCheckButton then spec.onCheckButton(cb) end
+    enhRowTag(r, spec, spec.countKey and 106 or 48)
     if spec.countKey then
         local bt = ns.CreateButton(r)
         bt:SetSize(52, 22)
@@ -223,6 +257,7 @@ function H.toggle(card, spec, w)
         local hl = H.fs(r, 12, C.dim)
         local reserve = spec.countKey and 108 or 52
         if spec.inlineHelp then
+            if Skin then r.__inlineHelp = true end
             hl:SetPoint("LEFT", l, "RIGHT", 8, 0)
             hl:SetJustifyH("LEFT")
             if hl.SetWordWrap then hl:SetWordWrap(false) end
@@ -236,6 +271,7 @@ function H.toggle(card, spec, w)
             hl:SetJustifyH("LEFT")
         end
         hl:SetText(spec.help)
+        if Skin and not spec.inlineHelp then r.__help = hl end
         if spec.countKey and not spec.inlineHelp then
             local hh = hl.GetStringHeight and hl:GetStringHeight() or 0
             if hh > 14 then
@@ -265,6 +301,7 @@ function H.note(card, spec, w)
     l:SetJustifyH("LEFT")
     l:SetWordWrap(true)
     l:SetText(spec.text or "")
+    if Skin then r.__note = l end
     return r
 end
 
@@ -280,13 +317,21 @@ function H.select(card, spec, w)
     if bw < 72 then bw = 72 end
     btn:SetSize(bw, 24)
     btn:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+    if Skin and not (H.building and H.building.capture) then
+        Skin.Register(btn, "dropdown")
+        r.__choice = btn
+    end
     local function labelOf(v)
         for _, o in ipairs(spec.options) do if o[1] == v then return o[2] end end
         return tostring(v)
     end
     local function paint()
         local fs = btn:GetFontString()
-        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(labelOf(spec.get and spec.get())) end
+        if fs then
+            fs:SetFont(FONT, 14, "")
+            fs:SetText(labelOf(spec.get and spec.get()))
+            if r.__choice and Skin.IsActive() then H.fitChoice(btn) end
+        end
     end
     paint()
     btn:SetScript("OnClick", function(self)
@@ -303,12 +348,14 @@ function H.select(card, spec, w)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
+    enhRowTag(r, spec, bw + 12)
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
         hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
         hl:SetWidth(w - 52)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        if Skin then r.__help = hl end
     end
     r.__labelFS = l
     return r
@@ -340,7 +387,7 @@ function H.stepper(card, spec, w)
     edit:SetMaxLetters(6)
     edit:SetTextInsets(0, 0, 0, 0)
     edit:SetJustifyH("CENTER")
-    edit:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    edit:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
     edit:EnableMouse(true)
     edit:Hide()
     if ns.hui and ns.hui.BuildRoundedBG then
@@ -348,10 +395,10 @@ function H.stepper(card, spec, w)
     end
     valFS:EnableMouse(true)
     valFS:SetScript("OnEnter", function()
-        valFS:SetTextColor(C.hdr[1], C.hdr[2], C.hdr[3])
+        valFS:SetTextColor(_G.DF_NS.VisualComp.RGB(C.hdr[1], C.hdr[2], C.hdr[3]))
     end)
     valFS:SetScript("OnLeave", function()
-        valFS:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+        valFS:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
     end)
     local function setText(bt, s)
         local fs = bt:GetFontString()
@@ -359,6 +406,10 @@ function H.stepper(card, spec, w)
     end
     setText(plus, "+")
     setText(minus, "-")
+    if Skin and not (H.building and H.building.capture) then
+        Skin.Register(minus, "step", {size = 15})
+        Skin.Register(plus, "step", {size = 15})
+    end
     local function clamp(v)
         v = tonumber(v)
         if v == nil then return nil end
@@ -417,6 +468,7 @@ function H.stepper(card, spec, w)
     edit:SetScript("OnEscapePressed", function() endEdit(false) end)
     edit:SetScript("OnEditFocusLost", function() endEdit(false) end)
     paint()
+    enhRowTag(r, spec, 122)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
@@ -426,6 +478,7 @@ function H.stepper(card, spec, w)
         hl:SetWidth(w - 100)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        if Skin then r.__help = hl end
     end
     r.__labelFS = l
     return r
@@ -456,6 +509,7 @@ function H.button(card, spec, w)
         end
     end
     paint()
+    if Skin and not (H.building and H.building.capture) then Skin.Register(btn,"action") end
     if spec.onButton then spec.onButton(btn) end
     btn:SetScript("OnClick", function()
         ping()
@@ -465,12 +519,15 @@ function H.button(card, spec, w)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
+    enhRowTag(r, spec, 152)
+    if Skin and spec.stack then r.__reserve = nil end
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
         hl:SetPoint("TOPLEFT", l, "BOTTOMLEFT", 0, -3)
         hl:SetWidth(w - 154)
         hl:SetJustifyH("LEFT")
         hl:SetText(spec.help)
+        if Skin then r.__help = hl end
     end
     r.paint = paint
     r.__labelFS = l
@@ -487,6 +544,7 @@ function H.swatch(card, spec, w)
     local l = H.fs(r, 14, C.txt)
     l:SetPoint("TOPLEFT", r, "TOPLEFT", 6, -5)
     l:SetText(spec.label)
+    if spec.modern then spec.__caption = l end
     local x = 6
     local y = -26
     for _, o in ipairs(spec.options) do
@@ -495,7 +553,7 @@ function H.swatch(card, spec, w)
         bt:SetPoint("TOPLEFT", r, "TOPLEFT", x, y)
         local dot = bt:CreateTexture(nil, "ARTWORK")
         dot:SetAllPoints()
-        dot:SetColorTexture(o[3][1], o[3][2], o[3][3])
+        dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(o[3][1], o[3][2], o[3][3]))
         local ring = bt:CreateTexture(nil, "OVERLAY")
         ring:SetPoint("TOPLEFT", bt, "TOPLEFT", -2, 2)
         ring:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", 2, -2)
@@ -505,6 +563,7 @@ function H.swatch(card, spec, w)
             ping()
             if spec.set then spec.set(o[1]) end
             H.__last = spec; if H.onChange then H.onChange() end
+            if spec.modern then return end
             for _, b in ipairs(spec.__dots or {}) do b.hl:Hide() end
             bt.hl:Show()
         end)
@@ -512,7 +571,7 @@ function H.swatch(card, spec, w)
         hl:SetPoint("TOPLEFT", bt, "TOPLEFT", -3, 3)
         hl:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", 3, -3)
         hl:SetColorTexture(1, 1, 1, 0.9)
-        hl:SetDrawLayer("OVERLAY", 7)
+        if spec.modern then hl:SetDrawLayer("BORDER") else hl:SetDrawLayer("OVERLAY", 7) end
         hl:Hide()
         bt.hl = hl
         spec.__dots = spec.__dots or {}
@@ -533,11 +592,19 @@ function H.row(card, spec, w)
     elseif kind == "button" then rf = H.button(card, spec, w)
     elseif kind == "swatch" then rf = H.swatch(card, spec, w)
     else rf = H.note(card, spec, w) end
+    if rf and rf.__labelFS then
+        rf.__labelFS:SetJustifyH("LEFT")
+        if Skin and not (H.building and H.building.capture) then
+            Skin.Register(rf.__labelFS, "rowLabel", {size = 14})
+        end
+    end
     if rf and spec.dim then
         rf:SetAlpha(0.40)
         rf.__dim = true
     end
-    if rf and H.building and H.indexing and kind ~= "note" then H.recordIndex(rf, spec) end
+    if rf and H.building and H.indexing and kind ~= "note" and (not Skin or H.building.capture) then
+        H.recordIndex(rf, spec)
+    end
     return rf
 end
 
@@ -821,7 +888,7 @@ function H.markText(text, toks)
             j = j + 1
         end
         if s > pos then parts[#parts + 1] = string.sub(text, pos, s - 1) end
-        parts[#parts + 1] = "|cffffd100" .. string.sub(text, s, e) .. "|r"
+        parts[#parts + 1] = (_G.DF_NS.VisualComp.Code("ffd100")) .. string.sub(text, s, e) .. "|r"
         pos = e + 1
         i = j
     end
@@ -863,7 +930,7 @@ function H.recordIndex(rf, spec)
         section = b.section or "",
         kind = spec.kind,
         label = spec.label,
-        help = spec.help,
+        help = spec.help and (spec.tag and (spec.help .. " " .. spec.tag) or spec.help) or spec.tag,
         key = spec.key,
         unit = spec.unit,
         options = spec.options,
@@ -881,7 +948,7 @@ local function captureTab(page, ti, sandbox, w)
     body:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, 0)
     body:SetWidth(w)
     local prevB = H.building
-    H.building = { page = page, ti = ti, tabName = page.tabs[ti].name }
+    H.building = { page = page, ti = ti, tabName = page.tabs[ti].name, capture = true }
     pcall(page.tabs[ti].build, body, w)
     H.building = prevB
 end
@@ -895,6 +962,7 @@ function H.buildIndex()
     if not sandbox then
         sandbox = CreateFrame("Frame", nil, win)
         sandbox:Hide()
+        sandbox.__dfSkinIgnore = true
         H.__indexSandbox = sandbox
     end
     local tasks = {}
@@ -939,10 +1007,37 @@ function H.hideDrop()
     H.paintLit()
 end
 
+function H.fitResult(row,native)
+    local all = row.goFS ~= nil
+    local lab,crumb,val = row.labelFS,row.crumbFS,row.valFS
+    if native then
+        local room = row:GetWidth() - (all and 92 or 8) - val:GetWidth() - 18
+        Skin.FitLabel(lab,room,all and not row.rec and 12 or 14,12)
+        Skin.FitLabel(crumb,room,12,11)
+        Skin.FitLabel(val,val:GetWidth(),12,11)
+    else
+        local w = all and SCROLL_W-200 or 250
+        lab:SetWidth(w)
+        lab:SetFont(FONT,all and not row.rec and 12 or 14,"")
+        crumb:SetWidth(w)
+        crumb:SetFont(FONT,12,"")
+        val:SetFont(FONT,12,"")
+        crumb:SetWordWrap(true)
+        val:SetWordWrap(true)
+    end
+    if all then
+        local hot = row.rec and row:IsVisible() and row:IsMouseOver() or false
+        row.hl:SetShown(not native and hot)
+        Skin.CardHover(row,hot)
+    end
+end
+
 function H.paintLit()
     if not H.dropRows then return end
     for i, row in ipairs(H.dropRows) do
-        if row.hl then row.hl:SetShown(row:IsShown() and i == H.sel) end
+        local sel = row:IsShown() and i == H.sel
+        if Skin then Skin.Select(row,sel) end
+        if row.hl then row.hl:SetShown(sel and not (Skin and Skin.IsActive())) end
     end
 end
 
@@ -980,6 +1075,7 @@ function H.renderDrop(q)
                 if rec.section and rec.section ~= "" then crumb = crumb .. " · " .. rec.section end
                 row.crumbFS:SetText(crumb)
                 row.valFS:SetText(H.valueText(rec))
+                if Skin and Skin.IsActive() then H.fitResult(row,true) end
                 row:Show()
             else
                 row.rec = nil
@@ -995,6 +1091,7 @@ function H.renderDrop(q)
 end
 
 function H.globalSearch(q)
+    if Skin and Skin.IsActive() and H.seeFrame and H.seeFrame:IsShown() then H.closeSeeAll() end
     q = q or ""
     if q == "" then
         H.searchActive = false
@@ -1013,7 +1110,7 @@ function H.flash(row)
     if not t then
         t = row:CreateTexture(nil, "OVERLAY")
         t:SetAllPoints()
-        t:SetColorTexture(0.95, 0.78, 0.35, 0.30)
+        t:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.95, 0.78, 0.35, 0.30))
         t:SetDrawLayer("OVERLAY", 7)
         row.__flash = t
     end
@@ -1109,7 +1206,7 @@ function H.seeGetRow(i)
     row:SetHeight(34)
     local hl = row:CreateTexture(nil, "BACKGROUND")
     hl:SetAllPoints()
-    hl:SetColorTexture(0.83, 0.66, 0.33, 0.12)
+    hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.83, 0.66, 0.33, 0.12))
     hl:Hide()
     row.hl = hl
     local lab = H.fs(row, 14, { 0.93, 0.94, 0.96 })
@@ -1135,8 +1232,15 @@ function H.seeGetRow(i)
     go:SetText("跳转 >")
     row.goFS = go
     row:SetScript("OnClick", function() if row.rec then H.jump(row.rec) end end)
-    row:SetScript("OnEnter", function() if row.rec then row.hl:Show() end end)
-    row:SetScript("OnLeave", function() if row.hl then row.hl:Hide() end end)
+    if Skin then Skin.Register(row,"listRow") end
+    row:SetScript("OnEnter", function()
+        if not row.rec then return end
+        if Skin and Skin.IsActive() then Skin.CardHover(row,true) else row.hl:Show() end
+    end)
+    row:SetScript("OnLeave", function()
+        if Skin then Skin.CardHover(row,false) end
+        row.hl:Hide()
+    end)
     H.seeRows[i] = row
     return row
 end
@@ -1154,7 +1258,7 @@ function H.buildSeeAll()
         ns.hui.SkinPopup(f, 8, "both", ns.hui.layer and ns.hui.layer.L1 or nil)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.08, 0.09, 0.11, 0.99)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.99))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     H.seeFrame = f
@@ -1197,6 +1301,18 @@ function H.buildSeeAll()
     H.seeRows = {}
 end
 
+function H.fitResultHeader(native)
+    if native then
+        Skin.FitLabel(H.seeTitle,SCROLL_W-120,15,12)
+        Skin.FitLabel(H.seeSub,SCROLL_W-120,12,11)
+    else
+        H.seeTitle:SetFont(FONT,15,"")
+        H.seeSub:SetFont(FONT,12,"")
+        H.seeTitle:SetWordWrap(true)
+        H.seeSub:SetWordWrap(true)
+    end
+end
+
 function H.closeSeeAll()
     if H.seeFrame then H.seeFrame:Hide() end
 end
@@ -1211,6 +1327,7 @@ function H.openSeeAll()
     local sub = #matches .. " 项设置匹配"
     if #toks > 0 then sub = sub .. "（关键词：" .. table.concat(toks, " / ") .. "）" end
     H.seeSub:SetText(sub)
+    if Skin and Skin.IsActive() then H.fitResultHeader(true) end
     local entries = {}
     if #matches == 0 then
         entries[1] = { header = true, title = "没有找到匹配的设置。" }
@@ -1242,7 +1359,7 @@ function H.openSeeAll()
         if e.header then
             row:SetHeight(26)
             row.labelFS:SetFont(FONT, 12, "")
-            row.labelFS:SetTextColor(0.88, 0.77, 0.52)
+            row.labelFS:SetTextColor(_G.DF_NS.VisualComp.RGB(0.88, 0.77, 0.52))
             row.labelFS:SetText(e.title)
             row.crumbFS:SetText("")
             row.valFS:SetText("")
@@ -1251,7 +1368,7 @@ function H.openSeeAll()
         else
             row:SetHeight(34)
             row.labelFS:SetFont(FONT, 14, "")
-            row.labelFS:SetTextColor(0.93, 0.94, 0.96)
+            row.labelFS:SetTextColor(_G.DF_NS.VisualComp.RGB(0.93, 0.94, 0.96))
             row.labelFS:SetText(H.markText(e.rec.label, toks))
             row.crumbFS:SetText(e.rec.section or "")
             row.valFS:SetText(H.valueText(e.rec))
@@ -1260,6 +1377,7 @@ function H.openSeeAll()
         end
         row:SetPoint("TOPLEFT", H.seeChild, "TOPLEFT", 0, -y)
         row:Show()
+        if Skin and Skin.IsActive() then H.fitResult(row,true) end
         y = y + row:GetHeight()
     end
     for i = #entries + 1, #H.seeRows do H.seeRows[i]:Hide() end
@@ -1284,7 +1402,7 @@ function H.buildSearchUI()
         ns.hui.SkinPopup(df, 8, "both", ns.hui.layer and ns.hui.layer.L1 or nil)
     else
         df:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        df:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        df:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         df:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     H.dropFrame = df
@@ -1297,7 +1415,7 @@ function H.buildSearchUI()
         row:SetPoint("TOPLEFT", df, "TOPLEFT", 6, -6 - (i - 1) * rowh)
         local hl = row:CreateTexture(nil, "BACKGROUND")
         hl:SetAllPoints()
-        hl:SetColorTexture(0.83, 0.66, 0.33, 0.18)
+        hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.83, 0.66, 0.33, 0.18))
         hl:Hide()
         row.hl = hl
         local lab = H.fs(row, 14, { 0.93, 0.94, 0.96 })
@@ -1317,6 +1435,7 @@ function H.buildSearchUI()
         val:SetJustifyH("RIGHT")
         row.valFS = val
         local idx = i
+        if Skin then Skin.Register(row,"listRow") end
         row:SetScript("OnClick", function() if row.rec then H.jump(row.rec) end end)
         row:SetScript("OnEnter", function() H.sel = idx; H.paintLit() end)
         H.dropRows[i] = row
@@ -1341,19 +1460,166 @@ function H.buildSearchUI()
     H.buildSeeAll()
 end
 
+function H.fitChoice(btn)
+    local fs = btn:GetFontString()
+    if fs then Skin.FitLabel(fs, btn:GetWidth() - (btn.__dfLook.showArrow and 24 or 8), 14, 11) end
+end
+
+local function fitSetting(r, native)
+    local h = r.__h
+    local label, help = r.__labelFS, r.__help
+    if label and r.__reserve and not r.__inlineHelp then
+        if native then
+            local avail = r:GetWidth() - r.__reserve - 8
+            if r.__tag then avail = avail - r.__tag:GetStringWidth() - 6 end
+            Skin.FitLabel(label, avail, 14, 11)
+        else
+            label:SetWidth(0)
+            label:SetWordWrap(true)
+        end
+    end
+    if r.__choice then
+        if native then H.fitChoice(r.__choice)
+        else
+            local fs = r.__choice:GetFontString()
+            fs:SetWidth(0)
+            fs:SetWordWrap(true)
+            fs:SetFont(FONT,14,"")
+        end
+    end
+    if help then
+        if not r.__helpW then r.__helpW = help:GetWidth() end
+        help:SetWidth(native and math.min(r.__helpW,r:GetWidth()-(r.__reserve or 0)-8) or r.__helpW)
+        if native then h = math.max(h, 14 + label:GetStringHeight() + help:GetStringHeight()) end
+    elseif native and r.__note then
+        h = math.max(h, 10 + r.__note:GetStringHeight())
+    end
+    r:SetHeight(h)
+    return h
+end
+
+local function chamferPanelBoxes(f, depth)
+    if depth > 8 then return end
+    for _, c in ipairs({f:GetChildren()}) do
+        local r = c.__dfLook
+        if r and r.role == "panel" then Skin.Chamfer(c,6) end
+        chamferPanelBoxes(c, depth + 1)
+    end
+end
+
+local function rowDivider(card, field, i)
+    local list = card[field]
+    if not list then
+        list = {}
+        card[field] = list
+    end
+    local t = list[i]
+    if not t then
+        t = card:CreateTexture(nil, "BORDER", nil, 1)
+        H.divc(t)
+        t:SetAlpha(0.42)
+        list[i] = t
+    end
+    t:Show()
+    return t
+end
+
+local function layoutCardRows(card, measure)
+    local blocks = card.__rowBlocks or {}
+    local y = -(card.__rowHdr or 36)
+    local bounds = {}
+    for bi, block in ipairs(blocks) do
+        local rowH = 0
+        for _, rf in ipairs(block.rows) do
+            local h = measure(rf)
+            if h > rowH then rowH = h end
+        end
+        for _, rf in ipairs(block.rows) do
+            rf:SetHeight(rowH)
+            rf:SetPoint("TOPLEFT", card, "TOPLEFT", rf.__rowX, y)
+        end
+        y = y - rowH
+        if bi < #blocks then bounds[bi] = y end
+    end
+    local height = (-y) + PAD
+    card:SetHeight(height)
+    for bi = 1, math.max(#blocks - 1, 0) do
+        local t = rowDivider(card, "__hDivs", bi)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, bounds[bi])
+        t:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, bounds[bi])
+        t:SetHeight(1)
+    end
+    if card.__hDivs then
+        for i = math.max(#blocks, 1), #card.__hDivs do card.__hDivs[i]:Hide() end
+    end
+    local used = 0
+    for _, block in ipairs(blocks) do
+        if #block.rows > used then used = #block.rows end
+    end
+    local ncols = card.__cols or 1
+    local count = (ncols > 1 and used > 1) and (ncols - 1) or 0
+    for i = 1, count do
+        local x = PAD + i * (card.__colW + GAP) - GAP / 2
+        local t = rowDivider(card, "__vDivs", i)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", card, "TOPLEFT", x, -((card.__rowHdr or 36) - 8))
+        t:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", x, PAD + 4)
+        t:SetWidth(1)
+    end
+    if card.__vDivs then
+        for i = count + 1, #card.__vDivs do card.__vDivs[i]:Hide() end
+    end
+    return height
+end
+
+function H.layoutSettings(pf, native)
+    if Skin and pf then chamferPanelBoxes(pf, 0) end
+    local body = pf.__body
+    if not body or not body.__sections then return end
+    if (pf.__nativeRows or false) == native and (not native or pf.__layoutGen == H.layoutGen) then return end
+    pf.__nativeRows, pf.__layoutGen = native, H.layoutGen
+    local shifts, growth = {}, 0
+    for _,card in ipairs(body.__sections) do
+        local x = card.__x
+        local dy = card:GetWidth() == body:GetWidth() and growth or (shifts[x] or 0)
+        card:SetPoint("TOPLEFT", body, "TOPLEFT", x, card.__y - dy)
+        local height = layoutCardRows(card, function(r) return fitSetting(r,native) end)
+        shifts[x] = dy + height - card.__baseH
+        growth = math.max(growth,shifts[x])
+    end
+    local delta = growth - (pf.__growth or 0)
+    pf.__growth = growth
+    body:SetHeight(body:GetHeight()+delta)
+    pf:SetHeight(pf:GetHeight()+delta)
+end
+
+local masterPills = setmetatable({}, { __mode = "k" })
+local function placeMasterPill(cb, card)
+    cb:ClearAllPoints()
+    if Skin and Skin.IsActive() then
+        cb:SetPoint("RIGHT", card, "TOPRIGHT", -(PAD + 4), -10)
+    else
+        cb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD + 4), -8)
+    end
+end
+if Skin and Skin.OnChange then
+    Skin.OnChange(function()
+        for cb, card in pairs(masterPills) do placeMasterPill(cb, card) end
+    end)
+end
+
 function H.section(pf, y, w, sec, xoff)
-    local card = H.card(pf, xoff or 0, y, w)
+    local card = H.card(pf, xoff or 0, y, w, sec.title)
     card.__isSection = true
     if H.building then H.building.section = sec.title end
     card.__secTitle = sec.title
-    local hd = H.fs(card, 14, C.hdr)
-    hd:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -10)
-    hd:SetText(sec.title)
     if sec.masterGet then
         local cb = CreateFrame("CheckButton", nil, card)
         cb:SetSize(36, 20)
-        if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(cb, 36, 20) end
-        cb:SetPoint("TOPRIGHT", card, "TOPRIGHT", -(PAD + 4), -8)
+        if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(cb, 36, 20, { keepPill = true }) end
+        masterPills[cb] = card
+        placeMasterPill(cb, card)
         cb:SetChecked(sec.masterGet() and true or false)
         cb:SetScript("OnClick", function(self)
             ping()
@@ -1367,38 +1633,48 @@ function H.section(pf, y, w, sec, xoff)
     local hdrH = 36
     local ncols = sec.single and 1 or (tonumber(sec.cols) or 2)
     local colW = math.floor((w - PAD * 2 - GAP * (ncols - 1)) / ncols)
-    local colY = {}
-    for i = 1, ncols do colY[i] = -hdrH end
-    local idx = 0
-    for _, spec in ipairs(sec.rows) do
-        if spec.full then
-            local top = colY[1]
-            for i = 2, ncols do if colY[i] < top then top = colY[i] end end
-            local rf = H.row(card, spec, w - PAD * 2)
-            rf:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, top)
-            for i = 1, ncols do colY[i] = top - rf.__h end
-        else
-            idx = idx + 1
-            local col = ((idx - 1) % ncols) + 1
-            local x = PAD + (col - 1) * (colW + GAP)
-            local rf = H.row(card, spec, colW)
-            rf:SetPoint("TOPLEFT", card, "TOPLEFT", x, colY[col])
-            colY[col] = colY[col] - rf.__h
+    if Skin and pf.__page and not (H.building and H.building.capture) then
+        pf.__sections = pf.__sections or {}
+        pf.__sections[#pf.__sections + 1] = card
+        card.__x, card.__y, card.__cols, card.__rows = xoff or 0, y, ncols, {}
+    end
+    card.__cols, card.__colW, card.__rowHdr = ncols, colW, hdrH
+    local blocks = {}
+    local open
+    local function flush()
+        if open then
+            blocks[#blocks + 1] = open
+            open = nil
         end
     end
-    local bottom = colY[1]
-    for i = 2, ncols do if colY[i] < bottom then bottom = colY[i] end end
-    local height = (-bottom) + PAD
-    card:SetHeight(height)
+    for _, spec in ipairs(sec.rows) do
+        if spec.full then
+            flush()
+            local rf = H.row(card, spec, w - PAD * 2)
+            if card.__rows then card.__rows[#card.__rows+1] = rf end
+            rf.__rowX = PAD
+            blocks[#blocks + 1] = { rows = { rf }, full = true }
+        else
+            if not open then open = { rows = {} } end
+            local col = #open.rows + 1
+            local x = PAD + (col - 1) * (colW + GAP)
+            local rf = H.row(card, spec, colW)
+            if card.__rows then card.__rows[#card.__rows+1] = rf end
+            rf.__rowX, rf.__column = x, col
+            open.rows[col] = rf
+            if col >= ncols then flush() end
+        end
+    end
+    flush()
+    card.__rowBlocks = blocks
+    local height = layoutCardRows(card, function(r) return r.__h end)
+    if card.__rows then card.__baseH = height end
     return y - height - 8
 end
 
 function H.previewTheme(pf, y, w)
-    local card = H.card(pf, 0, y, w)
+    local card = H.card(pf, 0, y, w, Skin and "实时预览" or "示例控件 · 强调色随主题实时变化", 12)
     card:SetHeight(100)
-    local t = H.fs(card, 12, C.hdr)
-    t:SetPoint("TOPLEFT", card, "TOPLEFT", 14, -10)
-    t:SetText("示例控件 · 强调色随主题实时变化")
     local xs = { 20, 190, 360 }
     local labs = { "开关一", "开关二", "开关三" }
     for i = 1, 3 do
@@ -1413,7 +1689,7 @@ function H.previewTheme(pf, y, w)
     end
     local lab = H.fs(card, 12, C.note)
     lab:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 14, 8)
-    lab:SetText("这些就是插件里真实使用的开关样式。")
+    lab:SetText(Skin and "点击这些开关可以预览效果，不会更改手册功能。" or "这些就是插件里真实使用的开关样式。")
     return y - 100
 end
 
@@ -1463,8 +1739,8 @@ function H.makeLootCard(parent, id, x, y, mode, modeLabel)
         if nm then nameFS:SetText(nm) end
         local r, g, b = 1, 1, 1
         if ns.hui and ns.hui.QColor then r, g, b = ns.hui.QColor(q or 3) end
-        nameFS:SetTextColor(r, g, b)
-        if ring then ring:SetVertexColor(r, g, b) end
+        nameFS:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
+        if ring then ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b)) end
         if ilvl and ilvl > 0 then ilvlFS:SetText("物品等级 " .. ilvl) else ilvlFS:SetText("") end
     end
     paint()
@@ -1858,6 +2134,7 @@ function H.tipToggle(k, label, pageFrame)
         set = function(v)
             local c = H.tip(); c[k] = v
             if ns.TipLines and ns.TipLines.RefreshPreview then pcall(ns.TipLines.RefreshPreview) end
+            if k == "vendorRec" and ns.BagArrow and ns.BagArrow.Refresh then pcall(ns.BagArrow.Refresh) end
             if pageFrame then pcall(H.refreshPreviewTips, pageFrame) end
         end,
     }
@@ -1887,7 +2164,7 @@ function H.previewReminders(pf, y, w)
     orb:SetPoint("TOPLEFT", card, "TOPLEFT", 30, -36)
     local oc = orb:CreateTexture(nil, "ARTWORK")
     oc:SetAllPoints()
-    oc:SetColorTexture(0.78, 0.62, 0.26, 0.95)
+    oc:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.78, 0.62, 0.26, 0.95))
     local on = H.fs(orb, 18, { 0, 0, 0 })
     on:SetPoint("CENTER")
     on:SetText("3")
@@ -1901,7 +2178,7 @@ function H.previewReminders(pf, y, w)
         ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
     else
         box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        box:SetBackdropColor(0.09, 0.10, 0.12, 1)
+        box:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.09, 0.10, 0.12, 1))
     end
     local lines = {
         { "书籍提醒 · 本图还有 2 本未收集", { 0.43, 0.78, 0.43 } },
@@ -2052,7 +2329,7 @@ function H.quickPreview(pf, x, y, w)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local t = H.fs(panel, 14, C.hdr)
     t:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
@@ -2116,15 +2393,15 @@ function H.showToast(text)
             ns.hui.BuildRoundedBG(toast, 8, amber, "both", true)
         else
             toast:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            toast:SetBackdropColor(amber[1], amber[2], amber[3], amber[4])
-            toast:SetBackdropBorderColor(1, 0.82, 0.35, 0.9)
+            toast:SetBackdropColor(_G.DF_NS.VisualComp.RGB(amber[1], amber[2], amber[3], amber[4]))
+            toast:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.35, 0.9))
         end
         local toastText = toast:CreateFontString(nil, "OVERLAY")
         toastText:SetFont(ns.FONT, 13, "")
         toastText:SetPoint("LEFT", toast, "LEFT", 16, 0)
         toastText:SetPoint("RIGHT", toast, "RIGHT", -16, 0)
         toastText:SetJustifyH("CENTER")
-        toastText:SetTextColor(1, 0.90, 0.62)
+        toastText:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.90, 0.62))
         toast:SetScript("OnUpdate", function(self, elapsed)
             local target = (self.__fadingOut and 0) or 1
             local a = self:GetAlpha() or 0
@@ -2165,6 +2442,7 @@ function H.resetTab(pageKey, ti)
         return true
     elseif pageKey == "appearance" then
         if ti == 1 then
+            if Skin and Skin.IsActive() and not Skin.SetActive(false) then return false end
             if db.libHUI then db.libHUI.colorTheme = nil end
             if ns.hui and ns.hui.ApplyColorTheme then pcall(ns.hui.ApplyColorTheme, "green") end
             return true
@@ -2176,10 +2454,17 @@ function H.resetTab(pageKey, ti)
             if ns.ChipCalib and ns.ChipCalib.reset then pcall(ns.ChipCalib.reset) end
             if ns.hui and ns.hui.SetChipK then pcall(ns.hui.SetChipK, nil) end
             return true
+        elseif ti == 4 then
+            local was = db.libHUI and db.libHUI.colorComp == true
+            if db.libHUI then db.libHUI.colorComp = nil end
+            if was and ns.ConfirmReload then ns.ConfirmReload("「画面补偿」已关闭，重载界面后生效") end
+            return true
         end
     elseif pageKey == "maps" then
         local d = H.dg()
         if ti == 1 then
+            if H.db() then local u = H.db().ui; if type(u) == "table" then u.instanceMap = nil end end
+            if ns.SetInstanceMap then pcall(ns.SetInstanceMap, true) end
             d.mapBossHidden = nil; d.mapQuestHidden = nil; d.mapNoteHidden = nil; d.mapOtherHidden = nil
             d.mapSelfHidden = nil; d.mapRoutePal = nil; d.mapRouteThin = nil; d.mapNoSize = nil; d.mapStep = nil; d.mapRouteStyle = nil
             d.mapSkin = nil; d.mapWinScale = nil; d.miniAlpha = nil; d.autoMini = nil; d.mKeyOpen = nil; d.closeToMini = nil
@@ -2189,8 +2474,22 @@ function H.resetTab(pageKey, ti)
             if ns.MapWindowModule and ns.MapWindowModule.ApplyMapKey then pcall(ns.MapWindowModule.ApplyMapKey) end
             return true
         elseif ti == 2 then
+            if H.db() then local u = H.db().ui; if type(u) == "table" then u.mapEntry = nil; u.mapEntrySize = nil end end
+            if ns.SetMapEntrySize then pcall(ns.SetMapEntrySize, 22) end
+            if ns.SetMapEntry then pcall(ns.SetMapEntry, true) end
+            if ns.ExploreSetPins then pcall(ns.ExploreSetPins, false) end
             d.mapQuestPinsCfg = nil
-            if H.applyMapFlags then pcall(H.applyMapFlags) end
+            d.mapQuestPins = nil
+            d.mapPinsHidden = nil
+            local M2 = ns.MapModule
+            if M2 then
+                if M2.SyncPins then pcall(M2.SyncPins) end
+                if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+            end
+            if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+            if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
+            if ns.MapWorldModule and ns.MapWorldModule.SyncPinLogo then pcall(ns.MapWorldModule.SyncPinLogo) end
             return true
         end
     elseif pageKey == "tooltip" then
@@ -2240,18 +2539,13 @@ function H.resetTab(pageKey, ti)
         if type(db2.ui) ~= "table" then db2.ui = {} end
         if ti == 1 then
             local wasT = db2.ui.talentEnh == false
-            local wasL = db2.ui.legacyEnh == false
-            db2.ui.spellEnh = nil; db2.ui.talentEnh = nil; db2.ui.legacyEnh = nil
+            db2.ui.spellEnh = nil; db2.ui.talentEnh = nil
             if ns.SetSpellEnh then pcall(ns.SetSpellEnh, true) end
             if wasT and ns.SetTalentEnh then pcall(ns.SetTalentEnh, true) end
-            if wasL and ns.SetLegacyEnh then pcall(ns.SetLegacyEnh, true) end
         elseif ti == 2 then
-            db2.ui.mapEntry = nil; db2.ui.instanceMap = nil
-            if ns.SetMapEntry then pcall(ns.SetMapEntry, true) end
-            if ns.SetInstanceMap then pcall(ns.SetInstanceMap, true) end
-            local cfg = H.zone()
-            cfg.on = true
-            if H.zRefresh then pcall(H.zRefresh) end
+            local wasL = db2.ui.legacyEnh == false
+            db2.ui.legacyEnh = nil
+            if wasL and ns.SetLegacyEnh then pcall(ns.SetLegacyEnh, true) end
         elseif ti == 3 then
             db2.ui.ahScan = nil; db2.ui.tradePriceCard = nil; db2.ui.tradeMatPrice = nil; db2.ui.craftTimeHint = nil
             if ns.SetAHScan then pcall(ns.SetAHScan, true) end
@@ -2261,9 +2555,11 @@ function H.resetTab(pageKey, ti)
         elseif ti == 4 then
             local gdb = ns.GearDB and ns.GearDB()
             local arr = gdb and gdb.gear and gdb.gear.arrow
-            if type(arr) == "table" then arr.on = nil; arr.scope = nil end
+            if type(arr) == "table" then arr.on = nil; arr.scope = nil; arr.yui = nil; arr.coin = nil end
             if ns.BagArrow then
+                if ns.BagArrow.SetYui then pcall(ns.BagArrow.SetYui, false) end
                 if ns.BagArrow.SetOn then pcall(ns.BagArrow.SetOn, true) end
+                if ns.BagArrow.SetCoin then pcall(ns.BagArrow.SetCoin, true) end
                 if ns.BagArrow.Refresh then pcall(ns.BagArrow.Refresh) end
             end
         end
@@ -2277,8 +2573,13 @@ function H.rebuildCurrentTab()
     local ti = SW.currentTab or 1
     local ck = tostring(key) .. "#" .. ti
     local old = tabFrames[ck]
+    if Skin and old and old.paintSkin then
+        old.paintSkin()
+        return
+    end
     if old then
         if old.Hide then old:Hide() end
+        if Skin then Skin.DetachTree(old) end
         if old.SetParent then pcall(old.SetParent, old, nil) end
         tabFrames[ck] = nil
     end
@@ -2292,6 +2593,10 @@ function H.confirmResetAll()
             button1 = "确定",
             button2 = "取消",
             OnAccept = function()
+                if Skin and Skin.IsActive() and InCombatLockdown and InCombatLockdown() then
+                    H.showToast("战斗结束后再重置设置")
+                    return
+                end
                 if H.resetAll then pcall(H.resetAll) end
                 if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
                 if H.syncPageMaster then pcall(H.syncPageMaster) end
@@ -2371,7 +2676,7 @@ function H.drawSelf(inner, w, h)
         fill:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
         local _, cls = UnitClass("player")
         local cc = RAID_CLASS_COLORS and cls and RAID_CLASS_COLORS[cls]
-        if cc then fill:SetVertexColor(cc.r, cc.g, cc.b, 1) else fill:SetVertexColor(0.2, 0.85, 1, 1) end
+        if cc then fill:SetVertexColor(_G.DF_NS.VisualComp.RGB(cc.r, cc.g, cc.b, 1)) else fill:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.2, 0.85, 1, 1)) end
         bt.ring, bt.fill = ring, fill
         SW.selfMark = bt
     end
@@ -2482,7 +2787,7 @@ function H.mapBandDungeon(pf, y, w, id)
         ns.hui.SkinPopup(card, 8, "both", ns.hui.layer.L2)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local zn = (GetRealZoneText and GetRealZoneText()) or "副本地图"
     local t = H.fs(card, 12, C.hdr)
@@ -2553,7 +2858,7 @@ function H.mapBandDungeon(pf, y, w, id)
                     local bg = bt:CreateTexture(nil, "BACKGROUND")
                     bg:SetAllPoints()
                     bg:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                    bg:SetVertexColor(0.08, 0.09, 0.12, 1)
+                    bg:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.12, 1))
                     local av = bt:CreateTexture(nil, "ARTWORK")
                     av:SetPoint("TOPLEFT", bt, "TOPLEFT", 2, -2)
                     av:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -2, 2)
@@ -2582,7 +2887,7 @@ function H.mapBandDungeon(pf, y, w, id)
                         local d = bt:CreateTexture(nil, "OVERLAY")
                         d:SetAllPoints()
                         d:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                        d:SetVertexColor(0.95, 0.75, 0.30, 1)
+                        d:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.75, 0.30, 1))
                         local s = bt:CreateTexture(nil, "OVERLAY")
                         s:SetPoint("TOPLEFT", bt, "TOPLEFT", 3, -3)
                         s:SetPoint("BOTTOMRIGHT", bt, "BOTTOMRIGHT", -3, 3)
@@ -2602,7 +2907,7 @@ function H.mapBandDungeon(pf, y, w, id)
                         local d = bt:CreateTexture(nil, "OVERLAY")
                         d:SetAllPoints()
                         d:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                        d:SetVertexColor(0.40, 0.85, 0.90, 1)
+                        d:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.40, 0.85, 0.90, 1))
                     end
                 end
             end
@@ -2621,7 +2926,7 @@ function H.mapBandDungeon(pf, y, w, id)
                             for s = 1, steps do
                                 local u = s / steps
                                 local dot = canvas:CreateTexture(nil, "ARTWORK")
-                                dot:SetColorTexture(0.95, 0.70, 0.20, 0.9)
+                                dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.95, 0.70, 0.20, 0.9))
                                 dot:SetSize(3, 3)
                                 dot:SetPoint("CENTER", canvas, "TOPLEFT", ax * cw2 + dx * u, -(ay * ch2 + dy * u))
                             end
@@ -2643,7 +2948,7 @@ function H.mapBand(pf, y, w, pins, forceMapID)
         ns.hui.SkinPopup(card, 8, "both", ns.hui.layer.L2)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local t = H.fs(card, 12, C.hdr)
     t:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -9)
@@ -2699,9 +3004,9 @@ function H.mapBand(pf, y, w, pins, forceMapID)
                 dot:SetAllPoints()
                 dot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
                 if p[3] == "ask" then
-                    dot:SetVertexColor(1, 0.82, 0, 1)
+                    dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 1))
                 else
-                    dot:SetVertexColor(0.15, 0.82, 0.78, 1)
+                    dot:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.15, 0.82, 0.78, 1))
                 end
                 local sym = bt:CreateTexture(nil, "OVERLAY")
                 sym:SetAllPoints()
@@ -2722,17 +3027,24 @@ function H.mapBand(pf, y, w, pins, forceMapID)
     return y - h - 14
 end
 
+function H.closeQuickPicker()
+    if H.__quickDunPop then H.__quickDunPop:Hide() end
+    if H.__quickDunCatcher then H.__quickDunCatcher:Hide() end
+end
+
 function H.showQuickDunPopup(anchorBtn)
+    local native = Skin and Skin.IsActive()
     local function q() return H.quick() end
     local pad, gap, cols, rowH = 10, 6, 4, 22
     local AC = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
     local function applyCheck(cell, on)
+        if Skin then Skin.Select(cell,on) end
         if on then
             if cell.ring then cell.ring:Hide() end
-            if cell.disc then cell.disc:Show(); cell.disc:SetVertexColor(AC[1], AC[2], AC[3]) end
+            if cell.disc then cell.disc:Show(); cell.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(AC[1], AC[2], AC[3])) end
             if cell.tick then cell.tick:Show(); cell.tick:SetVertexColor(1, 1, 1, 1) end
         else
-            if cell.ring then cell.ring:Show(); cell.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9) end
+            if cell.ring then cell.ring:Show(); cell.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9)) end
             if cell.disc then cell.disc:Hide() end
             if cell.tick then cell.tick:Hide() end
         end
@@ -2746,7 +3058,7 @@ function H.showQuickDunPopup(anchorBtn)
             ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L1)
         else
             pop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            pop:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+            pop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
             pop:SetBackdropBorderColor(1, 1, 1, 0.15)
         end
         pop:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -2763,11 +3075,13 @@ function H.showQuickDunPopup(anchorBtn)
         catcher:Hide()
         catcher:SetScript("OnMouseDown", function() if H.__quickDunPop then H.__quickDunPop:Hide() end end)
         H.__quickDunCatcher = catcher
-        if UISpecialFrames then
-            local has = false
-            for _, n in ipairs(UISpecialFrames) do if n == "DFQuickDunPop" then has = true end end
-            if not has then table.insert(UISpecialFrames, "DFQuickDunPop") end
+        if Skin then
+            pop:HookScript("OnHide", function()
+                if pop.__dfPicker then catcher:Hide() end
+            end)
+            Skin.OnChange(H.closeQuickPicker)
         end
+        ns.RegisterSpecialFrame("DFQuickDunPop")
     end
     local list = {}
     for _, d in ipairs((ns.DungeonData and ns.DungeonData.dungeons) or {}) do
@@ -2775,7 +3089,8 @@ function H.showQuickDunPopup(anchorBtn)
         if key ~= nil and d.name then list[#list + 1] = { key = key, name = d.name or d.cn or tostring(key) } end
     end
     local avail = (UIParent:GetWidth() or 1000) - 40
-    local popW = math.min(4 * 118 + 2 * pad + 3 * gap, avail)
+    pop.__dfPicker = native
+    local popW = math.min(4 * (native and 160 or 118) + 2 * pad + 3 * gap, avail)
     local cellW = math.floor((popW - 2 * pad - 3 * gap) / cols)
     local nrows = math.max(1, math.ceil(#list / cols))
     pop:SetSize(popW, 2 * pad + nrows * rowH + (nrows - 1) * gap)
@@ -2803,6 +3118,22 @@ function H.showQuickDunPopup(anchorBtn)
             tx:SetPoint("LEFT", cell, "LEFT", 24, 0)
             tx:SetJustifyH("LEFT")
             cell.tx = tx
+            if Skin then
+                Skin.MenuRow(cell,nil,tx)
+                local function clearTip()
+                    local tip = _G.GameTooltip
+                    if tip:GetOwner() == cell then tip:Hide() end
+                end
+                cell:HookScript("OnEnter",function()
+                    if not Skin.IsActive() or not tx:IsTruncated() then return end
+                    local tip = _G.GameTooltip
+                    tip:SetOwner(cell,"ANCHOR_RIGHT")
+                    tip:SetText(tx:GetText(),1,1,1,nil,true)
+                    tip:Show()
+                end)
+                cell:HookScript("OnHide",clearTip)
+                cell:HookScript("OnLeave",clearTip)
+            end
             pop.cells[i] = cell
         end
     end
@@ -2818,8 +3149,17 @@ function H.showQuickDunPopup(anchorBtn)
         cell:SetSize(cellW, rowH)
         cell.key = it.key
         local tx = cell.tx
+        if not native and cell.__dfFit then
+            tx:SetWidth(0)
+            tx:SetWordWrap(true)
+            tx:SetFont(FONT,12,"")
+            cell.__dfFit = nil
+        end
         tx:SetText(it.name)
-        if tx.GetStringWidth and ((tx:GetStringWidth() or 0) > (cellW - 30)) then
+        if native then
+            Skin.FitLabel(tx,cellW-30,12,11)
+            cell.__dfFit = true
+        elseif tx.GetStringWidth and ((tx:GetStringWidth() or 0) > (cellW - 30)) then
             local chars = {}
             for ch in string.gmatch(it.name, "[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
             local out = ""
@@ -2934,14 +3274,138 @@ P.appearance = function(pf, w)
     return -y + 6
 end
 
+local function skinChoice(row, x, width, native, name)
+    local b = CreateFrame("Button", nil, row, "BackdropTemplate")
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", x, 0)
+    b:SetSize(width, 98)
+    local solid = "Interface\\Buttons\\WHITE8X8"
+    b:SetBackdrop({ bgFile = solid, edgeFile = solid, edgeSize = 2 })
+    local icon = b:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(34, 34)
+    icon:SetPoint("TOPLEFT", b, "TOPLEFT", 13, -13)
+    icon:SetTexture(native and "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\logo_Fruit.tga"
+        or "Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp")
+    local title = H.fs(b, 16, C.white)
+    title:SetPoint("LEFT", icon, "RIGHT", 12, 0)
+    title:SetText(name)
+    local mark = b:CreateTexture(nil, "OVERLAY")
+    mark:SetSize(22, 22)
+    mark:SetPoint("RIGHT", b, "RIGHT", -12, 19)
+    mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    local desc = H.fs(b, 12, { 0.82, 0.80, 0.76 })
+    desc:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 14, 12)
+    desc:SetText(native and "青铜边框、金色标题与游戏原生控件" or "圆角面板与自选主题色，沿用手册原有外观")
+    local samples = {}
+    for i = 1, 4 do
+        local swatch = b:CreateTexture(nil, "ARTWORK")
+        swatch:SetSize(21, 14)
+        swatch:SetPoint("RIGHT", mark, "LEFT", -12 - (4 - i) * 24, 0)
+        samples[i] = swatch
+    end
+    local line = b:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPLEFT", b, "TOPLEFT", 14, -57)
+    line:SetPoint("TOPRIGHT", b, "TOPRIGHT", -14, -57)
+    line:SetHeight(2)
+    local function paint()
+        local selected = Skin.IsActive() == native
+        local palette = not native and ns.hui.LayerSnapshotOf(b.themeKey or "green")
+        local accent = native and C.native or palette.ACCENT
+        local r, g, blue = ns.VisualComp.RGB(accent[1], accent[2], accent[3])
+        local a = selected and 1 or (b.hover and 0.78 or 0.34)
+        b:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(r, g, blue, a))
+        if native then
+            b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.04, 0.03, 0.01, 1))
+            samples[1]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.17, 0.11, 0.04))
+            samples[2]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.51, 0.37, 0.18))
+            samples[4]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.83, 0.75, 0.58))
+        else
+            local layer = palette.L1
+            samples[1]:SetColorTexture(_G.DF_NS.VisualComp.RGB(unpack(palette.L3)))
+            samples[2]:SetColorTexture(_G.DF_NS.VisualComp.RGB(unpack(palette.L5)))
+            samples[4]:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.89, 0.90, 0.92))
+            b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(layer[1], layer[2], layer[3], 1))
+        end
+        samples[3]:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, blue))
+        line:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, blue, a))
+        if selected then title:SetTextColor(1, 1, 1) else title:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, blue)) end
+        mark:SetShown(selected)
+    end
+    b:SetScript("OnEnter", function() b.hover = true; paint() end)
+    b:SetScript("OnLeave", function() b.hover = nil; paint() end)
+    b:SetScript("OnClick", function()
+        if Skin.IsActive() == native then return end
+        ping()
+        if not Skin.SetActive(native) then
+            if InCombatLockdown and InCombatLockdown() then
+                H.showToast("战斗结束后再切换皮肤")
+            else
+                H.showToast("未能切换皮肤，已保留原来的外观")
+            end
+        end
+    end)
+    return function(key) b.themeKey = key; paint() end
+end
+
+local function skinPicker(body, y, w, spec)
+    local card = H.card(body, 0, y, w, spec.label)
+    card.__isSection, card.__secTitle = true, spec.label
+    card:SetHeight(150)
+    local row = CreateFrame("Frame", nil, card)
+    row.__label = spec.label
+    row:SetSize(w - 2 * PAD, 98)
+    row:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -36)
+    local width = math.floor((w - 2 * PAD - 12) / 2)
+    local modern = skinChoice(row, 0, width, false, spec.options[1][2])
+    local native = skinChoice(row, width + 12, width, true, spec.options[2][2])
+    return y - 158, function(key) modern(key); native(key) end
+end
+
+local function refreshAppearance()
+    local tab = tabFrames["appearance#1"]
+    if tab and tab.paintSkin then tab.paintSkin() end
+end
+
 P.appearanceTheme = function(pf, w)
     local y = -2
     local themes = { { "green", "绿", { 0.27, 0.75, 0.45 } }, { "youfeng", "青绿", { 0.38, 0.82, 0.49 } }, { "zhangliangying", "金棕", { 0.89, 0.73, 0.35 } }, { "orange", "橙", { 0.93, 0.64, 0.39 } }, { "orangered", "橙红", { 0.91, 0.49, 0.36 } }, { "red", "红", { 0.89, 0.36, 0.35 } }, { "pink", "暗粉", { 0.94, 0.66, 0.74 } }, { "tonghang", "青蓝", { 0.44, 0.79, 0.86 } }, { "qq", "湖蓝", { 0.44, 0.70, 0.88 } } }
-    y = H.section(pf, y, w, { title = "主题色", rows = {
-        { kind = "swatch", full = true, label = "主题配色", options = themes,
-          get = function() local db = ns.DB(); return (db.libHUI and db.libHUI.colorTheme) or "green" end,
-          set = function(v) if ns.hui and ns.hui.ApplyColorTheme then ns.hui.ApplyColorTheme(v) end end },
-    } })
+    local colors = { kind = "swatch", full = true, label = "主题配色", options = themes, modern = Skin and true,
+        get = function()
+            local hui = DungeonsForeverDB and DungeonsForeverDB.libHUI
+            return (hui and hui.colorTheme) or "green"
+        end,
+        set = function(v) if ns.hui and ns.hui.ApplyColorTheme then ns.hui.ApplyColorTheme(v) end end }
+    local paint
+    if Skin then
+        local spec = {
+            kind = "select", label = "界面皮肤", options = { { false, "手册默认风格" }, { true, "原生风格（水果版）" } },
+            get = Skin.IsActive, alias = "原生风格 原生风格（水果版） 水果版 水果 魔兽世界无限 游戏皮肤 现代皮肤 原生皮肤 手册默认风格 风格 forever skin hui pifu",
+        }
+        if H.building and H.building.capture then
+            H.building.section = spec.label
+            H.recordIndex(pf, spec)
+            H.building.section = "主题色"
+            H.recordIndex(pf, colors)
+            return 0
+        end
+        y, paint = skinPicker(pf, y, w, spec)
+    end
+    y = H.section(pf, y, w, { title = "主题色", rows = { colors } })
+    if Skin then
+        y = H.previewTheme(pf, y, w)
+        local function refresh()
+            local native = Skin.IsActive()
+            local key = colors.get()
+            paint(key)
+            colors.__caption:SetText(native and "主题配色（切回手册默认风格后可调整，原配色已保留）" or colors.label)
+            for i, dot in ipairs(colors.__dots) do
+                dot:SetEnabled(not native)
+                dot:SetAlpha(native and 0.55 or 1)
+                dot.hl:SetShown(colors.options[i][1] == key)
+            end
+        end
+        pf.__page.paintSkin = refresh
+        refresh()
+    end
     return -y + 6
 end
 
@@ -2951,6 +3415,27 @@ P.appearanceRing = function(pf, w)
         { kind = "select", label = "图标描边", options = { { "glow", "柔光" }, { "line", "实线" }, { "none", "无描边" } },
           get = function() return (ns.hui and ns.hui.RingMode and ns.hui.RingMode()) or "glow" end,
           set = function(v) if ns.hui and ns.hui.SetIconRingMode then ns.hui.SetIconRingMode(v) end end },
+    } })
+    return -y + 6
+end
+
+P.appearanceComp = function(pf, w)
+    local y = -2
+    y = H.section(pf, y, w, { title = "画面补偿", rows = {
+        { kind = "toggle", label = "跟随游戏画面设置补偿颜色",
+          help = "开启后，本插件会抵消游戏画面（伽马、亮度、对比度）对界面颜色的影响，让界面显示回设计原色。默认关闭；修改后需重载界面生效。",
+          get = function() return (ns.VisualComp and ns.VisualComp.SettingOn and ns.VisualComp.SettingOn()) and true or false end,
+          set = function(v)
+              local db = ns.DB()
+              db.libHUI = db.libHUI or {}
+              db.libHUI.colorComp = v and true or false
+              if ns.ConfirmReload then
+                  ns.ConfirmReload(v and "「画面补偿」已开启，重载界面后生效" or "「画面补偿」已关闭，重载界面后生效")
+              end
+          end },
+    } })
+    y = H.section(pf, y, w, { title = "说明", rows = {
+        { kind = "note", full = true, text = "只改本插件自己的颜色，不会修改游戏画面设置，也不影响其它插件和游戏原生界面；图标与贴图不参与补偿，纯白与纯黑无法完全还原。" },
     } })
     return -y + 6
 end
@@ -3021,15 +3506,19 @@ P.appearanceCalib = function(pf, w)
     return -y + 6
 end
 
-local ENH_NOW = "|cff6fd98a即时生效|r"
-local ENH_RELOAD = "|cffd4b25a重载生效|r"
+local ENH_NOW = (_G.DF_NS.VisualComp.Code("6fd98a") .. "即时生效|r")
+local ENH_RELOAD = (_G.DF_NS.VisualComp.Code("d4b25a") .. "重载生效|r")
+_G.DF_NS.VisualComp.OnRefresh(function()
+    ENH_NOW = _G.DF_NS.VisualComp.Text(ENH_NOW)
+    ENH_RELOAD = _G.DF_NS.VisualComp.Text(ENH_RELOAD)
+end)
 
 local function EnhBG(f, cr, col)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
         ns.hui.BuildRoundedBG(f, cr or 6, col or ns.hui.layer.L1, "both", true, 1)
     else
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.06, 0.07, 0.09, 0.96)
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 0.96))
         f:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
 end
@@ -3073,8 +3562,8 @@ local function EnhTabBar(parent, x, y, tabs)
             ns.hui.BuildRoundedBG(b, 4, sp.on and ns.hui.layer.L4 or ns.hui.layer.L2, "both", true, 1)
         else
             b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-            b:SetBackdropColor(sp.on and 0.20 or 0.09, sp.on and 0.22 or 0.10, sp.on and 0.28 or 0.13, 1)
-            b:SetBackdropBorderColor(sp.on and 0.85 or 0.30, sp.on and 0.70 or 0.30, sp.on and 0.30 or 0.30, 1)
+            b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(sp.on and 0.20 or 0.09, sp.on and 0.22 or 0.10, sp.on and 0.28 or 0.13, 1))
+            b:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(sp.on and 0.85 or 0.30, sp.on and 0.70 or 0.30, sp.on and 0.30 or 0.30, 1))
         end
         local fs = H.fs(b, 11, sp.added and { 1, 0.84, 0.35 } or { 0.86, 0.88, 0.92 })
         fs:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -3083,7 +3572,7 @@ local function EnhTabBar(parent, x, y, tabs)
             local dot = b:CreateTexture(nil, "OVERLAY")
             dot:SetSize(4, 4)
             dot:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
-            dot:SetColorTexture(0.25, 0.85, 0.35, 1)
+            dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.25, 0.85, 0.35, 1))
         end
         out[#out + 1] = b
         tx = tx + w + 4
@@ -3109,7 +3598,7 @@ local function EnhBadge(parent, relTo, x, y, num)
     local g = b:CreateTexture(nil, "ARTWORK")
     g:SetAllPoints()
     g:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    g:SetVertexColor(0.64, 0.26, 0.18, 1)
+    g:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.64, 0.26, 0.18, 1))
     local t = H.fs(b, 10, { 1, 0.92, 0.82 }, "OUTLINE")
     t:SetPoint("CENTER", b, "CENTER", 0, 0)
     t:SetText(tostring(num))
@@ -3125,8 +3614,8 @@ local function EnhBtn(parent, x, y, w, h, text, gold)
         ns.hui.BuildRoundedBG(b, 4, col, "both", true, 1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        b:SetBackdropColor(0.13, 0.14, 0.17, 1)
-        b:SetBackdropBorderColor(gold and 0.80 or 0.35, gold and 0.62 or 0.35, gold and 0.20 or 0.35, 1)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.13, 0.14, 0.17, 1))
+        b:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(gold and 0.80 or 0.35, gold and 0.62 or 0.35, gold and 0.20 or 0.35, 1))
     end
     local fs = H.fs(b, 11, gold and { 1, 0.85, 0.35 } or { 0.90, 0.90, 0.90 })
     fs:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -3236,6 +3725,82 @@ local function EnhWinBg(parent, atlas, l, r, t, b)
     tex:SetPoint("TOPLEFT", parent, "TOPLEFT", l or 0, t or 0)
     tex:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", r or 0, b or 0)
     return tex
+end
+
+local function EnhBronzeFrame(b)
+    if type(b) ~= "table" then return end
+    local parts = {}
+    local CT = _G.C_Texture
+    local info
+    if CT and CT.GetAtlasInfo then
+        local ok, v = pcall(CT.GetAtlasInfo, "UI-HUD-ActionBar-Frame")
+        if ok then info = v end
+    end
+    if type(info) == "table" and info.file and info.width and info.height then
+        local file = info.file
+        local l, r, tp, bo = info.leftTexCoord, info.rightTexCoord, info.topTexCoord, info.bottomTexCoord
+        local w, h = info.width, info.height
+        local du, dv = r - l, bo - tp
+        local ml, mt, mr, mb = 16, 20, 16, 20
+        if type(info.sliceData) == "table" and type(info.rawSize) == "table" and (info.rawSize.x or 0) > 0 then
+            local k = w / info.rawSize.x
+            ml = (info.sliceData.marginLeft or 32) * k
+            mr = (info.sliceData.marginRight or 32) * k
+            mt = (info.sliceData.marginTop or 40) * k
+            mb = (info.sliceData.marginBottom or 40) * k
+        end
+        local us = { { 0, ml / w }, { ml / w, 1 - mr / w }, { 1 - mr / w, 1 } }
+        local vs = { { 0, mt / h }, { mt / h, 1 - mb / h }, { 1 - mb / h, 1 } }
+        for i = 1, 9 do
+            local tx = b:CreateTexture(nil, "BORDER")
+            local col = ((i - 1) % 3) + 1
+            local row = math.floor((i - 1) / 3) + 1
+            tx:SetTexture(file)
+            tx:SetTexCoord(l + du * us[col][1], l + du * us[col][2], tp + dv * vs[row][1], tp + dv * vs[row][2])
+            tx:SetBlendMode("BLEND")
+            parts[i] = tx
+        end
+        local q = parts
+        q[1]:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        q[1]:SetSize(ml, mt)
+        q[3]:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        q[3]:SetSize(mr, mt)
+        q[7]:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        q[7]:SetSize(ml, mb)
+        q[9]:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        q[9]:SetSize(mr, mb)
+        q[2]:SetPoint("TOPLEFT", q[1], "TOPRIGHT", 0, 0)
+        q[2]:SetPoint("BOTTOMRIGHT", q[3], "BOTTOMLEFT", 0, 0)
+        q[8]:SetPoint("TOPLEFT", q[7], "TOPRIGHT", 0, 0)
+        q[8]:SetPoint("BOTTOMRIGHT", q[9], "BOTTOMLEFT", 0, 0)
+        q[4]:SetPoint("TOPLEFT", q[1], "BOTTOMLEFT", 0, 0)
+        q[4]:SetPoint("BOTTOMRIGHT", q[7], "TOPRIGHT", 0, 0)
+        q[6]:SetPoint("TOPLEFT", q[3], "BOTTOMLEFT", 0, 0)
+        q[6]:SetPoint("BOTTOMRIGHT", q[9], "TOPRIGHT", 0, 0)
+        q[5]:Hide()
+    else
+        local br, bg, bb = 0.62, 0.45, 0.22
+        local top = b:CreateTexture(nil, "BORDER")
+        top:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
+        top:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        top:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        top:SetHeight(2)
+        local bot = b:CreateTexture(nil, "BORDER")
+        bot:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
+        bot:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        bot:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        bot:SetHeight(2)
+        local lef = b:CreateTexture(nil, "BORDER")
+        lef:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
+        lef:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
+        lef:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+        lef:SetWidth(2)
+        local rig = b:CreateTexture(nil, "BORDER")
+        rig:SetColorTexture(_G.DF_NS.VisualComp.RGB(br, bg, bb, 0.95))
+        rig:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
+        rig:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+        rig:SetWidth(2)
+    end
 end
 
 local function EnhInnerFrame(parent, x, y, w, h, lvl)
@@ -3532,11 +4097,11 @@ local function EnhMapInfo()
             for id, e in pairs(DE) do
                 if type(e) == "table" and type(e[1]) == "number" and type(e[2]) == "number" and type(e[3]) == "number" then
                     local key = tostring(id)
-                    if not best or key < best.key then best = { id = id, key = key, x = e[2], y = e[3], mapID = e[1] } end
+                    if not best or key < best.key then best = { id = id, key = key, x = e[2], y = e[3], mapID = e[1], raid = e[5] == true } end
                 end
             end
             if best then
-                rows = { { id = best.id, name = EnhDungeonName(best.id), x = best.x, y = best.y } }
+                rows = { { id = best.id, name = EnhDungeonName(best.id), x = best.x, y = best.y, raid = best.raid } }
                 mapID = best.mapID
             end
         end
@@ -3641,41 +4206,6 @@ local function EnhProfInfo()
         end
     end
     return { slug = slug, name = pname or slug, level = tonumber(plevel) or 0, icon = picon, picks = picks }
-end
-
-local function EnhBagInfo()
-    local items = {}
-    local CC = _G.C_Container
-    if type(CC) ~= "table" or type(CC.GetContainerItemInfo) ~= "function" then return items end
-    local seen = {}
-    local function scan(onlyEquip)
-        for bag = 0, 4 do
-            if #items >= 6 then break end
-            local n = 0
-            if type(CC.GetContainerNumSlots) == "function" then
-                local ok, v = pcall(CC.GetContainerNumSlots, bag)
-                if ok and type(v) == "number" then n = v end
-            end
-            for i = 1, n do
-                if #items >= 6 then break end
-                local oki, info = pcall(CC.GetContainerItemInfo, bag, i)
-                if oki and type(info) == "table" and info.itemID and not seen[info.itemID] then
-                    local cls
-                    if _G.C_Item and type(_G.C_Item.GetItemInfoInstant) == "function" then
-                        local r = { pcall(_G.C_Item.GetItemInfoInstant, info.itemID) }
-                        if r[1] then cls = r[7] end
-                    end
-                    if (not onlyEquip) or cls == 2 or cls == 4 then
-                        seen[info.itemID] = true
-                        items[#items + 1] = { id = info.itemID, name = info.itemName or "", icon = info.iconFileID, link = info.hyperlink }
-                    end
-                end
-            end
-        end
-    end
-    scan(true)
-    if #items == 0 then scan(false) end
-    return items
 end
 
 local function EnhPartText(on1, on2, on3)
@@ -3834,7 +4364,6 @@ function H.enhBookPreview(body, x, y, w)
     hint2:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y2 - dh(h2) - 6)
     hint2:SetText("")
 
-
     local foot = H.fs(card, 11, C.note)
     foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y2 - dh(h2) - 26)
     foot:SetWidth(cw)
@@ -3915,12 +4444,12 @@ function H.enhLegacyPreview(body, x, y, w)
     local function ndCy(nd) return SnapV(((tonumber(nd.posY) or 850) - 850) / 900) end
     local function legBuild()
         local pgUnder = pageF:CreateTexture(nil, "BACKGROUND", nil, -8)
-        pgUnder:SetColorTexture(0.115, 0.092, 0.075, 1)
+        pgUnder:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.115, 0.092, 0.075, 1))
         pgUnder:SetAllPoints()
         local pgBase = pageF:CreateTexture(nil, "BACKGROUND")
         pgBase:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock")
         pgBase:SetTexCoord(0.05, 0.95, 0.05, 0.95)
-        pgBase:SetVertexColor(0.50, 0.43, 0.35, 0.50)
+        pgBase:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.50, 0.43, 0.35, 0.50))
         pgBase:SetAllPoints()
         local function drawCol(t)
             local tree = legTrees[t]
@@ -3941,7 +4470,7 @@ function H.enhLegacyPreview(body, x, y, w)
             ring:SetPoint("TOP", pageF, "TOPLEFT", cx, -30)
             local disc = pageF:CreateTexture(nil, "OVERLAY")
             disc:SetTexture(130924)
-            disc:SetVertexColor(0.05, 0.04, 0.03, 0.96)
+            disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.03, 0.96))
             disc:SetSize(36, 36)
             disc:SetPoint("TOP", pageF, "TOPLEFT", cx, -94)
             local bring = pageF:CreateTexture(nil, "OVERLAY")
@@ -3955,16 +4484,16 @@ function H.enhLegacyPreview(body, x, y, w)
             tot:SetShadowOffset(1, -1)
             tot:SetText(tostring(tree.spent or 0))
             local ln = pageF:CreateTexture(nil, "ARTWORK", nil, 1)
-            ln:SetColorTexture(0.79, 0.64, 0.29, 0.32)
+            ln:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.32))
             ln:SetSize(math.min(LCOLW - 20, 438 - rx - 10), 1)
             ln:SetPoint("TOPLEFT", pageF, "TOPLEFT", rx + 10, -134)
             if t < 3 and rx + LCOLW + LCGAP / 2 < 438 then
                 local dg = pageF:CreateTexture(nil, "ARTWORK", nil, 1)
-                dg:SetColorTexture(0.79, 0.64, 0.29, 0.09)
+                dg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.79, 0.64, 0.29, 0.09))
                 dg:SetSize(7, 284)
                 dg:SetPoint("TOPLEFT", pageF, "TOPLEFT", rx + LCOLW + LCGAP / 2 - 3.5, -134)
                 local dv = pageF:CreateTexture(nil, "ARTWORK", nil, 2)
-                dv:SetColorTexture(0.86, 0.70, 0.36, 0.55)
+                dv:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.86, 0.70, 0.36, 0.55))
                 dv:SetSize(1, 284)
                 dv:SetPoint("TOPLEFT", pageF, "TOPLEFT", rx + LCOLW + LCGAP / 2 - 0.5, -134)
             end
@@ -3991,11 +4520,11 @@ function H.enhLegacyPreview(body, x, y, w)
                     rng:SetPoint("TOPLEFT", pageF, "TOPLEFT", nx, ny)
                     local plate = pageF:CreateTexture(nil, "OVERLAY", nil, 1)
                     plate:SetTexture(130871)
-                    plate:SetVertexColor(0.42, 0.34, 0.20, 0.85)
+                    plate:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.34, 0.20, 0.85))
                     plate:SetSize(LNODE * 0.86 + 2, LNODE * 0.40 + 2)
                     plate:SetPoint("BOTTOMRIGHT", pageF, "TOPLEFT", nx + LNODE + LNODE * 0.10, ny - LNODE - LNODE * 0.10)
                     local plateIn = pageF:CreateTexture(nil, "OVERLAY", nil, 2)
-                    plateIn:SetColorTexture(0.05, 0.04, 0.04, 0.97)
+                    plateIn:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.04, 0.04, 0.97))
                     plateIn:SetSize(LNODE * 0.86, LNODE * 0.40)
                     plateIn:SetPoint("CENTER", plate, "CENTER", 0, 0)
                     local rk = H.fs(pageF, 13, cur > 0 and { 1, 1, 1 } or { 0.72, 0.72, 0.72 })
@@ -4097,7 +4626,9 @@ function H.enhMapPreview(body, x, y, w)
     local mapName, rows, mapID, bestMap = EnhMapInfo()
     local y1, h1 = -30, 360
     local mapW = 577
-    local win1, mbase1, mh1 = EnhNativeWin(card, 10, y1, mapW, h1, "地图和任务日志", 136797, cw)
+    local win1, mbase1, mh1, winS = EnhNativeWin(card, 10, y1, mapW, h1, "地图和任务日志", 136797, cw)
+    if not (type(winS) == "number" and winS > 0) then winS = cw / mapW end
+    local pinScale = 1 / winS
     local canvas = CreateFrame("Frame", nil, win1)
     local cwid = mapW - 24
     local mh = h1 - 54
@@ -4105,7 +4636,7 @@ function H.enhMapPreview(body, x, y, w)
     canvas:SetPoint("TOPLEFT", win1, "TOPLEFT", 12, -42)
     canvas:SetFrameLevel(mbase1 + 25)
     local mapBg = canvas:CreateTexture(nil, "BACKGROUND")
-    mapBg:SetColorTexture(0.035, 0.05, 0.075, 1)
+    mapBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.035, 0.05, 0.075, 1))
     mapBg:SetAllPoints()
     local tiles
     local artMap = mapID or bestMap
@@ -4113,7 +4644,7 @@ function H.enhMapPreview(body, x, y, w)
         local okt, tl = pcall(_G.C_Map.GetMapArtLayerTextures, artMap, 1)
         if okt and type(tl) == "table" and #tl == 12 then tiles = tl end
     end
-    local mapRectX, mapRectW, mapRectH = 0, cwid, mh
+    local mapRectX, mapRectW, mapRectH, mapRectY = 0, cwid, mh, 0
     if tiles then
         mapRectH = mh
         mapRectW = math.floor(mh * 4 / 3 + 0.5)
@@ -4121,85 +4652,252 @@ function H.enhMapPreview(body, x, y, w)
             mapRectW = cwid
             mapRectH = math.floor(cwid * 3 / 4 + 0.5)
         end
+        mapRectW = mapRectW * 2
+        mapRectH = mapRectH * 2
         mapRectX = math.floor((cwid - mapRectW) / 2)
+        mapRectY = math.floor((mh - mapRectH) / 2)
+        local halfW, halfH = mapRectW / 4, mapRectH / 3
         for i = 1, #tiles do
             local c = (i - 1) % 4
             local r = math.floor((i - 1) / 4)
-            local tex = canvas:CreateTexture(nil, "ARTWORK")
-            tex:SetSize(mapRectW / 4, mapRectH / 3)
-            tex:SetPoint("TOPLEFT", canvas, "TOPLEFT", mapRectX + c * (mapRectW / 4), -r * (mapRectH / 3))
-            pcall(tex.SetTexture, tex, tiles[i])
+            local x0 = mapRectX + c * halfW
+            local y0 = mapRectY + r * halfH
+            local vx0 = math.max(0, x0)
+            local vx1 = math.min(cwid, x0 + halfW)
+            local vy0 = math.max(0, y0)
+            local vy1 = math.min(mh, y0 + halfH)
+            if vx1 > vx0 and vy1 > vy0 then
+                local tex = canvas:CreateTexture(nil, "ARTWORK")
+                tex:SetSize(vx1 - vx0, vy1 - vy0)
+                tex:SetPoint("TOPLEFT", canvas, "TOPLEFT", vx0, -vy0)
+                tex:SetTexCoord((vx0 - x0) / halfW, (vx1 - x0) / halfW, (vy0 - y0) / halfH, (vy1 - y0) / halfH)
+                pcall(tex.SetTexture, tex, tiles[i])
+            end
         end
     else
         for i = 1, 7 do
             local g = canvas:CreateTexture(nil, "ARTWORK")
-            g:SetColorTexture(0.35, 0.48, 0.66, 0.07)
+            g:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.35, 0.48, 0.66, 0.07))
             g:SetPoint("TOPLEFT", canvas, "TOPLEFT", i * 62, 0)
             g:SetSize(1, mh)
         end
         for i = 1, 3 do
             local g = canvas:CreateTexture(nil, "ARTWORK")
-            g:SetColorTexture(0.35, 0.48, 0.66, 0.07)
+            g:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.35, 0.48, 0.66, 0.07))
             g:SetPoint("TOPLEFT", canvas, "TOPLEFT", 0, -60 * i)
             g:SetSize(cwid, 1)
         end
         local land1 = canvas:CreateTexture(nil, "ARTWORK")
-        land1:SetColorTexture(0.13, 0.19, 0.14, 0.75)
+        land1:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.13, 0.19, 0.14, 0.75))
         land1:SetSize(160, 80)
         land1:SetPoint("TOPLEFT", canvas, "TOPLEFT", 40, -20)
         local land2 = canvas:CreateTexture(nil, "ARTWORK")
-        land2:SetColorTexture(0.13, 0.19, 0.14, 0.75)
+        land2:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.13, 0.19, 0.14, 0.75))
         land2:SetSize(140, 62)
         land2:SetPoint("TOPLEFT", canvas, "TOPLEFT", 270, -60)
     end
     local pinFrames = {}
     local maxPins = math.min(#rows, 6)
+    local shownPins = 0
+    local pinSz = math.floor(((ns.MapEntrySize and ns.MapEntrySize()) or 22) * pinScale + 0.5)
+    if pinSz < 6 then pinSz = 6 end
+    local pinPad = math.floor(pinSz / 2) + 1
     for i = 1, maxPins do
         local r = rows[i]
         local px = math.max(0, math.min(100, tonumber(r.x) or 50))
         local py = math.max(0, math.min(100, tonumber(r.y) or 50))
+        local cx = mapRectX + mapRectW * px / 100
+        local cy = mapRectY + mapRectH * py / 100
         local pin = canvas:CreateTexture(nil, "OVERLAY")
-        pin:SetSize(22, 22)
-        pin:SetPoint("CENTER", canvas, "TOPLEFT", mapRectX + mapRectW * px / 100, -mapRectH * py / 100)
-        pin:SetAtlas("dungeon")
+        pin:SetSize(pinSz, pinSz)
+        pin:SetPoint("CENTER", canvas, "TOPLEFT", cx, -cy)
+        pin:SetAtlas(r.raid and "raid" or "dungeon")
+        pin.__pin = true
+        pin.__cx = cx
+        pin.__cy = cy
         pinFrames[#pinFrames + 1] = pin
+        if cx >= pinPad and cx <= cwid - pinPad and cy >= pinPad and cy <= mh - pinPad then shownPins = shownPins + 1 end
     end
     if maxPins == 0 then
         local e = H.fs(canvas, 12, C.note)
         e:SetPoint("CENTER", canvas, "CENTER", 0, 0)
         e:SetText("当前地图没有副本入口")
         pinFrames[#pinFrames + 1] = e
+    elseif shownPins == 0 then
+        local e = H.fs(canvas, 12, C.note)
+        e:SetPoint("CENTER", canvas, "CENTER", 0, 0)
+        e:SetText("当前地图的副本入口不在此视野内")
+        pinFrames[#pinFrames + 1] = e
     end
-    if mapID and bestMap and mapID == bestMap and _G.C_Map and type(_G.C_Map.GetPlayerMapPosition) == "function" then
-        local okp, pos = pcall(_G.C_Map.GetPlayerMapPosition, mapID, "player")
-        if okp and type(pos) == "table" then
-            local px, py = tonumber(pos.x), tonumber(pos.y)
-            if px and py then
-                local youDot = canvas:CreateTexture(nil, "OVERLAY")
-                youDot:SetSize(11, 11)
-                youDot:SetPoint("CENTER", canvas, "TOPLEFT", mapRectX + mapRectW * px, -mapRectH * py)
-                youDot:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-                youDot:SetVertexColor(0.45, 0.78, 1, 1)
-                pinFrames[#pinFrames + 1] = youDot
+    local QPIN = {
+        { key = "avail", label = "可接取" },
+        { key = "pre", label = "前置" },
+        { key = "locked", label = "未解锁" },
+        { key = "active", label = "已接取" },
+        { key = "ready", label = "可交付" },
+        { key = "done", label = "已完成" },
+    }
+    local function qpinFrame(parent, key, sz)
+        local f = CreateFrame("Frame", nil, parent)
+        f:SetSize(sz, sz)
+        f.dot = f:CreateTexture(nil, "OVERLAY")
+        f.dot:SetAllPoints()
+        f.rim = f:CreateTexture(nil, "OVERLAY", nil, 1)
+        f.rim:SetAllPoints()
+        f.sym = f:CreateTexture(nil, "OVERLAY", nil, 2)
+        f.sym:SetAllPoints()
+        local MQ = ns.MapModule
+        if MQ and MQ.PaintQuestPin then pcall(MQ.PaintQuestPin, f, key, 1, "world") end
+        if key == "pre" and f.sym then f.sym:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Pins\\QuestSymPre") end
+        return f
+    end
+    local qpSpots = {
+        { 0.24, 0.30 }, { 0.40, 0.46 }, { 0.60, 0.32 },
+        { 0.71, 0.57 }, { 0.52, 0.64 }, { 0.32, 0.67 },
+        { 0.18, 0.58 }, { 0.78, 0.36 }, { 0.46, 0.28 },
+        { 0.84, 0.62 }, { 0.66, 0.72 }, { 0.28, 0.44 },
+    }
+    local qpFrames = {}
+    local bpFrames = {}
+    local BOOK_PIN_ICON = "Interface\\Icons\\INV_Misc_Book_09"
+    local function bpinFrame(parent, idx, sz)
+        local f = CreateFrame("Frame", nil, parent)
+        f:SetSize(sz, sz)
+        f.icon = f:CreateTexture(nil, "OVERLAY")
+        f.icon:SetAllPoints()
+        f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        local ic
+        local rec = ns.ExploreBooks and ns.ExploreBooks[idx]
+        local DGm = ns.DungeonModule
+        if rec and DGm and DGm.ItemIcon then ic = DGm.ItemIcon(rec[1]) end
+        if type(ic) == "string" and ic:find("QuestionMark", 1, true) then ic = nil end
+        if type(ic) ~= "string" and type(ic) ~= "number" then ic = nil end
+        f.icon:SetTexture(ic or BOOK_PIN_ICON)
+        return f
+    end
+    do
+        local used = {}
+        local qpGap = 44
+        local function spotFree(cx, cy)
+            for i = 1, #pinFrames do
+                local pf = pinFrames[i]
+                if pf.__pin then
+                    local dx, dy = pf.__cx - cx, pf.__cy - cy
+                    if dx * dx + dy * dy < qpGap * qpGap then return false end
+                end
             end
+            for i = 1, #used do
+                local dx, dy = used[i][1] - cx, used[i][2] - cy
+                if dx * dx + dy * dy < qpGap * qpGap then return false end
+            end
+            return true
+        end
+        for i = 1, #QPIN do
+            local cx, cy
+            for k = 1, #qpSpots do
+                local tx, ty = qpSpots[k][1] * cwid, qpSpots[k][2] * mh
+                if spotFree(tx, ty) then cx, cy = tx, ty break end
+            end
+            if not cx then
+                cx, cy = qpSpots[i][1] * cwid, qpSpots[i][2] * mh
+            end
+            used[#used + 1] = { cx, cy }
+            local f = qpinFrame(canvas, QPIN[i].key, 18)
+            if f.SetFrameLevel then f:SetFrameLevel(((canvas.GetFrameLevel and canvas:GetFrameLevel()) or 0) + 2) end
+            f:SetPoint("CENTER", canvas, "TOPLEFT", cx, -cy)
+            qpFrames[#qpFrames + 1] = f
+        end
+        local bpSpots = {
+            { 0.12, 0.22 }, { 0.86, 0.26 }, { 0.50, 0.82 },
+            { 0.16, 0.78 }, { 0.90, 0.70 }, { 0.38, 0.18 },
+        }
+        for i = 1, 3 do
+            local cx, cy
+            for k = 1, #bpSpots do
+                local tx, ty = bpSpots[k][1] * cwid, bpSpots[k][2] * mh
+                if spotFree(tx, ty) then cx, cy = tx, ty break end
+            end
+            if not cx then
+                cx, cy = bpSpots[i][1] * cwid, bpSpots[i][2] * mh
+            end
+            used[#used + 1] = { cx, cy }
+            local f = bpinFrame(canvas, i, 14)
+            if f.SetFrameLevel then f:SetFrameLevel(((canvas.GetFrameLevel and canvas:GetFrameLevel()) or 0) + 2) end
+            f:SetPoint("CENTER", canvas, "TOPLEFT", cx, -cy)
+            bpFrames[#bpFrames + 1] = f
         end
     end
     local hint1 = H.fs(card, 11, C.note)
     hint1:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 6)
     hint1:SetText("")
+    local hintQ = H.fs(card, 11, C.note)
+    hintQ:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 23)
+    hintQ:SetText("")
+    local hintB = H.fs(card, 11, C.note)
+    hintB:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 40)
+    hintB:SetText("")
+    local qLegend = CreateFrame("Frame", nil, card)
+    qLegend:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 58)
+    qLegend:SetSize(cw, 18)
+    do
+        local slot = math.floor(cw / #QPIN)
+        for i = 1, #QPIN do
+            local ic = qpinFrame(qLegend, QPIN[i].key, 18)
+            ic:SetPoint("LEFT", qLegend, "LEFT", (i - 1) * slot, 0)
+            local lb = H.fs(qLegend, 10, C.dim)
+            lb:SetPoint("LEFT", ic, "RIGHT", 2, 0)
+            lb:SetText(QPIN[i].label)
+        end
+    end
     local function paint()
-        local mOn = (ns.MapEntryOn and ns.MapEntryOn()) and true or false
-        for i = 1, #pinFrames do pinFrames[i]:SetShown(mOn) end
-        hint1:SetText(mOn and "图钉 = 副本入口（悬停看名字）；浅蓝圆点 = 你的位置" or "已关闭：世界地图不标出副本入口")
+        local M2 = ns.MapModule
+        local allOn = not (M2 and M2.PinsHidden and M2.PinsHidden())
+        local mOn = allOn and (ns.MapEntryOn and ns.MapEntryOn()) and true or false
+        local psz = math.floor(((ns.MapEntrySize and ns.MapEntrySize()) or 22) * pinScale + 0.5)
+        if psz < 6 then psz = 6 end
+        local pad = math.floor(psz / 2) + 1
+        for i = 1, #pinFrames do
+            local pf = pinFrames[i]
+            if pf.__pin then
+                pf:SetSize(psz, psz)
+                pf:SetShown(mOn and pf.__cx >= pad and pf.__cx <= cwid - pad and pf.__cy >= pad and pf.__cy <= mh - pad)
+            else
+                pf:SetShown(mOn)
+            end
+        end
+        hint1:SetText((not allOn) and "已关闭：世界地图不显示任何图钉" or (mOn and "图钉 = 副本入口（悬停看名字）" or "已关闭：世界地图不标出副本入口"))
+        local qOn = allOn and H.dg().mapQuestPins ~= false
+        local qc = H.dg().mapQuestPinsCfg
+        local qSize = (type(qc) == "table" and tonumber(qc.size)) or 18
+        local qsz = math.floor(qSize * pinScale + 0.5)
+        if qsz < 6 then qsz = 6 end
+        for i = 1, #qpFrames do
+            local qf = qpFrames[i]
+            qf:SetSize(qsz, qsz)
+            qf:SetShown(qOn)
+        end
+        qLegend:SetShown(qOn)
+        hintQ:SetText((not allOn) and "" or (qOn and "模拟任务图钉（仅预览）" or "已关闭：不显示任务图钉"))
+        local bookOn = allOn and (ns.ExplorePinsOn and ns.ExplorePinsOn()) and true or false
+        local bSize = (ns.ExplorePinSize and ns.ExplorePinSize()) or 14
+        local bsz = math.floor(bSize * pinScale + 0.5)
+        if bsz < 6 then bsz = 6 end
+        for i = 1, #bpFrames do
+            local bf = bpFrames[i]
+            bf:SetSize(bsz, bsz)
+            bf:SetShown(bookOn)
+        end
+        hintB:SetText((not allOn) and "" or (bookOn and ("|T" .. BOOK_PIN_ICON .. ":16:16|t 模拟40本书图钉（仅预览）") or "已关闭：不显示40本书图钉"))
     end
     paint()
     local foot = H.fs(card, 11, C.note)
-    foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - mh1 - 26 - 10)
+    local yFoot = y1 - mh1 - 84
+    foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, yFoot)
     foot:SetWidth(cw)
     foot:SetJustifyH("LEFT")
     foot:SetWordWrap(false)
     foot:SetText("数据取自你当前角色；切换开关即时更新。")
-    local mapCardH = -(y1 - mh1 - 26 - 10) + 22
+    local mapCardH = -yFoot + 22
     card:SetHeight(mapCardH)
     return (y or 0) - mapCardH, paint
 end
@@ -4254,30 +4952,89 @@ function H.enhAHPreview(body, x, y, w)
     local prof = EnhProfInfo()
     local pick = prof and prof.picks and prof.picks[1] or nil
     local API = ns.ProfAPI
-    local S = ns.ProfAuctionScanner
-    local snapStatus = ""
-    if type(S) == "table" and type(S.FullScanStatus) == "function" then
-        local ok, st = pcall(S.FullScanStatus)
-        if ok and type(st) == "table" then snapStatus = tostring(st.status or "") end
-    end
     local ahPortrait = 136797
     local ahLive = _G.AuctionHouseFrame
     if type(ahLive) == "table" and ahLive.PortraitContainer and ahLive.PortraitContainer.portrait then
         local okp, v = pcall(ahLive.PortraitContainer.portrait.GetTexture, ahLive.PortraitContainer.portrait)
-        if okp and type(v) == "string" and v ~= "" then ahPortrait = v end
+        if okp and type(v) == "string" and v ~= "" then
+            ahPortrait = v
+            ns.__enhAHPortrait = v
+        elseif type(ns.__enhAHPortrait) == "string" and ns.__enhAHPortrait ~= "" then
+            ahPortrait = ns.__enhAHPortrait
+        end
     end
-    local y1, h1 = -30, 176
-    local win1, aBase1, aDisp1 = EnhNativeWin(card, 10, y1, 577, h1, "浏览拍卖", ahPortrait, cw)
-    local scanBtn
+    local ahS = cw / 800
+    local y1, h1 = -30 - math.ceil(68 * ahS) - 6, 130
+    local win1, aBase1, aDisp1 = EnhNativeWin(card, 10, y1, 800, h1, "浏览拍卖", ahPortrait, cw)
+    local ahAccent = { 0.46, 0.94, 0.65 }
+    do
+        local PM = ns.ProfModule
+        if type(PM) == "table" and type(PM.NavAccent) == "function" then
+            local okA, ar, ag, ab = pcall(PM.NavAccent)
+            if okA and type(ar) == "number" and type(ag) == "number" and type(ab) == "number" then
+                ahAccent = { ar, ag, ab }
+            end
+        end
+    end
+    local scanBtn, scanBan
+    do
+        local ban = CreateFrame("Frame", nil, win1, "BackdropTemplate")
+        ban:SetSize(456, 60)
+        ban:SetPoint("BOTTOM", win1, "TOP", 0, 8)
+        ban:SetFrameLevel(aBase1 + 36)
+        if type(ban.SetBackdrop) == "function" then
+            ban:SetBackdrop({
+                bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                tile = true, tileSize = 16,
+                insets = { left = 5, right = 5, top = 5, bottom = 5 },
+            })
+            pcall(ban.SetBackdropColor, ban, 0, 0, 0, 0.9)
+        end
+        EnhBronzeFrame(ban)
+        local logo = ban:CreateTexture(nil, "OVERLAY")
+        logo:SetTexture(ENH_BRAND_TEX)
+        logo:SetSize(22, 22)
+        logo:SetPoint("TOPLEFT", ban, "TOPLEFT", 12, -8)
+        local bt = H.fs(ban, 13, { 0.95, 0.96, 0.98 })
+        bt:SetPoint("LEFT", logo, "RIGHT", 6, 0)
+        bt:SetShadowColor(0, 0, 0, 1)
+        bt:SetShadowOffset(1, -1)
+        bt:SetText("正在向服务器请求拍卖行数据…")
+        local br = H.fs(ban, 12, ahAccent)
+        br:SetPoint("TOPRIGHT", ban, "TOPRIGHT", -14, -12)
+        br:SetJustifyH("RIGHT")
+        br:SetShadowColor(0, 0, 0, 1)
+        br:SetShadowOffset(1, -1)
+        br:SetText("已等待 00:00")
+        local bs = H.fs(ban, 11, { 0.92, 0.84, 0.58 })
+        bs:SetPoint("TOPLEFT", ban, "TOPLEFT", 14, -33)
+        bs:SetPoint("TOPRIGHT", ban, "TOPRIGHT", -14, -33)
+        bs:SetJustifyH("LEFT")
+        bs:SetShadowColor(0, 0, 0, 1)
+        bs:SetShadowOffset(1, -1)
+        bs:SetWordWrap(false)
+        bs:SetText("服务器正在打包全量数据（大服高峰期约 30–120 秒），请勿关闭拍卖行。")
+        local track = ban:CreateTexture(nil, "ARTWORK")
+        track:SetColorTexture(0, 0, 0, 0.45)
+        track:SetPoint("BOTTOMLEFT", ban, "BOTTOMLEFT", 6, 4)
+        track:SetPoint("BOTTOMRIGHT", ban, "BOTTOMRIGHT", -6, 4)
+        track:SetHeight(4)
+        local fill = ban:CreateTexture(nil, "OVERLAY")
+        fill:SetColorTexture(_G.DF_NS.VisualComp.RGB(ahAccent[1], ahAccent[2], ahAccent[3], 0.95))
+        fill:SetPoint("LEFT", track, "LEFT", 200, 0)
+        fill:SetSize(124, 4)
+        scanBan = ban
+    end
     do
         local okb, b = pcall(CreateFrame, "Button", nil, win1, "UIPanelButtonTemplate")
         if okb and b then
             scanBtn = b
             b:SetSize(122, 24)
             b:SetPoint("RIGHT", win1.CloseButton, "LEFT", -8, 0)
-            b:SetText("扫描行情")
-            b:EnableMouse(false)
             b:SetFrameLevel(aBase1 + 35)
+            b:SetText("等待 0s")
+            b:EnableMouse(false)
+            pcall(b.SetEnabled, b, false)
             local logo = b:CreateTexture(nil, "OVERLAY")
             logo:SetTexture(ENH_BRAND_TEX)
             logo:SetSize(20, 20)
@@ -4288,39 +5045,79 @@ function H.enhAHPreview(body, x, y, w)
                 fs:SetPoint("CENTER", b, "CENTER", 12, 0)
                 fs:SetJustifyH("CENTER")
                 if type(fs.SetWordWrap) == "function" then fs:SetWordWrap(false) end
-                if _G.GameFontNormalSmall then pcall(fs.SetFontObject, fs, _G.GameFontNormalSmall) end
                 logo:ClearAllPoints()
                 logo:SetPoint("RIGHT", fs, "LEFT", -4, 0)
             end
         end
     end
-    local ahRows = {}
-    local mats = pick and pick.mats or {}
-    for i = 1, math.min(#mats, 3) do
-        local m = mats[i]
-        local nm = H.fs(win1, 11, { 0.88, 0.90, 0.92 })
-        nm:SetPoint("TOPLEFT", win1, "TOPLEFT", 16, -52 - (i - 1) * 20)
-        nm:SetText(tostring(m.name) .. " ×" .. tostring(m.qty))
-        local pr = H.fs(win1, 11, { 0.95, 0.82, 0.45 })
-        pr:SetPoint("TOPRIGHT", win1, "TOPRIGHT", -16, -52 - (i - 1) * 20)
-        local mtxt = "—"
-        if m.unit and type(API) == "table" and type(API.MoneyStr) == "function" then
-            local okm, v = pcall(API.MoneyStr, m.unit)
-            if okm and type(v) == "string" then mtxt = v end
+    do
+        local bar = CreateFrame("Frame", nil, win1)
+        bar:SetPoint("TOPRIGHT", win1, "TOPRIGHT", -12, -29)
+        bar:SetSize(618, 40)
+        bar:SetFrameLevel(aBase1 + 25)
+        local star = bar:CreateTexture(nil, "ARTWORK")
+        star:SetTexture("Interface\\Buttons\\UI-SquareButton-Up")
+        star:SetSize(32, 32)
+        star:SetPoint("LEFT", bar, "LEFT", 0, 0)
+        local starIc = bar:CreateTexture(nil, "OVERLAY")
+        pcall(starIc.SetAtlas, starIc, "auctionhouse-icon-favorite")
+        starIc:SetSize(16, 16)
+        starIc:SetPoint("CENTER", star, "CENTER", 0, 0)
+        local okE, eb = pcall(CreateFrame, "EditBox", nil, bar, "SearchBoxTemplate")
+        if okE and eb then
+            eb:SetSize(241, 22)
+            eb:SetPoint("LEFT", bar, "LEFT", 41, 0)
+            pcall(eb.EnableMouse, eb, false)
+            pcall(eb.SetAutoFocus, eb, false)
+            pcall(eb.SetText, eb, "")
+            local okI, it = pcall(function() return eb.instructionText end)
+            local inst = (okI and type(it) == "string" and it ~= "" and it) or "搜索"
+            pcall(function() eb.instructionText = inst end)
+            if eb.Instructions and type(eb.Instructions.SetText) == "function" then pcall(eb.Instructions.SetText, eb.Instructions, inst) end
+            pcall(eb.SetFrameLevel, eb, aBase1 + 26)
+        else
+            local q = CreateFrame("Frame", nil, bar)
+            q:SetPoint("LEFT", bar, "LEFT", 41, 0)
+            q:SetSize(241, 22)
+            q:SetFrameLevel(aBase1 + 26)
+            local ql = q:CreateTexture(nil, "BACKGROUND")
+            pcall(ql.SetAtlas, ql, "common-search-border-left")
+            ql:SetSize(8, 22)
+            ql:SetPoint("LEFT", q, "LEFT", -5, 0)
+            local qr = q:CreateTexture(nil, "BACKGROUND")
+            pcall(qr.SetAtlas, qr, "common-search-border-right")
+            qr:SetSize(8, 22)
+            qr:SetPoint("RIGHT", q, "RIGHT", 0, 0)
+            local qm = q:CreateTexture(nil, "BACKGROUND")
+            pcall(qm.SetAtlas, qm, "common-search-border-middle")
+            qm:SetPoint("TOPLEFT", ql, "TOPRIGHT", 0, 0)
+            qm:SetPoint("BOTTOMRIGHT", qr, "BOTTOMLEFT", 0, 0)
+            local qi = q:CreateTexture(nil, "OVERLAY")
+            pcall(qi.SetAtlas, qi, "common-search-magnifyingglass")
+            qi:SetSize(10, 10)
+            qi:SetPoint("LEFT", q, "LEFT", 1, -1)
+            local qs = H.fs(q, 12, { 0.55, 0.55, 0.55 })
+            qs:SetPoint("LEFT", q, "LEFT", 16, 0)
+            qs:SetText("搜索")
         end
-        pr:SetText(mtxt)
-        ahRows[#ahRows + 1] = nm
-        ahRows[#ahRows + 1] = pr
+        local ft = bar:CreateTexture(nil, "ARTWORK")
+        pcall(ft.SetAtlas, ft, "common-dropdown-b-button")
+        ft:SetSize(107, 26)
+        ft:SetPoint("TOPLEFT", bar, "TOPLEFT", 373, -7)
+        local ftx = H.fs(bar, 13, { 1, 1, 0.05 })
+        ftx:SetPoint("CENTER", ft, "CENTER", 0, 0)
+        ftx:SetShadowColor(0, 0, 0, 1)
+        ftx:SetShadowOffset(1, -1)
+        ftx:SetText("过滤器")
+        local okS2, sbtn = pcall(CreateFrame, "Button", nil, bar, "UIPanelButtonTemplate")
+        if okS2 and sbtn then
+            sbtn:SetSize(132, 22)
+            sbtn:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
+            sbtn:SetFrameLevel(aBase1 + 26)
+            sbtn:EnableMouse(false)
+            sbtn:SetText("搜索")
+        end
     end
-    if #mats == 0 then
-        local e = H.fs(win1, 11, C.note)
-        e:SetPoint("TOPLEFT", win1, "TOPLEFT", 16, -54)
-        e:SetText("（当前专业没有可显示的材料行情）")
-        ahRows[#ahRows + 1] = e
-    end
-    local scanTxt = H.fs(win1, 11, C.dim)
-    scanTxt:SetPoint("TOPLEFT", win1, "TOPLEFT", 16, -124)
-    scanTxt:SetText((snapStatus == "ready" and "行情快照已就绪") or (snapStatus == "running" and "扫描中…") or "暂无行情快照")
     local cap1 = H.fs(card, 11, C.note)
     cap1:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - aDisp1 - 6)
     cap1:SetText("")
@@ -4392,15 +5189,15 @@ function H.enhAHPreview(body, x, y, w)
         fb:SetSize(108, 20)
         fb:SetFrameLevel(cLvl + 1)
         local fpl = fb:CreateTexture(nil, "ARTWORK")
-        fpl:SetColorTexture(0.40, 0.32, 0.15, 0.96)
+        fpl:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.40, 0.32, 0.15, 0.96))
         fpl:SetPoint("TOPLEFT", fb, "TOPLEFT", 0, 0)
         fpl:SetSize(96, 20)
         local fpt = fb:CreateTexture(nil, "ARTWORK", nil, 1)
-        fpt:SetColorTexture(0.60, 0.48, 0.23, 0.85)
+        fpt:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.60, 0.48, 0.23, 0.85))
         fpt:SetPoint("TOPLEFT", fb, "TOPLEFT", 0, 0)
         fpt:SetSize(96, 1.5)
         local fpb = fb:CreateTexture(nil, "ARTWORK", nil, 1)
-        fpb:SetColorTexture(0.18, 0.14, 0.06, 0.9)
+        fpb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.14, 0.06, 0.9))
         fpb:SetPoint("TOPLEFT", fb, "TOPLEFT", 0, -18.5)
         fpb:SetSize(96, 1.5)
         local fT = H.fs(fb, 13, { 1, 0.86, 0.36 })
@@ -4430,7 +5227,7 @@ function H.enhAHPreview(body, x, y, w)
         sCapB:SetSize(8, 8)
         sCapB:SetPoint("BOTTOM", sTrack, "BOTTOM", 0, 0)
         local sThumb = rl:CreateTexture(nil, "OVERLAY")
-        sThumb:SetColorTexture(0.48, 0.42, 0.32, 0.95)
+        sThumb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.48, 0.42, 0.32, 0.95))
         sThumb:SetSize(8, 110)
         sThumb:SetPoint("TOP", sTrack, "TOP", 0, -38)
         local groups = EnhProfGroups(prof)
@@ -4440,15 +5237,15 @@ function H.enhAHPreview(body, x, y, w)
             local g = groups[gi]
             if ry < -470 then break end
             local gT = rl:CreateTexture(nil, "ARTWORK")
-            gT:SetColorTexture(0.33, 0.25, 0.13, 0.92)
+            gT:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.33, 0.25, 0.13, 0.92))
             gT:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
             gT:SetSize(rowW, 23)
             local gL = rl:CreateTexture(nil, "ARTWORK", nil, 1)
-            gL:SetColorTexture(0.56, 0.45, 0.22, 0.6)
+            gL:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.56, 0.45, 0.22, 0.6))
             gL:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
             gL:SetSize(rowW, 1)
             local gB = rl:CreateTexture(nil, "ARTWORK", nil, 1)
-            gB:SetColorTexture(0.15, 0.11, 0.05, 0.9)
+            gB:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.15, 0.11, 0.05, 0.9))
             gB:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry - 22)
             gB:SetSize(rowW, 1)
             local gF = H.fs(rl, 13, { 0.99, 0.85, 0.42 })
@@ -4465,15 +5262,15 @@ function H.enhAHPreview(body, x, y, w)
                 if ry < -495 then break end
                 if r.sel then
                     local sB = rl:CreateTexture(nil, "ARTWORK", nil, 2)
-                    sB:SetColorTexture(0.52, 0.41, 0.12, 0.92)
+                    sB:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.52, 0.41, 0.12, 0.92))
                     sB:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
                     sB:SetSize(rowW, 21)
                     local sL2 = rl:CreateTexture(nil, "ARTWORK", nil, 3)
-                    sL2:SetColorTexture(1, 0.88, 0.38, 0.95)
+                    sL2:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.88, 0.38, 0.95))
                     sL2:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry)
                     sL2:SetSize(rowW, 1.5)
                     local sB2 = rl:CreateTexture(nil, "ARTWORK", nil, 3)
-                    sB2:SetColorTexture(1, 0.88, 0.38, 0.95)
+                    sB2:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.88, 0.38, 0.95))
                     sB2:SetPoint("TOPLEFT", rl, "TOPLEFT", 12, ry - 20)
                     sB2:SetSize(rowW, 1)
                 end
@@ -4552,7 +5349,7 @@ function H.enhAHPreview(body, x, y, w)
             local m = pmats[i]
             local my = -132 - (i - 1) * 64
             local mBG = sf:CreateTexture(nil, "BACKGROUND")
-            mBG:SetColorTexture(0.08, 0.07, 0.06, 0.9)
+            mBG:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.08, 0.07, 0.06, 0.9))
             mBG:SetSize(40, 40)
             mBG:SetPoint("TOPLEFT", sf, "TOPLEFT", 22, my)
             local mIC = sf:CreateTexture(nil, "ARTWORK")
@@ -4570,29 +5367,34 @@ function H.enhAHPreview(body, x, y, w)
             cFS:SetShadowColor(0, 0, 0, 1)
             cFS:SetShadowOffset(1, -1)
             cFS:SetText(tostring(have) .. "/" .. tostring(m.qty))
-            local base = tostring(m.name)
-            local pr = ""
+            local nFS = H.fs(sf, 13, { 0.90, 0.90, 0.88 })
+            nFS:SetPoint("TOPLEFT", sf, "TOPLEFT", 100, my - 10)
+            nFS:SetShadowColor(0, 0, 0, 1)
+            nFS:SetShadowOffset(1, -1)
+            nFS:SetText(tostring(m.name))
+            local ptxt = ""
             if m.unit and m.unit > 0 and type(API) == "table" and type(API.MoneyStr) == "function" then
                 local oku, us = pcall(API.MoneyStr, m.unit)
                 if oku and type(us) == "string" then
                     if m.qty > 1 then
                         local okt, ts = pcall(API.MoneyStr, math.floor(m.unit * m.qty))
                         if okt and type(ts) == "string" then
-                            pr = "　× " .. tostring(m.qty) .. " " .. us .. " = " .. ts
+                            ptxt = tostring(m.qty) .. " × " .. us .. " = " .. ts
                         else
-                            pr = "　× " .. us
+                            ptxt = us
                         end
                     else
-                        pr = "　× " .. us
+                        ptxt = us
                     end
                 end
             end
-            local nFS = H.fs(sf, 13, { 0.90, 0.90, 0.88 })
-            nFS:SetPoint("TOPLEFT", sf, "TOPLEFT", 106, my - 10)
-            nFS:SetShadowColor(0, 0, 0, 1)
-            nFS:SetShadowOffset(1, -1)
-            nFS:SetText(base)
-            matLines[#matLines + 1] = { fs = nFS, base = base, pr = pr }
+            local pFS = H.fs(sf, 13, { 1, 1, 1 })
+            pFS:SetPoint("RIGHT", sf, "TOPLEFT", 345, my - 20)
+            pFS:SetJustifyH("RIGHT")
+            pFS:SetShadowColor(0, 0, 0, 1)
+            pFS:SetShadowOffset(1, -1)
+            pFS:SetText(ptxt)
+            matLines[#matLines + 1] = { fs = pFS }
         end
         local plines = pick.lines
         if type(plines) == "table" and #plines > 0 then
@@ -4641,10 +5443,10 @@ function H.enhAHPreview(body, x, y, w)
         ib:SetSize(31, 20)
         ib:SetFrameLevel(cLvl + 3)
         local ibB = ib:CreateTexture(nil, "BACKGROUND")
-        ibB:SetColorTexture(0.42, 0.35, 0.22, 0.9)
+        ibB:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.42, 0.35, 0.22, 0.9))
         ibB:SetAllPoints(ib)
         local ibG = ib:CreateTexture(nil, "BACKGROUND", nil, 1)
-        ibG:SetColorTexture(0.10, 0.09, 0.07, 0.95)
+        ibG:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.10, 0.09, 0.07, 0.95))
         ibG:SetPoint("TOPLEFT", ib, "TOPLEFT", 1, -1)
         ibG:SetPoint("BOTTOMRIGHT", ib, "BOTTOMRIGHT", -1, 1)
         local ibF = H.fs(ib, 12, { 1, 1, 1 })
@@ -4667,7 +5469,7 @@ function H.enhAHPreview(body, x, y, w)
     cap2:SetJustifyH("LEFT")
     cap2:SetWordWrap(false)
     cap2:SetText("")
-    local ahCardH = -(y2 - pDisp2 - 26 - 10) + 22
+    local ahCardH = -(y2 - pDisp2 - 26 - 10) + 22 + 50
     local foot = H.fs(card, 11, C.note)
     foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y2 - pDisp2 - 26)
     foot:SetWidth(cw)
@@ -4677,16 +5479,14 @@ function H.enhAHPreview(body, x, y, w)
     local function paint()
         local aOn = (ns.AHScanOn and ns.AHScanOn()) and true or false
         if scanBtn then scanBtn:SetShown(aOn) end
-        scanTxt:SetShown(aOn)
-        for i = 1, #ahRows do ahRows[i]:SetShown(aOn) end
-        cap1:SetText(aOn and "「扫描行情」在拍卖行窗口右上角（原生按钮样式）" or "已关闭：拍卖行窗口不显示扫描按钮")
+        if scanBan then scanBan:SetShown(aOn) end
+        cap1:SetText(aOn and "扫描中：窗口上方显示扫描提示条，右上角按钮显示等待时间与进度" or "已关闭：拍卖行窗口不显示扫描按钮与扫描提示条")
         local pOn = (ns.TradePriceOn and ns.TradePriceOn()) and true or false
         local mOn = (ns.TradeMatPriceOn and ns.TradeMatPriceOn()) and true or false
         local cOn = (ns.CraftTimeOn and ns.CraftTimeOn()) and true or false
         for i = 1, #priceFrames do priceFrames[i]:SetShown(pOn) end
         for i = 1, #matLines do
-            local e = matLines[i]
-            e.fs:SetText(mOn and (e.base .. e.pr) or e.base)
+            matLines[i].fs:SetShown(mOn)
         end
         if timeFS then timeFS:SetShown(cOn) end
         cap2:SetText(EnhPartText(pOn, mOn, cOn))
@@ -4701,100 +5501,116 @@ function H.enhBagPreview(body, x, y, w)
     local cw = w - 20
     local hd = H.fs(card, 12, C.hdr)
     hd:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -9)
-    hd:SetText("游戏内界面预览 · 你的角色数据")
-    local items = EnhBagInfo()
-    local y1, h1 = -30, 176
+    hd:SetText("物品预览")
+    local y1, h1 = -30, 112
     local win1 = EnhWin(card, 10, y1, cw, h1, "背包", "")
     local scopeTxt = H.fs(win1, 11, C.dim)
     scopeTxt:SetPoint("TOPRIGHT", win1, "TOPRIGHT", -12, -6)
     scopeTxt:SetText("")
-    local slots, listRows = {}, {}
-    for i = 1, math.min(#items, 6) do
-        local col = (i - 1) % 3
-        local row = math.floor((i - 1) / 3)
-        local sx = 12 + col * 44
-        local sy = -32 - row * 44
-        local cell = CreateFrame("Frame", nil, win1, "BackdropTemplate")
-        cell:SetSize(38, 38)
-        cell:SetPoint("TOPLEFT", win1, "TOPLEFT", sx, sy)
-        EnhBG(cell, 4, (ns.hui and ns.hui.layer and ns.hui.layer.L3) or nil)
+    local function demoItem(id, fallback)
+        local icon, quality = fallback, 1
+        local CI = _G.C_Item
+        if type(CI) == "table" then
+            if type(CI.GetItemIconByID) == "function" then
+                local ok, v = pcall(CI.GetItemIconByID, id)
+                if ok and type(v) == "number" then icon = v end
+            end
+            if type(CI.GetItemQualityByID) == "function" then
+                local ok, v = pcall(CI.GetItemQualityByID, id)
+                if ok and type(v) == "number" then quality = v end
+            end
+        end
+        return { id = id, icon = icon, quality = quality }
+    end
+    local eqItem = demoItem(11122, 134010)
+    local sellItem = demoItem(7972, 134437)
+    local tileW, tileH, gap = 46, 46, 44
+    local startX = math.max(8, math.floor((cw - (tileW * 2 + gap)) / 2))
+    local function tile(parent, sx, sy, it, badgeTex, badgeAnchor, badgeDX, badgeDY, caption, getOn)
+        local cell = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+        cell:SetSize(tileW, tileH)
+        cell:SetPoint("TOPLEFT", parent, "TOPLEFT", sx, sy)
+        cell:EnableMouse(true)
+        EnhBG(cell, 2, (ns.hui and ns.hui.layer and ns.hui.layer.L3) or nil)
+        local qr, qg, qb = 0.5, 0.5, 0.5
+        if _G.C_Item and type(_G.C_Item.GetItemQualityColor) == "function" and it.quality then
+            local ok, r, g, b = pcall(_G.C_Item.GetItemQualityColor, it.quality)
+            if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then qr, qg, qb = r, g, b end
+        end
+        local qbg = cell:CreateTexture(nil, "BACKGROUND", nil, 2)
+        qbg:SetSize(tileW - 2, tileH - 2)
+        qbg:SetPoint("CENTER", cell, "CENTER", 0, 0)
+        qbg:SetTexture("Interface\\Buttons\\WHITE8x8")
+        qbg:SetVertexColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
+        if ns.hui and ns.hui.RoundIcon then pcall(ns.hui.RoundIcon, qbg) end
         local ic = cell:CreateTexture(nil, "ARTWORK")
-        ic:SetSize(30, 30)
+        ic:SetSize(tileW - 6, tileH - 6)
         ic:SetPoint("CENTER", cell, "CENTER", 0, 0)
-        pcall(ic.SetTexture, ic, items[i].icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        pcall(ic.SetTexture, ic, it.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
         ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-        local arrow = cell:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(14, 14)
-        arrow:SetPoint("TOPRIGHT", cell, "TOPRIGHT", 2, 2)
-        arrow:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp")
-        arrow:Hide()
-        local rowF = H.fs(win1, 11, { 0.86, 0.88, 0.90 })
-        rowF:SetPoint("TOPLEFT", win1, "TOPLEFT", 156, -34 - (i - 1) * 18)
-        rowF:SetWidth(100)
-        rowF:SetJustifyH("LEFT")
-        rowF:SetWordWrap(false)
-        rowF:SetText(items[i].name or "")
-        local stat = H.fs(win1, 11, C.note)
-        stat:SetPoint("TOPLEFT", win1, "TOPLEFT", 256, -34 - (i - 1) * 18)
-        stat:SetText("")
-        slots[#slots + 1] = { arrow = arrow, it = items[i] }
-        listRows[#listRows + 1] = stat
+        if ns.hui and ns.hui.RoundIcon then pcall(ns.hui.RoundIcon, ic) end
+        local badge = cell:CreateTexture(nil, "OVERLAY")
+        badge:SetSize(16, 16)
+        badge:SetPoint(badgeAnchor, cell, badgeAnchor, badgeDX, badgeDY)
+        badge:SetTexture(badgeTex)
+        badge:Hide()
+        local cap = H.fs(cell, 11, C.hdr)
+        cap:SetPoint("TOP", cell, "BOTTOM", 0, -6)
+        cap:SetJustifyH("CENTER")
+        cap:SetText(caption)
+        local function tipHide()
+            if type(GameTooltip) == "table" and GameTooltip.Hide then pcall(GameTooltip.Hide, GameTooltip) end
+        end
+        local function tipShow()
+            if type(GameTooltip) ~= "table" then return end
+            GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+            local ok = false
+            if GameTooltip.SetItemByID then ok = pcall(GameTooltip.SetItemByID, GameTooltip, it.id) end
+            if not ok and GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(it.id)) end
+            if GameTooltip.Show then pcall(GameTooltip.Show, GameTooltip) end
+        end
+        cell:SetScript("OnEnter", tipShow)
+        cell:SetScript("OnLeave", tipHide)
+        cell:SetScript("OnHide", tipHide)
+        return { cell = cell, icon = ic, qbg = qbg, badge = badge, cap = cap, it = it, getOn = getOn }
     end
-    if #items == 0 then
-        local e = H.fs(win1, 11, C.note)
-        e:SetPoint("TOPLEFT", win1, "TOPLEFT", 14, -40)
-        e:SetText("（背包里没有可显示的装备）")
-    end
-    local legend = H.fs(win1, 11, C.note)
-    legend:SetPoint("TOPLEFT", win1, "TOPLEFT", 12, -140)
-    legend:SetText("绿色箭头 = 相对当前配装提升，只标在可提升的装备上")
-    local hint = H.fs(win1, 11, C.note)
-    hint:SetPoint("TOPLEFT", win1, "TOPLEFT", 12, -156)
-    hint:SetWidth(cw - 24)
-    hint:SetJustifyH("LEFT")
-    hint:SetWordWrap(false)
-    hint:SetText("")
+    local eqTile = tile(win1, startX, -32, eqItem, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp", "TOPRIGHT", -3, -3, "装备提升", function()
+        return (ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On()) and true or false
+    end)
+    local sellTile = tile(win1, startX + tileW + gap, -32, sellItem, "Interface\\MoneyFrame\\UI-GoldIcon", "TOPLEFT", 3, -3, "直接卖店", function()
+        return (ns.BagArrow and ns.BagArrow.CoinOn and ns.BagArrow.CoinOn()) and true or false
+    end)
     local foot = H.fs(card, 11, C.note)
-    foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - h1 - 10)
+    foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - h1 - 8)
     foot:SetWidth(cw)
     foot:SetJustifyH("LEFT")
-    foot:SetWordWrap(false)
-    foot:SetText("数据取自你当前角色；切换开关即时更新。")
+    foot:SetWordWrap(true)
+    foot:SetText("悬停图标可查看物品提示框；关闭对应功能后图标变灰。")
     local function scopeName()
         local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "spec"
         if s == "all" then return "任一专精" end
         if s == "manual" then return "跟随选择" end
         return "当前天赋"
     end
-    local function paint()
-        local aOn = (ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On()) and true or false
-        local sc = scopeName()
-        scopeTxt:SetText("作用范围：" .. sc)
-        local ups = 0
-        for i = 1, #slots do
-            local e = slots[i]
-            local isUp = false
-            if aOn and ns.BagArrow and type(ns.BagArrow.Decide) == "function" then
-                local ok, res = pcall(ns.BagArrow.Decide, e.it.id, e.it.link)
-                isUp = (ok and res == true)
-            end
-            e.arrow:SetShown(isUp)
-            if isUp then ups = ups + 1 end
-            if listRows[i] then
-                listRows[i]:SetText(not aOn and "" or (isUp and "|cff40d959▲ 提升|r" or "|cff7a808a—|r"))
-            end
-        end
-        if not aOn then
-            hint:SetText("已关闭：背包物品图标上不显示提升箭头")
-        elseif ups == 0 and #items > 0 then
-            hint:SetText("「" .. sc .. "」下没有可提升的装备；切换作用范围可看到变化")
-        else
-            hint:SetText("当前判定范围：" .. sc .. "；右侧「箭头作用范围」可切换")
-        end
+    local function apply(t)
+        local on = t.getOn()
+        t.icon:SetAlpha(on and 1 or 0.38)
+        pcall(t.icon.SetDesaturated, t.icon, not on)
+        t.qbg:SetAlpha(on and 1 or 0.35)
+        pcall(t.qbg.SetDesaturated, t.qbg, not on)
+        t.badge:SetShown(on)
+        local col = on and C.hdr or C.dim
+        t.cap:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
     end
+    local function paint()
+        scopeTxt:SetText("作用范围：" .. scopeName())
+        apply(eqTile)
+        apply(sellTile)
+    end
+    ns.BagPreview = { equip = eqTile, sell = sellTile, paint = paint }
     paint()
-    card:SetHeight(236)
-    return (y or 0) - 236, paint
+    card:SetHeight(196)
+    return (y or 0) - 196, paint
 end
 
 P.enhanceBook = function(body, w)
@@ -4811,10 +5627,10 @@ P.enhanceBook = function(body, w)
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
     local rows = {
-        { kind = "toggle", label = "技能页增强", help = "多出「职业技能」「训练师」两个页签  " .. ENH_NOW,
+        { kind = "toggle", label = "技能页增强", help = "多出「职业技能」「训练师」两个页签", tag = ENH_NOW,
           get = function() return ns.SpellEnhOn and ns.SpellEnhOn() end,
           set = function(v) if ns.SetSpellEnh then ns.SetSpellEnh(v) end; paint() end },
-        { kind = "toggle", label = "天赋页增强", help = "多出「天赋模拟」页与节点点亮序号  " .. ENH_RELOAD,
+        { kind = "toggle", label = "天赋页增强", help = "多出「天赋模拟」页与节点点亮序号", tag = ENH_RELOAD,
           get = function() return ns.TalentEnhOn and ns.TalentEnhOn() end,
           set = function(v) if ns.SetTalentEnh then ns.SetTalentEnh(v) end; paint() end },
     }
@@ -4836,7 +5652,7 @@ P.enhanceLegacy = function(body, w)
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
     local rows = {
-        { kind = "toggle", label = "传承点增强", help = "多出推荐卡、推荐节点与推荐方案条  " .. ENH_RELOAD,
+        { kind = "toggle", label = "传承点增强", help = "多出推荐卡、推荐节点与推荐方案条", tag = ENH_RELOAD,
           get = function() return ns.LegacyEnhOn and ns.LegacyEnhOn() end,
           set = function(v) if ns.SetLegacyEnh then ns.SetLegacyEnh(v) end; paint() end },
     }
@@ -4844,7 +5660,7 @@ P.enhanceLegacy = function(body, w)
     return -math.min(yL, y)
 end
 
-P.enhanceMap = function(body, w)
+P.mapsWorld = function(body, w)
     local pageFrame = body.__page or body
     local leftW = math.floor(w * 0.52)
     local rightW = w - leftW - 8
@@ -4853,22 +5669,103 @@ P.enhanceMap = function(body, w)
     if not H.indexing then
         yL, paint = H.enhMapPreview(body, 0, -2, leftW)
     else
-        yL = -2 - 433
+        yL = -2 - 450
     end
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
+    local function qc()
+        local c = H.dg().mapQuestPinsCfg
+        if type(c) ~= "table" then c = {}; H.dg().mapQuestPinsCfg = c end
+        if type(c.scope) ~= "table" then c.scope = {} end
+        return c
+    end
+    local function questOn() return H.dg().mapQuestPins ~= false end
+    local function qSync()
+        local M2 = ns.MapModule
+        if M2 and M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+    end
+    local function setQuestOn(v)
+        H.dg().mapQuestPins = v and true or false
+        local M2 = ns.MapModule
+        if M2 then
+            if M2.SyncPins then pcall(M2.SyncPins) end
+            if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+        end
+        if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
+        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
+        paint()
+    end
+    local function allPinsOn()
+        local M2 = ns.MapModule
+        if M2 and M2.PinsHidden then return not M2.PinsHidden() end
+        return H.dg().mapPinsHidden ~= true
+    end
+    local function setAllPinsOn(v)
+        local M2 = ns.MapModule
+        if M2 and M2.SetPinsHidden then
+            pcall(M2.SetPinsHidden, not v)
+        else
+            H.dg().mapPinsHidden = (not v) and true or nil
+            if M2 then
+                if M2.SyncPins then pcall(M2.SyncPins) end
+                if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
+            end
+            if ns.MapWorldModule and ns.MapWorldModule.ResetPins then pcall(ns.MapWorldModule.ResetPins) end
+            if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        end
+        if ns.MapWorldModule and ns.MapWorldModule.SyncPinLogo then pcall(ns.MapWorldModule.SyncPinLogo) end
+        paint()
+    end
+    local function bookPinsOn()
+        return (ns.ExplorePinsOn and ns.ExplorePinsOn()) and true or false
+    end
+    local function setBookPins(v)
+        if ns.ExploreSetPins then pcall(ns.ExploreSetPins, v) end
+        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
+        paint()
+    end
     local rows = {
-        { kind = "toggle", label = "地图增强", help = "世界地图上标出各副本入口  " .. ENH_NOW,
+        { kind = "toggle", label = "启用世界地图图钉", help = "关闭后，世界地图上不显示任何图钉", tag = ENH_NOW, get = allPinsOn, set = setAllPinsOn },
+        { kind = "toggle", label = "启用副本入口图钉", help = "世界地图上标出各副本入口", tag = ENH_NOW,
           get = function() return ns.MapEntryOn and ns.MapEntryOn() end,
           set = function(v) if ns.SetMapEntry then ns.SetMapEntry(v) end; paint() end },
-        { kind = "toggle", label = "副本内地图", help = "进副本用手册地图替换原生地图  " .. ENH_NOW,
-          get = function() return ns.InstanceMapOn and ns.InstanceMapOn() end,
-          set = function(v) if ns.SetInstanceMap then ns.SetInstanceMap(v) end; paint() end },
+        { kind = "stepper", label = "入口大小", help = "世界地图上的入口图钉大小", tag = ENH_NOW, min = 12, max = 48, step = 2,
+          get = function() return ns.MapEntrySize and ns.MapEntrySize() or 22 end,
+          set = function(v) if ns.SetMapEntrySize then ns.SetMapEntrySize(v) end; paint() end },
+        { kind = "toggle", label = "启用任务图钉", help = "关闭后，副本地图与大地图上的任务图钉不再显示（下面设置保留，重新打开即恢复）", get = questOn, set = setQuestOn },
+        { kind = "toggle", label = "启用40本书图钉", help = "世界地图上标出尚未收集的 40 本书（与探索页的「图钉」按钮同一个开关）", tag = ENH_NOW, get = bookPinsOn, set = setBookPins },
     }
-    local y = H.section(body, -2, rightW, { title = "地图界面", single = true, rows = rows }, xr)
+    local y = H.section(body, -2, rightW, { title = "世界地图", single = true, rows = rows }, xr)
+    y = H.section(body, y, rightW, { title = "显示", single = true, rows = {
+        { kind = "stepper", label = "图钉大小", min = 12, max = 48, step = 2, get = function() return qc().size or 18 end,
+          set = function(v) qc().size = v; qSync(); paint() end },
+        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end,
+          set = function(v) qc().world = v; qSync(); paint() end },
+        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end,
+          set = function(v)
+              local M2 = ns.MapModule
+              if M2 and M2.SetPinsLayer then pcall(M2.SetPinsLayer, v) else qc().layer = v; qSync() end
+              paint()
+          end },
+    } }, xr)
+    y = H.section(body, y, rightW, { title = "显示范围", single = true, rows = {
+        { kind = "toggle", label = "不显示无法接取的任务", get = function() return qc().scope.take ~= false end,
+          set = function(v)
+              qc().scope.take = v
+              qSync()
+              local du = ns.DungeonUI
+              if du and type(du.RenderDungeonQuests) == "function" then pcall(du.RenderDungeonQuests, du) end
+              paint()
+          end },
+        { kind = "toggle", label = "按等级能接的", get = function() return qc().scope.lv ~= false end, set = function(v) qc().scope.lv = v; qSync(); paint() end },
+        { kind = "toggle", label = "当前推荐副本", get = function() return qc().scope.reco ~= false end, set = function(v) qc().scope.reco = v; qSync(); paint() end },
+        { kind = "toggle", label = "可进入的副本", get = function() return qc().scope.enter ~= false end, set = function(v) qc().scope.enter = v; qSync(); paint() end },
+        { kind = "toggle", label = "全部任务", get = function() return qc().scope.all == true end, set = function(v) qc().scope.all = v; qSync(); paint() end },
+        { kind = "toggle", label = "任务难度灰色不显示", get = function() return qc().scope.grey ~= false end, set = function(v) qc().scope.grey = v; qSync(); paint() end },
+    } }, xr)
     return -math.min(yL, y)
 end
-
 P.enhanceAH = function(body, w)
     local pageFrame = body.__page or body
     local leftW = math.floor(w * 0.52)
@@ -4878,21 +5775,21 @@ P.enhanceAH = function(body, w)
     if not H.indexing then
         yL, paint = H.enhAHPreview(body, 0, -2, leftW)
     else
-        yL = -2 - 800
+        yL = -2 - 715
     end
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
     local rows = {
-        { kind = "toggle", label = "拍卖行扫描", help = "拍卖行窗口显示「扫描行情」按钮  " .. ENH_NOW,
+        { kind = "toggle", label = "拍卖行扫描", help = "拍卖行窗口显示「扫描行情」按钮", tag = ENH_NOW,
           get = function() return ns.AHScanOn and ns.AHScanOn() end,
           set = function(v) if ns.SetAHScan then ns.SetAHScan(v) end; paint() end },
-        { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示价格卡  " .. ENH_NOW,
+        { kind = "toggle", label = "专业页·价格卡", help = "专业窗口左下角显示价格卡", tag = ENH_NOW,
           get = function() return ns.TradePriceOn and ns.TradePriceOn() end,
           set = function(v) if ns.SetTradePrice then ns.SetTradePrice(v) end; paint() end },
-        { kind = "toggle", label = "专业页·材料单价", help = "材料行右侧显示 数量×单价=总价  " .. ENH_NOW,
+        { kind = "toggle", label = "专业页·材料单价", help = "材料行右侧显示 数量×单价=总价", tag = ENH_NOW,
           get = function() return ns.TradeMatPriceOn and ns.TradeMatPriceOn() end,
           set = function(v) if ns.SetTradeMatPrice then ns.SetTradeMatPrice(v) end; paint() end },
-        { kind = "toggle", label = "专业页·制作耗时", help = "制造按钮下方显示可造数量与总耗时  " .. ENH_NOW,
+        { kind = "toggle", label = "专业页·制作耗时", help = "制造按钮下方显示可造数量与总耗时", tag = ENH_NOW,
           get = function() return ns.CraftTimeOn and ns.CraftTimeOn() end,
           set = function(v) if ns.SetCraftTime then ns.SetCraftTime(v) end; paint() end },
     }
@@ -4913,15 +5810,71 @@ P.enhanceBag = function(body, w)
     end
     if not paint then paint = function() end end
     pageFrame.__enhPaint = paint
+    local function yuiBagOn()
+        local A = ns.BagArrow
+        if type(A) ~= "table" or type(A.YuiBagOn) ~= "function" then return false end
+        local ok, v = pcall(A.YuiBagOn)
+        return ok and v == true
+    end
+    local function yuiRowOn()
+        local A = ns.BagArrow
+        if type(A) ~= "table" or type(A.On) ~= "function" then return false end
+        local ok, v = pcall(A.On)
+        return ok and v == true and yuiBagOn()
+    end
+    local yuiRow = yuiRowOn()
     local rows = {
-        { kind = "toggle", label = "背包提升箭头", help = "背包 / 银行物品图标显示提升箭头  " .. ENH_NOW,
+        { kind = "toggle", label = "背包提升箭头", help = "背包 / 银行物品图标显示提升箭头", tag = ENH_NOW,
           get = function() return ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On() end,
-          set = function(v) if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end; paint() end },
-        { kind = "button", label = "箭头作用范围", help = "切换判定范围  " .. ENH_NOW,
-          text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
-          onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end; paint() end, repaint = true },
+          set = function(v)
+              if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end
+              paint()
+              if H.indexReady and not H.indexBuilding then
+                  H.index = {}
+                  H.indexReady = false
+              end
+              if H.rebuildCurrentTab and C_Timer and C_Timer.After then
+                  C_Timer.After(0, function()
+                      if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
+                  end)
+              end
+          end },
     }
+    if yuiRow then
+        rows[#rows + 1] = { kind = "toggle", label = "YUI 背包升级箭头", help = "开启后 YUI 背包的升级箭头改用本插件的提升判定显示", tag = ENH_NOW,
+          get = function() return ns.BagArrow and ns.BagArrow.YuiOn and ns.BagArrow.YuiOn() end,
+          set = function(v) if ns.BagArrow and ns.BagArrow.SetYui then ns.BagArrow.SetYui(v) end; paint() end }
+    end
+    rows[#rows + 1] = { kind = "button", label = "箭头作用范围", help = "切换判定范围", tag = ENH_NOW,
+      text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
+      onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end; paint() end, repaint = true }
+    rows[#rows + 1] = { kind = "toggle", label = "推荐卖商人金币图标", help = "提示框提示「推荐直接卖商人」时，在背包物品图标左上角显示金币", tag = ENH_NOW,
+      get = function() return ns.BagArrow and ns.BagArrow.CoinOn and ns.BagArrow.CoinOn() end,
+      set = function(v) if ns.BagArrow and ns.BagArrow.SetCoin then ns.BagArrow.SetCoin(v) end; paint() end }
     local y = H.section(body, -2, rightW, { title = "背包界面", single = true, rows = rows }, xr)
+    if not H.indexing and pageFrame and type(pageFrame.SetScript) == "function" then
+        local shownRow = yuiRow
+        local acc, pending = 0, false
+        pageFrame:SetScript("OnUpdate", function(_, elapsed)
+            if pending then return end
+            acc = acc + (elapsed or 0)
+            if acc < 0.5 then return end
+            acc = 0
+            local now = yuiRowOn()
+            if now == shownRow then return end
+            if C_Timer and C_Timer.After then
+                pending = true
+                C_Timer.After(0, function()
+                    pending = false
+                    if SW.curKey == "enhance" and (SW.currentTab or 1) == 4 and H.rebuildCurrentTab then
+                        pcall(H.rebuildCurrentTab)
+                    end
+                end)
+            else
+                shownRow = now
+            end
+        end)
+    end
     return -math.min(yL, y)
 end
 
@@ -5183,6 +6136,21 @@ P.mapsDungeon = function(pf, w)
     local rightW = w - GAP - mapW
     local innerW = mapW - 12
     local innerH = math.floor(innerW / 1.5)
+    local function instOn()
+        return not (ns.InstanceMapOn and not ns.InstanceMapOn())
+    end
+    local function setInstOn(v)
+        if ns.SetInstanceMap then ns.SetInstanceMap(v) end
+        if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
+    end
+    local function dsub(rows)
+        local on = instOn()
+        for _, r in ipairs(rows) do r.dim = not on end
+        return rows
+    end
+    y = H.section(pf, y, rightW, { title = "副本地图", single = true, rows = {
+        { kind = "toggle", full = true, label = "启用副本地图", help = "用手册地图替换原生地图", get = instOn, set = setInstOn },
+    } }, mapW + GAP)
     local pinRows = {
         { kind = "toggle", live = "pins", label = "首领图钉", get = function() return not H.dg().mapBossHidden end, set = function(v) H.dg().mapBossHidden = not v end },
         { kind = "toggle", live = "pins", label = "未接取任务图钉", get = function() return not H.dg().mapQuestHidden end, set = function(v) H.dg().mapQuestHidden = not v end },
@@ -5202,8 +6170,8 @@ P.mapsDungeon = function(pf, w)
         { kind = "stepper", live = "route", label = "序号大小", min = 14, max = 34, step = 4, get = function() return H.dg().mapNoSize or 20 end, set = function(v) H.dg().mapNoSize = v end },
         { kind = "select", live = "route", label = "路线精度（性能向）", options = { { "4", "低" }, { "2", "中" }, { "1", "高" } }, get = function() local v = tonumber(H.dg().mapStep); if v ~= 4 and v ~= 2 and v ~= 1 then v = 2 end return tostring(v) end, set = function(v) H.dg().mapStep = tonumber(v) or 2 end },
     }
-    local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = pinRows }, mapW + GAP)
-    local yRoute = H.section(pf, yPin, rightW, { title = "路线设置", single = true, rows = routeRows }, mapW + GAP)
+    local yPin = H.section(pf, y, rightW, { title = "图钉显示", single = true, rows = dsub(pinRows) }, mapW + GAP)
+    local yRoute = H.section(pf, yPin, rightW, { title = "路线设置", single = true, rows = dsub(routeRows) }, mapW + GAP)
     local cardH = (-yRoute) - 10
     local availH = cardH - 34
     local fitH = math.min(innerH, availH)
@@ -5215,7 +6183,7 @@ P.mapsDungeon = function(pf, w)
     if ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
         local holder = CreateFrame("Frame", nil, pf, "BackdropTemplate")
         holder:SetSize(mapW, cardH)
-        holder:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, y)
+        holder:SetPoint("TOPLEFT", pf, "TOPLEFT", 0, -2)
         if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
             ns.hui.SkinPopup(holder, 8, "both", ns.hui.layer.L2)
         end
@@ -5234,7 +6202,7 @@ P.mapsDungeon = function(pf, w)
         if H.drawSelf then H.drawSelf(inner, fitW, fitH) end
     end
     y = yRoute
-    y = H.section(pf, y, w, { title = "副本地图", cols = 3, rows = {
+    y = H.section(pf, y, w, { title = "外观与窗口", cols = 3, rows = dsub({
         { kind = "select", label = "大地图皮肤", options = { { "native", "原生" }, { "hui", "现代" }, { "auto", "自适应" } },
           get = function() return H.dg().mapSkin or "auto" end, set = function(v) H.dg().mapSkin = v end },
         { kind = "stepper", label = "大地图窗口缩放", min = 75, max = 150, step = 5, unit = "%",
@@ -5244,48 +6212,8 @@ P.mapsDungeon = function(pf, w)
         { kind = "toggle", label = "副本内自动打开迷你地图", get = function() return H.dg().autoMini ~= false end, set = function(v) H.dg().autoMini = v end },
         { kind = "toggle", label = "M 键打开副本地图", get = function() return H.dg().mKeyOpen ~= false end, set = function(v) H.dg().mKeyOpen = v; if ns.MapWindowModule and ns.MapWindowModule.ApplyMapKey then pcall(ns.MapWindowModule.ApplyMapKey) end end },
         { kind = "toggle", label = "关闭大地图时打开迷你窗口", get = function() return H.dg().closeToMini ~= false end, set = function(v) H.dg().closeToMini = v end },
-    } })
+    }) })
     return -y + 6
-end
-
-P.mapsPins = function(pf, w)
-    local y = -2
-    local function qc() local c = H.dg().mapQuestPinsCfg; if type(c) ~= "table" then c = {}; H.dg().mapQuestPinsCfg = c end; if type(c.scope) ~= "table" then c.scope = {} end; return c end
-    local function questOn() return H.dg().mapQuestPins ~= false end
-    local function setQuestOn(v)
-        H.dg().mapQuestPins = v and true or false
-        local M2 = ns.MapModule
-        if M2 then
-            if M2.SyncPins then pcall(M2.SyncPins) end
-            if M2.SyncWorldQuestPins then pcall(M2.SyncWorldQuestPins) end
-        end
-        if ns.MapWorldModule and ns.MapWorldModule.RefreshPins then pcall(ns.MapWorldModule.RefreshPins) end
-        if ns.ExploreMapRefresh then pcall(ns.ExploreMapRefresh) end
-        if ns.SyncQuestPinIcon then pcall(ns.SyncQuestPinIcon) end
-        if H.rebuildCurrentTab then pcall(H.rebuildCurrentTab) end
-    end
-    local function dsub(rows)
-        local on = questOn()
-        for _, r in ipairs(rows) do r.dim = not on end
-        return rows
-    end
-    y = H.section(pf, y, w, { title = "任务图钉", cols = 3, rows = {
-        { kind = "toggle", full = true, label = "启用任务图钉", help = "总开关：关闭后，副本地图与大地图上的任务图钉一律不再显示（下面的细节设置保留，重新打开即恢复）", get = questOn, set = setQuestOn },
-    } })
-    y = H.section(pf, y, w, { title = "显示", cols = 3, rows = dsub({
-        { kind = "stepper", label = "图钉大小", min = 12, max = 48, step = 2, get = function() return qc().size or 18 end, set = function(v) qc().size = v end },
-        { kind = "toggle", label = "世界地图显示", get = function() return qc().world == true end, set = function(v) qc().world = v end },
-        { kind = "select", label = "地图图钉层级", options = { { "above", "Questie 之上" }, { "below", "Questie 之下" } }, get = function() return qc().layer or "above" end, set = function(v) qc().layer = v end },
-    }) })
-    y = H.section(pf, y, w, { title = "显示范围", cols = 3, rows = dsub({
-        { kind = "toggle", label = "不显示无法接取的任务", get = function() return qc().scope.take == true end, set = function(v) qc().scope.take = v end },
-        { kind = "toggle", label = "按等级能接的", get = function() return qc().scope.lv ~= false end, set = function(v) qc().scope.lv = v end },
-        { kind = "toggle", label = "当前推荐副本", get = function() return qc().scope.reco ~= false end, set = function(v) qc().scope.reco = v end },
-        { kind = "toggle", label = "可进入的副本", get = function() return qc().scope.enter ~= false end, set = function(v) qc().scope.enter = v end },
-        { kind = "toggle", label = "全部任务", get = function() return qc().scope.all == true end, set = function(v) qc().scope.all = v end },
-        { kind = "toggle", label = "任务难度灰色不显示", get = function() return qc().scope.grey ~= false end, set = function(v) qc().scope.grey = v end },
-    }) })
-    return -y
 end
 
 P.reminders2 = function(pf, w)
@@ -5378,7 +6306,7 @@ function H.bagCardPreview(pf, x, y, w)
         ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L1, "both", true, 1)
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        card:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         card:SetBackdropBorderColor(1, 1, 1, 0.12)
     end
     if not BC then
@@ -5407,7 +6335,7 @@ function H.bagCardPreview(pf, x, y, w)
         ns.hui.BuildRoundedBG(chip, 10, { 0.16, 0.42, 0.24, 1 }, "both", true, 1)
     else
         chip:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        chip:SetBackdropColor(0.16, 0.42, 0.24, 1)
+        chip:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.16, 0.42, 0.24, 1))
     end
     local ct = H.fs(chip, 12, { 1, 1, 1 })
     ct:SetPoint("CENTER")
@@ -5454,7 +6382,7 @@ P.bagCleanup = function(pf, w)
     local disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetAllPoints()
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     local ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
     ring:SetSize(52, 52)
@@ -5469,7 +6397,7 @@ P.bagCleanup = function(pf, w)
     local bd = badge:CreateTexture(nil, "BACKGROUND")
     bd:SetAllPoints()
     bd:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    bd:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    bd:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     local num = H.fs(badge, 12, { 1, 1, 1 })
     num:SetPoint("CENTER")
     num:SetFont(ns.FONT or FONT, 11, "OUTLINE")
@@ -5591,7 +6519,7 @@ function H.remCard(parent, it, w, y, x)
         ns.hui.BuildRoundedBG(c, 8, ns.hui.layer.L1, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.10, 0.11, 0.13, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
     end
     local ic = CreateFrame("Frame", nil, c)
     ic:SetSize(32, 32)
@@ -5599,7 +6527,7 @@ function H.remCard(parent, it, w, y, x)
     local bg = ic:CreateTexture(nil, "ARTWORK")
     bg:SetAllPoints()
     local col = it.color or { 0.8, 0.65, 0.3 }
-    bg:SetColorTexture(col[1], col[2], col[3], 0.95)
+    bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 0.95))
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bg) end
     local ch = H.fs(ic, 15, { 0, 0, 0 })
     ch:SetPoint("CENTER")
@@ -5626,10 +6554,10 @@ function H.remAlpha(c, on)
     if c.__st then
         if on then
             c.__st:SetText("已开启")
-            c.__st:SetTextColor(0.55, 0.80, 0.55)
+            c.__st:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.80, 0.55))
         else
             c.__st:SetText("已关闭")
-            c.__st:SetTextColor(0.90, 0.55, 0.50)
+            c.__st:SetTextColor(_G.DF_NS.VisualComp.RGB(0.90, 0.55, 0.50))
         end
     end
 end
@@ -5645,7 +6573,7 @@ function H.remPanel(pf, x, y, w, title, items, cards)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L2)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        panel:SetBackdropColor(0.09, 0.10, 0.12, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.09, 0.10, 0.12, 0.98))
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     local t = H.fs(panel, 14, { 0.95, 0.96, 0.98 })
@@ -5673,7 +6601,7 @@ function H.remPanel(pf, x, y, w, title, items, cards)
         local bg = ic:CreateTexture(nil, "ARTWORK")
         bg:SetAllPoints()
         local col = it.color or { 0.8, 0.65, 0.3 }
-        bg:SetColorTexture(col[1], col[2], col[3], 0.95)
+        bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 0.95))
         if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(bg) end
         local ch = H.fs(ic, 14, { 0, 0, 0 })
         ch:SetPoint("CENTER")
@@ -5767,7 +6695,7 @@ function H.remItemInline(parent, it, w, y)
         ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
     end
     local ibg = c:CreateTexture(nil, "ARTWORK")
     ibg:SetSize(iconSz, iconSz)
@@ -5790,14 +6718,14 @@ function H.remItemInline(parent, it, w, y)
         ibg:SetTexture(it.discTex)
         ibg:SetTexCoord(0, 1, 0, 1)
         local dc = it.discCol
-        if dc then ibg:SetVertexColor(dc[1], dc[2], dc[3], dc[4] or 1) end
+        if dc then ibg:SetVertexColor(_G.DF_NS.VisualComp.RGB(dc[1], dc[2], dc[3], dc[4] or 1)) end
         if it.sym then
             local sym = c:CreateTexture(nil, "OVERLAY")
             sym:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -6)
             sym:SetSize(iconSz, iconSz)
             sym:SetTexture(it.sym)
             local sc = it.symCol
-            if sc then sym:SetVertexColor(sc[1], sc[2], sc[3]) end
+            if sc then sym:SetVertexColor(_G.DF_NS.VisualComp.RGB(sc[1], sc[2], sc[3])) end
         end
     elseif iconTex then
         ibg:SetTexture(iconTex)
@@ -5809,7 +6737,7 @@ function H.remItemInline(parent, it, w, y)
             ibg:SetTexCoord(0.07, 0.93, 0.07, 0.93)
         else
             local col = it.color or { 0.8, 0.65, 0.3 }
-            ibg:SetColorTexture(col[1], col[2], col[3], 0.95)
+            ibg:SetColorTexture(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 0.95))
             local ch = H.fs(c, 14, { 0, 0, 0 })
             ch:SetPoint("CENTER", c, "TOPLEFT", 8 + iconSz / 2, -6 - iconSz / 2)
             ch:SetText(it.short or "")
@@ -5836,7 +6764,7 @@ function H.remItemInline(parent, it, w, y)
             bt:SetSize(54, 22)
             bt:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", bx, 6)
             local f = bt:GetFontString()
-            if f then f:SetFont(FONT, 12, ""); f:SetText(label); f:SetTextColor(0.85, 0.85, 0.85) end
+            if f then f:SetFont(FONT, 12, ""); f:SetText(label); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.85, 0.85)) end
             bx = bx - 58
         end
     end
@@ -5851,7 +6779,7 @@ function H.instCard(parent, w, y, withBoss)
         ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
     end
     local snap
     if ns.InstanceTrack and ns.InstanceTrack.Snapshot then
@@ -5920,11 +6848,11 @@ function H.instCard(parent, w, y, withBoss)
     rBig:SetPoint("TOPLEFT", rLab, "BOTTOMLEFT", 0, -1)
     rBig:SetText(tostring(hc) .. "/" .. tostring(hl))
     if hc > hl then
-        rBig:SetTextColor(0.90, 0.32, 0.30)
+        rBig:SetTextColor(_G.DF_NS.VisualComp.RGB(0.90, 0.32, 0.30))
     elseif hc == hl then
-        rBig:SetTextColor(1.00, 0.62, 0.20)
+        rBig:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.62, 0.20))
     else
-        rBig:SetTextColor(0.85, 0.72, 0.36)
+        rBig:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.72, 0.36))
     end
     local rCd = H.fs(c, 12, C.dim)
     rCd:SetPoint("TOPLEFT", rBig, "BOTTOMLEFT", 0, -3)
@@ -5946,14 +6874,14 @@ function H.targetCard(parent, w, y)
         ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+        c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
     end
     local por = CreateFrame("Frame", nil, c)
     por:SetSize(32, 32)
     por:SetPoint("TOPLEFT", c, "TOPLEFT", 10, -10)
     local pbg = por:CreateTexture(nil, "BACKGROUND")
     pbg:SetAllPoints()
-    pbg:SetColorTexture(0.05, 0.06, 0.08, 1)
+    pbg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.05, 0.06, 0.08, 1))
     local ptex = por:CreateTexture(nil, "ARTWORK")
     ptex:SetPoint("TOPLEFT", por, "TOPLEFT", 2, -2)
     ptex:SetPoint("BOTTOMRIGHT", por, "BOTTOMRIGHT", -2, 2)
@@ -5979,7 +6907,7 @@ function H.targetCard(parent, w, y)
         ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
     else
         box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        box:SetBackdropColor(0.06, 0.07, 0.09, 1)
+        box:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 1))
     end
     local bt = H.fs(box, 12, { 0.85, 0.85, 0.85 })
     bt:SetPoint("LEFT", box, "LEFT", 8, 0)
@@ -5999,7 +6927,7 @@ function H.newInstBox(parent, x, y, w)
         ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        b:SetBackdropColor(0.10, 0.11, 0.13, 0.98)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
     local zone = (GetRealZoneText and GetRealZoneText()) or "当前副本"
     local icon = b:CreateTexture(nil, "ARTWORK")
@@ -6018,7 +6946,7 @@ function H.newInstBox(parent, x, y, w)
         bt:SetSize(l[2], 22)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", bx, -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(0.85, 0.75, 0.45) end
+        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.85, 0.75, 0.45)) end
         bx = bx + l[2] + 6
     end
     return b, 64
@@ -6032,7 +6960,7 @@ function H.realBox(parent, x, y, w)
         ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        b:SetBackdropColor(0.10, 0.11, 0.13, 0.98)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
@@ -6050,7 +6978,7 @@ function H.realBox(parent, x, y, w)
         bt:SetSize(76, 22)
         bt:SetPoint("TOPLEFT", b, "TOPLEFT", l[2], -30)
         local f = bt:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(0.80, 0.80, 0.80) end
+        if f then f:SetFont(FONT, 12, ""); f:SetText(l[1]); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.80, 0.80, 0.80)) end
     end
     return b, 64
 end
@@ -6063,7 +6991,7 @@ function H.toastBar(parent, x, y, text, on)
         ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        b:SetBackdropColor(0.12, 0.10, 0.06, 0.95)
+        b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.12, 0.10, 0.06, 0.95))
     end
     local acc = { 0.85, 0.72, 0.36 }
     if ns.hui and ns.hui.ACCENT then acc = ns.hui.ACCENT end
@@ -6097,7 +7025,7 @@ function H.renderLiveTodo(pf, x, y, w)
     local disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetAllPoints()
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     local ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
     ring:SetSize(orbW + 8, orbW + 8)
@@ -6112,7 +7040,7 @@ function H.renderLiveTodo(pf, x, y, w)
     local bd = badge:CreateTexture(nil, "BACKGROUND")
     bd:SetAllPoints()
     bd:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    bd:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    bd:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     local num = H.fs(badge, 12, { 1, 1, 1 })
     num:SetPoint("CENTER")
     num:SetFont(ns.FONT or FONT, 11, "OUTLINE")
@@ -6124,7 +7052,7 @@ function H.renderLiveTodo(pf, x, y, w)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-        panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
     end
     local zone = (GetZoneText and GetZoneText()) or "当前地图"
     if zone == "" then zone = "当前地图" end
@@ -6162,7 +7090,7 @@ function H.renderLiveTodo(pf, x, y, w)
                     ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
                 else
                     c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
-                    c:SetBackdropColor(0.11, 0.12, 0.14, 1)
+                    c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
                 end
                 local ibg = c:CreateTexture(nil, "ARTWORK")
                 ibg:SetSize(iconSz, iconSz)
@@ -6251,7 +7179,7 @@ function H.bossEmbed(host, w, icon, yBase)
         av:SetPoint("TOPLEFT", host, "TOPLEFT", startX + col * (cell + gap), avY - row * rowStep)
         local ring = av:CreateTexture(nil, "BACKGROUND")
         ring:SetAllPoints()
-        ring:SetColorTexture(0x46 / 255, 0xbf / 255, 0x72 / 255, 0.5)
+        ring:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x46 / 255, 0xbf / 255, 0x72 / 255, 0.5))
         if ns.ZoneOrb and ns.ZoneOrb.BossRoundMask then pcall(ns.ZoneOrb.BossRoundMask, ring)
         elseif ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(ring) end
         local face = av:CreateTexture(nil, "ARTWORK")
@@ -6273,7 +7201,7 @@ function H.bossEmbed(host, w, icon, yBase)
             x:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CrossMark")
             x:SetPoint("CENTER", av, "CENTER", 0, 0)
             x:SetSize(math.max(cell - 4, 12), math.max(cell - 4, 12))
-            x:SetVertexColor(0.95, 0.15, 0.15)
+            x:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.15, 0.15))
         end
     end
     local gridH = rows * rowStep - gap
@@ -6303,7 +7231,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
     local disc = orb:CreateTexture(nil, "BACKGROUND")
     disc:SetAllPoints()
     disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    disc:SetVertexColor(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+    disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     local ring = orb:CreateTexture(nil, "BORDER")
     ring:SetPoint("CENTER", orb, "CENTER", 0, 0)
     ring:SetSize(orbW + 8, orbW + 8)
@@ -6318,7 +7246,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
     local bd = badge:CreateTexture(nil, "BACKGROUND")
     bd:SetAllPoints()
     bd:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
-    bd:SetVertexColor(0x7F / 255, 0x1F / 255, 0x1F / 255, 1)
+    bd:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x7F / 255, 0x1F / 255, 0x1F / 255, 1))
     local num = H.fs(badge, 12, { 1, 1, 1 })
     num:SetPoint("CENTER")
     num:SetFont(ns.FONT or FONT, 11, "OUTLINE")
@@ -6331,7 +7259,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        panel:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
     end
     local zone = (GetZoneText and GetZoneText()) or ""
@@ -6344,14 +7272,14 @@ function H.remDrawer(pf, x, y, w, items, cards)
         tx:SetTexture(path)
         tx:SetSize(sz, sz)
         tx:SetPoint("TOPRIGHT", panel, "TOPRIGHT", xoff, -8)
-        tx:SetVertexColor(0.72, 0.74, 0.78)
+        tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78))
     end
     hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close", -10, 18)
     hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings", -48, 16)
     hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga", -66, 16)
     for i = 1, 3 do
         local bar = panel:CreateTexture(nil, "ARTWORK")
-        bar:SetColorTexture(0.72, 0.74, 0.78, 1)
+        bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78, 1))
         bar:SetSize(11, 1.6)
         bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -28, -7 - (i - 1) * 4)
     end
@@ -6394,7 +7322,7 @@ function H.remDrawer(pf, x, y, w, items, cards)
         b:SetSize(76, 24)
         b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", bx, 8)
         local f = b:GetFontString()
-        if f then f:SetFont(FONT, 12, ""); f:SetTextColor(0.8, 0.8, 0.8); f:SetText(lb) end
+        if f then f:SetFont(FONT, 12, ""); f:SetTextColor(_G.DF_NS.VisualComp.RGB(0.8, 0.8, 0.8)); f:SetText(lb) end
         bx = bx + 82
     end
     return total
@@ -6461,18 +7389,19 @@ H.addPage("常规", "general", "常规", "界面缩放、快捷按钮栏与入�
 H.addPage("常规", "quickbar", "快捷栏", "快捷按钮栏与主界面入口标签页。", {
     { name = "快捷栏", build = P.generalQuick },
 })
-H.addPage("常规", "appearance", "外观", "主界面共用的主题色与图标描边。", {
-    { name = "主题", build = P.appearanceTheme, preview = "theme" },
+H.addPage("常规", "appearance", "外观", Skin and "切换手册皮肤，调整主题色、图标描边与画面补偿。" or "主界面共用的主题色、图标描边与画面补偿。", {
+    { name = "主题", build = P.appearanceTheme, preview = not Skin and "theme" },
     { name = "图标描边", build = P.appearanceRing, preview = "ring" },
     { name = "卡片对齐", build = P.appearanceCalib },
+    { name = "画面补偿", build = P.appearanceComp },
 })
-H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "职业", build = P.enhanceBook }, { name = "传承", build = P.enhanceLegacy }, { name = "地图", build = P.enhanceMap }, { name = "拍卖·专业", build = P.enhanceAH }, { name = "背包", build = P.enhanceBag } })
+H.addPage("功能", "enhance", "原生界面增强", "在暴雪原生界面上叠加的手册功能。", { { name = "职业", build = P.enhanceBook }, { name = "传承", build = P.enhanceLegacy }, { name = "拍卖·专业", build = P.enhanceAH }, { name = "背包", build = P.enhanceBag } })
 H.addPage("功能", "tooltip", "提示框", "鼠标指向物品时，提示框里额外显示哪些信息。分专业 / 装备 / 板条箱·工匠文书 / 其他四组。", { { name = "专业", build = P.tooltipProf }, { name = "装备", build = P.tooltipGear }, { name = "板条箱 · 工匠文书", build = P.tooltipCrate }, { name = "其他", build = P.tooltipOther }, { name = "任务", build = P.tooltipQuest }, { name = "拍卖行", build = P.tooltipAH } })
 H.addPage("功能", "modules", "模块加载", "各子模块（子插件）的加载开关，需重载界面生效。", { { name = "模块", build = P.modules } })
 H.addPage("功能", "globalsearch", "全局搜索", "顶部常驻全局搜索条与搜索入口的开关。", { { name = "全局搜索", build = P.globalsearch } })
-H.addPage("地图", "maps", "地图与标记", "副本地图与图钉，分开设置。", {
+H.addPage("地图", "maps", "地图与标记", "副本地图与世界地图（任务图钉并入世界地图）。", {
     { name = "副本地图", build = P.mapsDungeon },
-    { name = "图钉", build = P.mapsPins },
+    { name = "世界地图", build = P.mapsWorld },
 })
 H.addPage("地图", "reminders", "地图待办提醒", "左侧为待办窗口的真实预览，右侧为对应开关，关闭项整行变暗。", {
     { name = "探索", build = function(pf, w) return H.reminderTab(pf, w, H.REM.explore, "待办 · 探索") end },
@@ -6567,34 +7496,53 @@ function H.ensureFrame(page, ti)
     return pf
 end
 
-function H.renderTabs(page)
-    for _, b in ipairs(tabButtons) do b:Hide() end
-    tabButtons = {}
+function H.renderTabs(page, layoutOnly)
+    if not layoutOnly then
+        for _, b in ipairs(tabButtons) do b:Hide() end
+    end
+    if not Skin then tabButtons = {} end
+    local native = Skin and Skin.IsActive()
     if #page.tabs <= 1 then return end
     local x = 0
     for i, t in ipairs(page.tabs) do
-        local bt = ns.CreateButton(tabBar)
+        local bt = tabButtons[i]
+        if not bt then
+            bt = ns.CreateButton(tabBar)
+            if Skin then Skin.Register(bt, "tab", {tabRow = true}) end
+            bt:SetScript("OnClick", function() ping(); SW.SelectTab(i) end)
+            tabButtons[i] = bt
+        end
         local fs = bt.GetFontString and bt:GetFontString()
         local tw = 72
         if fs then
-            fs:SetFont(FONT, 14, "")
+            fs:SetFont(native and Skin.TabFont() or FONT, native and 13 or 14, "")
             fs:SetText(t.name)
             local sw = tonumber(fs:GetStringWidth()) or 40
-            tw = math.max(72, sw + 30)
+            tw = native and math.max(68, math.ceil(sw) + 28) or math.max(72, sw + 30)
         end
         bt:SetSize(tw, 26)
+        bt:ClearAllPoints()
         bt:SetPoint("TOPLEFT", tabBar, "TOPLEFT", x, 0)
-        bt:SetScript("OnClick", function() ping(); SW.SelectTab(i) end)
+        bt:Show()
         if ns.hui and ns.hui.SetButtonSelected then
             ns.hui.SetButtonSelected(bt, i == currentTab, "tab")
         end
-        tabButtons[#tabButtons + 1] = bt
-        x = x + tw + 8
+        if native then Skin.Refresh(bt) end
+        x = x + tw + (native and 4 or 8)
     end
+end
+
+function H.closeOverlays()
+    if not (Skin and Skin.IsActive()) then return end
+    ns.hui.HideHandbookMenu(win)
+    H.closeQuickPicker()
+    H.hideDrop()
+    H.closeSeeAll()
 end
 
 function SW.SelectTab(ti)
     if not currentPage or not currentPage.tabs[ti] then return end
+    H.closeOverlays()
     currentTab = ti
     SW.currentTab = ti
     if H.detachMiniMap then H.detachMiniMap() end
@@ -6603,6 +7551,7 @@ function SW.SelectTab(ti)
         if f:GetParent() == contentChild then f:Hide() end
     end
     local pf = H.ensureFrame(currentPage, ti)
+    if Skin then H.layoutSettings(pf,Skin.IsActive()) end
     pf:Show()
     if pf.__enhPaint then pcall(pf.__enhPaint) end
     if pf.__tips then
@@ -6622,7 +7571,7 @@ function SW.SelectTab(ti)
     if SW.curKey == "maps" and currentTab == 1 and SW.mapHolder and ns.MapWindowModule and ns.MapWindowModule.RenderPreview then
         local ih = SW.mapHolder
         C_Timer.After(0.05, function()
-            if ih and ih:IsShown() then
+            if currentTab == 1 and SW.curKey == "maps" and ih and ih:IsShown() then
                 pcall(ns.MapWindowModule.RenderPreview, ih, "shapers_terrace", ih:GetWidth() or 700, ih:GetHeight() or 268)
                 if H.drawSelf then H.drawSelf(ih, ih:GetWidth() or 700, ih:GetHeight() or 268) end
             end
@@ -6635,13 +7584,16 @@ end
 local navSel
 
 local function setActiveNav(key)
+    local native = Skin and Skin.IsActive()
     for k, b in pairs(navButtons) do
-        if b.fs then
-            if k == key then b.fs:SetTextColor(1, 1, 1) else b.fs:SetTextColor(C.nav[1], C.nav[2], C.nav[3]) end
+        if Skin then Skin.Select(b, k == key) end
+        if b.fs and not native then
+            if k == key then b.fs:SetTextColor(1, 1, 1)
+            else b.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C.nav[1], C.nav[2], C.nav[3])) end
         end
     end
     local sel = navButtons[key]
-    if sel and navSel then
+    if sel and navSel and not native then
         navSel:ClearAllPoints()
         navSel:SetPoint("TOPLEFT", sel, "TOPLEFT", 0, 0)
         navSel:SetSize(sel:GetWidth(), sel:GetHeight())
@@ -6671,7 +7623,13 @@ local function buildNav()
         if not groups[p.group] then groups[p.group] = {}; order[#order + 1] = p.group end
         table.insert(groups[p.group], p)
     end
-    navSel = ns.CreateButton(sidebar)
+    if Skin then
+        navSel = CreateFrame("Button", nil, sidebar, "BackdropTemplate")
+        navSel.__dfSkinIgnore = true
+        ns.hui.SkinButton(navSel)
+    else
+        navSel = ns.CreateButton(sidebar)
+    end
     navSel:SetSize(LEFT_W - 20, 26)
     navSel:EnableMouse(false)
     if navSel.SetFrameLevel then navSel:SetFrameLevel(1) end
@@ -6691,12 +7649,50 @@ local function buildNav()
             fs:SetPoint("LEFT", bt, "LEFT", 12, 0)
             fs:SetText(p.title)
             bt.fs = fs
+            if Skin then Skin.Register(bt, "nav", {caption = fs}) end
             bt:SetScript("OnClick", function() ping(); SW.Select(p.key) end)
             navButtons[p.key] = bt
             y = y - 27
         end
         y = y - 4
     end
+end
+
+local function nativeScrollBar(view,all)
+    local bar = CreateFrame("Slider", nil, all and H.seeFrame or win)
+    bar:SetOrientation("VERTICAL")
+    bar:SetPoint("TOPLEFT", view, "TOPRIGHT", 1, -4)
+    bar:SetPoint("BOTTOMLEFT", view, "BOTTOMRIGHT", 1, 4)
+    bar:SetWidth(9)
+    bar:SetThumbTexture("Interface\\Buttons\\WHITE8X8")
+    bar:GetThumbTexture():SetSize(8, 32)
+    bar:SetValueStep(1)
+    bar:Hide()
+    Skin.Register(bar, "scroll")
+    local syncing
+    local function sync()
+        local limit = view:GetVerticalScrollRange() or 0
+        if limit <= 0 or not Skin.IsActive() or H.seeFrame:IsShown() ~= all then bar:Hide(); return end
+        syncing = true
+        bar:SetMinMaxValues(0, limit)
+        bar:SetValue(view:GetVerticalScroll())
+        syncing = nil
+        bar:Show()
+    end
+    bar:SetScript("OnValueChanged", function(_, value)
+        if not syncing and bar:IsShown() then view:SetVerticalScroll(value) end
+    end)
+    view:HookScript("OnVerticalScroll", function()
+        if bar:IsShown() and not syncing then
+            syncing = true
+            bar:SetValue(view:GetVerticalScroll())
+            syncing = nil
+        end
+    end)
+    view:HookScript("OnScrollRangeChanged", sync)
+    H.seeFrame:HookScript("OnShow", sync)
+    H.seeFrame:HookScript("OnHide", sync)
+    return sync
 end
 
 local function buildWindow()
@@ -6714,9 +7710,10 @@ local function buildWindow()
     win:Hide()
     if not win.__escReg then
         win.__escReg = true
-        tinsert(UISpecialFrames, "DungeonsForeverSettingsFrame")
+        ns.RegisterSpecialFrame("DungeonsForeverSettingsFrame")
     end
     win:SetScript("OnHide", function()
+        H.closeOverlays()
         if H.detachMiniMap then H.detachMiniMap() end
         if SW.selfMark then SW.selfMark:Hide() end
         if ns.MapWindowModule and ns.MapWindowModule.EndRenderPreview then
@@ -6736,7 +7733,7 @@ local function buildWindow()
         if ns.hui.SkinShadow then ns.hui.SkinShadow(win) end
     else
         win:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        win:SetBackdropColor(0.08, 0.09, 0.11, 0.98)
+        win:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         win:SetBackdropBorderColor(1, 1, 1, 0.10)
     end
 
@@ -6767,7 +7764,7 @@ local function buildWindow()
     H.pageMasterLabel:SetPoint("LEFT", H.pageMaster, "LEFT", 0, 0)
     H.pageMasterTog = CreateFrame("CheckButton", nil, H.pageMaster)
     H.pageMasterTog:SetSize(40, 20)
-    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(H.pageMasterTog, 36, 20) end
+    if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(H.pageMasterTog, 36, 20, { keepPill = true }) end
     H.pageMasterTog:SetPoint("LEFT", H.pageMasterLabel, "RIGHT", 10, 0)
     H.pageMasterTog:SetScript("OnClick", function(self)
         local m = currentPage and H.PAGE_MASTERS[currentPage.key]
@@ -6794,7 +7791,7 @@ local function buildWindow()
     searchBox:SetAutoFocus(false)
     searchBox:SetFont(FONT, 14, "")
     searchBox:SetTextInsets(11, 10, 0, 0)
-    searchBox:SetTextColor(C.txt[1], C.txt[2], C.txt[3])
+    searchBox:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
     if ns.hui and ns.hui.BuildRoundedBG then
         ns.hui.BuildRoundedBG(searchBox, 8, (ns.hui.layer and ns.hui.layer.L2) or { 0.10, 0.12, 0.15, 0.95 }, "both", false)
     end
@@ -6813,6 +7810,8 @@ local function buildWindow()
     searchBox:SetScript("OnEscapePressed", function(self)
         if H.dropShown() then
             H.hideDrop()
+        elseif Skin and Skin.IsActive() and H.seeFrame:IsShown() then
+            H.closeSeeAll()
         else
             self:SetText("")
             self:ClearFocus()
@@ -6886,12 +7885,13 @@ local function buildWindow()
         bt:SetSize(w, 24)
         bt:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", x, 14)
         local fs = bt:GetFontString()
-        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(text); if color then fs:SetTextColor(color[1], color[2], color[3]) end end
+        if fs then fs:SetFont(FONT, 14, ""); fs:SetText(text); if color then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end
         if color then
             bt.__huiKeepTextColor = true
-            bt:HookScript("OnEnter", function() if fs then fs:SetTextColor(color[1], color[2], color[3]) end end)
-            bt:HookScript("OnLeave", function() if fs then fs:SetTextColor(color[1], color[2], color[3]) end end)
+            bt:HookScript("OnEnter", function() if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end)
+            bt:HookScript("OnLeave", function() if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(color[1], color[2], color[3])) end end)
         end
+        if Skin then Skin.Register(bt,"action",{size = 13}) end
         bt:SetScript("OnClick", function() ping(); onClick() end)
         return bt
     end
@@ -6900,6 +7900,98 @@ local function buildWindow()
     footBtn("重置全部设置", 110, -206, function() if H.confirmResetAll then H.confirmResetAll() end end, {0.95, 0.36, 0.36})
 
     buildNav()
+    if Skin then
+        Skin.settings = win
+        Skin.Register(win, "window")
+        Skin.Register(brand, "title", {size = 14})
+        Skin.Register(titleFS, "title", {size = 16})
+        Skin.Register(tabBar, "divider", {extend = 10})
+        Skin.Register(close, "close")
+        Skin.Suppress(close, cx)
+        Skin.Register(searchBox, "search", { edit = searchBox })
+        local glass = shHolderFrame:CreateTexture(nil, "ARTWORK")
+        glass:SetPoint("LEFT", shHolderFrame, "LEFT", 9, 0)
+        glass:SetSize(14, 14)
+        local atlasInfo = C_Texture and C_Texture.GetAtlasInfo
+        local withGlass = atlasInfo and atlasInfo("common-search-magnifyingglass") ~= nil
+        if withGlass then glass:SetAtlas("common-search-magnifyingglass", false) end
+        local stone = win:CreateTexture(nil, "BACKGROUND", nil, -4)
+        stone:SetPoint("TOPLEFT", win, "TOPLEFT", 5, -23)
+        stone:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", -1, 0)
+        if atlasInfo and atlasInfo("UI-Background-Rock-Brown") then
+            stone:SetAtlas("UI-Background-Rock-Brown", false)
+            stone:SetDesaturated(true)
+        else
+            stone:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.08, 0.08, 0.08, 1))
+        end
+        stone:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.43, 0.43, 0.41))
+        stone:SetAlpha(0.62)
+        local emblem = win:CreateTexture(nil, "ARTWORK")
+        emblem:SetPoint("TOPLEFT", win, "TOPLEFT", 15, -25)
+        emblem:SetSize(22, 22)
+        emblem:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp")
+        local syncBar = nativeScrollBar(contentScroll,false)
+        local syncResults = nativeScrollBar(H.seeScroll,true)
+        local function applyLook()
+            local native = Skin.IsActive()
+            H.layoutGen = (H.layoutGen or 0) + 1
+            brand:ClearAllPoints()
+            bs:ClearAllPoints()
+            close:ClearAllPoints()
+            if native then
+                brand:SetPoint("CENTER", win, "TOP", 0, -11)
+                bs:SetPoint("LEFT", emblem, "RIGHT", 8, 0)
+                close:SetSize(28, 28)
+                close:SetPoint("TOPRIGHT", win, "TOPRIGHT", 0, 3)
+            else
+                brand:SetPoint("TOPLEFT", win, "TOPLEFT", 18, -14)
+                bs:SetPoint("TOPLEFT", brand, "BOTTOMLEFT", 0, -2)
+                close:SetSize(30, 30)
+                close:SetPoint("TOPRIGHT", win, "TOPRIGHT", -8, -8)
+            end
+            brand:SetDrawLayer("OVERLAY", native and 4 or 0)
+            tabBar:SetHeight(native and 26 or 28)
+            tabBar:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 20, native and -63 or -62)
+            titleFS:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W + 20, native and -24 or -14)
+            subFS:SetPoint("TOPLEFT", titleFS, "BOTTOMLEFT", 0, native and -3 or -4)
+            if native then
+                vline:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.68,0.61,0.5,0.35))
+                footLine:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.68,0.61,0.5,0.35))
+            else
+                H.divc(vline)
+                H.divc(footLine)
+            end
+            vline:SetPoint("TOPLEFT", win, "TOPLEFT", LEFT_W, native and -22 or -12)
+            searchBox:SetSize(native and 284 or 260, native and 22 or 24)
+            searchBox:SetPoint("TOPRIGHT", win, "TOPRIGHT", native and -18 or -50, native and -22 or -14)
+            searchBox:SetTextInsets(native and withGlass and 28 or 11, 10, 0, 0)
+            searchHolder:SetPoint("LEFT", shHolderFrame, "LEFT", native and withGlass and 28 or 12, 0)
+            stone:SetShown(native)
+            emblem:SetShown(native)
+            glass:SetShown(native and withGlass)
+            if currentPage then
+                local pf = tabFrames[currentPage.key .. "#" .. currentTab]
+                if pf then
+                    local offset = contentScroll:GetVerticalScroll()
+                    H.layoutSettings(pf,native)
+                    contentChild:SetHeight(pf:GetHeight())
+                    local limit = math.max(0,pf:GetHeight()-contentScroll:GetHeight())
+                    contentScroll:SetVerticalScroll(math.min(offset,limit))
+                end
+                H.renderTabs(currentPage, true)
+                setActiveNav(currentPage.key)
+            end
+            H.fitResultHeader(native)
+            for _,row in ipairs(H.dropRows) do H.fitResult(row,native) end
+            for _,row in ipairs(H.seeRows) do H.fitResult(row,native) end
+            H.paintLit()
+            syncBar()
+            syncResults()
+        end
+        Skin.OnChange(applyLook)
+        ns.hui.OnThemeChange(refreshAppearance)
+        if Skin.IsActive() then applyLook() else stone:Hide(); glass:Hide(); emblem:Hide() end
+    end
     SW.Select("general")
 end
 

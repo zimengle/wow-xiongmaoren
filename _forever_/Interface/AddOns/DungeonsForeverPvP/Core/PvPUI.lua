@@ -516,7 +516,8 @@ function PV.NewCard(parent)
     f:SetSize(PV.CARD_W, PV.CARD_H)
     local layer = ns.hui and ns.hui.layer
     if ns.hui and ns.hui.BuildRoundedBG and layer then
-        ns.hui.BuildRoundedBG(f, 6, layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(f, 6, layer.L2, "both", true, 1)
+        if ns.ForeverSkin then ns.ForeverSkin.Card(f,base,border,nil,true) end
     else
         f.edge = f:CreateTexture(nil, "BACKGROUND")
         f.edge:SetAllPoints(f)
@@ -524,7 +525,7 @@ function PV.NewCard(parent)
         f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
         f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
         f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-        f.bg:SetColorTexture(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+        f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
     end
     local it = f:CreateTexture(nil, "ARTWORK")
     it:SetSize(PV.CARD_ICON, PV.CARD_ICON)
@@ -562,6 +563,8 @@ function PV.NewCard(parent)
         if Host.DG and Host.DG.ItemShiftClick then Host.DG.ItemShiftClick({ __it = it }, button) end
     end)
     ForwardWheel(f)
+    if ns.ForeverSkin then ns.ForeverSkin.CardMouse(f,f.hover) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
     return f
 end
 
@@ -576,20 +579,66 @@ function PV.TakeChip(idx)
     return c
 end
 
+local function LayoutCardText(f, native)
+    local width = f.name.__pw or (PV.CARD_W - PV.CARD_TX - 7)
+    if native then
+        f.name:SetText(f.__title)
+        ns.ForeverSkin.FitLabel(f.name,width,14,12)
+        local reserved = 0
+        if f.cost:IsShown() then
+            local cost = math.min(width - 38, math.ceil(f.cost:GetStringWidth())+2)
+            f.cost:SetWidth(math.max(1,cost))
+            reserved = cost + 6
+        end
+        ns.ForeverSkin.FitLabel(f.meta,width-reserved,12,11)
+        f.__fit = true
+    else
+        if f.__fit then
+            local path, size, flags = f.name:GetFont()
+            if size ~= 14 then f.name:SetFont(path,14,flags or "") end
+            path, size, flags = f.meta:GetFont()
+            if size ~= 12 then f.meta:SetFont(path,12,flags or "") end
+            f.meta:SetWidth(0)
+            f.cost:SetWidth(0)
+            f.__fit = nil
+        end
+        f.name:SetText(Host.DG.FitText and Host.DG.FitText(f.__title,14,width) or f.__title)
+    end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if not (PV.built and ns.PageVisible(PV.page)) then return end
+        local function refresh(pool)
+            for _, f in ipairs(pool or {}) do
+                if f.__title and f:IsShown() then
+                    if native and f.__levelPending then
+                        PV.PaintCard(f, f.__id, true)
+                    else
+                        f.cost:SetWidth(0)
+                        LayoutCardText(f,native)
+                    end
+                end
+            end
+        end
+        refresh(PV.cards)
+        refresh(PV.eliteCards)
+        if PV.rankPop and PV.rankPop:IsShown() then refresh(PV.rankPop.cards) end
+        if PV.sealPop and PV.sealPop:IsShown() then refresh(PV.sealPop.cards) end
+    end)
+end
+
 function PV.PaintCard(f, id, showLvl)
     f.__id = id
+    f.__showLvl, f.__levelPending = showLvl, nil
     local nm, ok
     if Host.DG and Host.DG.ItemName then nm, ok = Host.DG.ItemName(id) end
-    local txt = (ok and nm) or format(L["物品 #%d"], id or 0)
-    if Host.DG and Host.DG.FitText then
-        txt = Host.DG.FitText(txt, 14, f.name.__pw or (PV.CARD_W - PV.CARD_TX - 7))
-    end
-    f.name:SetText(txt)
+    f.__title = (ok and nm) or format(L["物品 #%d"], id or 0)
     f.meta:SetText("")
     if ok then
         if Host.DG.QColor and Host.DG.QualOf then
             local qr, qg, qb = Host.DG.QColor(Host.DG.QualOf(id))
-            if qr then f.name:SetTextColor(qr, qg, qb) end
+            if qr then f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb)) end
         end
         if Host.DG and Host.DG.ItemMeta then
             local meta = Host.DG.ItemMeta(id)
@@ -608,7 +657,7 @@ function PV.PaintCard(f, id, showLvl)
             end
         end
     else
-        f.name:SetTextColor(Unpack(C_GREY))
+        f.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         if Host.DG and Host.DG.RequestItem then Host.DG.RequestItem(id) end
     end
     f.iconTex:SetTexture(ItemIcon(id))
@@ -701,7 +750,7 @@ function PV.RankTipLines(rank, id)
     return { { head, 1, 0.82, 0 } }
 end
 
-function PV.PaintCardCost(f)
+local function FillCardCost(f)
     if not f.cost then return end
     local spec = f.__cost
     if type(spec) ~= "table" then
@@ -743,6 +792,14 @@ function PV.PaintCardCost(f)
     end
     f.cost:SetText(txt)
     f.cost:Show()
+end
+
+function PV.PaintCardCost(f)
+    if not f.cost then return end
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    if native then f.cost:SetWidth(0) end
+    FillCardCost(f)
+    if f.__title then LayoutCardText(f,native) end
 end
 
 function PV.SetCardCost(tier, k, blueId)
@@ -828,12 +885,12 @@ local function MakeScrollBar(sc, ch, host)
     thumb:SetScript("OnEnter", function()
         local c5 = HUI and HUI.layer and HUI.layer.L5
         if not (tpr and c5) then return end
-        for _, t in ipairs(tpr) do t:SetVertexColor(c5[1], c5[2], c5[3]) end
+        for _, t in ipairs(tpr) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c5[1], c5[2], c5[3])) end
     end)
     thumb:SetScript("OnLeave", function()
         local c4 = HUI and HUI.layer and HUI.layer.L4
         if not (tpr and c4) then return end
-        for _, t in ipairs(tpr) do t:SetVertexColor(c4[1], c4[2], c4[3]) end
+        for _, t in ipairs(tpr) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c4[1], c4[2], c4[3])) end
     end)
     thumb:SetPoint("TOP", bar, "TOP", 0, -1)
     local function Update()
@@ -875,6 +932,7 @@ local function MakeScrollBar(sc, ch, host)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(bar, thumb) end
     return bar, Update
 end
 
@@ -962,6 +1020,8 @@ end
 
 function PV.OnItemData(itemID)
     if not PV.built then return end
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    if native and not ns.PageVisible(PV.page) then return end
     for i = 1, PV.nChip do
         local c = PV.chips[i]
         if c and c.__id == itemID and c:IsShown() then
@@ -977,7 +1037,9 @@ function PV.OnItemData(itemID)
         if f and f:IsShown() then
             local cs = f.__cost
             if f.__id == itemID then
-                PV.PaintCard(f, itemID)
+                local level = f.__showLvl
+                PV.PaintCard(f, itemID, native and level)
+                if level and not native then f.__showLvl, f.__levelPending = true, true end
             elseif type(cs) == "table" and (cs.mark == itemID or cs.blueId == itemID) then
                 PV.PaintCardCost(f)
             end
@@ -1050,9 +1112,15 @@ function PV.Build(page)
     headCard:SetSize(PV.W, PV.HEAD_H)
     headCard:SetPoint("TOPLEFT", page, "TOPLEFT", PV.X, -PV.HEAD_TOP)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(headCard, 6, ns.hui.layer.L1, "both", false)
+        local headFill = ns.hui.BuildRoundedBG(headCard, 6, ns.hui.layer.L1, "both", false)
+        local headBorder, headCovers
         if ns.hui.BuildRoundBorder then
-            ns.hui.BuildRoundBorder(headCard, 6, ns.hui.CARD_BORDER, headCard, "OVERLAY", "both", 1)
+            headBorder, headCovers = ns.hui.BuildRoundBorder(headCard, 6, ns.hui.CARD_BORDER, headCard, "OVERLAY", "both", 1)
+        end
+        if ns.ForeverSkin and headFill then
+            ns.ForeverSkin.Card(headCard, headFill, headBorder, nil, true)
+            ns.ForeverSkin.Suppress(headCard, headCovers)
+            ns.ForeverSkin.Chamfer(headCard, 6)
         end
     else
         headCard.edge = headCard:CreateTexture(nil, "BACKGROUND")
@@ -1061,11 +1129,22 @@ function PV.Build(page)
         headCard.bg = headCard:CreateTexture(nil, "BACKGROUND", nil, 1)
         headCard.bg:SetPoint("TOPLEFT", headCard, "TOPLEFT", 1, -1)
         headCard.bg:SetPoint("BOTTOMRIGHT", headCard, "BOTTOMRIGHT", -1, 1)
-        headCard.bg:SetColorTexture(0x10 / 255, 0x13 / 255, 0x1A / 255, 1)
+        headCard.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x10 / 255, 0x13 / 255, 0x1A / 255, 1))
     end
     headCard.art = headCard:CreateTexture(nil, "BACKGROUND")
     headCard.art:SetDrawLayer("BACKGROUND", 2)
-    headCard.art:SetAllPoints(headCard)
+    local function LayoutHeadArt(native)
+        if native == nil and ns.ForeverSkin then native = ns.ForeverSkin.IsActive() end
+        headCard.art:ClearAllPoints()
+        if native and headCard.__dfLook and headCard.__dfLook.role == "card" then
+            headCard.art:SetPoint("TOPLEFT", headCard, "TOPLEFT", 6, -6)
+            headCard.art:SetPoint("BOTTOMRIGHT", headCard, "BOTTOMRIGHT", -6, 6)
+        else
+            headCard.art:SetAllPoints(headCard)
+        end
+    end
+    LayoutHeadArt()
+    if ns.ForeverSkin then ns.ForeverSkin.OnChange(LayoutHeadArt) end
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(headCard.art) end
     headCard.art:SetTexture(PV.HEAD_ART)
     headCard.art:SetTexCoord(PV.HEAD_TEX[1], PV.HEAD_TEX[2], PV.HEAD_TEX[3], PV.HEAD_TEX[4])
@@ -1117,7 +1196,12 @@ function PV.Build(page)
         local r1, g1, b1 = 0x10, 0x13, 0x1A
         if inner then r1, g1, b1 = 0x16, 0x1A, 0x22 end
         if ns.hui and ns.hui.BuildRoundedBG and layer then
-            ns.hui.BuildRoundedBG(f, 6, inner and layer.L2 or layer.L1, "both", true, 1)
+            local base, border = ns.hui.BuildRoundedBG(f, 6, inner and layer.L2 or layer.L1, "both", true, 1)
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(f,base,border,nil,true)
+                if not inner then ns.ForeverSkin.Chamfer(f,6) end
+                if inner and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+            end
         else
             f.edge = f:CreateTexture(nil, "BACKGROUND")
             f.edge:SetAllPoints(f)
@@ -1125,7 +1209,7 @@ function PV.Build(page)
             f.bg = f:CreateTexture(nil, "BACKGROUND", nil, 1)
             f.bg:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
             f.bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-            f.bg:SetColorTexture(r1 / 255, g1 / 255, b1 / 255, 1)
+            f.bg:SetColorTexture(_G.DF_NS.VisualComp.RGB(r1 / 255, g1 / 255, b1 / 255, 1))
         end
         return f
     end
@@ -1230,7 +1314,7 @@ function PV.Build(page)
         r.bar:SetPoint("TOPLEFT", r.barBG, "TOPLEFT", 0, 0)
         r.bar:SetHeight(10)
         local acb = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
-        r.bar:SetColorTexture(acb[1], acb[2], acb[3], 0.85)
+        r.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(acb[1], acb[2], acb[3], 0.85))
         r.cum = MakeFS(r, 14, C_TEXT, "RIGHT")
         r.cum:SetPoint("TOPRIGHT", r, "TOPLEFT", capColW - 56, -7)
         r.inc = MakeFS(r, 14, C_GREY, "RIGHT")
@@ -1265,7 +1349,7 @@ function PV.Build(page)
         r.cum:SetPoint("TOPRIGHT", r, "TOPLEFT", 292, -13)
         r.inc = MakeFS(r, 14, C_GREY, "RIGHT")
         r.inc:SetPoint("TOPRIGHT", r, "TOPLEFT", 368, -13)
-        r.inc:SetTextColor(0.27, 0.75, 0.45, 1)
+        r.inc:SetTextColor(_G.DF_NS.VisualComp.RGB(0.27, 0.75, 0.45, 1))
         r.sep = r:CreateTexture(nil, "BACKGROUND")
         r.sep:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 0, 0)
         r.sep:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", 0, 0)
@@ -1326,6 +1410,7 @@ function PV.Build(page)
         bt.hover:Hide()
         bt:SetScript("OnEnter", function(self)
             if self.__sel then return end
+            if self.__dfLook and self.__dfLook.role=="sideRow" and ns.ForeverSkin.IsActive() then return end
             if self.__hov then
                 for _, t in ipairs(self.__hov) do t:Show() end
             elseif self.hover then
@@ -1333,6 +1418,7 @@ function PV.Build(page)
             end
         end)
         bt:SetScript("OnLeave", function(self)
+            if self.__dfLook and self.__dfLook.role=="sideRow" and ns.ForeverSkin.IsActive() then return end
             if self.__sel then
                 if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
                 return
@@ -1349,6 +1435,10 @@ function PV.Build(page)
             PV.Render()
         end)
         ForwardWheel(bt)
+        if ns.ForeverSkin and bt.__huiCard then
+            ns.ForeverSkin.SideRow(bt)
+            ns.ForeverSkin.Suppress(bt,bt.__huiCard.fill,bt.__huiCard.border,bt.__hov)
+        end
         PV.setRows[i] = bt
         if i % 4 == 0 then coroutine.yield() end
     end
@@ -1402,6 +1492,11 @@ function PV.Build(page)
             end
             GameTooltip:Hide()
         end)
+        if ns.ForeverSkin and bt.__huiCard then
+            ns.ForeverSkin.Card(bt,bt.__huiCard.fill,bt.__huiCard.border,bt.__hov,true)
+            ns.ForeverSkin.CardMouse(bt)
+            if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(bt) end
+        end
         PV.markChips[i] = bt
     end
     local arHost = CreateFrame("Frame", nil, child)
@@ -1412,7 +1507,7 @@ function PV.Build(page)
         local ar = arHost:CreateTexture(nil, "ARTWORK")
         ar:SetSize(PV.MARK_ARROW, PV.MARK_ARROW)
         ar:SetTexture(PV.MARK_ARROW_TEX)
-        ar:SetVertexColor(Unpack(C_GOLD))
+        ar:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         ar:Hide()
         PV.markArrows[i] = ar
     end
@@ -1423,9 +1518,9 @@ function PV.Build(page)
         local bfs = bt:GetFontString()
         if bfs then
             if i == 1 then
-                bfs:SetTextColor(0.40, 0.62, 1.00, 1)
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.40, 0.62, 1.00, 1))
             else
-                bfs:SetTextColor(1.00, 0.36, 0.26, 1)
+                bfs:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.36, 0.26, 1))
             end
             bfs:ClearAllPoints()
             bfs:SetPoint("TOPLEFT", bt, "TOPLEFT", 7 + 16 + 3, 0)
@@ -1455,9 +1550,9 @@ function PV.Build(page)
                 local fs = bt:GetFontString()
                 if fs then
                     if i == 1 then
-                        fs:SetTextColor(0.40, 0.62, 1.00)
+                        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(0.40, 0.62, 1.00))
                     else
-                        fs:SetTextColor(1.00, 0.36, 0.26)
+                        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(1.00, 0.36, 0.26))
                     end
                 end
             end
@@ -1582,9 +1677,9 @@ function PV.Build(page)
     PV.mileBG = child:CreateTexture(nil, "BACKGROUND")
     PV.mileBG:SetColorTexture(1, 1, 1, 0.08)
     PV.mileRed = child:CreateTexture(nil, "ARTWORK")
-    PV.mileRed:SetColorTexture(0.85, 0.3, 0.25, 0.5)
+    PV.mileRed:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.85, 0.3, 0.25, 0.5))
     PV.mileMark = child:CreateTexture(nil, "OVERLAY")
-    PV.mileMark:SetColorTexture(1, 0.82, 0, 0.95)
+    PV.mileMark:SetColorTexture(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 0.95))
     coroutine.yield()
     for i = 1, 4 do
         PV.mileTicks[i] = child:CreateTexture(nil, "OVERLAY")
@@ -1647,15 +1742,20 @@ function PV.Build(page)
     pop:SetFrameStrata("DIALOG")
     pop:SetFrameLevel(page:GetFrameLevel() + 30)
     pop:EnableMouse(true)
+    local popFill
     if ns.hui and ns.huiTheme == "hui" and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L1)
+        popFill = ns.hui.SkinPopup(pop, 8, "both", ns.hui.layer.L1)
         if ns.hui.SkinShadow then ns.hui.SkinShadow(pop, nil, nil, 8) end
     elseif ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
         ns.hui.BuildRoundedBG(pop, 8, ns.hui.layer.L1, "both", true, 1)
     else
         local b = pop:CreateTexture(nil, "BACKGROUND")
         b:SetAllPoints(pop)
-        b:SetColorTexture(0x0A/255, 0x0C/255, 0x10/255, 0.97)
+        b:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A/255, 0x0C/255, 0x10/255, 0.97))
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        if popFill then pop.__dfWindowFill = popFill end
+        ns.ForeverSkin.Register(pop, "hudWindow")
     end
     pop.title = MakeFS(pop, 16, C_GOLD, "LEFT")
     pop.title:SetPoint("TOPLEFT", pop, "TOPLEFT", 12, -12)
@@ -1683,11 +1783,7 @@ function PV.Build(page)
         if pop:IsShown() then pop:Hide() end
     end)
 
-    local escReady = false
-    for i = 1, #UISpecialFrames do
-        if UISpecialFrames[i] == "DungeonsForeverPvPRankPop" then escReady = true end
-    end
-    if not escReady then tinsert(UISpecialFrames, "DungeonsForeverPvPRankPop") end
+    ns.RegisterSpecialFrame("DungeonsForeverPvPRankPop")
 
     pop:Hide()
     PV.rankPop = pop
@@ -1698,15 +1794,20 @@ function PV.Build(page)
     spop:SetFrameStrata("DIALOG")
     spop:SetFrameLevel(page:GetFrameLevel() + 30)
     spop:EnableMouse(true)
+    local spopFill
     if ns.hui and ns.huiTheme == "hui" and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(spop, 8, "both", ns.hui.layer.L1)
+        spopFill = ns.hui.SkinPopup(spop, 8, "both", ns.hui.layer.L1)
         if ns.hui.SkinShadow then ns.hui.SkinShadow(spop, nil, nil, 8) end
     elseif ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
         ns.hui.BuildRoundedBG(spop, 8, ns.hui.layer.L1, "both", true, 1)
     else
         local sb = spop:CreateTexture(nil, "BACKGROUND")
         sb:SetAllPoints(spop)
-        sb:SetColorTexture(0x0A / 255, 0x0C / 255, 0x10 / 255, 0.97)
+        sb:SetColorTexture(_G.DF_NS.VisualComp.RGB(0x0A / 255, 0x0C / 255, 0x10 / 255, 0.97))
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        if spopFill then spop.__dfWindowFill = spopFill end
+        ns.ForeverSkin.Register(spop, "hudWindow")
     end
     spop.title = MakeFS(spop, 16, C_GOLD, "LEFT")
     spop.title:SetPoint("TOPLEFT", spop, "TOPLEFT", 12, -12)
@@ -1753,11 +1854,7 @@ function PV.Build(page)
     page:HookScript("OnHide", function()
         if spop:IsShown() then spop:Hide() end
     end)
-    local sesc = false
-    for i = 1, #UISpecialFrames do
-        if UISpecialFrames[i] == "DungeonsForeverPvPSealPop" then sesc = true end
-    end
-    if not sesc then tinsert(UISpecialFrames, "DungeonsForeverPvPSealPop") end
+    ns.RegisterSpecialFrame("DungeonsForeverPvPSealPop")
 
     local eliteCard = NewRoundCard(PV.W, PV.VIEW_H)
     eliteCard:SetPoint("TOPLEFT", child, "TOPLEFT", 0, 0)
@@ -2156,9 +2253,9 @@ function PV.RenderRanks()
         row.badge:SetTexture(format("Interface\\PvPRankBadges\\PvPRank%02d", i))
         row.name:SetText(PV.faction == "H" and nm.h or nm.a)
         if i == 14 then
-            row.name:SetTextColor(1, 0.5, 0, 1)
+            row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.5, 0, 1))
         else
-            row.name:SetTextColor(Unpack(C_GOLD))
+            row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         end
         row.pts:SetText(format("%d", rec.pts))
         row.cum:SetText(format("%d", rec.cum))
@@ -2295,14 +2392,17 @@ function PV.RenderSets()
         row.count:SetText(format("%d", #(rec.blue.A) + #(rec.epic.A)))
         row:SetPoint("TOPLEFT", PV.child, "TOPLEFT", 12,
             -(y + (i - 1) * (PV.ROW_H + PV.ROW_GAP)))
-        row.name:SetTextColor(Unpack((PV.selSet == i) and C_WHITE or C_TEXT))
+        row.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack((PV.selSet == i) and C_WHITE or C_TEXT)))
         row.__sel = (PV.selSet == i)
+        if ns.ForeverSkin then ns.ForeverSkin.Select(row,row.__sel) end
         PaintSetRow(row)
         if ns.hui and ns.hui.PaintRowSelect then
             ns.hui.PaintRowSelect(row, row.__sel)
             if row.__huiRowSelTex then row.__huiRowSelTex:Hide() end
         end
-        if ns.hui and ns.hui.HuiCardState then
+        if row.__dfLook and row.__dfLook.role=="sideRow" and ns.ForeverSkin.IsActive() then
+            ns.ForeverSkin.Suppress(row,row.__huiCard.fill,row.__huiCard.border,row.__hov)
+        elseif ns.hui and ns.hui.HuiCardState then
             ns.hui.HuiCardState(row, "norm")
         end
         row:Show()
@@ -2881,7 +2981,7 @@ if ns.hui and ns.hui.OnThemeChange then
     ns.hui.OnThemeChange(function()
         local ac = (ns.hui and ns.hui.ACCENT) or { 0.27, 0.75, 0.45 }
         for _, r in ipairs(PV.capRows or {}) do
-            if r and r.bar then r.bar:SetColorTexture(ac[1], ac[2], ac[3], 0.85) end
+            if r and r.bar then r.bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(ac[1], ac[2], ac[3], 0.85)) end
         end
     end)
 end

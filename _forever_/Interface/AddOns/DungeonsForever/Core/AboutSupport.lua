@@ -8,7 +8,6 @@ local GRID_TOP_PAD = 10
 local LIST_MAX = 57
 local NOTE_H = 58
 
-
 function ns.BuildAboutSupport(about, G)
     local hui = ns.hui
     local head, val, dim = G.head, G.val, G.dim
@@ -31,7 +30,7 @@ function ns.BuildAboutSupport(about, G)
     hdr:SetFont(ns.FONT, 16, "")
     hdr:SetText(L["感谢名单"])
     hdr:SetPoint("TOPLEFT", card, "TOPLEFT", G.pad, -(G.pad + 4))
-    hdr:SetTextColor(head[1], head[2], head[3])
+    hdr:SetTextColor(_G.DF_NS.VisualComp.RGB(head[1], head[2], head[3]))
 
     local members = ns.Thanks or {}
     local shown = math.min(#members, LIST_MAX)
@@ -40,7 +39,7 @@ function ns.BuildAboutSupport(about, G)
     local div = card:CreateTexture(nil, "ARTWORK")
     div:SetTexture("Interface\\Buttons\\WHITE8x8")
     local dv = hui.layer.DIV
-    div:SetVertexColor(dv[1], dv[2], dv[3], 1)
+    div:SetVertexColor(_G.DF_NS.VisualComp.RGB(dv[1], dv[2], dv[3], 1))
     div:SetHeight(1)
     div:SetPoint("TOPLEFT", card, "TOPLEFT", G.pad, -G.divY)
     div:SetPoint("TOPRIGHT", card, "TOPRIGHT", -G.pad, -G.divY)
@@ -86,7 +85,7 @@ function ns.BuildAboutSupport(about, G)
     nA:SetJustifyH("CENTER")
     nA:SetWidth(G.availW)
     nA:SetText(lineA)
-    nA:SetTextColor(dim[1], dim[2], dim[3])
+    nA:SetTextColor(_G.DF_NS.VisualComp.RGB(dim[1], dim[2], dim[3]))
     local lineH = nA:GetStringHeight() or 0
     local gap = rowH - lineH
     if lineB and gap > 0 then
@@ -95,7 +94,7 @@ function ns.BuildAboutSupport(about, G)
         nB:SetJustifyH("CENTER")
         nB:SetWidth(G.availW)
         nB:SetText(lineB)
-        nB:SetTextColor(dim[1], dim[2], dim[3])
+        nB:SetTextColor(_G.DF_NS.VisualComp.RGB(dim[1], dim[2], dim[3]))
         nB:SetPoint("BOTTOM", card, "BOTTOM", 0, G.pad + 2)
         nA:SetPoint("BOTTOM", nB, "TOP", 0, gap)
     else
@@ -106,7 +105,7 @@ function ns.BuildAboutSupport(about, G)
         local empty = card:CreateFontString(nil, "OVERLAY")
         empty:SetFont(ns.FONT, 14, "")
         empty:SetText(L["还没有记录"])
-        empty:SetTextColor(dim[1], dim[2], dim[3])
+        empty:SetTextColor(_G.DF_NS.VisualComp.RGB(dim[1], dim[2], dim[3]))
         empty:SetPoint("CENTER", scroll, "CENTER", 0, 0)
     end
 
@@ -183,11 +182,12 @@ function ns.BuildAboutSupport(about, G)
         hui.PaintSolidFill(self.__fill, hui.layer.L4)
     end)
 
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb, track.__fill, thumb.__fill) end
     hui.AddRepaint(card, function()
         hui.PaintSolidFill(track.__fill, hui.layer.L2)
         hui.PaintSolidFill(thumb.__fill, thumb.__hover and hui.layer.L5 or hui.layer.L4)
         local d2 = hui.layer.DIV
-        div:SetVertexColor(d2[1], d2[2], d2[3], 1)
+        div:SetVertexColor(_G.DF_NS.VisualComp.RGB(d2[1], d2[2], d2[3], 1))
     end)
 
     BarUpdate()

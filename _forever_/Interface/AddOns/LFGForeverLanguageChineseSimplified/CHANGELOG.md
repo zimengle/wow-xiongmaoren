@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.4.0
+
+- Translated LFG Forever's new texts: the Hide players for setting and its five choices, and the Hidden players and groups row.
+
+## 4.3.0
+
+- Translated LFG Forever's new texts: the title and the row names of the popup about a 1-star player in your group.
+
+## 4.2.0
+
+- Translated LFG Forever's new texts: the shorter tooltips of the Ask to Join and Invite messages, and the ? list of the Ask to Join message with %class_client%, %talents_client% and %role_client%.
+
+## 4.1.0
+
+- Translated LFG Forever's new texts: View Warcraft Logs, the Show character links setting, and the Character link region setting (Armory region before).
+
+## 4.0.0
+
+- No changes to the translation. The version follows LFG Forever's.
+
 ## 3.12.0
 
 - Translated LFG Forever's new texts: the whisper popup and its setting, and Window scale.

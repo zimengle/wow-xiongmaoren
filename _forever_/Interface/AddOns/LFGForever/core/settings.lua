@@ -6,11 +6,13 @@
 -- Auto-whisper on Ask to Join and on Invite, each with its message, Enable
 -- advanced messaging); Search
 -- (Show all level activities, Show suggested level ranges, the two guild /
--- friend mark options, Sort players by, Show listing notes); Raid manager
+-- friend mark options, Sort players by, Show listing notes, Hide players for,
+-- a Reset hidden players and groups button); Raid manager
 -- (Enable Raid manager); and
 -- Miscellaneous (the Open LFG Forever key binding, Show minimap button,
--- Enable chat messages, Armory region, a Report a bug button, a Reset window
--- position and size button, a sentence about the language packs).
+-- Enable chat messages, Show character links, Character link region, Window
+-- scale, a Report a bug button, a Reset window position and size button, a
+-- sentence about the language packs).
 -- .claude/rules/settings-page-sections.md
 --
 -- BLIZZARD'S OWN SETTINGS PANEL, BUILT FROM ITS OWN CONTROLS -- the pattern
@@ -71,7 +73,7 @@ local WHISPER_LOG_SIZE_TOOLTIP = L.SETTINGS_WHISPER_LOG_SIZE_TOOLTIP
 -------------------------------------------------------
 -- A checkbox, and under it the message it sends. ON by default, keeping what
 -- Ask to Join has always done. Off -- or on with an empty message -- Ask to Join
--- opens a whisper for the player to type in (LFGF.AskToJoinMessage, main.lua).
+-- opens a whisper for the player to type in (LFGF.AskToJoinMessage, whispertext.lua).
 local AUTO_WHISPER_LABEL = L.SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_LABEL
 local AUTO_WHISPER_TOOLTIP = L.SETTINGS_ASK_TO_JOIN_AUTO_WHISPER_TOOLTIP
 
@@ -85,9 +87,12 @@ local MESSAGE_TOOLTIP = L.SETTINGS_ASK_TO_JOIN_MESSAGE_TOOLTIP
 -- What the row's "?" lists: each placeholder and what it becomes, in order.
 local MESSAGE_PLACEHOLDERS = {
 	{ "%class%", L.SETTINGS_PLACEHOLDER_CLASS },
+	{ "%class_client%", L.SETTINGS_PLACEHOLDER_CLASS_CLIENT },
 	{ "%level%", L.SETTINGS_PLACEHOLDER_LEVEL },
 	{ "%talents%", L.SETTINGS_PLACEHOLDER_TALENTS },
+	{ "%talents_client%", L.SETTINGS_PLACEHOLDER_TALENTS_CLIENT },
 	{ "%role%", L.SETTINGS_PLACEHOLDER_ROLE },
+	{ "%role_client%", L.SETTINGS_PLACEHOLDER_ROLE_CLIENT },
 	{ "%dungeon%", L.SETTINGS_PLACEHOLDER_GROUP_DUNGEON },
 	{ "%dungeon_en%", L.SETTINGS_PLACEHOLDER_GROUP_DUNGEON_EN },
 }
@@ -106,13 +111,15 @@ local MESSAGE_MAX_LETTERS = 200
 local ASK_TO_JOIN_OLD_DEFAULT_MESSAGES = {
 	"Hi! I am a %talents% %class%, %level%. Inv please",   -- 0.9.0 to 2.2.0
 	"Hi! I am a %talents% %class%, %level%. Inv please for %dungeon_en%",   -- 2.3.0-dev.2
+	"Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",   -- 4.4.0 English default, migrated to the baked default
+	"你好！我是%level%级的%talents_client%%class_client%，想加入%dungeon%，请邀请我。",   -- previous Chinese default, migrated to the baked default
 }
 
 -------------------------------------------------------
 ---------- Auto-whisper on Invite
 -------------------------------------------------------
 -- Since 0.12.0-dev.1 (.claude/rules/invite-whisper.md): the players list's
--- invite button also whispers the player (LFGF.InviteWhisperMessage, main.lua).
+-- invite button also whispers the player (LFGF.InviteWhisperMessage, whispertext.lua).
 -- The same shape as Ask to Join, right under it: the checkbox account-wide and
 -- ON by default, the message its child row, saved PER CHARACTER from the start
 -- -- so, unlike Ask to Join's, there is no account-wide message to copy, and
@@ -136,6 +143,8 @@ local INVITE_MESSAGE_PLACEHOLDERS = {
 -- .claude/rules/dungeon-en-placeholder.md).
 local INVITE_OLD_DEFAULT_MESSAGES = {
 	"Hey! Want to join %dungeon%?",   -- 0.12.0 to 2.1.0
+	"Hey! Want to join %dungeon_en%?",   -- 4.4.0 English default, migrated to the baked default
+	"你好！要不要一起打%dungeon%？",   -- previous Chinese default, migrated to the baked default
 }
 
 -- THE MESSAGE FIELD IS OUR OWN ROW: Blizzard ships no text-input settings row
@@ -235,15 +244,25 @@ function MessageRow:Init(initializer)
 	self.Text:SetText(initializer:GetName())
 	self.Text:SetPoint("LEFT", self, "LEFT", indent + LABEL_INSET, 0)
 	self.Text:SetPoint("RIGHT", self, "CENTER", -85, 0)
+	-- Under it, the message as the whisper would read (data.preview), read at
+	-- each hover: the Add to whispers boxes' example line, gold with the
+	-- message in white. Every | is doubled, so the text shows as typed.
+	local setting = self.data.setting
+	local preview = self.data.preview
 	self.Tooltip:SetTooltipFunc(function()
 		Settings.InitTooltip(initializer:GetName(), initializer:GetTooltip())
+		local example = preview(setting:GetValue())
+		if example then
+			GameTooltip_AddBlankLineToTooltip(SettingsTooltip)
+			GameTooltip_AddNormalLine(SettingsTooltip, L.WHISPER_ADDITION_EXAMPLE_FORMAT:format(
+				HIGHLIGHT_FONT_COLOR:WrapTextInColorCode((example:gsub("|", "||")))))
+		end
 	end)
 
 	-- Follow the checkbox above (:315-321) and the setting itself (:503-506).
 	if parentSetting then
 		self.cbrHandles:SetOnValueChangedCallback(parentSetting:GetVariable(), OnParentSettingChanged, self)
 	end
-	local setting = self.data.setting
 	self.cbrHandles:SetOnValueChangedCallback(setting:GetVariable(), OnSettingChanged, self)
 	self.EditBox:SetText(setting:GetValue() or "")
 
@@ -377,11 +396,42 @@ local function PlayerSortOptions()
 end
 
 -------------------------------------------------------
----------- Armory region (Miscellaneous)
+---------- Hide players for, and Hidden players and groups (Search)
 -------------------------------------------------------
--- Which armory View character armory links to (core/main.lua): Auto, the
--- game's own region, or one of the four. Blizzard's dropdown row, built as
--- Sort players by is; the names alone say what each option is, so no option
+-- How long Hide this player and Hide this group last, a dropdown built as
+-- Sort players by is, and a button row that shows everyone again. Both only
+-- reach core/hiddenlistings.lua, which reads the setting on each hide, so the
+-- dropdown needs no change event. .claude/rules/hide-listing.md
+
+--- The options, in LFGF.HIDE_DURATIONS' order. A FUNCTION, as Blizzard's menu
+--- calls it every time it is built (:524-526); each is saved by its name.
+local function HideDurationOptions()
+	local words = {
+		reload = L.HIDE_DURATION_RELOAD,
+		hour = L.HIDE_DURATION_HOUR,
+		day = L.HIDE_DURATION_DAY,
+		week = L.HIDE_DURATION_WEEK,
+		month = L.HIDE_DURATION_MONTH,
+	}
+	local container = Settings.CreateControlTextContainer()                 -- :261
+	for _, duration in ipairs(LFGF.HIDE_DURATIONS) do
+		container:Add(duration, words[duration])
+	end
+	return container:GetData()
+end
+
+--- The Reset button's click: at once, with no popup, and one chat line.
+local function ShowAllHiddenListings()
+	LFGF.ShowAllHiddenListings()
+	LFGF.Print(L.HIDDEN_LISTINGS_SHOWN)
+end
+
+-------------------------------------------------------
+---------- Character link region (Miscellaneous)
+-------------------------------------------------------
+-- Which region View character armory and View Warcraft Logs link to
+-- (core/main.lua): Auto, the game's own region, or one of the four.
+-- Blizzard's dropdown row, built as Sort players by is; the names alone say what each option is, so no option
 -- has a tooltip line. Read when a link is built, so it needs no change event.
 -- .claude/rules/armory-link.md
 
@@ -406,9 +456,10 @@ end
 -------------------------------------------------------
 ---------- Miscellaneous
 -------------------------------------------------------
--- The last section, seven rows in the author's order: the key binding, Show
--- minimap button, Enable chat messages, Armory region, Report a bug, Reset
--- window position and size, the language packs sentence. Headed with Blizzard's own string by
+-- The last section, nine rows in the author's order: the key binding, Show
+-- minimap button, Enable chat messages, Show character links, Character link
+-- region, Window scale, Report a bug, Reset window position and size, the
+-- language packs sentence. Headed with Blizzard's own string by
 -- default (MISCELLANEOUS, GlobalStrings/enUS.lua:14324, through core/locale.lua),
 -- so it is translated with the client unless a language pack replaces it.
 -- Until 0.8.0-dev.3 the first two had headers of their own, Minimap and
@@ -500,60 +551,34 @@ local function ResetWindowPosition()
 	LFGF.ResetWindowPosition()
 end
 
---- What Blizzard's Defaults button resets beyond the registered settings: the
---- window position, this character's saved Filters tab (LFGF.ForgetSavedFilters,
---- core/main.lua; no other character's table is loaded), every filter in My
---- filters, for the whole account (LFGF.ForgetMyFilters), and which of this
---- character's Filters-tab sections are collapsed (LFGF.ForgetCollapsedFilterSections, which
---- expands an already-built panel's sections), all by the author's decisions -- on All Settings too, from whatever page it was
---- pressed. Forgetting the filters also puts an already-built filter panel's
---- boxes back and hides its My filters dropdown; the list is left to the next
---- Search. See .claude/rules/saved-filters.md and my-filters.md.
+--- What Blizzard's Defaults button does beyond the registered settings
+--- (Blizzard resets those to their baked defaults first).
+---
+--- 2026-12-28: 按用户当前设置烘焙后，「恢复默认」= 回到烘焙快照
+--- (core/db.lua: LFGF.BAKED_DEFAULTS) 而非清空当前设置：
+---   - window position / scale   -> LFGF.ApplyBakedDefaults (window.lua FitAndPlace)
+---   - saved Filters tab         -> baked filters
+---   - saved search selection    -> baked searchSelection
+---   - Raid loot rules           -> baked raidLootRules
+--- 纯运行时与自定义名单仍按原语义清理：My filters、My templates、collapsed
+--- filter sections、favorite activities、raid listing size、Auto-respond、
+--- Raid cells、hidden players and groups。
+--- .claude/rules/saved-filters.md and my-filters.md.
 local function ResetOnDefaults()
-	ResetWindowPosition()
-	LFGF.ForgetSavedFilters()
+	-- 2026-12-28: 恢复默认 = 回到烘焙的当前设置（core/db.lua:
+	-- LFGF.BAKED_DEFAULTS），只清理纯运行时与自定义名单数据。
 	LFGF.ForgetMyFilters()
-	-- This character's saved category and ticked activities
-	-- (core/filterpanel_search.lua); a built search row goes back to the
-	-- first category with nothing ticked.
-	LFGF.ForgetSearchSelection()
-	-- The size of this character's last Group Finder listing
-	-- (core/raidmanager_placement.lua), so Raid size's Auto falls back to 5
-	-- with no listing (decision R4); a listing still up is kept again at the
-	-- next look. Before the new plans below, so they are placed by that size.
-	LFGF.SaveValue("raidListingSize", nil)
-	-- Every template in My templates, for the whole account, by the author's
-	-- decision, like My filters; a built Raid manager also puts every part of
-	-- the raid back to its default (core/raidmanager.lua), Auto-respond OFF
-	-- among them.
 	LFGF.ForgetRaidTemplates()
-	-- Auto-respond OFF, with its line, for a window not built yet; nothing
-	-- when a built one switched it OFF just above (core/raidautorespond.lua).
+	LFGF.ForgetCollapsedFilterSections()
+	LFGF.SaveValue("raidListingSize", nil)
 	LFGF.SetAutoRespond(false, L.RAID_AUTO_RESPOND_OFF_PLAN)
-	-- This character's Raid groups grid's changed cells
-	-- (core/raidmanager_cells.lua), so a window not built yet opens on the
-	-- defaults too. Written here: that file loads after this one.
 	LFGF.SaveValue("raidManagerCells", nil)
-	-- This character's Raid settings loot rules (core/raidlootrules.lua),
-	-- the Raid size among them, for a window not built yet; a built one
-	-- resets them through its template part when the templates are
-	-- forgotten, above. Before the new plan below, so it is placed by the
-	-- Auto size, not the one chosen before.
-	LFGF.SaveValue("raidLootRules", nil)
-	-- And a new plan by those cells: everyone placed again, whatever was
-	-- moved by hand (decision G61). The seats are kept from the load whether or
-	-- not the window was built (core/raidmanager_placement.lua). A built Raid
-	-- manager re-seated them through its cells part when the templates were
-	-- forgotten, above, so only a window not built yet is re-seated here:
-	-- once either way. Looked up when Defaults is pressed, after every file
-	-- has loaded.
+	LFGF.SaveValue("favoriteActivities", nil)
+	LFGF.ShowAllHiddenListings()
 	if not LFGF.RaidManagerBuilt() then
 		LFGF.ReplaceRaidMembers()
 	end
-	LFGF.ForgetCollapsedFilterSections()
-	-- This character's favorite activities (core/filterpanel_search.lua). The
-	-- activity menu reads them each time it opens, so nothing else follows.
-	LFGF.SaveValue("favoriteActivities", nil)
+	LFGF.ApplyBakedDefaults()
 end
 
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
@@ -562,6 +587,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	-- which is what makes the client save it on logout.
 	LFGF.SavedTable("account")
 	LFGF.SavedTable("character")
+	-- 2026-12-28: 全新存档补齐烘焙默认；已有存档的现有值不动。
+	LFGF.FillBakedDefaults()
 
 	-- The layout is kept for rows no Settings.Create* helper builds -- the
 	-- headers and button rows below (Blizzard_ImplementationReadme.lua:13).
@@ -613,7 +640,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	Settings.CreateCheckbox(category, autoWhisper, AUTO_WHISPER_TOOLTIP)
 
 	-- THIS CHARACTER ALWAYS LEAVES THIS BLOCK WITH A MESSAGE, so
-	-- LFGF.AskToJoinMessage (core/main.lua) reads LFGForeverCharDB and nothing
+	-- LFGF.AskToJoinMessage (core/whispertext.lua) reads LFGForeverCharDB and nothing
 	-- else, with no default of its own. A character with none yet (nil) gets
 	-- the default; a message the character emptied is kept, because it is not
 	-- nil. The only other rewrite is an exact older default
@@ -642,6 +669,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	local message = RegisterSetting(category, "askToJoinMessage", MESSAGE_LABEL)
 	local messageData = Settings.CreateSettingInitializerData(message, nil, MESSAGE_TOOLTIP)  -- :331
 	messageData.placeholders = MESSAGE_PLACEHOLDERS   -- read by MessageRow:Init
+	messageData.preview = LFGF.AskToJoinPreview       -- read by MessageRow:Init
 	messageData.parentSetting = autoWhisper           -- read by MessageRow:Init / EvaluateState
 	layout:AddInitializer(Settings.CreateSettingInitializer(MESSAGE_ROW_TEMPLATE, messageData))  -- :346
 
@@ -666,6 +694,7 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	local inviteMessageData = Settings.CreateSettingInitializerData(inviteMessage, nil,
 		INVITE_MESSAGE_TOOLTIP)
 	inviteMessageData.placeholders = INVITE_MESSAGE_PLACEHOLDERS
+	inviteMessageData.preview = LFGF.InvitePreview
 	inviteMessageData.parentSetting = inviteAutoWhisper
 	layout:AddInitializer(Settings.CreateSettingInitializer(MESSAGE_ROW_TEMPLATE, inviteMessageData))
 
@@ -683,7 +712,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 
 	-- Search: a header, then Show all level activities (Blizzard's Group Finder
 	-- has the same option), Show suggested level ranges (which it has not), the
-	-- two marks, Sort players by and Show listing notes.
+	-- two marks, Sort players by, Show listing notes, Hide players for and
+	-- Hidden players and groups.
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(SEARCH_HEADER))
 
 	local showAllLevelRanges = RegisterSetting(category, "showAllLevelRanges",
@@ -716,18 +746,27 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		EventRegistry:TriggerEvent(LFGF.EVENT_PLAYER_SORT_ORDER_CHANGED, value)
 	end)
 
-	-- Show listing notes: the last row of Search. Read when the players list
+	-- Show listing notes: right after Sort players by. Read when the players list
 	-- builds its tree, so a change shows on the next search and nothing is
 	-- announced. .claude/rules/inline-note.md
 	local showListingNotes = RegisterSetting(category, "showListingNotes",
 		L.SETTINGS_SHOW_LISTING_NOTES_LABEL)
 	Settings.CreateCheckbox(category, showListingNotes, L.SETTINGS_SHOW_LISTING_NOTES_TOOLTIP)
 
+	-- Hide players for, then the button that shows them all again: the last two
+	-- rows of Search. `false`: no search tags of ours on Blizzard's initializer
+	-- (settings-list-taint.md). .claude/rules/hide-listing.md
+	local hideDuration = RegisterSetting(category, "hideDuration", L.SETTINGS_HIDE_DURATION_LABEL)
+	Settings.CreateDropdown(category, hideDuration, HideDurationOptions,      -- :410
+		L.SETTINGS_HIDE_DURATION_TOOLTIP)
+	layout:AddInitializer(CreateSettingsButtonInitializer(L.SETTINGS_RESET_HIDDEN_LABEL, L.RESET,
+		ShowAllHiddenListings, L.SETTINGS_RESET_HIDDEN_TOOLTIP, false))
+
 	-- Raid manager: a section of its own, right after Search, holding one of
 	-- Blizzard's checkbox rows, on by default. While it is on, the window has
 	-- a fourth tab where a raid leader plans the raid (core/raidmanager.lua);
-	-- its change is announced, so the tab comes and goes at once. The header is
-	-- the tab's own title.
+	-- its change is announced, so the tab comes and
+	-- goes at once. The header is the tab's own title.
 	-- .claude/rules/raid-manager.md
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.RAID_MANAGER))
 
@@ -739,8 +778,8 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	end)
 
 	-- Miscellaneous: the header, then the key binding, Show minimap button,
-	-- Enable chat messages, Armory region, Report a bug, Reset window
-	-- position, and the language packs sentence last.
+	-- Enable chat messages, Show character links, Character link region, Window
+	-- scale, Report a bug, Reset window position, and the language packs sentence last.
 	layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.MISCELLANEOUS))
 
 	layout:AddInitializer(KeybindingRow())
@@ -765,26 +804,23 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 		L.SETTINGS_ENABLE_CHAT_MESSAGES_LABEL)
 	Settings.CreateCheckbox(category, showChatMessages, L.SETTINGS_CHAT_MESSAGES_TOOLTIP)
 
-	-- Armory region: right after Enable chat messages, Auto by default,
+	-- Show character links: one checkbox for View character armory and View
+	-- Warcraft Logs, ON by default, right above their region, by the author's
+	-- decisions. Read when a menu is built (core/main.lua), so it needs no
+	-- change event. .claude/rules/warcraft-logs-link.md
+	local showCharacterLinks = RegisterSetting(category, "showCharacterLinks",
+		L.SETTINGS_SHOW_CHARACTER_LINKS_LABEL)
+	Settings.CreateCheckbox(category, showCharacterLinks, L.SETTINGS_SHOW_CHARACTER_LINKS_TOOLTIP)
+
+	-- Character link region: right after Show character links, Auto by default,
 	-- account-wide, by the author's decisions. .claude/rules/armory-link.md
-	local armoryRegion = RegisterSetting(category, "armoryRegion", L.SETTINGS_ARMORY_REGION_LABEL)
+	local armoryRegion = RegisterSetting(category, "armoryRegion",
+		L.SETTINGS_CHARACTER_LINK_REGION_LABEL)
 	Settings.CreateDropdown(category, armoryRegion, ArmoryRegionOptions,      -- :410
-		L.SETTINGS_ARMORY_REGION_TOOLTIP)
+		L.SETTINGS_CHARACTER_LINK_REGION_TOOLTIP)
 
-	-- Report a bug, then Reset window position: Blizzard's own button rows
-	-- (Blizzard_SettingControls.lua:1014), added the way BugSack adds its Wipe
-	-- button on this client. The fifth argument must not be nil (:1019).
-	-- FALSE, so the settings search does not find these rows: true would have
-	-- Blizzard's function add search tags from our call (:1020-1023), our
-	-- values, which the search reads outside its protected calls
-	-- (Blizzard_SettingsPanel.lua:627-628). .claude/rules/settings-list-taint.md
-	-- The section header is Blizzard's element too (:112), added the way
-	-- Blizzard adds its own (Mainline/AudioOverrides.lua:5).
-	layout:AddInitializer(CreateSettingsButtonInitializer(REPORT_BUG_LABEL,
-		REPORT_BUG_BUTTON, ShowReportBug, REPORT_BUG_TOOLTIP, false))
-
-	-- Window scale: one of Blizzard's slider rows, right after Report a bug
-	-- and right before Window position and size, 50% to 150% (the saved key's
+	-- Window scale: one of Blizzard's slider rows, right after Character link
+	-- region and right before Report a bug, 50% to 150% (the saved key's
 	-- min and max, which its reader checks) in steps of 5%, 100% by default,
 	-- account-wide, by the author's decisions. The value reads as a percent
 	-- by Blizzard's own formatter, the one its guide hands a slider
@@ -800,6 +836,18 @@ EventUtil.ContinueOnAddOnLoaded(addonName, function()
 	Settings.SetOnValueChangedCallback(SAVED.windowScale.variable, function(_, _, value)
 		EventRegistry:TriggerEvent(LFGF.EVENT_WINDOW_SCALE_CHANGED, value)
 	end)
+
+	-- Report a bug, then Reset window position: Blizzard's own button rows
+	-- (Blizzard_SettingControls.lua:1014), added the way BugSack adds its Wipe
+	-- button on this client. The fifth argument must not be nil (:1019).
+	-- FALSE, so the settings search does not find these rows: true would have
+	-- Blizzard's function add search tags from our call (:1020-1023), our
+	-- values, which the search reads outside its protected calls
+	-- (Blizzard_SettingsPanel.lua:627-628). .claude/rules/settings-list-taint.md
+	-- The section header is Blizzard's element too (:112), added the way
+	-- Blizzard adds its own (Mainline/AudioOverrides.lua:5).
+	layout:AddInitializer(CreateSettingsButtonInitializer(REPORT_BUG_LABEL,
+		REPORT_BUG_BUTTON, ShowReportBug, REPORT_BUG_TOOLTIP, false))
 
 	layout:AddInitializer(CreateSettingsButtonInitializer(RESET_WINDOW_LABEL,
 		L.RESET, ResetWindowPosition, RESET_WINDOW_TOOLTIP, false))

@@ -264,11 +264,14 @@ local function FinishBagSort(page, module, ok, reason, verify)
     page:Refresh("bag-sort-change")
 end
 
+local BAG_SORT_ALIASES = { "背包反序整理", "背包反向整理", "背包整理", "从底部开始排列" }
+
 local function BuildProviderBagSort(row, page, module, label)
     local bagSort = ns.ExtraToolsBagSortIntegration
     if bagSort then
         row:Checkbox("providerBagSort", {
             text = label,
+            searchAliases = BAG_SORT_ALIASES,
             getValue = function() return bagSort:GetState() end,
             getEnabled = function() local _, mutable = bagSort:GetState(); return mutable and not BagSortBlocked(module) end,
             tooltip = function()
@@ -454,12 +457,12 @@ end
 local function BuildCelestial(page, module, tab, actions, visible)
     AddModuleStatus(tab, module)
     local profile = module:GetCelestialBarDB()
-    local section = tab:Section("天神条移动")
+    local section = tab:Section("特殊能量条移动")
     local toggles = section:QuadRow()
     toggles:Checkbox("celestialSimpleMode", {
         text = "使用简洁模式", value = profile.simpleMode,
         getValue = function() return module:GetCelestialBarDB().simpleMode end,
-        tooltip = "使用更精简的天神能量条外观。",
+        tooltip = "使用更精简的特殊能量条外观。",
         onChange = function(_, value) SetSectionBoolean(module, "celestialBar", "simpleMode", value) end,
     })
     local sliders = {
@@ -484,7 +487,7 @@ local function BuildCelestial(page, module, tab, actions, visible)
         }
     end
     section:ActionRow():Popover("celestialAppearance", {
-        title = "天神条外观", button = { text = "样式调整" }, rows = rows,
+        title = "特殊能量条外观", button = { text = "样式调整" }, rows = rows,
     })
     actions:Button("celestialPreview", { action = "preview", onDeactivate = function() if ns.CelestialBar.celestialPreviewMode then ns.CelestialBar:SetCelestialBarPreview(false) end end,
         getVisible = visible,
@@ -500,13 +503,13 @@ local function BuildCelestial(page, module, tab, actions, visible)
     })
     actions:Button("celestialResetDefaults", { action = "restoreDefaults",
         text = "恢复默认", getVisible = visible,
-        tooltip = "仅恢复天神条的显示、位置与外观设置。",
+        tooltip = "仅恢复特殊能量条的显示、位置与外观设置。",
         onAction = function()
             page:ClosePopovers()
             page:ShowTextDialog({
-                title = "恢复天神条默认设置", confirmLabel = "恢复默认",
-                description = "恢复天神条默认设置？",
-                value = "将重置天神条的显示、位置和外观。",
+                title = "恢复特殊能量条默认设置", confirmLabel = "恢复默认",
+                description = "恢复特殊能量条默认设置？",
+                value = "将重置特殊能量条的显示、位置和外观。",
                 onConfirm = function()
                     module:ResetCelestialBarDefaults()
                     page:Refresh("reset-celestial-defaults")
@@ -535,6 +538,7 @@ local function BuildBags(page, module)
     end
     row:Checkbox("nativeBagSort", {
         text = "原生反向整理",
+        searchAliases = BAG_SORT_ALIASES,
         getValue = function() return NativeState() end,
         getEnabled = function() local _, mutable = NativeState(); return mutable end,
         tooltip = function() local _, _, reason = NativeState(); return reason end,
@@ -1018,11 +1022,11 @@ function Settings:Register(module, features)
         },
         {
             id = "celestial",
-            title = "天神能量条",
+            title = "特殊能量条",
             group = "qol",
             order = 80,
-            description = "显示、移动并调整天神能量条外观。",
-            searchKeywords = { "天神能量条", "天神条", "天神", "简洁模式", "体验优化" },
+            description = "显示、移动并调整特殊能量条外观。",
+            searchKeywords = { "特殊能量条", "天神能量条", "天神条", "天神", "简洁模式", "体验优化" },
             builder = BuildCelestialPage,
             visible = function()
                 return features.celestialBar == true

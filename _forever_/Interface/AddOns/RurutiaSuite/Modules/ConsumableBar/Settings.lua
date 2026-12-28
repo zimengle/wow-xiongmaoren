@@ -218,7 +218,8 @@ local function BuildPage(context, module)
         local section = bar:Section(group.title or group.label or group.key)
         local groupActions = section:ActionRow({ columns = 2, allowMixed = true })
         groupActions:Checkbox("groupEnabled:" .. group.key, {
-            text = "启用分组", getValue = function() return module:IsGroupEnabled(group) end,
+            text = "启用分组", matchToggleColumn = true,
+            getValue = function() return module:IsGroupEnabled(group) end,
             onChange = function(_, value) module:SetGroupEnabled(group, value) end,
         })
         local rows, wrapLabels = {}, {}

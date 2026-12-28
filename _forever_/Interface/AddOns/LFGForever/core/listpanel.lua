@@ -125,9 +125,10 @@ local askedParties = {}
 
 -- THE WHISPER IS A SETTING NOW: "Auto-whisper on Ask to Join" and its message,
 -- under Options -> AddOns -> LFG Forever (core/settings.lua). The text, with
--- its placeholders (%class%, %level%, %talents%, %role%, and the group's
+-- its placeholders (%class%, %level%, %talents%, %role%, the client-language
+-- %class_client%, %talents_client% and %role_client%, and the group's
 -- %dungeon% and %dungeon_en%) filled in, comes from LFGF.AskToJoinMessage in
--- core/main.lua at CLICK time.
+-- core/whispertext.lua at CLICK time.
 
 -- THE BUTTON SHAPE AND THE ACTION COOLDOWN NOW LIVE IN core/main.lua, because
 -- core/whisperlog.lua puts the same plus on an incoming whisper. Sharing the
@@ -214,7 +215,7 @@ end
 ---
 --- THEN THE WHISPER (.claude/rules/invite-whisper.md):
 --- after Blizzard's invite, the click whispers the player each of
---- LFGF.InviteWhispers() (core/main.lua), in order: none for invite only,
+--- LFGF.InviteWhispers() (core/whispertext.lua), in order: none for invite only,
 --- else the message -- "Hey! Want to join Deadmines?" -- with the Invite
 --- box's text after it while Auto-respond (Raid manager: ON / OFF) is OFF,
 --- and with the loot rules in its place while ON, in a second whisper when
@@ -280,7 +281,7 @@ end
 ---     the row was drawn (a result update redraws the row), so %dungeon%
 ---     names what the row shows; through Readable, because the field carries
 ---     no NeverSecret (LFGListInfoDocumentation.lua:983) -- an unreadable list
----     is nil, which main.lua fills in as "";
+---     is nil, which whispertext.lua fills in as "";
 ---   * it returns nil (checkbox off, or an empty message), or LFGF.Whisper
 ---     refuses the text (over 255 bytes, which the client would answer with a
 ---     Lua error) -> LFGF.OpenWhisper(leaderName): LFG Forever's whisper popup
@@ -1033,73 +1034,6 @@ local function ShowRowTooltip(row)
 end
 
 -------------------------------------------------------
----------- Hide this group / Hide this player
--------------------------------------------------------
-
--- What the player hid this session from the menu's last row: groups by
--- partyGUID, players by LFGF.PlayerKey of their name, each -> true. A group is
--- known by its ID, which is NeverSecret (LFGListInfoDocumentation.lua:1013)
--- and kept across searches, so a new group with the same leader still shows.
--- A player is known by name: a search result carries no player GUID
--- (LfgSearchResultPlayerInfo, :1017-1030), and the name keeps them hidden
--- when they list again. Memory only, so a /reload brings everything back.
--- .claude/rules/hide-listing.md
-local hiddenParties = {}
-local hiddenPlayers = {}
-
---- Whether the player hid this listing: a solo one by its player's name, a
---- group by its partyGUID, the same split the boxes use (numMembers <= 1).
---- Never your own listing, even a group you hid and then joined. Anything
---- that cannot be read answers false: the listing shows (fails open).
-local function IsHiddenListing(info)
-	if Readable(info.hasSelf, false) == true then
-		return false
-	end
-	local numMembers = Readable(info.numMembers, nil)
-	if numMembers == nil then
-		return false
-	end
-	if numMembers <= 1 then
-		local key = LFGF.PlayerKey(info.leaderName)
-		return key ~= nil and hiddenPlayers[key] == true
-	end
-	local partyGUID = Readable(info.partyGUID, nil)
-	return partyGUID ~= nil and hiddenParties[partyGUID] == true
-end
-
---- The menu's last row: Hide this player on a solo listing, Hide this group on
---- a group's. A click hides it and rebuilds the list (panel:SortAgain, which
---- waits for a running search or a closed window); nothing is printed, the
---- row leaving is the feedback. Left out for a player with no name yet, who
---- is known by nothing else; a group is offered by its partyGUID, named or
---- not. Never reached with a hidden name (ShowRowMenu's report-only menu).
-local function AddHideEntry(rootDescription, panel, info, leaderName)
-	local numMembers = Readable(info.numMembers, nil)
-	if numMembers == nil then
-		return
-	end
-	if numMembers <= 1 then
-		local key = LFGF.PlayerKey(leaderName)
-		if key == nil then
-			return
-		end
-		rootDescription:CreateButton(L.HIDE_PLAYER, function()
-			hiddenPlayers[key] = true
-			panel:SortAgain()
-		end)
-		return
-	end
-	local partyGUID = Readable(info.partyGUID, nil)
-	if partyGUID == nil then
-		return
-	end
-	rootDescription:CreateButton(L.HIDE_GROUP, function()
-		hiddenParties[partyGUID] = true
-		panel:SortAgain()
-	end)
-end
-
--------------------------------------------------------
 ---------- The right-click menu
 -------------------------------------------------------
 
@@ -1207,8 +1141,9 @@ end
 ---     searchEntry.resultID when a report is clicked (:1036), and our rows
 ---     are pooled;
 ---   * the invite row, as AddInviteRow says;
----   * View character armory, then Hide this player or Hide this group, all ours
----     (.claude/rules/armory-link.md, .claude/rules/hide-listing.md).
+---   * View character armory, View Warcraft Logs, then Hide this player or
+---     Hide this group, all ours (.claude/rules/armory-link.md,
+---     .claude/rules/warcraft-logs-link.md, .claude/rules/hide-listing.md).
 ---
 --- WHAT DOES NOT, checked:
 ---   * Blizzard's menu was already built in OUR call, so its rows were ours
@@ -1233,7 +1168,7 @@ end
 --- name is only the report window's display text (ReportFrameShared.lua:118-139),
 --- and a menu of report rows with no name opened, closed and reported with
 --- no error in a boss fight (the author's probe C).
-local function ShowRowMenu(row, panel)
+local function ShowRowMenu(row)
 	-- Blizzard's invite helper and its report function live in the
 	-- LoadOnDemand Group Finder. Unreachable today: a row exists only if its
 	-- template, from the same addon, did.
@@ -1275,8 +1210,13 @@ local function ShowRowMenu(row, panel)
 		-- out for a hidden or missing name. .claude/rules/armory-link.md
 		LFGF.AddArmoryEntry(rootDescription, leaderName)
 
-		-- Ours, last of all: hide the player or the group until /reload.
-		AddHideEntry(rootDescription, panel, info, leaderName)
+		-- Ours: the leader's Warcraft Logs link to copy, left out the same
+		-- way. .claude/rules/warcraft-logs-link.md
+		LFGF.AddWarcraftLogsEntry(rootDescription, leaderName)
+
+		-- Ours, last of all: hide the player or the group, for as long as
+		-- "Hide players for" says (core/hiddenlistings.lua).
+		LFGF.AddHideEntry(rootDescription, info, leaderName)
 	end)
 end
 
@@ -1307,10 +1247,7 @@ end
 --- OnEvent alone would leave the row subscribed to an event it can do nothing
 --- with. The redraw that pair did IS still wanted, so the panel does it
 --- instead: see panel:UpdateResult.
----
---- `panel` is the list the row is pooled in, kept for the row's menu
---- (ShowRowMenu), whose Hide entry rebuilds it.
-local function DetachBlizzardScripts(row, panel)
+local function DetachBlizzardScripts(row)
 	if row.lfgfDetached then
 		return
 	end
@@ -1340,7 +1277,7 @@ local function DetachBlizzardScripts(row, panel)
 		end
 
 		LFGF.PlayClick()
-		ShowRowMenu(self, panel)
+		ShowRowMenu(self)
 	end)
 
 	-- OnEnter/OnLeave are REPLACED rather than cleared: Blizzard's versions
@@ -2098,7 +2035,7 @@ end
 --- delist: whether hasSelf stays set on a withdrawn listing is not in the
 --- sources. It is only added to here; the panel empties it per search.
 ---
---- A LISTING THE PLAYER HID (IsHiddenListing, the menu's Hide entry) is left
+--- A LISTING THE PLAYER HID (LFGF.IsHiddenListing, the menu's Hide entry) is left
 --- out, ahead of every filter; never your own. `listed` gets the result ID of
 --- every listing put in the tree, so an update that reveals a hidden player's
 --- late name can take the row back out (panel:UpdateResult).
@@ -2145,7 +2082,7 @@ local function BuildDataProvider(results, filters, collapsedByDivider, ownResult
 			ownResults[resultID] = true
 		end
 		if info and not (ownResults[resultID] and Readable(info.isDelisted, false) == true)
-			and not IsHiddenListing(info) then
+			and not LFGF.IsHiddenListing(info) then
 			local numMembers = Readable(info.numMembers, nil)
 			local hasSelf = Readable(info.hasSelf, false)
 
@@ -2309,7 +2246,7 @@ function LFGF.CreateListPanel(parent)
 			end)
 		else
 			factory(ROW_TEMPLATE, function(frame)
-				DetachBlizzardScripts(frame, panel)
+				DetachBlizzardScripts(frame)
 				UpdateRow(frame, data.resultID, data.relation, data.note)
 			end)
 		end
@@ -2502,7 +2439,7 @@ function LFGF.CreateListPanel(parent)
 				return
 			end
 		end
-		if self.listedResults[resultID] and info and IsHiddenListing(info) then
+		if self.listedResults[resultID] and info and LFGF.IsHiddenListing(info) then
 			self:SortAgain()
 			return
 		end
@@ -2673,8 +2610,8 @@ function LFGF.CreateListPanel(parent)
 
 	-- "SORT PLAYERS BY" CHANGED (core/settings.lua): the order is read when the
 	-- tree is built, so the list is rebuilt from what the client holds, as the
-	-- re-read after a report does. The menu's Hide entry and a hidden player's
-	-- late name rebuild it the same way (hide-listing.md).
+	-- re-read after a report does. Hiding a listing, showing them all again
+	-- and a hidden player's late name rebuild it the same way (hide-listing.md).
 	-- Nothing before the first search (no provider yet, and an empty one
 	-- would show "No groups found"), and nothing while a search runs: its
 	-- results arrive in the new order. Opening
@@ -2694,6 +2631,7 @@ function LFGF.CreateListPanel(parent)
 		end
 	end
 	EventRegistry:RegisterCallback(LFGF.EVENT_PLAYER_SORT_ORDER_CHANGED, panel.SortAgain, panel)
+	EventRegistry:RegisterCallback(LFGF.EVENT_HIDDEN_LISTINGS_CHANGED, panel.SortAgain, panel)
 
 	--- Leave `height` free above the list: Compact mode's search row sits
 	--- there (core/window.lua); 0 puts the list back at the panel's top. Only

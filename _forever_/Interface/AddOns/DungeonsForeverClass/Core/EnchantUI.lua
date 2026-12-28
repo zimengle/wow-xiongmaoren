@@ -273,6 +273,7 @@ local function PaintChip(f, text, ink, fs)
 end
 
 local function CardState(c, on, hover)
+    if ns.ForeverSkin then ns.ForeverSkin.Select(c, on) end
     if hui and hui.HuiCardState then
         hui.HuiCardState(c, (on or hover) and "hover" or "norm")
     end
@@ -531,7 +532,7 @@ RefreshWorldPins = function()
                     if pin.SetAtlas then pcall(pin.SetAtlas, pin, "Waypoint-MapPin-Tracked") end
                     if not pin:GetTexture() then
                         pin:SetTexture(PIN_TEX)
-                        pin:SetVertexColor(1, 0.4, 0.3)
+                        pin:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.4, 0.3))
                     end
                     pin:SetSize(16, 16)
                     E.worldPins[n] = pin
@@ -551,7 +552,12 @@ end
 local function BuildMap(parent)
     local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     f:SetHeight(MAP_MAX_H)
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, f, 6, nil, hui.layer.L2) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, f, nil, 2)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, f, 6, nil, hui.layer.L2)
+    end
     local lbl = MakeFS(f, 14, C_TEXT, "LEFT")
     lbl:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -6)
     local cnt = MakeFS(f, 14, C_GREY, "LEFT")
@@ -589,7 +595,7 @@ local function SpotBtn(rec, k)
         if tex.SetAtlas then pcall(tex.SetAtlas, tex, "Waypoint-MapPin-Tracked") end
         if not tex:GetTexture() then
             tex:SetTexture(PIN_TEX)
-            tex:SetVertexColor(1, 0.82, 0.2)
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0.2))
         end
         bt.tex = tex
         bt:SetScript("OnClick", function(self)
@@ -601,8 +607,8 @@ local function SpotBtn(rec, k)
             if not sp then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(sp.zone or "", 1, 0.82, 0, true)
-            GameTooltip:AddLine(format("%.1f, %.1f", sp.x, sp.y), 0.72, 0.76, 0.85, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, sp.zone or "", 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, format("%.1f, %.1f", sp.x, sp.y), 0.72, 0.76, 0.85, true)
             GameTooltip:Show()
         end)
         bt:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -716,7 +722,7 @@ local function PaintMap(rec, spawnMap, zones, selZone, availW, availH)
             b:SetText(z.zoneName or ("区域 " .. zi))
             local fs = b.GetFontString and b:GetFontString() or nil
             if fs then
-                if zi == selZone then fs:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3]) else fs:SetTextColor(C_GREY[1], C_GREY[2], C_GREY[3]) end
+                if zi == selZone then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3])) else fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREY[1], C_GREY[2], C_GREY[3])) end
             end
             b:Show()
             zx = zx + 104
@@ -761,6 +767,7 @@ local function BuildLeftScroll()
         thumb:SetScript("OnLeave", function(self) for _, t in ipairs(self.__hov) do t:Hide() end end)
     end
     thumb:SetPoint("TOP", track, "TOP", 0, -1)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     thumb:Hide()
     track:Hide()
     E.trackL, E.thumbL = track, thumb
@@ -840,7 +847,12 @@ local function Build()
     local right = CreateFrame("Frame", nil, host, "BackdropTemplate")
     right:SetPoint("TOPLEFT", host, "TOPLEFT", LEFT_W + GAP, -(BODY - HDR_Y))
     right:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, right, 6, nil, hui.layer.L1) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, right, nil, 1)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(right) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, right, 6, nil, hui.layer.L1)
+    end
     E.right = right
 
     E.cards = {}
@@ -856,6 +868,7 @@ local function Build()
         c:EnableMouse(true)
         c:EnableMouseWheel(true)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         c.no = MakeFS(c, 14, C_GOLD, "LEFT")
         c.no:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -10)
         c.nm = MakeFS(c, 14, C_WHITE, "LEFT")
@@ -909,6 +922,7 @@ local function Build()
     E.librCard:SetHeight(46)
     E.librCard:EnableMouse(true)
     if hui and hui.HuiCardFX then hui.HuiCardFX(E.librCard, 6, 2) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(E.librCard) end
     E.librIcon = E.librCard:CreateTexture(nil, "ARTWORK")
     E.librIcon:SetSize(26, 26)
     E.librIcon:SetPoint("TOPLEFT", E.librCard, "TOPLEFT", 8, -10)
@@ -920,8 +934,8 @@ local function Build()
     E.librPrice = MakeFS(E.librCard, 14, C_GOLD, "RIGHT")
     E.librPrice:SetPoint("TOPRIGHT", E.librCard, "TOPRIGHT", -8, -8)
     E.librPrice:Hide()
-    E.librCard:SetScript("OnEnter", function(self) ItemTip(self, self.__mid) end)
-    E.librCard:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    E.librCard:SetScript("OnEnter", function(self) CardState(self, false, true) ItemTip(self, self.__mid) end)
+    E.librCard:SetScript("OnLeave", function(self) CardState(self, false, false) if GameTooltip then GameTooltip:Hide() end end)
 
     E.npcBtn = NewButton(right, L["兑换NPC"], 108, 24, 14)
     if E.npcBtn.SetPushedTextOffset then E.npcBtn:SetPushedTextOffset(0, 0) end
@@ -930,7 +944,7 @@ local function Build()
         if GameTooltip then
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:ClearLines()
-            GameTooltip:AddLine(self.__tip or L["兑换NPC"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__tip or L["兑换NPC"], 1, 0.82, 0, true)
             GameTooltip:Show()
         end
     end)
@@ -946,6 +960,7 @@ local function Build()
         c:SetHeight(74)
         c:EnableMouse(true)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         local ic = c:CreateTexture(nil, "ARTWORK")
         ic:SetSize(24, 24)
         ic:SetPoint("TOPLEFT", c, "TOPLEFT", 8, -8)
@@ -1004,7 +1019,12 @@ local function Build()
     E.dunSel = E.dunSel or {}
 
     E.qCard = CreateFrame("Frame", nil, right, "BackdropTemplate")
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, E.qCard, 6, nil, hui.layer.L2) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, E.qCard, nil, 2)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(E.qCard) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, E.qCard, 6, nil, hui.layer.L2)
+    end
     E.qTitle = MakeFS(E.qCard, 16, C_GOLD, "LEFT")
     E.qMeta = MakeFS(E.qCard, 14, C_GREY, "LEFT")
     E.qTags = {}
@@ -1033,6 +1053,7 @@ local function Build()
         c:EnableMouse(true)
         c:SetHeight(36)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         local ic = c:CreateTexture(nil, "ARTWORK")
         ic:SetSize(24, 24)
         ic:SetPoint("TOPLEFT", c, "TOPLEFT", 7, -6)
@@ -1045,19 +1066,23 @@ local function Build()
         c.__item = nil
         c.__mobs = nil
         c:SetScript("OnEnter", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
             if self.__item then
                 local ok = pcall(GameTooltip.SetItemByID, GameTooltip, self.__item)
-                if not ok then GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true) end
+                if not ok then _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true) end
             else
-                GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true)
             end
-            if self.__mobs then GameTooltip:AddLine(L["掉落："] .. self.__mobs, 0.72, 0.76, 0.85, true) end
+            if self.__mobs then _G.DF_NS.VisualComp.AddLine(GameTooltip, L["掉落："] .. self.__mobs, 0.72, 0.76, 0.85, true) end
             GameTooltip:Show()
         end)
-        c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        c:SetScript("OnLeave", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "norm") end
+            if GameTooltip then GameTooltip:Hide() end
+        end)
         c:Hide()
         E.qObjCards[i] = { frame = c, icon = ic, name = nm, cnt = cnt }
     end
@@ -1069,6 +1094,7 @@ local function Build()
         c:EnableMouse(true)
         c:SetHeight(36)
         if hui and hui.HuiCardFX then hui.HuiCardFX(c, 6, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
         local ic = c:CreateTexture(nil, "ARTWORK")
         ic:SetSize(24, 24)
         ic:SetPoint("TOPLEFT", c, "TOPLEFT", 7, -6)
@@ -1080,19 +1106,23 @@ local function Build()
         cnt:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -9)
         c.__title = nil
         c:SetScript("OnEnter", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
             if self.__item then
                 local ok = pcall(GameTooltip.SetItemByID, GameTooltip, self.__item)
-                if not ok then GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true) end
+                if not ok then _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true) end
             else
-                GameTooltip:AddLine(self.__title or "", 1, 0.82, 0, true)
-                GameTooltip:AddLine(L["任务奖励技能"], 0.72, 0.76, 0.85, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, self.__title or "", 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["任务奖励技能"], 0.72, 0.76, 0.85, true)
             end
             GameTooltip:Show()
         end)
-        c:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        c:SetScript("OnLeave", function(self)
+            if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "norm") end
+            if GameTooltip then GameTooltip:Hide() end
+        end)
         c:Hide()
         E.qRewCards[i] = { frame = c, icon = ic, name = nm, cnt = cnt }
     end
@@ -1105,7 +1135,12 @@ local MAPEMB_H = 200
 
 local function BuildDunMapCard(parent)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, c, 6, nil, hui.layer.L2) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, c, nil, 2)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, c, 6, nil, hui.layer.L2)
+    end
     c:EnableMouse(false)
     local stage = CreateFrame("Frame", nil, c)
     stage:SetClipsChildren(true)
@@ -1177,7 +1212,7 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
                     local fpath = bt.nm:GetFont()
                     if type(fpath) ~= "string" then fpath = ns.FONT or "Fonts\\FRIZQT__.TTF" end
                     bt.nm:SetFont(fpath, math.floor(14 * ps + 0.5), "OUTLINE")
-                    bt.nm:SetTextColor(cr, cg, cb)
+                    bt.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
                     bt.nm:Show()
                 else
                     bt.nm:SetText("")
@@ -1187,7 +1222,7 @@ local function PaintDunMap(c, id, bossSet, selectedEn, layerOverride, hMax)
             if bt.__glow then
                 if selectedEn and en == selectedEn then
                     local g = M.PIN_GLOW_GAIN or 0.85
-                    bt.__glow:SetVertexColor(cr * g, cg * g, cb * g)
+                    bt.__glow:SetVertexColor(_G.DF_NS.VisualComp.RGB(cr * g, cg * g, cb * g))
                     bt.__glow:Show()
                 else
                     bt.__glow:Hide()
@@ -1405,7 +1440,9 @@ function E.Render()
     if E.UpdateBarL then E.UpdateBarL() end
     if E.SetLeftV then E.SetLeftV(E.lv or 0) end
 
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local rightW = E.right:GetWidth() or 470
+    if native and rightW <= 2 * PAD + 2 * GAP then rightW = TT.RIGHT_W - LEFT_W - GAP end
     E.rIcon:SetTexture(ItemIcon(item.mids[1]))
     E.rName:SetText(ItemName(item.mids[1]))
     E.rEff:SetText(item.effect)
@@ -1467,7 +1504,7 @@ function E.Render()
     for i = 1, #mats do if mats[i][1] == 18335 then order[#order + 1] = i end end
     if not db.enchantMat or db.enchantMat < 1 or db.enchantMat > #mats then db.enchantMat = order[1] end
     selMat = db.enchantMat or order[1] or 1
-    local mci = 0
+    local mci, matH = 0, 74
     for oi = 1, #order do
         local i = order[oi]
         mci = mci + 1
@@ -1499,6 +1536,18 @@ function E.Render()
                     mc.flag:Hide()
                 end
             end
+            if native then
+                ns.ForeverSkin.FitLabel(mc.name, mw - 48, 14, 12)
+                if price then
+                    if mc.price:GetStringWidth() > mw - 16 then mc.price:SetText(CoinStr(price)) end
+                    if mc.flag and mc.flag:IsShown() then matH = 98 end
+                end
+            elseif mc.__matNative then
+                local path, size, flags = mc.name:GetFont()
+                mc.name:SetWidth(0)
+                if size ~= 14 then mc.name:SetFont(path, 14, flags or "") end
+            end
+            mc.__matNative = native
             mc.frame:Show()
             NeedItemInfo(mid)
             mx = mx + mw + GAP
@@ -1509,7 +1558,8 @@ function E.Render()
     if selMat < 1 or selMat > #mats then selMat = order[1] db.enchantMat = order[1] end
     local smid = mats[selMat] and mats[selMat][1]
     local mrec = smid and G.mats and G.mats[smid] or nil
-    local acqTop = matTop - 82
+    for i = 1, math.min(mci, #E.mcards) do E.mcards[i].frame:SetHeight(matH) end
+    local acqTop = matTop - matH - 8
     E.acqHead:ClearAllPoints()
     E.acqHead:SetPoint("TOPLEFT", E.right, "TOPLEFT", PAD, acqTop)
     E.acqHead:SetText(format(L["材料获取 · %s"], smid and ItemName(smid) or ""))
@@ -1527,7 +1577,14 @@ function E.Render()
     local spawnMap = zoneCount > 0 and zones[selZone] or nil
     local switchZones = (zoneCount >= 2) and zones or nil
     local mapShown = false
-    local mapTop = acqTop - 46
+    local sourceH = 46
+    if native then
+        E.acqSrc:ClearAllPoints()
+        E.acqSrc:SetPoint("TOPLEFT", E.right, "TOPLEFT", PAD, acqTop - 22)
+        E.acqSrc:SetWidth(rightW - 2 * PAD)
+        sourceH = math.max(sourceH, 30 + math.ceil(E.acqSrc:GetStringHeight()))
+    end
+    local mapTop = acqTop - sourceH
     if spawnMap then
         local rightH = E.right:GetHeight() or 500
         local availW = rightW - 2 * PAD
@@ -1565,15 +1622,17 @@ function E.Render()
         end
         local cursel = E.dunSel[smid]
         if not cursel or not bset[cursel] then cursel = order[1] and order[1].en or nil; E.dunSel[smid] = cursel end
-        E.acqSrc:ClearAllPoints()
-        E.acqSrc:SetPoint("LEFT", E.acqHead, "RIGHT", 10, 0)
-        E.acqSrc:SetWidth(300)
+        if not native then
+            E.acqSrc:ClearAllPoints()
+            E.acqSrc:SetPoint("LEFT", E.acqHead, "RIGHT", 10, 0)
+            E.acqSrc:SetWidth(300)
+        end
         local Wd = (rightW or 460) - 2 * PAD
         local colW = 115
         local gap = 3
         local perRow = math.max(1, math.floor((Wd + gap) / (colW + gap)))
         local nrows = math.ceil(#order / perRow)
-        local btnTop = acqTop - 24
+        local btnTop = native and mapTop or acqTop - 24
         local mapY = btnTop - nrows * 26 - 6
         local rightH = E.right:GetHeight() or 580
         local hMax = math.max(140, math.floor(rightH - 8 + mapY) - 12)
@@ -1636,6 +1695,10 @@ function E.Render()
     E.acqPrice:SetText(price and format(L["拍卖行参考价：%s / 个"], CoinStr(price)) or "")
 
     local qinfo = mrec and mrec.questId and G.questInfo and G.questInfo[mrec.questId] or nil
+    if native or E.__priceNative then
+        E.acqPrice:SetShown(not native or not (qinfo or dunId or mapShown))
+        E.__priceNative = native
+    end
     if qinfo then
         E.acqSrc:SetText("")
         E.qCard:ClearAllPoints()
@@ -1655,6 +1718,12 @@ local function PageLive()
     local host = E.host
     if host and host.IsVisible then return host:IsVisible() and true or false end
     return E.shown
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function()
+        if PageLive() then E.Render() end
+    end)
 end
 
 local watcher = CreateFrame("Frame")

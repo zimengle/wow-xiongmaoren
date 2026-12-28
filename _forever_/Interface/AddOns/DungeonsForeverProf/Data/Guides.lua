@@ -683,48 +683,58 @@ ns.Data._loaders["guides"] = function()
         },
       },
       fishingSteps = {
+        { areas = _E, fishIDs = _E, from = 1, to = 75 },
         {
           areas = {
-            { areaID = 12, minSkill = 1, noGetaway = 25 },
-            { areaID = 215, minSkill = 1, noGetaway = 25 },
-            { areaID = 14, minSkill = 1, noGetaway = 25 },
-            { areaID = 141, minSkill = 1, noGetaway = 25 },
-          },
-          fishIDs = { 6291 },
-          from = 1,
-          to = 25,
-        },
-        {
-          areas = {
-            { areaID = 1519, minSkill = 1, noGetaway = 75 },
+            { areaID = 1657, minSkill = 1, noGetaway = 75 },
             { areaID = 1537, minSkill = 1, noGetaway = 75 },
+            { areaID = 1519, minSkill = 1, noGetaway = 75 },
             { areaID = 1637, minSkill = 1, noGetaway = 75 },
             { areaID = 1638, minSkill = 1, noGetaway = 75 },
-            { areaID = 267, minSkill = 55, noGetaway = 150 },
-            { areaID = 44, minSkill = 55, noGetaway = 150 },
-            { areaID = 406, minSkill = 55, noGetaway = 150 },
+            { areaID = 1497, minSkill = 1, noGetaway = 75 },
           },
-          fishIDs = { 6291, 6289, 6308 },
-          from = 25,
+          fishIDs = _E,
+          from = 75,
           to = 150,
         },
         {
           areas = {
-            { areaID = 36, minSkill = 130, noGetaway = 225 },
-            { areaID = 15, minSkill = 130, noGetaway = 225 },
-            { areaID = 33, minSkill = 130, noGetaway = 225 },
+            {
+              areaID = 15,
+              requirements = {
+                { locationsText = "Alterac Mountains, Arathi Highlands, Desolace, Dustwallow Marsh, Scarlet Monastery, Stranglethorn Vale (excluding Jaguero Isle), Swamp of Sorrows, and Thousand Needles", minSkill = 130, noGetaway = 225 },
+              },
+            },
+            {
+              areaID = 33,
+              requirements = {
+                { locationsText = "Alterac Mountains, Arathi Highlands, Desolace, Dustwallow Marsh, Scarlet Monastery, Stranglethorn Vale (excluding Jaguero Isle), Swamp of Sorrows, and Thousand Needles", minSkill = 130, noGetaway = 225 },
+                {
+                  locationsText = "Azshara (excluding Bay of Storms, Hetaera's Clutch, and Scalebeard's Cave), Felwood, Feralas, The Hinterlands, Maraudon, Moonglade, Stranglethorn Vale (Jaguero Isle), Tanaris, The Temple of Atal'Hakkar, Un'Goro Crater, and Western Plaguelands.",
+                  minSkill = 205,
+                  noGetaway = 300,
+                },
+              },
+            },
           },
-          fishIDs = { 6362, 8365 },
+          fishIDs = _E,
           from = 150,
           to = 225,
         },
         {
           areas = {
-            { areaID = 440, minSkill = 205, noGetaway = 300 },
-            { areaID = 47, minSkill = 205, noGetaway = 300 },
-            { areaID = 357, minSkill = 205, noGetaway = 300 },
+            {
+              areaID = 440,
+              requirements = {
+                {
+                  locationsText = "Azshara (excluding Bay of Storms, Hetaera's Clutch, and Scalebeard's Cave), Felwood, Feralas, The Hinterlands, Maraudon, Moonglade, Stranglethorn Vale (Jaguero Isle), Tanaris, The Temple of Atal'Hakkar, Un'Goro Crater, and Western Plaguelands.",
+                  minSkill = 205,
+                  noGetaway = 300,
+                },
+              },
+            },
           },
-          fishIDs = { 4603 },
+          fishIDs = _E,
           from = 225,
           to = 300,
         },

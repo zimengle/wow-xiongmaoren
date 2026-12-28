@@ -1004,8 +1004,8 @@ LY.invited = {}
 function LY.Invite(name)
     local fn = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
     if not LY.DB().on or not fn or not name then return false end
-    local ok = pcall(fn, name)
-    if ok then LY.invited[short(name)] = now() end
+    local ok, result = pcall(fn, name)
+    ok = ok and result ~= false
     LY.Log("发出邀请 to=" .. tostring(short(name)) .. " ok=" .. tostring(ok))
     return ok
 end
@@ -1173,6 +1173,7 @@ function LY.SetEnabled(on)
         local hop = ns.LayerHop
         hop.pending, hop.ctx, hop.leaveQ, hop.autoAll = nil, nil, nil, nil
         hop.popups, hop.myInvites, hop.last, hop.lastHop, hop.round = {}, {}, nil, nil, nil
+        LY.invited = {}
         local popup = hop._pop()
         if popup then popup:Hide() end
         ns.LayerGuild.UpdateBar()

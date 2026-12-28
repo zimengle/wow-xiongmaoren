@@ -2967,6 +2967,7 @@ local function AppendSearchEntry(entries, seen, pageId, kind, tier, label, field
         tier = tier,
         label = label,
         searchLower = searchLower,
+        searchAliases = fields.searchAliases,
         tabKey = fields.tabKey,
         tabTitle = fields.tabTitle,
         sectionIndex = fields.sectionIndex,
@@ -3041,6 +3042,14 @@ function SettingsBuilder:ExtractSearchEntries(page, pageId)
                 controlKey = entry.key,
                 contextLabel = contextLabel,
             }
+            if options and options.searchAliases then
+                local aliases = {}
+                for _, alias in ipairs(options.searchAliases) do
+                    local text = CleanSearchText(alias)
+                    if text then aliases[#aliases + 1] = string.lower(text) end
+                end
+                fields.searchAliases = aliases
+            end
             if fieldLabel then AppendSearchEntry(entries, seen, resolvedPageId, "control", 1, fieldLabel, fields) end
             if liveText then AppendSearchEntry(entries, seen, resolvedPageId, "control", 1, liveText, fields) end
             if staticText and staticText ~= liveText then

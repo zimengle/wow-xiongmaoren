@@ -112,9 +112,9 @@ local function Money(c)
     local g = math.floor(c / 10000)
     local s = math.floor((c % 10000) / 100)
     local cc = c % 100
-    if g > 0 then return format("|cffffd700%dg|r|cffc7c7cf%ds|r", g, s) end
-    if s > 0 then return format("|cffc7c7cf%ds|r|cffeda55f%dc|r", s, cc) end
-    return format("|cffeda55f%dc|r", cc)
+    if g > 0 then return format((_G.DF_NS.VisualComp.Code("ffd700") .. "%dg|r" .. _G.DF_NS.VisualComp.Code("c7c7cf") .. "%ds|r"), g, s) end
+    if s > 0 then return format((_G.DF_NS.VisualComp.Code("c7c7cf") .. "%ds|r" .. _G.DF_NS.VisualComp.Code("eda55f") .. "%dc|r"), s, cc) end
+    return format((_G.DF_NS.VisualComp.Code("eda55f") .. "%dc|r"), cc)
 end
 
 local DB, QtyOf
@@ -125,16 +125,16 @@ local function ShowItemTip(owner, e)
         GameTooltip:SetItemByID(e.id)
         if e.sub then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, e.sub, 0.7, 1, 0.7, true)
         end
     else
         GameTooltip:SetText(e.name or "?", 1, 1, 1)
-        if e.sub then GameTooltip:AddLine(e.sub, 0.7, 1, 0.7, true) end
+        if e.sub then _G.DF_NS.VisualComp.AddLine(GameTooltip, e.sub, 0.7, 1, 0.7, true) end
     end
     local d = DB()
     local q = QtyOf(d, e)
     if e.slot or e.cat == "protect" or e.cat == "rune" or e.cat == "bomb" or e.cat == "ammo" or e.page == "potion" then
-        GameTooltip:AddLine(format(L["需要 ×%d"], q), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(format(L["需要 ×%d"], q),_G.DF_NS.VisualComp.RGB( 0.8, 0.8, 0.8))
     end
     GameTooltip:Show()
 end
@@ -965,7 +965,7 @@ local function BuildScrollbar(sf, contentFn, refWidth)
         thTex = thumb:CreateTexture(nil, "OVERLAY"); thTex:SetAllPoints(); thTex:SetColorTexture(1, 1, 1, 0.30)
     end
     local function tint(col)
-        if type(thTex) == "table" then for _, t in ipairs(thTex) do t:SetVertexColor(col[1], col[2], col[3]) end end
+        if type(thTex) == "table" then for _, t in ipairs(thTex) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3])) end end
     end
     thumb:SetScript("OnEnter", function()
         if huiOk then tint(hui.layer.L5) elseif thTex and type(thTex) ~= "table" then thTex:SetColorTexture(1, 1, 1, 0.45) end
@@ -1013,6 +1013,7 @@ local function BuildScrollbar(sf, contentFn, refWidth)
     end)
     thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(bar, thumb) end
     sf:EnableMouseWheel(true)
     sf:SetScript("OnVerticalScroll", function() update() end)
     sf:SetScript("OnScrollRangeChanged", function() update() end)
@@ -1054,7 +1055,12 @@ local function Build()
     leftCard:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(BODY - HDR_Y))
     leftCard:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 0, 0)
     leftCard:SetWidth(leftW)
-    if hui and hui.SkinPopup then pcall(hui.SkinPopup, leftCard, 6, nil, hui.layer.L1) end
+    if hui and hui.HuiCardFX then
+        pcall(hui.HuiCardFX, leftCard, nil, 1)
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(leftCard) end
+    elseif hui and hui.SkinPopup then
+        pcall(hui.SkinPopup, leftCard, 6, nil, hui.layer.L1)
+    end
     R.leftCard = leftCard
 
     local lt = MakeFS(leftCard, 14, C_GREEN, "LEFT")
@@ -1090,7 +1096,7 @@ local function Build()
         r.abBg = r:CreateTexture(nil, "ARTWORK")
         r.abBg:SetSize(13, 15)
         r.abBg:SetPoint("LEFT", 0, 0)
-        r.abBg:SetColorTexture(0.18, 0.20, 0.24, 1)
+        r.abBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.20, 0.24, 1))
         r.ab = MakeFS(r, 11, C_GOLD, "CENTER")
         r.ab:SetPoint("CENTER", r.abBg, "CENTER", 0, 0)
         r.abBg:Hide(); r.ab:Hide()
@@ -1116,8 +1122,8 @@ local function Build()
             r.qeb:SetText(tostring(QtyOf(DB(), r.item)))
             r.qeb:HighlightText(); r.qeb:SetFocus()
         end)
-        r.qbtn:SetScript("OnEnter", function() r.hv:SetTextColor(1, 0.82, 0) end)
-        r.qbtn:SetScript("OnLeave", function() r.hv:SetTextColor(C_TEXT and C_TEXT[1] or 0.8, C_TEXT and C_TEXT[2] or 0.8, C_TEXT and C_TEXT[3] or 0.8) end)
+        r.qbtn:SetScript("OnEnter", function() r.hv:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+        r.qbtn:SetScript("OnLeave", function() r.hv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_TEXT and C_TEXT[1] or 0.8, C_TEXT and C_TEXT[2] or 0.8, C_TEXT and C_TEXT[3] or 0.8)) end)
         r.qeb = ns.CreateEditBox(r, 52)
         r.qeb:SetHeight(20)
         r.qeb:SetPoint("RIGHT", r, "RIGHT", -78, 0)
@@ -1229,10 +1235,33 @@ local function OnPage(e, pg)
     return false
 end
 
+local function LayoutListRow(r, native)
+    local width = r:GetWidth()
+    local h = LIST_ROW_H
+    if native then
+        local room = width
+        if r.item then
+            room = width - (r.abBg:GetWidth() + 32) - (78 + 52 + 6)
+            r.abBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.20, 0.14, 0.05, 1))
+        end
+        r.nm:SetWidth(math.max(1, room))
+        r.nm:SetWordWrap(true)
+        h = math.max(h, math.ceil(r.nm:GetStringHeight()) + 8)
+    elseif r.__listNative then
+        r.nm:SetWidth(122)
+        r.nm:SetWordWrap(false)
+        r.abBg:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.18, 0.20, 0.24, 1))
+    end
+    r.__listNative = native
+    r:SetHeight(h)
+    return h
+end
+
 local function RenderList()
     local d = DB()
     if R.listSub then R.listSub:SetText((d.cls or "") .. "·" .. (d.spec or "")) end
     local list = PlanList(d)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local y, i = 0, 0
     local function clearRow(r)
         r.item = nil
@@ -1253,13 +1282,13 @@ local function RenderList()
             i = i + 1
             local r = R.getRow(i)
             clearRow(r)
-            r.nm:SetText("|cffffd700● " .. g[2] .. "|r")
+            r.nm:SetText((_G.DF_NS.VisualComp.Code("ffd700") .. "● ") .. g[2] .. "|r")
             r.nm:SetPoint("LEFT", r, "LEFT", 0, 0)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
             r:SetWidth(R.child:GetWidth())
             r:Show()
-            y = y + LIST_ROW_H
+            y = y + LayoutListRow(r, native)
             for _, e in ipairs(list) do
                 if OnPage(e, pg) then
                     i = i + 1
@@ -1285,13 +1314,13 @@ local function RenderList()
                     r2.qeb:Hide()
                     r2.qbtn:Show()
                     r2.hv:SetText(format("%d/%d", owned, q))
-                    r2.hv:SetTextColor((owned >= q) and 0.25 or 0.6, (owned >= q) and 0.87 or 0.6, (owned >= q) and 0.25 or 0.63)
+                    r2.hv:SetTextColor(_G.DF_NS.VisualComp.RGB((owned >= q) and 0.25 or 0.6, (owned >= q) and 0.87 or 0.6, (owned >= q) and 0.25 or 0.63))
                     r2.ct:SetText(cost)
                     r2:ClearAllPoints()
                     r2:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
                     r2:SetWidth(R.child:GetWidth())
                     r2:Show()
-            y = y + LIST_ROW_H
+                    y = y + LayoutListRow(r2, native)
                 end
             end
             y = y + 0
@@ -1307,6 +1336,8 @@ local function RenderList()
         r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, 0)
         r:SetWidth(R.child:GetWidth())
         r:Show()
+        local h = LayoutListRow(r, native)
+        if native then y = h end
         i = 1
     end
     R.child:SetHeight(math.max(y, 1))
@@ -1316,6 +1347,22 @@ local function RenderList()
     end
     if R.total then R.total:SetText(L["总计 "] .. Money(total)) end
     if R.UpdateBarL then R.UpdateBarL() end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        if not R.shown or not R.host:IsVisible() then return end
+        local y, hasItem = 0, false
+        for _, r in ipairs(R.rows) do
+            if r:IsShown() then
+                r:SetPoint("TOPLEFT", R.child, "TOPLEFT", 0, -y)
+                y = y + LayoutListRow(r, native)
+                if r.item then hasItem = true end
+            end
+        end
+        R.child:SetHeight((native or hasItem) and math.max(1, y) or 1)
+        R.UpdateBarL()
+    end)
 end
 
 local function RebuildTabs(tabs)
@@ -1364,6 +1411,7 @@ local function MakeRow(parent, i)
     local r = CreateFrame("Button", nil, parent)
     r:SetHeight(ROW_H)
     if hui and hui.HuiCardFX then hui.HuiCardFX(r, 6, 2) end
+    if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
     r.ck = CreateFrame("Frame", nil, r)
     r.ck:SetSize(16, 16)
     r.ck:SetPoint("LEFT", 6, 0)
@@ -1374,11 +1422,11 @@ local function MakeRow(parent, i)
     cb.ring = cb:CreateTexture(nil, "ARTWORK")
     cb.ring:SetAllPoints()
     cb.ring:SetTexture(MD .. "CheckRing")
-    cb.ring:SetVertexColor(0.55, 0.58, 0.65, 1)
+    cb.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
     cb.disc = cb:CreateTexture(nil, "ARTWORK")
     cb.disc:SetAllPoints()
     cb.disc:SetTexture(MD .. "CheckDisc")
-    cb.disc:SetVertexColor(0.27, 0.75, 0.45, 1)
+    cb.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.27, 0.75, 0.45, 1))
     cb.disc:Hide()
     cb.mk = cb:CreateTexture(nil, "OVERLAY")
     cb.mk:SetAllPoints()
@@ -1417,9 +1465,13 @@ local function MakeRow(parent, i)
     end)
     r.qeb:Hide()
     r:SetScript("OnEnter", function(self)
+        if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "hover") end
         if self.item then ShowItemTip(self, self.item) end
     end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r:SetScript("OnLeave", function(self)
+        if hui and hui.HuiCardState then pcall(hui.HuiCardState, self, "norm") end
+        GameTooltip:Hide()
+    end)
     r:SetScript("OnClick", function(self)
         if self.__onPick then self.__onPick() end
     end)
@@ -1468,7 +1520,7 @@ local function RenderItemList(kind, filter)
             end
             fs:ClearAllPoints()
             fs:SetPoint("TOPLEFT", cc, "TOPLEFT", 2, -y)
-            fs:SetText("|cffffd700● " .. e.grp .. "|r")
+            fs:SetText((_G.DF_NS.VisualComp.Code("ffd700") .. "● ") .. e.grp .. "|r")
             fs:Show()
             y = y + 22
         end
@@ -1483,7 +1535,7 @@ local function RenderItemList(kind, filter)
             SetCheck(r, false)
             if r.ckbtn then r.ckbtn:Disable(); r.ckbtn:SetAlpha(0.35) end
             if r.ckbtn then r.ckbtn.ring:SetShown(true) end
-            r.nm:SetTextColor(0.55, 0.58, 0.62)
+            r.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.62))
             r.qty:SetText("")
             r.qeb:Hide()
             r.price:SetText("")
@@ -1565,6 +1617,7 @@ local function RenderSettings()
             fs:ClearAllPoints(); fs:SetPoint("LEFT", ic, "RIGHT", 3, 0); fs:SetJustifyH("LEFT")
         end
     end
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(cur, nil, nil, cur:GetFontString()) end
     W[#W + 1] = cur
     cur:SetScript("OnClick", function(self)
         if not (hui and hui.ShowMenu) then return end

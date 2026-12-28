@@ -283,7 +283,7 @@ Spy.optionsSlash.args.guilds = {
 	end,
 	dialogHidden = true,
 }
-
+--[[
 -- Right-click menu on a player who has a guild: watch or forget that guild.
 local MENUS = { "PLAYER", "TARGET", "FOCUS", "PARTY", "RAID_PLAYER", "ENEMY_PLAYER" }
 
@@ -316,7 +316,7 @@ if Menu and Menu.ModifyMenu then
 		pcall(Menu.ModifyMenu, "MENU_UNIT_" .. which, addMenuEntry)
 	end
 end
-
+]]--
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:SetScript("OnEvent", Guard("GuildEvents", function()

@@ -15,6 +15,7 @@ local C_GREEN = Host.C_GREEN or { 0.25, 0.85, 0.35 }
 local FALLBACK = Host.FALLBACK_ICON
 local L = ns.L
 local format = string.format
+local BT = BackdropTemplateMixin and "BackdropTemplate" or nil
 
 local BI = {}
 ns.BiomeUI = BI
@@ -28,7 +29,7 @@ local SUB_STEP = 78
 local VP_Y = 74
 local VP_H = 546
 
-local SUBLABEL = { "地形物品", "区域查询", "区域专属", "生物类型" }
+local SUBLABEL = { "地形物品", "区域查询", "区域专属", "生物类型", "功能装备" }
 local ZFLAB = { "东部王国", "卡利姆多", "副本", "战场" }
 
 local function DB()
@@ -52,6 +53,9 @@ local function DB()
     if type(s.biomeCrSlot) ~= "number" or s.biomeCrSlot < 1 then s.biomeCrSlot = 1 end
     if type(s.biomeCrEff) ~= "number" or s.biomeCrEff < 1 or s.biomeCrEff > 6 then s.biomeCrEff = 1 end
     if type(s.biomeCr) ~= "number" or s.biomeCr < 1 or s.biomeCr > nCr then s.biomeCr = 1 end
+    local nUtil = (type(D.utilities) == "table") and #D.utilities or 0
+    if type(s.biomeUtil) ~= "number" or s.biomeUtil < 1 or s.biomeUtil > nUtil then s.biomeUtil = 1 end
+    if type(s.biomeUtilSlot) ~= "number" or s.biomeUtilSlot < 1 then s.biomeUtilSlot = 1 end
     return s
 end
 
@@ -135,6 +139,8 @@ BI.objs = {}
 BI.objsN = 0
 BI.btns = {}
 BI.btnsN = 0
+BI.cards = {}
+BI.cardsN = 0
 BI.chips = {}
 BI.chipsN = 0
 
@@ -254,6 +260,12 @@ local function HideAll()
         local o = BI.btns[i]
         if o and o.bt and o.bt.Hide then o.bt:Hide() end
     end
+    local cardsMax = PoolMax(BI.cards)
+    if cardsMax < #BI.cards then cardsMax = #BI.cards end
+    for i = 1, cardsMax do
+        local o = BI.cards[i]
+        if o and o.bt and o.bt.Hide then o.bt:Hide() end
+    end
     local chipsMax = PoolMax(BI.chips)
     if chipsMax < #BI.chips then chipsMax = #BI.chips end
     for i = 1, chipsMax do
@@ -262,6 +274,7 @@ local function HideAll()
     end
     BI.objsN = 0
     BI.btnsN = 0
+    BI.cardsN = 0
     BI.chipsN = 0
     if GameTooltip and GameTooltip.Hide then GameTooltip:Hide() end
 end
@@ -280,7 +293,7 @@ local function NewObj(parent)
     return o
 end
 
-local function Btn(parent, text, w, h, size)
+local function Btn(parent, text, w, h, size, dropdown)
     BI.btnsN = BI.btnsN + 1
     local o = BI.btns[BI.btnsN]
     if not o then
@@ -288,6 +301,7 @@ local function Btn(parent, text, w, h, size)
         o.bt = NewButton(parent or BI.ch, text, w, h, size or 12)
         BI.btns[BI.btnsN] = o
     else
+        if o.dropdown and not dropdown and ns.ForeverSkin then ns.ForeverSkin.Dropdown(o.bt, false) end
         o.bt:SetParent(parent or BI.ch)
         o.bt:ClearAllPoints()
         o.bt:SetSize(w, h)
@@ -303,24 +317,113 @@ local function Btn(parent, text, w, h, size)
             end
         end
     end
+    o.dropdown = dropdown
     o.bt:Show()
     return o.bt
 end
 
-local PaintItems, PaintZones, PaintZoneitems, PaintCreatures
+local function CardBtn(parent, w, h)
+    BI.cardsN = BI.cardsN + 1
+    local o = BI.cards[BI.cardsN]
+    if not o then
+        local bt = CreateFrame("Button", nil, parent or BI.ch, BT)
+        o = { bt = bt }
+        BI.cards[BI.cardsN] = o
+        local hfx = ns.hui and ns.hui.HuiCardFX or nil
+        if not (hfx and hfx(bt, 6, 2)) then
+            if bt.SetBackdrop then
+                bt:SetBackdrop({
+                    bgFile = "Interface\\Buttons\\WHITE8x8",
+                    edgeFile = "Interface\\Buttons\\WHITE8x8",
+                    edgeSize = 1,
+                })
+                bt:SetBackdropColor(1, 1, 1, 0.035)
+                bt:SetBackdropBorderColor(1, 1, 1, 0.09)
+            end
+        end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(bt) end
+    end
+    local bt = o.bt
+    bt:SetParent(parent or BI.ch)
+    bt:ClearAllPoints()
+    bt:SetSize(w, h)
+    bt:SetScript("OnEnter", nil)
+    bt:SetScript("OnLeave", nil)
+    bt:SetScript("OnClick", nil)
+    bt.__id = nil
+    bt.__it = nil
+    if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(bt, "norm") end
+    bt:Show()
+    return bt
+end
+
+local PaintItems, PaintZones, PaintZoneitems, PaintCreatures, PaintUtilities
+
+local BUILD_BUDGET_MS = 4
+local SYNC_DRAW_MAX = 100
+
+local function CancelBuild()
+    local b = BI.build
+    if not b then return end
+    BI.build = nil
+    if b.timer then
+        if b.timer.Cancel then b.timer:Cancel() end
+    end
+end
+
+local function StartBuild(jobs, onDone)
+    CancelBuild()
+    local st = { idx = 0, jobs = jobs, onDone = onDone }
+    st.alive = function() return BI.build == st end
+    BI.build = st
+    BI.buildGen = (BI.buildGen or 0) + 1
+    st.gen = BI.buildGen
+    local function step()
+        if BI.build ~= st then return end
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while st.idx < #st.jobs do
+            if BI.build ~= st then return end
+            local idx = st.idx + 1
+            local job = st.jobs[idx]
+            local okJob, res = pcall(job or function() end)
+            if job and okJob and res == false then break end
+            st.idx = idx
+            if debugprofilestop and (debugprofilestop() - t0) > BUILD_BUDGET_MS then break end
+        end
+        if BI.build ~= st then return end
+        if st.idx >= #st.jobs then
+            BI.build = nil
+            if st.onDone then pcall(st.onDone) end
+            return
+        end
+        if C_Timer and C_Timer.After then
+            st.timer = C_Timer.After(0, step)
+        else
+            step()
+        end
+    end
+    if C_Timer and C_Timer.After then
+        st.timer = C_Timer.After(0, step)
+    else
+        step()
+    end
+end
 
 Paint = function(keep, again)
+    CancelBuild()
+    if not keep then BI.pendingScroll = nil end
     local db = DB()
     local sv = keep and BI.sc and BI.sc:GetVerticalScroll() or 0
     HideAll()
     if db.biomeSub == 1 then PaintItems(db)
     elseif db.biomeSub == 2 then PaintZones(db)
     elseif db.biomeSub == 3 then PaintZoneitems(db)
-    else PaintCreatures(db) end
+    elseif db.biomeSub == 4 then PaintCreatures(db)
+    else PaintUtilities(db) end
     if keep and BI.sc and sv > 0 then
+        BI.pendingScroll = sv
         local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
-        if sv > mx then sv = mx end
-        BI.sc:SetVerticalScroll(sv)
+        BI.sc:SetVerticalScroll(math.min(sv, mx))
     end
     for i = 1, #SUBLABEL do
         local bt = BI.subBtns and BI.subBtns[i]
@@ -328,6 +431,7 @@ Paint = function(keep, again)
     end
     if not again and C_Timer and C_Timer.After then
         C_Timer.After(0, function()
+            if BI.build then return end
             if BI.shown and BI.built then Paint(true, true) end
         end)
     end
@@ -376,7 +480,7 @@ local function TextAt(x, y, w, size, col, txt, justify)
             if ok and type(f) == "string" then flags = f end
         end
         fs:SetFont(face, size or 12, flags)
-        fs:SetTextColor(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1)
+        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1))
         fs:SetJustifyH(justify or "LEFT")
     end
     o.frame:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", x, -y)
@@ -413,6 +517,7 @@ end
 local function SetItemTip(btn)
     btn:EnableMouse(true)
     btn:SetScript("OnEnter", function(self)
+        if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
         if self.__id and GameTooltip then
             if DG and type(DG.ShowItemTip) == "function" then
                 DG.ShowItemTip(self, { self.__id })
@@ -423,7 +528,10 @@ local function SetItemTip(btn)
             end
         end
     end)
-    btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    btn:SetScript("OnLeave", function(self)
+        if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
+        if GameTooltip then GameTooltip:Hide() end
+    end)
     btn:SetScript("OnClick", function(self, button)
         if self.__id and button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown() and DG and DG.ItemShiftClick then
             self.__it = { self.__id }
@@ -549,7 +657,7 @@ PaintItems = function(db)
             local it = list[i]
             if it then
                 local cx = (col - 1) * (CW + GAP)
-                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                local btn = CardBtn(BI.ch, CW, rowH)
                 btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
                 btn.__id = it[1]
                 SetItemTip(btn)
@@ -571,14 +679,14 @@ PaintItems = function(db)
                     meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
                 end
                 s.meta = s.meta or MakeFS(btn, 12, C_DIM, "LEFT")
-                s.meta:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+                s.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
                 s.meta:ClearAllPoints()
                 s.meta:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -(TDY + LH))
                 s.meta:SetWordWrap(false)
                 s.meta:SetJustifyH("LEFT")
                 s.meta:Show(); s.meta:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-                s.nm:SetTextColor(r, g, bb)
+                s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
                 s.nm:ClearAllPoints()
                 s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", PADX, -TDY)
                 s.nm:SetWidth(CW - PADX - 8)
@@ -597,7 +705,7 @@ PaintItems = function(db)
                         fs = MakeFS(btn, 14, C_GREEN, "LEFT")
                         s.effs[j] = fs
                     end
-                    fs:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                    fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
                     fs:SetWidth(TW)
                     fs:SetWordWrap(true)
                     fs:ClearAllPoints()
@@ -790,12 +898,13 @@ PaintZones = function(db)
         x = x + want + GAP
     end
     local lvlab = "等级：" .. LVLABEL[lvIdx]
-    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14)
+    local lbt = Btn(BI.top or BI.ch, lvlab, 60, 24, 14, true)
     local lw = (lbt.GetFontString and lbt:GetFontString() and lbt:GetFontString():GetStringWidth() or 0) + 30
     if lw < 24 then lw = 24 end
     lbt:SetSize(lw, 24)
     lbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw, 0)
     SetButtonSelected(lbt, lvIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(lbt) end
     lbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -818,12 +927,13 @@ PaintZones = function(db)
     for i = 1, #D.biomes do TFLAB[#TFLAB + 1] = D.biomes[i].cn or ("地形" .. i) end
     if tfIdx < 1 or tfIdx > #TFLAB then tfIdx = 1 end
     local tflab = "地形：" .. TFLAB[tfIdx]
-    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14)
+    local tbt = Btn(BI.top or BI.ch, tflab, 60, 24, 14, true)
     local tw = (tbt.GetFontString and tbt:GetFontString() and tbt:GetFontString():GetStringWidth() or 0) + 30
     if tw < 24 then tw = 24 end
     tbt:SetSize(tw, 24)
     tbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - lw - GAP - tw, 0)
     SetButtonSelected(tbt, tfIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(tbt) end
     tbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -940,10 +1050,14 @@ PaintZones = function(db)
         local cx = col * (CW + GAP)
         local cy = y + (zOffsets[row] or 0)
         local cardH = zRowHeights[row] or CH
-        local btn = Btn(BI.ch, "", CW, cardH, 14)
+        local btn = CardBtn(BI.ch, CW, cardH)
         btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
-        btn:SetScript("OnEnter", nil)
-        btn:SetScript("OnLeave", nil)
+        btn:SetScript("OnEnter", function(self)
+            if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
+        end)
+        btn:SetScript("OnLeave", function(self)
+            if self.__huiCard and ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
+        end)
         btn:SetScript("OnClick", nil)
         local s = Sub(btn)
         HideSubs(s)
@@ -960,9 +1074,9 @@ PaintZones = function(db)
         s.lv:SetJustifyH("RIGHT")
         s.lv:Show(); s.lv:SetText(r[3] or "—")
         if r[3] then
-            s.lv:SetTextColor(C_GOLD[1], C_GOLD[2], C_GOLD[3])
+            s.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GOLD[1], C_GOLD[2], C_GOLD[3]))
         else
-            s.lv:SetTextColor(C_DIM[1], C_DIM[2], C_DIM[3])
+            s.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(C_DIM[1], C_DIM[2], C_DIM[3]))
         end
         local parts = {}
         for t in string.gmatch(r[2] or "", "[^,]+") do
@@ -1035,7 +1149,7 @@ PaintZoneitems = function(db)
     for i = 1, #zs do
         local z = zs[i]
         local ry = y + (rowY[i] or 0)
-        local btn = Btn(BI.ch, "", W, rowH[i] or 44, 14)
+        local btn = CardBtn(BI.ch, W, rowH[i] or 44)
         btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", 0, -ry)
         btn.__id = z[1]
         SetItemTip(btn)
@@ -1051,7 +1165,7 @@ PaintZoneitems = function(db)
         local q = ItemQual(z[1]) or 1
         local r, g, b = QualColor(q)
         s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-        s.nm:SetTextColor(r, g, b)
+        s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, b))
         s.nm:ClearAllPoints()
         s.nm:SetPoint("LEFT", btn, "LEFT", 44, 0)
         s.nm:SetWidth(150)
@@ -1087,22 +1201,37 @@ PaintZoneitems = function(db)
     if BI.sc then BI.sc:SetVerticalScroll(0) end
 end
 
-local function TipEffect(id, tipword)
+local function TipKeyword(kws, id)
+    if type(kws) ~= "table" or #kws == 0 then return nil end
     if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
     local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
     if not ok or type(t) ~= "table" then return nil end
-    local lines = t.lines or {}
-    local fallback = nil
-    for i = 1, #lines do
-        local s = lines[i] and lines[i].leftText or ""
-        if s ~= "" and not string.find(s, "正在获取", 1, true) then
-            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
-                if not fallback then fallback = s end
-                if tipword and string.find(s, tipword, 1, true) then return s end
+    local wantDown = false
+    for w = 1, #kws do
+        if string.find(kws[w], "降低", 1, true) then wantDown = true end
+    end
+    local out = {}
+    for i = 1, #(t.lines or {}) do
+        local line = t.lines[i]
+        local txt = line and line.leftText or ""
+        if txt ~= "" and not string.find(txt, "正在获取", 1, true) then
+            local hit = false
+            for w = 1, #kws do
+                if string.find(txt, kws[w], 1, true) then hit = true break end
+            end
+            if hit and not wantDown then
+                if string.find(txt, "降低", 1, true) and not string.find(txt, "提高", 1, true) then
+                    hit = false
+                end
+            end
+            if hit then
+                out[#out + 1] = txt
+                if #out >= 4 then break end
             end
         end
     end
-    return fallback
+    if #out == 0 then return nil end
+    return table.concat(out, "\n")
 end
 
 local function CreatureSorted(ids)
@@ -1135,27 +1264,6 @@ local function SlotGroup(id)
     return head
 end
 
-local function EffGroup(id)
-    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
-    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
-    if not ok or type(t) ~= "table" then return 0 end
-    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
-    for _, ln in ipairs(t.lines or {}) do
-        local s = ln and ln.leftText or ""
-        if s ~= "" then
-            if string.find(s, "使用：", 1, true) then hasUse = true end
-            if string.find(s, "击中时可能", 1, true) then hasProc = true end
-            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
-            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
-        end
-    end
-    if hasUse then return 4 end
-    if hasProc then return 5 end
-    if hasSD then return 3 end
-    if hasAP then return 2 end
-    return 6
-end
-
 local function CrSlotList()
     local out = { "全部" }
     local seen = {}
@@ -1175,6 +1283,254 @@ local function CrSlotList()
         return a < b
     end)
     return out
+end
+
+PaintUtilities = function(db)
+    local list = D.utilities
+    if type(list) ~= "table" or #list == 0 then return end
+    local ci = db.biomeUtil or 1
+    if ci < 1 or ci > #list then ci = 1 end
+    local c = list[ci]
+    local GAP = 8
+    local x = 0
+    local y = 0
+    for i = 1, #list do
+        local lab = list[i].cn or ""
+        local bt = Btn(BI.top or BI.ch, lab, 60, 24, 14)
+        local want = (bt.GetFontString and bt:GetFontString() and bt:GetFontString():GetStringWidth() or 0) + 18
+        if want < 24 then want = 24 end
+        bt:SetSize(want, 24)
+        bt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", x, 0)
+        SetButtonSelected(bt, i == ci, "tab")
+        bt.__i = i
+        bt:SetScript("OnClick", function(self)
+            local d = DB()
+            d.biomeUtil = self.__i
+            Paint()
+            if ns.PlaySound then ns.PlaySound(1) end
+        end)
+        x = x + want + GAP
+    end
+    local SLOTS = CrSlotList()
+    local slotIdx = db.biomeUtilSlot or 1
+    if slotIdx < 1 or slotIdx > #SLOTS then slotIdx = 1 end
+    local slab = "部位：" .. SLOTS[slotIdx]
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14, true)
+    local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
+    if sw < 24 then sw = 24 end
+    sbt:SetSize(sw, 24)
+    sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - sw, 0)
+    SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sbt) end
+    sbt:SetScript("OnClick", function(self)
+        if not (ns.hui and ns.hui.ShowMenu) then return end
+        local items = {}
+        for i = 1, #SLOTS do
+            local idx = i
+            items[#items + 1] = {
+                text = SLOTS[i],
+                func = function()
+                    local d = DB()
+                    d.biomeUtilSlot = idx
+                    Paint()
+                    if ns.PlaySound then ns.PlaySound(1) end
+                end,
+            }
+        end
+        ns.hui.ShowMenu(items, { owner = self })
+    end)
+    local wantSlot = (slotIdx > 1) and SLOTS[slotIdx] or nil
+    local all = CreatureSorted(c.items or {})
+    local sorted = {}
+    for i = 1, #all do
+        local id = all[i][1]
+        if not wantSlot or SlotGroup(id) == wantSlot then
+            sorted[#sorted + 1] = all[i]
+        end
+    end
+
+    local COLS = 3
+    local CW = math.floor((W - (COLS - 1) * GAP) / COLS)
+    local TDY = 6
+    local LH = 18
+    local TW = CW - 46 - 8
+    local hs, effs = {}, {}
+    local rowsN = math.ceil(#sorted / COLS)
+    local y0 = y
+    local jobs = {}
+    local pending = #sorted
+    local function Layout()
+        local acc = y0
+        for row = 1, rowsN do
+            local rowH = 0
+            for col = 1, COLS do
+                local i = (row - 1) * COLS + col
+                local hh = hs[i] or 62
+                if hh > rowH then rowH = hh end
+            end
+            jobs[#jobs + 1] = { row = row, cy = acc }
+            acc = acc + rowH + GAP
+        end
+        SetCh(acc + 8)
+    end
+    local function BuildRow(job)
+        local cy = job.cy
+        local rowH = 0
+        for col = 1, COLS do
+            local i = (job.row - 1) * COLS + col
+            local hh = hs[i] or 62
+            if hh > rowH then rowH = hh end
+        end
+        for col = 1, COLS do
+            local i = (job.row - 1) * COLS + col
+            local id = sorted[i] and sorted[i][1]
+            if id then
+                local cx = (col - 1) * (CW + GAP)
+                local btn = CardBtn(BI.ch, CW, rowH)
+                btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
+                btn.__id = id
+                SetItemTip(btn)
+                local sub = Sub(btn)
+                HideSubs(sub)
+                sub.ic = sub.ic or btn:CreateTexture(nil, "ARTWORK")
+                sub.ic:SetSize(32, 32)
+                sub.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+                if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(sub.ic) end
+                sub.ic:ClearAllPoints()
+                sub.ic:SetPoint("TOPLEFT", btn, "TOPLEFT", 8, -TDY)
+                sub.ic:Show(); sub.ic:SetTexture(ItemIcon(id))
+                local q = ItemQual(id) or 1
+                local r, g, bb = QualColor(q)
+                local slot = (DG.ItemMeta and DG.ItemMeta(id)) or ""
+                local ilvl = ItemLevel(id)
+                local meta = slot
+                if ilvl and ilvl > 0 then
+                    meta = (meta ~= "" and (meta .. " · ") or "") .. "装等 " .. tostring(ilvl)
+                end
+                sub.sl = sub.sl or MakeFS(btn, 12, C_DIM, "LEFT")
+                sub.sl:ClearAllPoints()
+                sub.sl:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH))
+                sub.sl:SetWordWrap(false)
+                sub.sl:SetJustifyH("LEFT")
+                sub.sl:Show(); sub.sl:SetText(meta)
+                sub.nm = sub.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
+                sub.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
+                sub.nm:ClearAllPoints()
+                sub.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -TDY)
+                sub.nm:SetWidth(CW - 54)
+                sub.nm:SetWordWrap(false)
+                sub.nm:Show(); sub.nm:SetText(ItemName(id))
+                sub.ef = sub.ef or MakeFS(btn, 14, C_GREEN, "LEFT")
+                sub.ef:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
+                sub.ef:SetWidth(TW)
+                sub.ef:SetWordWrap(true)
+                sub.ef:ClearAllPoints()
+                sub.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
+                sub.ef:Show(); sub.ef:SetText(effs[i] or "查看客户端物品详情")
+            end
+        end
+    end
+    local measure = {}
+    for i = 1, #sorted do
+        measure[#measure + 1] = i
+    end
+    local mi = 0
+    local allJobs = {}
+    local function MeasureChunk()
+        local t0 = debugprofilestop and debugprofilestop() or 0
+        while mi < #measure do
+            mi = mi + 1
+            local idx = measure[mi]
+            local id = sorted[idx][1]
+            local eff = TipKeyword(c.kw, id) or "查看客户端物品详情"
+            effs[idx] = eff
+            hs[idx] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
+            pending = pending - 1
+            if debugprofilestop and (debugprofilestop() - t0) > BUILD_BUDGET_MS then break end
+        end
+        if mi >= #measure then
+            Layout()
+            for r = 1, #jobs do
+                local job = jobs[r]
+                allJobs[#allJobs + 1] = function()
+                    if not (BI.build and BI.build.alive and BI.build.alive()) then return end
+                    BuildRow(job)
+                end
+            end
+            return true
+        end
+        return false
+    end
+    if #sorted == 0 then
+        SetCh(y0 + 8)
+        return
+    end
+    local keepScroll = BI.pendingScroll
+    BI.pendingScroll = nil
+    if #sorted <= SYNC_DRAW_MAX then
+        for i = 1, #measure do
+            local idx = measure[i]
+            local id = sorted[idx][1]
+            local eff = TipKeyword(c.kw, id) or "查看客户端物品详情"
+            effs[idx] = eff
+            hs[idx] = TDY + LH + LH + 4 + TextH(eff, TW) + 2
+        end
+        Layout()
+        for r = 1, #jobs do
+            BuildRow(jobs[r])
+        end
+        if BI.sc and keepScroll and keepScroll > 0 then
+            local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
+            BI.sc:SetVerticalScroll(math.min(keepScroll, mx))
+        end
+        return
+    end
+    table.insert(allJobs, 1, MeasureChunk)
+    StartBuild(allJobs, function()
+        if BI.sc and keepScroll and keepScroll > 0 then
+            local mx = math.max(0, (BI.ch:GetHeight() or 0) - (BI.sc:GetHeight() or 0))
+            BI.sc:SetVerticalScroll(math.min(keepScroll, mx))
+        end
+    end)
+end
+
+local function TipEffect(id, tipword)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return nil end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return nil end
+    local lines = t.lines or {}
+    local fallback = nil
+    for i = 1, #lines do
+        local s = lines[i] and lines[i].leftText or ""
+        if s ~= "" and not string.find(s, "正在获取", 1, true) then
+            if string.find(s, "装备：", 1, true) or string.find(s, "使用：", 1, true) or string.find(s, "击中时可能", 1, true) then
+                if not fallback then fallback = s end
+                if tipword and string.find(s, tipword, 1, true) then return s end
+            end
+        end
+    end
+    return fallback
+end
+
+local function EffGroup(id)
+    if not C_TooltipInfo or not C_TooltipInfo.GetItemByID then return 0 end
+    local ok, t = pcall(C_TooltipInfo.GetItemByID, id)
+    if not ok or type(t) ~= "table" then return 0 end
+    local hasUse, hasProc, hasAP, hasSD = false, false, false, false
+    for _, ln in ipairs(t.lines or {}) do
+        local s = ln and ln.leftText or ""
+        if s ~= "" then
+            if string.find(s, "使用：", 1, true) then hasUse = true end
+            if string.find(s, "击中时可能", 1, true) then hasProc = true end
+            if string.find(s, "对", 1, true) and string.find(s, "攻击强度", 1, true) then hasAP = true end
+            if string.find(s, "法术和魔法效果", 1, true) and string.find(s, "伤害", 1, true) then hasSD = true end
+        end
+    end
+    if hasUse then return 4 end
+    if hasProc then return 5 end
+    if hasSD then return 3 end
+    if hasAP then return 2 end
+    return 6
 end
 
 PaintCreatures = function(db)
@@ -1209,12 +1565,13 @@ PaintCreatures = function(db)
     local effIdx = db.biomeCrEff or 1
     if effIdx < 1 or effIdx > #EFFLAB then effIdx = 1 end
     local elab = "特效：" .. EFFLAB[effIdx]
-    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14)
+    local ebt = Btn(BI.top or BI.ch, elab, 60, 24, 14, true)
     local ew = (ebt.GetFontString and ebt:GetFontString() and ebt:GetFontString():GetStringWidth() or 0) + 30
     if ew < 24 then ew = 24 end
     ebt:SetSize(ew, 24)
     ebt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew, 0)
     SetButtonSelected(ebt, effIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(ebt) end
     ebt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -1233,12 +1590,13 @@ PaintCreatures = function(db)
         ns.hui.ShowMenu(items, { owner = self })
     end)
     local slab = "部位：" .. SLOTS[slotIdx]
-    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14)
+    local sbt = Btn(BI.top or BI.ch, slab, 60, 24, 14, true)
     local sw = (sbt.GetFontString and sbt:GetFontString() and sbt:GetFontString():GetStringWidth() or 0) + 30
     if sw < 24 then sw = 24 end
     sbt:SetSize(sw, 24)
     sbt:SetPoint("TOPLEFT", (BI.top or BI.ch), "TOPLEFT", W - ew - GAP - sw, 0)
     SetButtonSelected(sbt, slotIdx ~= 1, "tab")
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(sbt) end
     sbt:SetScript("OnClick", function(self)
         if not (ns.hui and ns.hui.ShowMenu) then return end
         local items = {}
@@ -1299,7 +1657,7 @@ PaintCreatures = function(db)
             local id = sorted[i] and sorted[i][1]
             if id then
                 local cx = (col - 1) * (CW + GAP)
-                local btn = Btn(BI.ch, "", CW, rowH, 14)
+                local btn = CardBtn(BI.ch, CW, rowH)
                 btn:SetPoint("TOPLEFT", BI.ch, "TOPLEFT", cx, -cy)
                 btn.__id = id
                 SetItemTip(btn)
@@ -1327,14 +1685,14 @@ PaintCreatures = function(db)
                 s.sl:SetJustifyH("LEFT")
                 s.sl:Show(); s.sl:SetText(meta)
                 s.nm = s.nm or MakeFS(btn, 14, C_WHITE, "LEFT")
-                s.nm:SetTextColor(r, g, bb)
+                s.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(r, g, bb))
                 s.nm:ClearAllPoints()
                 s.nm:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -TDY)
                 s.nm:SetWidth(CW - 54)
                 s.nm:SetWordWrap(false)
                 s.nm:Show(); s.nm:SetText(ItemName(id))
                 s.ef = s.ef or MakeFS(btn, 14, C_GREEN, "LEFT")
-                s.ef:SetTextColor(C_GREEN[1], C_GREEN[2], C_GREEN[3])
+                s.ef:SetTextColor(_G.DF_NS.VisualComp.RGB(C_GREEN[1], C_GREEN[2], C_GREEN[3]))
                 s.ef:ClearAllPoints()
                 s.ef:SetPoint("TOPLEFT", btn, "TOPLEFT", 46, -(TDY + LH + LH + 4))
                 s.ef:SetWidth(TW)

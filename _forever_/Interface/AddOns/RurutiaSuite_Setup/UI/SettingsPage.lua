@@ -997,7 +997,7 @@ function SettingsPage:Build(context)
     if ns.ProductManifest:Has("canvasEdge") then
         quickActions:Button("recalculateCanvasEdge", {
             text = "边缘修正", widthRatio = 1 / 3,
-            tooltip = "更换分辨率、窗口大小或UI缩放后，重新适配当前左、中、右布局。",
+            tooltip = ns.ProductManifest:Has("middleLayout") and "更换分辨率、窗口大小或UI缩放后，重新适配当前左、中、右布局。" or "更换分辨率、窗口大小或UI缩放后，重新适配当前左、右布局。",
             getVisible = function() return OptionVisible("edge") end,
             getEnabled = function() return OptionEnabled("edge") end,
             onAction = function() SettingsPage:RecalculateCanvasAndEdge(context) end,
@@ -1018,7 +1018,7 @@ function SettingsPage:Build(context)
     quick:Description(StatusText, { textToken = "color.text.normal" })
     local layout = installTab:Section("布局切换")
     if ns.ProductManifest:Check("infinitePreset") then
-        layout:Description("加载Elles及露露配置后，可切换左、中、右布局并修正屏幕边缘。")
+        layout:Description("加载Elles及露露配置后，可切换左、右布局并修正屏幕边缘。")
     end
     layout:Description(function()
         return "当前布局：|cff00ff00" .. (SIDE_TEXT[view.profileStatus.side] or "未识别") .. "|r"
@@ -1053,11 +1053,12 @@ function SettingsPage:Build(context)
         getEnabled = CanSwitchLayout,
         onAction = function() SettingsPage:SwitchSide(context, "right") end,
     })
-    if ns.ProductManifest:Has("canvasEdge") then
+    if ns.ProductManifest:Has("kiraLayout") then
         local kiraOptions = layout:ToggleRow({ columns = 4, toggleColumns = 4 })
         kiraOptions:Checkbox("adjustKira", {
             text = "同步KiraUI减伤组",
             tooltip = "默认开启，可关闭以保留自己的减伤组布局。开启后，仅手动切换左、中、右布局或一键导入完成时调整Kira队伍冷却；登录、重载和进出副本不调整。左右布局放左侧，中布局放下方。",
+            getVisible = function() return IsAddonAvailable("KiraUI-Plugin") end,
             getEnabled = CanSwitchLayout,
             getValue = function()
                 local settings = ns.DB and ns.DB.global and ns.DB.global.layout
@@ -1073,6 +1074,7 @@ function SettingsPage:Build(context)
         kiraOptions:Checkbox("adjustKiraInterrupts", {
             text = "同步打断组",
             tooltip = "默认开启，可关闭以保留自定义位置。手动切换左、中、右布局或一键导入完成时，同步KiraUI打断组位置；右布局与中布局共用位置。保留原有启停、尺寸和样式；登录、重载和进出副本不调整。",
+            getVisible = function() return IsAddonAvailable("KiraUI-Plugin") end,
             getEnabled = CanSwitchLayout,
             getValue = function()
                 local settings = ns.DB and ns.DB.global and ns.DB.global.layout
@@ -1088,6 +1090,7 @@ function SettingsPage:Build(context)
         kiraOptions:Checkbox("adjustKiraStops", {
             text = "同步群控组",
             tooltip = "默认开启，可关闭以保留自定义位置。手动切换左、中、右布局或一键导入完成时，同步KiraUI两组队伍群控位置；右布局与中布局共用位置。保留原有启停、尺寸和样式；登录、重载和进出副本不调整。",
+            getVisible = function() return IsAddonAvailable("KiraUI-Plugin") end,
             getEnabled = CanSwitchLayout,
             getValue = function()
                 local settings = ns.DB and ns.DB.global and ns.DB.global.layout
@@ -1100,9 +1103,11 @@ function SettingsPage:Build(context)
                 SettingsPage:Refresh(context, "Kira群控组选项已保存，下次切换布局或一键导入时生效。")
             end,
         })
+    end
+    if ns.ProductManifest:Has("canvasEdge") then
         layout:ToggleRow({ columns = 1 }):Checkbox("edgeOnSwitch", {
             text = "切换布局自动贴边",
-            tooltip = "切换 EUI 左、中、右布局后自动贴边。",
+            tooltip = ns.ProductManifest:Has("middleLayout") and "切换 EUI 左、中、右布局后自动贴边。" or "切换 EUI 左、右布局后自动贴边。",
             getVisible = function() return OptionVisible("edge") end,
             getEnabled = function() return OptionEnabled("edge") end,
             getValue = function()

@@ -15,6 +15,7 @@ true,
 ["Volume"] = 3,
 ["IgnoreOptions"] = {
 },
+["TrivialDamagePercent"] = 2,
 ["SoundOverrides"] = {
 "",
 "",
@@ -22,5 +23,4 @@ true,
 "",
 },
 ["SoundChannel"] = "Master",
-["TrivialDamagePercent"] = 2,
 }

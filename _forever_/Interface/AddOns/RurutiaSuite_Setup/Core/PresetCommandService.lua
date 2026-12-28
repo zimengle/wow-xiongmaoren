@@ -150,7 +150,7 @@ local function RecalculateEllesmereEdge()
     if type(api) == "table" and type(api.GetActiveProfileName) == "function" then
         local called, name = pcall(api.GetActiveProfileName)
         if called and type(name) == "string" and name ~= "露露-左布局"
-            and name ~= "露露-中布局" and name ~= "露露-右布局" then
+            and (name ~= "露露-中布局" or not ns.ProductManifest:Check("middleLayout")) and name ~= "露露-右布局" then
             return true, {skipped=true,changed=false,reloadRequired=false,reason="custom-elles-profile"}
         end
     end
@@ -272,7 +272,7 @@ local function RunBatch(self, onComplete)
                 result.failures.canvasEdge = tostring(item or "UNKNOWN_FAILURE")
             end
         end
-        if next(result.failures) == nil and ns.ProductManifest:Check("canvasEdge")
+        if next(result.failures) == nil and ns.ProductManifest:Check("kiraLayout")
             and ns.LayoutIntegration then
             local called, ok, item = pcall(ns.LayoutIntegration.ApplyKiraCurrent, ns.LayoutIntegration)
             if called and ok then result.results.kiraLayout = item

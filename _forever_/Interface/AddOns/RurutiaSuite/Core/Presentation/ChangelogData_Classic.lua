@@ -7,14 +7,49 @@ RS.Presentation.ChangelogData = RS.Presentation.ChangelogData or {}
 if buildID == "classic-infinite" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-infinite",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "none:forever-product-starts-at-4.x",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.8",
-            date = "2026-12-25",
-            noticeKey = "5.2.8:153c67d2c6f41e5f2969",
-            content = [=[%sv5.2.8（2026-12-25）|r
+            version = "5.3.0",
+            date = "2026-12-27",
+            noticeKey = "5.3.0:b73f0785b5c663e1f54c",
+            content = [=[%sv5.3.0（2026-12-27）|r
+
+%s[暴雪界面增强]|r
+• 背包反向整理，搜索「背包」或「反序」可直接定位到开关。
+
+%s[职业提醒]|r
+• 牧师，新增学会暗影形态后未开启时的提醒。
+
+%s[游戏设置]|r
+• 禁用引导自动转向，开启「登录时自动应用」后每次登录重新生效。
+
+%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+• 「掉」按钮，新增Shift+左键开关毕业装BiS插件。
+
+%s[界面样式]|r
+• 字体设置，隐藏特殊能量条选项。
+
+%s[职业提醒]|r
+• 盗贼毒药和萨满武器附魔，修复复活或进本后误报卡住的问题。
+
+%s[任务与拾取]|r
+• 快速拾取，团长分配时跳过需手动分配的装备。
+
+%s[预设安装器]|r
+• 布局切换，隐藏中布局与KiraUI同步选项。
+
+%sv5.2.8（2026-12-25）|r
 
 %s[任务与拾取]|r
 • 快速拾取，修复背包已满时反复拾取导致掉线的问题。
@@ -23,7 +58,7 @@ if buildID == "classic-infinite" then
 • 自动职责，修复脱战后手选职责被改回的问题。
 
 %s[人物属性]|r
-• 新增「精准」，双持时同时显示主副手，已加入物理与坦克预设。
+• 新增「精准」，双持时同时显示主副手，已加入近战、混伤与坦克预设。
 • 法术命中，修正牧师切换专精后未及时刷新的问题。
 
 %s[插件增强]|r
@@ -91,9 +126,7 @@ if buildID == "classic-infinite" then
 • 新增「重要光环」，监控能量灌注、激活和爆发药水。
 • 法师可监控奥术强化，盗贼可监控自己给当前目标上的锁喉。
 • 真言术：盾默认关闭，灵感和先祖坚韧默认仅坦克显示。
-• 重要光环默认每行 5 个，向右排列，满行向上换行。
-• 点齿轮可选监控项，调整图标大小、每行数量和换行方向。
-• 解锁时只预览已启用的图标，调整大小后预览同步变化。
+• 重要光环，支持齿轮选监控项、调大小换行与解锁预览。
 
 %sv5.2.0（2026-12-21）|r
 
@@ -1401,14 +1434,25 @@ end
 if buildID == "classic-era" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-era",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.6",
-            date = "2026-12-24",
-            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
-            content = [=[%sv5.2.6（2026-12-24）|r
+            version = "5.2.9",
+            date = "2026-12-26",
+            noticeKey = "5.2.9:f30b838ae3de12003217",
+            content = [=[%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%sv5.2.6（2026-12-24）|r
 
 %s[小手册]|r
 • 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
@@ -2170,14 +2214,25 @@ end
 if buildID == "classic-anniversary" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-anniversary",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.6",
-            date = "2026-12-24",
-            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
-            content = [=[%sv5.2.6（2026-12-24）|r
+            version = "5.2.9",
+            date = "2026-12-26",
+            noticeKey = "5.2.9:f30b838ae3de12003217",
+            content = [=[%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%sv5.2.6（2026-12-24）|r
 
 %s[小手册]|r
 • 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
@@ -2939,14 +2994,25 @@ end
 if buildID == "classic-wrath-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-wrath-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.6",
-            date = "2026-12-24",
-            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
-            content = [=[%sv5.2.6（2026-12-24）|r
+            version = "5.2.9",
+            date = "2026-12-26",
+            noticeKey = "5.2.9:f30b838ae3de12003217",
+            content = [=[%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%sv5.2.6（2026-12-24）|r
 
 %s[小手册]|r
 • 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
@@ -3678,14 +3744,25 @@ end
 if buildID == "classic-cata-legacy" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-cata-legacy",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.6",
-            date = "2026-12-24",
-            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
-            content = [=[%sv5.2.6（2026-12-24）|r
+            version = "5.2.9",
+            date = "2026-12-26",
+            noticeKey = "5.2.9:f30b838ae3de12003217",
+            content = [=[%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%sv5.2.6（2026-12-24）|r
 
 %s[小手册]|r
 • 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
@@ -4427,14 +4504,25 @@ end
 if buildID == "classic-mists" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-mists",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.6",
-            date = "2026-12-24",
-            noticeKey = "5.2.6:0eb3e7da14b6e15d5644",
-            content = [=[%sv5.2.6（2026-12-24）|r
+            version = "5.2.9",
+            date = "2026-12-26",
+            noticeKey = "5.2.9:f30b838ae3de12003217",
+            content = [=[%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%sv5.2.6（2026-12-24）|r
 
 %s[小手册]|r
 • 鼠标指向宏，简化恢复和真言术：盾，新增选BOSS刷T的圣光术示例。
@@ -5187,14 +5275,25 @@ end
 if buildID == "classic-titan" then
     RS.Presentation.ChangelogData.classic = {
         viewId = "classic-titan",
-        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:e18a88a4ce8cdd51405b216df15fce3d27c3e603d9cc849a7ca9e0039fa979b2",
+        sourceId = "candidate:RurutiaSuite/Changelog.md:sha256:a40815437b3962274fd2386bccfb12bd0e37f741783a7ee51bb51dfe0cd9f2ce",
         historySourceId = "classic:903bff1bbdc3e0829afe990a59b7493aa1c3104d:RurutiaSuite/Core/Changelog.lua",
         showMissingVersionWarning = false,
         latest = {
-            version = "5.2.8",
-            date = "2026-12-25",
-            noticeKey = "5.2.8:27816f548a05b0edd37a",
-            content = [=[%sv5.2.8（2026-12-25）|r
+            version = "5.2.9",
+            date = "2026-12-26",
+            noticeKey = "5.2.9:f30b838ae3de12003217",
+            content = [=[%sv5.2.9（2026-12-26）|r
+
+%s[战斗日志]|r
+• 自动战斗日志，新增团本、5人本与仅首领战，默认关闭。
+• 技能记录，新增Transcriptor自动录制，默认团本首领战。
+• 技能记录，支持5人本及首领战倒数提前5秒录制。
+• 自动记录，与MRT、Elles或BigWigs技能记录冲突时二选一。
+
+%s[聊天条]|r
+• 「战」按钮，右键切换自动日志，Shift+左键打开设置。
+
+%sv5.2.8（2026-12-25）|r
 
 %s[插件增强]|r
 • 集结号，修复悬浮窗加载较晚时未能自动隐藏的问题。

@@ -2,7 +2,7 @@
 ## Title: Auto Combat Logger
 ## Notes: Automatically enables or disables combat logging based on location.
 ## Author: Talryn
-## Version: 12.1.8
+## Version: 12.1.9
 ## SavedVariables: AutoCombatLoggerDB
 ## OptionalDeps: Ace3, LibDataBroker-1.1, LibDBIcon-1.0
 ## AddonCompartmentFunc: AutoCombatLogger_OnAddonCompartmentClick

@@ -83,7 +83,7 @@ local function PaintSolidPill(pill, fs, ink)
     ns.hui.PaintSolidFill(pill.__fillPieces, ns.hui.ChipSolidBase(ink))
     if pill.__chipBorder then
         for _, t in ipairs(pill.__chipBorder) do
-            t:SetVertexColor(ink[1], ink[2], ink[3])
+            t:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3]))
             t:SetAlpha(1)
         end
     end
@@ -177,6 +177,7 @@ local ROW_H    = 42
 local SEC_H    = 24
 local PAD      = 8
 local MODEL_H  = 480
+local skin = ns.ForeverSkin
 
 local OVR = ns.NameOverrides
 
@@ -411,6 +412,7 @@ local function PaintRowCoins(r, copper)
     local cc = copper % 100
     local parts = { { "c", cc }, { "s", s }, { "g", g } }
     local x, any = -8, false
+    local offset = skin and skin.IsActive() and -10 or 0
     for _, pr in ipairs(parts) do
         if pr[2] > 0 then
             any = true
@@ -418,7 +420,7 @@ local function PaintRowCoins(r, copper)
             coin.tex:SetTexture(COIN_TEX[pr[1]])
             coin.fs:SetText(pr[2])
             coin.tex:ClearAllPoints()
-            coin.tex:SetPoint("RIGHT", r, "RIGHT", x, 0)
+            coin.tex:SetPoint("RIGHT", r, "RIGHT", x, offset)
             coin.tex:Show()
             coin.fs:ClearAllPoints()
             coin.fs:SetPoint("RIGHT", coin.tex, "LEFT", -3, 0)
@@ -432,12 +434,14 @@ local function PaintRowCoins(r, copper)
         coin.tex:SetTexture(COIN_TEX.c)
         coin.fs:SetText(0)
         coin.tex:ClearAllPoints()
-        coin.tex:SetPoint("RIGHT", r, "RIGHT", x, 0)
+        coin.tex:SetPoint("RIGHT", r, "RIGHT", x, offset)
         coin.tex:Show()
         coin.fs:ClearAllPoints()
         coin.fs:SetPoint("RIGHT", coin.tex, "LEFT", -3, 0)
         coin.fs:Show()
+        x = x - 23 - coin.fs:GetStringWidth()
     end
+    return -x
 end
 
 local function CurrentList()
@@ -602,8 +606,8 @@ local function StepTip(owner, on, label, area, x, y)
     if GameTooltip.ClearLines then GameTooltip:ClearLines() end
     GameTooltip:AddLine(label or "", 1, 1, 1, false)
     local zone = CG.ZoneName(area, area or "?")
-    GameTooltip:AddLine(has and format("%s %.1f, %.1f", zone, x, y) or zone, 0.7, 0.75, 0.82, false)
-    GameTooltip:AddLine(has and L["点击在世界地图标记"] or L["点击打开该区域地图"], 0.55, 0.78, 1, false)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, has and format("%s %.1f, %.1f", zone, x, y) or zone, 0.7, 0.75, 0.82, false)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, has and L["点击在世界地图标记"] or L["点击打开该区域地图"], 0.55, 0.78, 1, false)
     if GameTooltip.Show then GameTooltip:Show() end
 end
 
@@ -632,11 +636,11 @@ local function StepSeg(d, k)
     sg:SetScript("OnEnter", function(self)
         local m = self.__mark
         if not m then return end
-        self.tx:SetTextColor(Unpack(C_STEP_LINK_HI))
+        self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK_HI)))
         StepTip(self, true, m[1], m[2], m[3], m[4])
     end)
     sg:SetScript("OnLeave", function(self)
-        if self.__mark then self.tx:SetTextColor(Unpack(C_STEP_LINK)) end
+        if self.__mark then self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK))) end
         StepTip(self, false)
     end)
     sg:SetScript("OnClick", function(self)
@@ -649,12 +653,14 @@ local function StepSeg(d, k)
 end
 
 local function PaintSteps(d, rec, topY, maxW)
+    local native = skin and skin.IsActive()
     for _, sg in pairs(d.segs) do sg:Hide() end
     d.desc:Hide()
     local steps = rec[9]
     if type(steps) ~= "table" or #steps == 0 then
         d.desc:Show()
         d.desc:SetText(tostring(rec[8] or ""))
+        if native then return d.desc:GetStringHeight() end
         return
     end
     local k, x, y = 0, 0, topY
@@ -662,12 +668,17 @@ local function PaintSteps(d, rec, topY, maxW)
         local t = (type(st) == "table" and st.t) or st
         if t and t ~= "" then
             local marks = (type(st) == "table" and type(st.m) == "table") and st.m or nil
+            if native and k > 0 then x, y = 0, y - STEP_H - 2 end
             local segs = StepSplit(format("%d. %s", si, tostring(t)), marks)
             for _, s in ipairs(segs) do
                 k = k + 1
                 local sg = StepSeg(d, k)
                 local txt, m = s[1], s[2]
                 sg.__mark = m
+                if native or sg.__wrapped then
+                    sg.tx:SetWidth(0)
+                    sg.__wrapped = nil
+                end
                 sg.tx:SetWordWrap(false)
                 sg.tx:SetText(txt)
                 local w = sg.tx:GetStringWidth()
@@ -678,6 +689,10 @@ local function PaintSteps(d, rec, topY, maxW)
                     w, rows = maxW, math.ceil(w / maxW)
                     sg.tx:SetWidth(w)
                     sg.tx:SetWordWrap(true)
+                    if native then
+                        sg.__wrapped = true
+                        rows = math.max(rows, math.ceil(sg.tx:GetStringHeight() / STEP_H))
+                    end
                 end
                 sg:SetWidth(w + 1)
                 sg:SetHeight(STEP_H * rows)
@@ -688,17 +703,18 @@ local function PaintSteps(d, rec, topY, maxW)
                 sg:SetPoint("TOPLEFT", d.panel, "TOPLEFT", PAD + x, y)
                 if m then
                     sg:EnableMouse(true)
-                    sg.tx:SetTextColor(Unpack(C_STEP_LINK))
+                    sg.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK)))
                 else
                     sg:EnableMouse(false)
-                    sg.tx:SetTextColor(Unpack(C_TEXT))
+                    sg.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
                 end
                 sg:Show()
                 x = x + w
-                if rows > 1 then x, y = 0, y - STEP_H * (rows - 1) end
+                if rows > 1 then x, y = native and maxW or 0, y - STEP_H * (rows - 1) end
             end
         end
     end
+    return topY - y + STEP_H
 end
 
 local function PaintRow(r, rec)
@@ -716,29 +732,43 @@ local function PaintRow(r, rec)
             local fcol = (fac and PET_FAC_COL[fac]) or PET_FAC_DUAL_COL
             local dk = PET_DIFF_TXT[diff] and diff or "easy"
             r.src:SetText(format("%s · %s", ftxt, PET_DIFF_TXT[dk]))
-            r.src:SetTextColor(Unpack(fcol))
+            r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(fcol)))
         else
             local g = rec[4]
             r.src:SetText(GROUP_TXT[g] or g)
-            r.src:SetTextColor(Unpack(GROUP_COL[g] or C_GREY))
+            r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GROUP_COL[g] or C_GREY)))
         end
         local isCollected = (r.__pet and PetCollected(rec)) and true or false
         if r.chk then
             if isCollected then
-                r.chk.disc:SetVertexColor(Unpack(C_GREEN))
+                r.chk.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREEN)))
                 r.chk.tick:SetVertexColor(1, 1, 1, 1)
                 r.chk:Show()
             else
                 r.chk:Hide()
             end
         end
+        local coinWidth
         if r.ahCoins then
             if r.__pet and CG.srcCat == "ah" and not isCollected then
                 local p = AHPrice(rec[1])
-                if p then PaintRowCoins(r, p) else HideRowCoins(r) end
+                if p then coinWidth = PaintRowCoins(r, p) else HideRowCoins(r) end
             else
                 HideRowCoins(r)
             end
+        end
+        if skin and skin.IsActive() then
+            skin.FitLabel(r.name, LIST_W - 2 * PAD - 46 - (isCollected and 28 or 8), 14, 12)
+            skin.FitLabel(r.src, LIST_W - 2 * PAD - 46 - (coinWidth or (isCollected and 28 or 8)), 12, 11)
+            r.__fitName = true
+        elseif r.__fitName then
+            local path, size, flags = r.name:GetFont()
+            if size ~= 14 then r.name:SetFont(path,14,flags or "") end
+            r.name:SetWidth(LIST_W - 2 * PAD - 46 - 28)
+            path, size, flags = r.src:GetFont()
+            if size ~= 12 then r.src:SetFont(path,12,flags or "") end
+            r.src:SetWidth(0)
+            r.__fitName = nil
         end
         local selOn = (CG.sel == rec)
         if not (ns.hui and ns.hui.PaintRowSelect and ns.hui.PaintRowSelect(r, selOn, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\DF_RowSelGradColl")) then
@@ -748,9 +778,9 @@ local function PaintRow(r, rec)
             for _, t in ipairs(r.__hover) do t:Hide() end
         end
         if selOn then
-            r.name:SetTextColor(SelNameRGB())
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(SelNameRGB()))
         else
-            r.name:SetTextColor(Unpack(C_TEXT))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         end
     else
         r.__rec = nil
@@ -780,7 +810,7 @@ end
             sg:SetWidth(w + 2)
             sg:ClearAllPoints()
             sg:SetPoint("TOPLEFT", d.panel, "TOPLEFT", PAD + x, y)
-            sg.tx:SetTextColor(Unpack(sg.__npcID and C_STEP_LINK or C_TEXT))
+            sg.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(sg.__npcID and C_STEP_LINK or C_TEXT)))
             sg:EnableMouse(sg.__npcID ~= nil)
             sg:Show()
             x = x + w
@@ -788,11 +818,61 @@ end
         for k = #segs + 1, #d.srcSegs do d.srcSegs[k]:Hide() end
     end
 
-local function PaintDetail()
+local function LayoutDetail(d, pet, bottom, native)
+    if not native and not d.__fit then return end
+    d.__fit = native
+    local h = d.panel:GetHeight()
+    if h <= 0 then h = Host.CONTENT_H - 8 - PAGE_INSET end
+    local dy = native and math.min(MODEL_H - 120, math.max(0, math.ceil(bottom + 12 - h))) or 0
+    d.vp:SetHeight(MODEL_H - dy)
+    local y = -(8 + MODEL_H + 12) + dy
+    d.name:SetPoint("TOPLEFT",d.panel,"TOPLEFT",PAD,y)
+    d.name:SetPoint("TOPRIGHT",d.panel,"TOPRIGHT",native and (pet and -174 or -94) or -200,y)
+    d.pill:SetPoint("TOPRIGHT",d.panel,"TOPRIGHT",-PAD,y+4)
+    d.gotoBtn:SetPoint("TOPLEFT",d.panel,"TOPLEFT",PAD,y-30)
+    d.zoneTx:SetPoint("TOPLEFT",d.panel,"TOPLEFT",PAD+120,y-30)
+    d.zoneTx:SetPoint("TOPRIGHT",d.panel,"TOPRIGHT",-110,y-30)
+    d.locChip:SetPoint("TOPRIGHT",d.panel,"TOPRIGHT",-PAD,y-30)
+    d.costRow:SetPoint("TOPLEFT",d.panel,"TOPLEFT",PAD,y-58)
+    d.costRow:SetPoint("TOPRIGHT",d.panel,"TOPRIGHT",-PAD,y-58)
+    for _, ac in ipairs(d.attrCards) do ac:SetHeight(native and 40 or 34) end
+    if dy <= 0 then return end
+    if d.desc:IsShown() then
+        local top = select(5,d.desc:GetPoint(1)) + dy
+        d.desc:SetPoint("TOPLEFT",d.panel,"TOPLEFT",PAD,top)
+        d.desc:SetPoint("TOPRIGHT",d.panel,"TOPRIGHT",-PAD,top)
+    end
+    for _, seg in ipairs(pet and d.segs or d.srcSegs) do
+        if seg:IsShown() then
+            local x, top = select(4,seg:GetPoint(1))
+            seg:SetPoint("TOPLEFT",d.panel,"TOPLEFT",x,top+dy)
+        end
+    end
+    if not pet then
+        for _, ac in ipairs(d.attrCards) do
+            if ac:IsShown() then
+                ac:SetPoint("TOPLEFT",d.panel,"TOPLEFT",PAD,y-26)
+                break
+            end
+        end
+    end
+end
+
+local function PaintDetail(keepModel)
     local rec = CG.sel
     local d = CG.detail
     if not d then return end
+    local native = skin and skin.IsActive()
+    local bottom = 0
     if not rec then
+        if native then
+            d.pill2:Hide()
+            d.locChip:Hide()
+            d.zoneTx:Hide()
+            d.zoneHit:Hide()
+            d.gotoBtn:Hide()
+        end
+        LayoutDetail(d, false, bottom, native)
         d.empty:SetShown(true)
         d.model:Hide()
         d.modelIcon:Hide()
@@ -812,7 +892,7 @@ local function PaintDetail()
     local useModel = disp ~= nil and disp > 0
         and type(d.model.SetDisplayInfo) == "function"
     d.modelIcon:SetShown(not useModel)
-    if useModel then
+    if useModel and not keepModel then
         local m = d.model
         m.__auto = true
         m.__rot = m.__rot or 0
@@ -841,7 +921,7 @@ local function PaintDetail()
         else
             m:SetAlpha(1)
         end
-    else
+    elseif not useModel then
         d.model:Hide()
         d.modelIcon:SetTexture(RecIcon(rec, CG.sub == SUB_PET))
     end
@@ -854,14 +934,14 @@ local function PaintDetail()
         d.name:SetText(RecName(rec, true))
         d.pillTxt:SetText(ftxt)
         if not PaintSolidPill(d.pill, d.pillTxt, fcol) then
-            d.pillTxt:SetTextColor(Unpack(fcol))
+            d.pillTxt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(fcol)))
         end
         d.pill:Show()
         local dk = PET_DIFF_TXT[diff] and diff or "easy"
         if d.pill2 then
             d.pill2Txt:SetText(PET_DIFF_TXT[dk])
             if not PaintSolidPill(d.pill2, d.pill2Txt, PET_DIFF_COL[dk]) then
-                d.pill2Txt:SetTextColor(Unpack(PET_DIFF_COL[dk]))
+                d.pill2Txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(PET_DIFF_COL[dk])))
             end
             d.pill2:Show()
         end
@@ -963,7 +1043,10 @@ local function PaintDetail()
         d.desc:ClearAllPoints()
         d.desc:SetPoint("TOPLEFT", d.panel, "TOPLEFT", PAD, baseY)
         d.desc:SetPoint("TOPRIGHT", d.panel, "TOPRIGHT", -PAD, baseY)
-        PaintSteps(d, rec, baseY, d.panel:GetWidth() - 2 * PAD)
+        local maxW = d.panel:GetWidth() - 2 * PAD
+        if native and maxW <= 0 then maxW = Host.CONTENT_W - 2 * PAGE_INSET - LIST_W - 8 - 2 * PAD end
+        local stepsH = PaintSteps(d, rec, baseY, maxW)
+        if native then bottom = -baseY + stepsH end
         local inExplore = false
         if type(ns.ExplorePets) == "table" then
             for _, p in ipairs(ns.ExplorePets) do
@@ -979,7 +1062,7 @@ local function PaintDetail()
         local c = GROUP_COL[g] or C_GREY
         d.pillTxt:SetText(GROUP_TXT[g] or g)
         if not PaintSolidPill(d.pill, d.pillTxt, c) then
-            d.pillTxt:SetTextColor(Unpack(c))
+            d.pillTxt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(c)))
         end
         d.pill:Show()
         if d.pill2 then d.pill2:Hide() end
@@ -1039,7 +1122,7 @@ local function PaintDetail()
             c3:SetWidth(w + 6)
             prev = c3
         end
-        if prev then y = y + 34 + 8 end
+        if prev then y = y + (native and 40 or 34) + 8 end
         local txt = tostring(rec[5] or "")
         local segs = nil
         local npcs = type(rec.npcs) == "table" and rec.npcs or nil
@@ -1071,7 +1154,16 @@ local function PaintDetail()
             d.desc:SetText(txt)
         end
         if d.gotoBtn then d.gotoBtn:Hide() end
+        if native then
+            bottom = y + (segs and STEP_H or d.desc:GetStringHeight())
+            if segs then
+                for _, sg in ipairs(d.srcSegs) do
+                    if sg:IsShown() then bottom = math.max(bottom, STEP_H - select(5,sg:GetPoint(1))) end
+                end
+            end
+        end
     end
+    LayoutDetail(d, isPet, bottom, native)
     CG.SyncHint()
 end
 
@@ -1259,6 +1351,9 @@ function CG.OnItemData(itemID)
             hit = hit + 1
         end
     end
+    if skin and skin.IsActive() and CG.sel and CG.sel[1] == itemID then
+        PaintDetail(true)
+    end
     if hit > 0 then
         if not AllNamesKnown() then return end
         CG.needNames = false
@@ -1358,6 +1453,11 @@ function MakeRow(parent)
             ns.PlaySound(1)
         end
     end)
+    if ns.ForeverSkin and r.__huiCard then
+        ns.ForeverSkin.Card(r,r.__huiCard.fill,r.__huiCard.border,r.__hover)
+        if ns.ForeverSkin.SmallCard then ns.ForeverSkin.SmallCard(r) end
+        ns.ForeverSkin.CardMouse(r)
+    end
     r:Hide()
     return r
 end
@@ -1369,7 +1469,11 @@ CG.ROW_PITCH = ROW_H + 8
 local function BuildListPanel(page)
     local p = CreateFrame("Frame", nil, page, BT)
     if ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Card(p,base,border,nil,true)
+            ns.ForeverSkin.Chamfer(p,6)
+        end
     else
         Cardify(p, 0.05, 0.12)
     end
@@ -1434,6 +1538,10 @@ local function BuildListPanel(page)
         CG.RequestRender()
     end)
     CG.searchBox, CG.searchPH = eb, ph
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Register(sb, "search", { edit = eb })
+        if ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(sb, eb, ph) end
+    end
 
     CG.filterBtns = {}
     for i = 1, #FILTERS do
@@ -1458,6 +1566,10 @@ local function BuildListPanel(page)
     pbCol:SetPoint("TOPLEFT", p, "TOPLEFT", PAD + 62 + 134, -66)
     pbAll.lbl, pbSrc.lbl, pbCol.lbl = pbAll:GetFontString(), pbSrc:GetFontString(), pbCol:GetFontString()
     CG.petBar.all, CG.petBar.src, CG.petBar.col = pbAll, pbSrc, pbCol
+    if ns.ForeverSkin then
+        ns.ForeverSkin.Dropdown(pbSrc)
+        ns.ForeverSkin.Dropdown(pbCol)
+    end
 
     local function MakeMenu(anchor, rightAlign)
         local m = CreateFrame("Frame", nil, p, "BackdropTemplate")
@@ -1465,7 +1577,8 @@ local function BuildListPanel(page)
         m:SetFrameLevel(p:GetFrameLevel() + 60)
         m:SetWidth(196)
         if ns.hui and ns.hui.BuildRoundedBG then
-            ns.hui.BuildRoundedBG(m, 6, ns.hui.layer.L3, "both", true, 1)
+            local fill, border, covers = ns.hui.BuildRoundedBG(m, 6, ns.hui.layer.L3, "both", true, 1)
+            if ns.ForeverSkin then ns.ForeverSkin.Menu(m, {fill, border, covers}) end
         else
             m:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
             m:SetBackdropColor(0, 0, 0, 0.92)
@@ -1478,6 +1591,10 @@ local function BuildListPanel(page)
             m:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
         end
         m:Hide()
+        if ns.ForeverSkin then
+            m:HookScript("OnShow", function() ns.ForeverSkin.MenuOpen(anchor, true) end)
+            m:HookScript("OnHide", function() ns.ForeverSkin.MenuOpen(anchor, false) end)
+        end
         return m
     end
     CG.srcMenu = MakeMenu(pbSrc, false)
@@ -1494,9 +1611,10 @@ local function BuildListPanel(page)
             r.tx:SetPoint("LEFT", r, "LEFT", 4, 0)
             r.cnt = MakeFS(r, 12, C_GREY, "RIGHT")
             r.cnt:SetPoint("RIGHT", r, "RIGHT", -4, 0)
-            r:SetScript("OnEnter", function(self) self.tx:SetTextColor(1, 0.82, 0) end)
-            r:SetScript("OnLeave", function(self) self.tx:SetTextColor(Unpack(C_TEXT)) end)
+            r:SetScript("OnEnter", function(self) self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0)) end)
+            r:SetScript("OnLeave", function(self) self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end)
             r:SetScript("OnClick", function(self) if self.__fn then self.__fn() end end)
+            if ns.ForeverSkin then ns.ForeverSkin.MenuRow(r, nil, r.tx) end
             menu.rows[i] = r
         end
         return r
@@ -1525,15 +1643,16 @@ local function BuildListPanel(page)
         local counts = SrcCounts()
         local m = CG.srcMenu
         local shown = 0
-        local function AddRow(label, cnt, fn)
+        local function AddRow(label, cnt, selected, fn)
             shown = shown + 1
             local r = MenuRow(m, shown)
+            if ns.ForeverSkin then ns.ForeverSkin.Select(r, selected) end
             r.tx:SetText(label)
             r.cnt:SetText(cnt or "")
             r.__fn = fn
             r:Show()
         end
-        AddRow(L["全部来源"], "", function()
+        AddRow(L["全部来源"], "", CG.srcCat == nil, function()
             CG.srcCat = nil
             m:Hide()
             CG.RequestRender()
@@ -1543,7 +1662,7 @@ local function BuildListPanel(page)
             local e = counts[cat.id] or { got = 0, total = 0 }
             if e.total > 0 then
                 local cid, clabel = cat.id, cat.label
-                AddRow(clabel, format("%d/%d", e.got, e.total), function()
+                AddRow(clabel, format("%d/%d", e.got, e.total), CG.srcCat == cid, function()
                     CG.srcCat = cid
                     m:Hide()
                     CG.RequestRender()
@@ -1563,27 +1682,28 @@ local function BuildListPanel(page)
         end
         local m = CG.colMenu
         local shown = 0
-        local function AddRow(label, cnt, fn)
+        local function AddRow(label, cnt, selected, fn)
             shown = shown + 1
             local r = MenuRow(m, shown)
+            if ns.ForeverSkin then ns.ForeverSkin.Select(r, selected) end
             r.tx:SetText(label)
             r.cnt:SetText(cnt or "")
             r.__fn = fn
             r:Show()
         end
-        AddRow(L["全部"], "", function()
+        AddRow(L["全部"], "", CG.collMode == nil, function()
             CG.collMode = nil
             m:Hide()
             CG.RequestRender()
             ns.PlaySound(1)
         end)
-        AddRow(L["未收集"], format("%d/%d", total - got, total), function()
+        AddRow(L["未收集"], format("%d/%d", total - got, total), CG.collMode == "uncollected", function()
             CG.collMode = "uncollected"
             m:Hide()
             CG.RequestRender()
             ns.PlaySound(1)
         end)
-        AddRow(L["已收集"], format("%d/%d", got, total), function()
+        AddRow(L["已收集"], format("%d/%d", got, total), CG.collMode == "collected", function()
             CG.collMode = "collected"
             m:Hide()
             CG.RequestRender()
@@ -1638,7 +1758,7 @@ local function BuildListPanel(page)
                     if sel then
                         fs:SetTextColor(1, 1, 1, 1)
                     else
-                        fs:SetTextColor(Unpack(C_GREY))
+                        fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     end
                 end
                 bt:Show()
@@ -1730,7 +1850,7 @@ local function BuildListPanel(page)
     thumb:SetScript("OnEnter", function()
         if tp then
             local L5 = ns.hui.layer.L5
-            for _, t in ipairs(tp) do t:SetVertexColor(L5[1], L5[2], L5[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L5[1], L5[2], L5[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.45)
         end
@@ -1738,7 +1858,7 @@ local function BuildListPanel(page)
     thumb:SetScript("OnLeave", function()
         if tp then
             local L4 = ns.hui.layer.L4
-            for _, t in ipairs(tp) do t:SetVertexColor(L4[1], L4[2], L4[3]) end
+            for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(L4[1], L4[2], L4[3])) end
         elseif tx then
             tx:SetColorTexture(1, 1, 1, 0.30)
         end
@@ -1782,6 +1902,7 @@ local function BuildListPanel(page)
     thumb:SetScript("OnHide", function(self)
         self:SetScript("OnUpdate", nil)
     end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
     coroutine.yield()
 
     CG.secs = {}
@@ -1806,7 +1927,11 @@ end
 local function BuildDetailPanel(page)
     local p = CreateFrame("Frame", nil, page, BT)
     if ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(p, 8, ns.hui.layer.L1, "both", true, 1)
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Card(p,base,border,nil,true)
+            ns.ForeverSkin.Chamfer(p,6)
+        end
     else
         Cardify(p, 0.05, 0.12)
     end
@@ -2000,8 +2125,8 @@ local function BuildDetailPanel(page)
     zoneHit:SetScript("OnClick", function()
         if zoneTx.__area then CG.MarkPoint(zoneTx.__area, zoneTx.__x, zoneTx.__y) end
     end)
-    zoneHit:SetScript("OnEnter", function(self) zoneTx:SetTextColor(Unpack(C_LINK)) end)
-    zoneHit:SetScript("OnLeave", function(self) zoneTx:SetTextColor(Unpack(C_GREY)) end)
+    zoneHit:SetScript("OnEnter", function(self) zoneTx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_LINK))) end)
+    zoneHit:SetScript("OnLeave", function(self) zoneTx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY))) end)
     zoneHit:Hide()
     local locChip = CreateFrame("Button", nil, p, "BackdropTemplate")
     if ns.hui and ns.hui.BuildRoundedBG then
@@ -2016,7 +2141,7 @@ local function BuildDetailPanel(page)
             edgeSize = 1,
         })
         locChip:SetBackdropColor(0, 0, 0, 0.25)
-        locChip:SetBackdropBorderColor(0.55, 0.78, 1, 0.35)
+        locChip:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.55, 0.78, 1, 0.35))
     end
     locChip:SetPoint("TOPRIGHT", p, "TOPRIGHT", -PAD, -(8 + MODEL_H + 42))
     locChip:SetSize(84, 20)
@@ -2089,7 +2214,7 @@ local function BuildDetailPanel(page)
     gotoText:SetText(L["查看获取详情 →"])
     gotoBtn:SetWidth(gotoText:GetStringWidth() + 8)
     gotoBtn:SetScript("OnEnter", function(self) gotoText:SetTextColor(1, 1, 1) end)
-    gotoBtn:SetScript("OnLeave", function(self) gotoText:SetTextColor(Unpack(C_LINK)) end)
+    gotoBtn:SetScript("OnLeave", function(self) gotoText:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_LINK))) end)
     gotoBtn:SetScript("OnClick", function()
         local rec = CG.sel
         ns.OpenPage("Explore")
@@ -2111,11 +2236,11 @@ local function BuildDetailPanel(page)
         sg.tx = fs
         sg:SetScript("OnEnter", function(self)
             if not self.__npcID then return end
-            self.tx:SetTextColor(Unpack(C_STEP_LINK_HI))
+            self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_STEP_LINK_HI)))
             DG.ShowNpcTip(self, self.__npcID)
         end)
         sg:SetScript("OnLeave", function(self)
-            self.tx:SetTextColor(Unpack(self.__npcID and C_STEP_LINK or C_TEXT))
+            self.tx:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(self.__npcID and C_STEP_LINK or C_TEXT)))
             TipOff()
         end)
         sg:SetScript("OnClick", function(self)
@@ -2233,8 +2358,21 @@ function CG.RequestRender(sweep)
 end
 
 if ns.hui and ns.hui.OnThemeChange then
+    local wasNative = skin and skin.IsActive()
     ns.hui.OnThemeChange(function()
-        if CG.RequestRender then CG.RequestRender() end
+        local native = skin and skin.IsActive()
+        local changed = native ~= wasNative
+        wasNative = native
+        if changed then
+            if CG.built and CG.detail and ns.PageVisible(CG.page) then
+                PaintDetail(true)
+                for _, r in ipairs(CG.rows or {}) do
+                    if r.__rec then PaintRow(r,r.__rec) end
+                end
+            end
+        elseif CG.RequestRender then
+            CG.RequestRender()
+        end
     end)
 end
 

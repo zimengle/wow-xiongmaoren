@@ -1038,14 +1038,7 @@ ns.UI.GuideFrame.Part(function(GF)
 		elseif kind == "headsup" then
 			UI.ClassToast.Act()
 		elseif kind == "update" then
-			-- Polestar-zhCN patch 01: our download page in the copy window (the
-			-- game opens no links, and the upstream card needs the guide window
-			-- to place it, so that click could end in nothing on screen).
-			if UI.ShowCopy then
-				UI.ShowCopy(L["Polestar Chinese edition releases"], "https://github.com/ray929/Polestar_Chinese", {
-					hint = L["The link is selected for you: copy it with Ctrl+C (Cmd+C on a Mac) and open it in your browser."],
-				})
-			end
+			UI.UpdateCard.Show(true)
 		end
 		GF.Layout()
 	end

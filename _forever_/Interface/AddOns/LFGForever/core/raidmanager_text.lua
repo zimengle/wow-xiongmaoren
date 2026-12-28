@@ -10,7 +10,8 @@
 local _, LFGF = ...
 
 --- The note a new install, Reset raid and Defaults start from (decision N10).
-LFGF.RAID_NOTE_DEFAULT = "Need %wanted%. Loot: %loot_rules%"
+--- 2026-12-28: 按用户当前存档的团队自动回复烘焙为默认（恢复默认即回到这句）。
+LFGF.RAID_NOTE_DEFAULT = "需要 %wanted%. 战利品: %loot_rules%"
 
 --- A chat line's limit: the chat box holds 255 bytes (visibleBytes,
 --- Blizzard_ChatFrameBase/Mainline/ChatFrameEditBox.xml:3), so the note is

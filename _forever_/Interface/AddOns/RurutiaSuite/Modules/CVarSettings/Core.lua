@@ -722,7 +722,7 @@ function Definition:GetBaseSettings()
     return Data.presets and Data.presets.rurutia or {}
 end
 
-function Definition:ApplySettings(settings)
+function Definition:ApplySettings(settings, fromLogin)
     if not self.db.profile.enabled or type(settings) ~= "table" or not next(settings) then return 0 end
     local applied = 0
     local pending = self._pendingCVars
@@ -732,7 +732,10 @@ function Definition:ApplySettings(settings)
         if not IsFriendlyPlayerNameCVar(cvar) and not IsManualCombatTextCVar(cvar)
             and not IsAutoLootCVar(cvar) and not IsManualSpellAlertOpacity(cvar)
             and Adapter:IsSettingSupported(cvar) and Adapter:CVarExists(cvar) then
+            -- 无限服登录读到 0 时也执行一次禁用引导跟随，等同手动输入镜头宏。
             local changed = not self.db.profile.smartApply
+                or (fromLogin and Adapter.reapplyDisabledChannelCameraOnLogin
+                    and cvar == "cameraSmoothTrackingStyle" and tostring(value) == "0")
                 or tostring(Adapter:GetCVar(cvar)) ~= tostring(value)
             if changed and Adapter:IsInCombat() then
                 self:QueueCVar(cvar, value)
@@ -772,7 +775,7 @@ function Definition:DisableAddonProfiler()
 end
 
 function Definition:ApplyCurrentSettings(fromLogin)
-    local applied = self:ApplySettings(self:GetCurrentSettings()) + self:ApplySpecialSettings()
+    local applied = self:ApplySettings(self:GetCurrentSettings(), fromLogin) + self:ApplySpecialSettings()
     if not fromLogin then applied = applied + self:ApplyFriendlyPlayerNamePolicy() end
     applied = applied + self:ApplyDeathRecapPolicy(fromLogin)
     self:DisableAddonProfiler()

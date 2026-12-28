@@ -6,6 +6,7 @@ ns.ClassicBuildCommon = Common
 Common.Modules = {
     AutoMark = true,
     ChatBar = true,
+    CombatLog = true,
     EllesmereCompat = true,
     Changelog = true,
     ConsumableBar = true,

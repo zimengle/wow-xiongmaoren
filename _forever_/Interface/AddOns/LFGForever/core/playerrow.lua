@@ -292,7 +292,8 @@ local menuModifierRegistered = false
 ---
 --- ENTRIES OF A LIST'S OWN: addEntries, when given, is called with the menu's
 --- root description after Blizzard has built it, and may append to it (the
---- the Whispers tab's View character armory). Appended, because Menu.ModifyMenu
+--- the Whispers tab's View character armory and View Warcraft Logs). Appended,
+--- because Menu.ModifyMenu
 --- runs after Blizzard's generator (Menu.lua:2751-2764), so they come last.
 ---
 --- TAINT, stated rather than hidden: the menu is built in our tainted stack,

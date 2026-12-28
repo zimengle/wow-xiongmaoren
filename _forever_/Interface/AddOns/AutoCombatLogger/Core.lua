@@ -25,7 +25,7 @@ end
 addon.range = range
 
 addon.addonTitle = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Title")
-addon.addonVersion = cleanupVersion("12.1.8")
+addon.addonVersion = cleanupVersion("12.1.9")
 
 local function versionInRange(version, start, finish)
     if _G.type(version) ~= "number" then return false end

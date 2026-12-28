@@ -367,12 +367,52 @@ function FastLoot:TrySubmitBatch(adapter, count)
     self:LootBatch(adapter, count, now)
 end
 
+local function IsSecretValue(value)
+    local check = _G.issecretvalue
+    return type(check) == "function" and check(value) == true
+end
+
+-- 团长分配模式下跳过达到分配门槛的物品槽，交由原生 LootFrame 手点：
+-- 直接调用 LootSlot 会绕过 LootFrame.selectedSlot/selectedLootFrame 写入，
+-- 导致分配菜单缺少选中槽位（首开中断卡成 10x10 十字框）或误用上一具尸体的旧槽位。
+local function ShouldDeferMasterLootSlot(adapter, slot, masterLootThreshold, currencyID, quality, isCoin)
+    if masterLootThreshold == nil then return false end
+    local slotType = nil
+    if type(adapter.GetLootSlotType) == "function" then
+        local okType, value = pcall(adapter.GetLootSlotType, adapter, slot)
+        if okType and not IsSecretValue(value) then
+            slotType = value
+        end
+    end
+    local slotEnum = _G.Enum and _G.Enum.LootSlotType
+    if slotType == (slotEnum and slotEnum.Money or 2) or slotType == (slotEnum and slotEnum.Currency or 3) then
+        return false
+    end
+    -- None 或未知类型不能当成货币放行，仍按槽位详情判断。
+    if slotType ~= (slotEnum and slotEnum.Item or 1) then
+        if not IsSecretValue(isCoin) and isCoin == true then return false end
+        if type(currencyID) == "number" and not IsSecretValue(currencyID) and currencyID > 0 then
+            return false
+        end
+    end
+    if type(quality) ~= "number" or IsSecretValue(quality) then return true end
+    return quality >= masterLootThreshold
+end
+
 -- 每次只处理“当前可见”的这一批：从数量快照倒序遍历到最后一件。
 -- 受窗口级硬上限、同步重入锁、无进展冷却/重试上限以及 ERR_INV_FULL 熔断保护。
 function FastLoot:LootBatch(adapter, count, now)
     local token = session.id
     session.busy = true
     session.progress = false
+
+    local masterLootThreshold = nil
+    if type(adapter.GetMasterLootThreshold) == "function" then
+        local okThreshold, value = pcall(adapter.GetMasterLootThreshold, adapter)
+        if okThreshold and type(value) == "number" then
+            masterLootThreshold = value
+        end
+    end
 
     -- 倒序遍历：槽位在拾取后由原生向上重排，倒序不会跳过后续槽位。
     local submitted = 0
@@ -383,9 +423,10 @@ function FastLoot:LootBatch(adapter, count, now)
             HaltWindow()
             break
         end
-        local okInfo, _, _, _, _, _, locked = pcall(adapter.GetLootSlotInfo, adapter, index)
-        -- 锁定或已分配给其他玩家的槽位交给原生窗口和分配流程处理。
-        if okInfo and locked ~= true then
+        local okInfo, _, _, _, currencyID, quality, locked, _, _, _, isCoin = pcall(adapter.GetLootSlotInfo, adapter, index)
+        -- 锁定、已分配给其他玩家或处于团长分配门槛以上的物品交给原生窗口和分配流程处理。
+        if okInfo and locked ~= true
+            and not ShouldDeferMasterLootSlot(adapter, index, masterLootThreshold, currencyID, quality, isCoin) then
             session.slotCalls = session.slotCalls + 1
             submitted = submitted + 1
             -- LootSlot 为受保护调用，失败或空槽只跳过，不重试、不关闭窗口。

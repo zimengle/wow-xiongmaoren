@@ -151,10 +151,10 @@ local FAC_TEX = {
     a = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
     h = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
 }
-local QN_MARK = format("|cff%02x%02x%02x",
-    math.floor((C_TEXT[1] or 1) * 255 + 0.5),
-    math.floor((C_TEXT[2] or 1) * 255 + 0.5),
-    math.floor((C_TEXT[3] or 1) * 255 + 0.5))
+local QN_MARK = _G.DF_NS.VisualComp.CodeRGB(C_TEXT[1] or 1, C_TEXT[2] or 1, C_TEXT[3] or 1)
+_G.DF_NS.VisualComp.OnRefresh(function()
+    QN_MARK = _G.DF_NS.VisualComp.Text(QN_MARK)
+end)
 local function ApplyFacIcon(r, id)
     if not r.facIcon then return end
     local f = QuestFac(id)
@@ -685,6 +685,53 @@ local function WishBucketOf(id, e)
     return "misc", L["其他来源"], 400000
 end
 
+function G.WishBossDisp(boss, items)
+    if type(boss) ~= "string" or boss == "" then return nil end
+    local firstId = items and items[1] and items[1].id
+    local key = boss .. "|" .. tostring(firstId or "")
+    local cache = G.wishBossDispCache
+    if not cache then cache = {}; G.wishBossDispCache = cache end
+    local hit = cache[key]
+    if hit ~= nil then return hit or nil end
+    local loot = ns.DungeonLoot or {}
+    local models = ns.BossModelDisplay or {}
+    local function rowDisp(b, mdl)
+        if type(b) ~= "table" or b[2] ~= boss then return nil end
+        local disp = mdl[b[1]] or tonumber(b[4])
+        if type(disp) ~= "number" or disp <= 0 then return nil end
+        return disp
+    end
+    local function hasItem(b, id)
+        local its = b[5]
+        if type(its) ~= "table" then return false end
+        for k = 1, #its do
+            local it = its[k]
+            if type(it) == "table" and it[1] == id then return true end
+        end
+        return false
+    end
+    local found
+    for pass = 1, 2 do
+        for slug, rows in pairs(loot) do
+            local mdl = models[slug]
+            if type(rows) == "table" and type(mdl) == "table" then
+                for i = 1, #rows do
+                    local b = rows[i]
+                    local disp = rowDisp(b, mdl)
+                    if disp and (pass == 2 or (firstId and hasItem(b, firstId))) then
+                        found = disp
+                        break
+                    end
+                end
+            end
+            if found then break end
+        end
+        if found then break end
+    end
+    cache[key] = found or false
+    return found
+end
+
 local function WishViewEntries()
     local out = {}
     local groups, gorder = {}, {}
@@ -696,7 +743,7 @@ local function WishViewEntries()
                 local key, label, ord = WishBucketOf(id, e)
                 local g = groups[key]
                 if not g then
-                    g = { label = label, ord = ord, items = {} }
+                    g = { label = label, ord = ord, boss = e.boss or "", items = {} }
                     groups[key] = g
                     gorder[#gorder + 1] = key
                 end
@@ -712,7 +759,9 @@ local function WishViewEntries()
     for _, key in ipairs(gorder) do
         local g = groups[key]
         table.sort(g.items, function(a, b) return a.id < b.id end)
-        out[#out + 1] = { hdr = format(L["%s · %d 件"], g.label, #g.items) }
+        local hdr = { hdr = format(L["%s · %d 件"], g.label, #g.items) }
+        if g.boss ~= "" then hdr.bossDisp = G.WishBossDisp(g.boss, g.items) end
+        out[#out + 1] = hdr
         for _, e in ipairs(g.items) do out[#out + 1] = e end
     end
     return out
@@ -1274,7 +1323,7 @@ local function SetsViewEntries()
 end
 
 local function EstRowH(e)
-    if e.hdr then return 26 end
+    if e.hdr then return e.bossDisp and 38 or 26 end
     if e.kind == "bonus" then
         local text = e.n > 0 and format(L["%d 件：%s"], e.n, e.text or "") or (e.text or "")
         local wide = 0
@@ -1388,7 +1437,7 @@ local function Cardify(f, hoverR, baseN)
         edgeFile = "Interface\\Buttons\\WHITE8x8",
         edgeSize = 1,
     })
-    f:SetBackdropColor(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+    f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
     f:SetBackdropBorderColor(1, 1, 1, 0.1)
     f.__plainCard = true
 end
@@ -1400,9 +1449,9 @@ local function CardState(f, st)
     end
     if f.__plainCard and f.SetBackdropColor then
         if st == "hover" then
-            f:SetBackdropColor(0x2B / 255, 0x31 / 255, 0x40 / 255, 1)
+            f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x2B / 255, 0x31 / 255, 0x40 / 255, 1))
         elseif st == "norm" then
-            f:SetBackdropColor(0x16 / 255, 0x1A / 255, 0x22 / 255, 1)
+            f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
         end
     end
 end
@@ -1490,13 +1539,13 @@ local function ItemTip(owner, id)
         local qid = GD_SRC_Q and GD_SRC_Q[id]
         if qid then
             if ChainIndexOf(qid) then
-                GameTooltip:AddLine(L["点击：查看任务链"], 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：查看任务链"], 1, 0.82, 0, true)
             else
                 local loc = QuestLocOf(qid)
                 if type(loc) == "table" and loc[1] and loc[2] then
-                    GameTooltip:AddLine(L["点击：在地图上标记该任务"], 1, 0.82, 0, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：在地图上标记该任务"], 1, 0.82, 0, true)
                 elseif type(loc) == "table" and loc[1] then
-                    GameTooltip:AddLine(L["点击：打开任务所在地图"], 1, 0.82, 0, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：打开任务所在地图"], 1, 0.82, 0, true)
                 end
             end
         end
@@ -1510,12 +1559,12 @@ local function ItemTip(owner, id)
     local r = FillRec(id)
     if r then
         local cr, cg, cb = QColor(r.q)
-        GameTooltip:AddLine(r.name or format(L["未识别物品 #%d"], id), cr, cg, cb, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, r.name or format(L["未识别物品 #%d"], id), cr, cg, cb, true)
         local slot = r.s ~= "" and SLOT_LABEL[r.s] or nil
         local sub = SUB_LABEL[r.c .. ":" .. r.u]
         local meta = (slot and sub) and (slot .. " · " .. sub) or (slot or sub)
         if meta and meta ~= "" then
-            GameTooltip:AddLine(meta, 0.7, 0.7, 0.7, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, meta, 0.7, 0.7, 0.7, true)
         end
         if r.ilvl and r.ilvl > 0 then
             GameTooltip:AddLine(format(L["物品等级 %d"], r.ilvl), 1, 1, 1, true)
@@ -1524,12 +1573,12 @@ local function ItemTip(owner, id)
             GameTooltip:AddLine(format(L["需要等级 %d"], r.req), 1, 1, 1, true)
         end
         local l1, l2, llock = SrcLines(r)
-        if l1 and l1 ~= "" then GameTooltip:AddLine(l1, 0.7, 0.7, 0.7, true) end
+        if l1 and l1 ~= "" then _G.DF_NS.VisualComp.AddLine(GameTooltip, l1, 0.7, 0.7, 0.7, true) end
         if l2 and l2 ~= "" then
             if llock then
-                GameTooltip:AddLine(l2, 1, 0.35, 0.3, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, l2, 1, 0.35, 0.3, true)
             else
-                GameTooltip:AddLine(l2, 0.5, 0.5, 0.5, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, l2, 0.5, 0.5, 0.5, true)
             end
         end
     else
@@ -1538,17 +1587,17 @@ local function ItemTip(owner, id)
     local qid = GD_SRC_Q and GD_SRC_Q[id]
     if qid then
         if ChainIndexOf(qid) then
-            GameTooltip:AddLine(L["点击：查看任务链"], 1, 0.82, 0, true)
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：查看任务链"], 1, 0.82, 0, true)
         else
             local loc = QuestLocOf(qid)
             if type(loc) == "table" and loc[1] and loc[2] then
-                GameTooltip:AddLine(L["点击：在地图上标记该任务"], 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：在地图上标记该任务"], 1, 0.82, 0, true)
             elseif type(loc) == "table" and loc[1] then
-                GameTooltip:AddLine(L["点击：打开任务所在地图"], 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：打开任务所在地图"], 1, 0.82, 0, true)
             end
         end
     end
-    GameTooltip:AddLine(L["正在向服务器查询物品数据…"], 0.5, 0.5, 0.5, true)
+    _G.DF_NS.VisualComp.AddLine(GameTooltip, L["正在向服务器查询物品数据…"], 0.5, 0.5, 0.5, true)
     GameTooltip:Show()
     G.__tipOwner = owner
     G.__tipId = id
@@ -1586,7 +1635,44 @@ end
 
 local function IconTex(ic)
     if type(ic) == "number" then return ic end
+    local n = tonumber(ic)
+    if n then return n end
     return "Interface\\Icons\\" .. ic
+end
+
+function G.ResetLabel(fs,size)
+    local path, current, flags = fs:GetFont()
+    if path and current ~= size then fs:SetFont(path, size, flags or "") end
+end
+
+function G.FitGearSource(r)
+    local skin = ns.ForeverSkin
+    if not (skin and skin.IsActive()) then return end
+    local w = r:GetWidth()
+    if w <= 0 then w = r:GetParent():GetWidth() end
+    local avail = math.max(1, w - 2 * CARD_PAD - 470 - 34)
+    skin.FitLabel(r.name, 168, 14, 12)
+    skin.FitLabel(r.sub, 168, 12, 11)
+    skin.FitLabel(r.meta, 96, 14, 12)
+    if not r.srcQ:IsShown() then return end
+    local hasIcon = r.facIcon:IsShown()
+    local gap = hasIcon and 26 or 8
+    local sw = math.ceil(r.src.GetUnboundedStringWidth and r.src:GetUnboundedStringWidth() or r.src:GetStringWidth())
+    local qw = math.ceil(r.srcQ.GetUnboundedStringWidth and r.srcQ:GetUnboundedStringWidth() or r.srcQ:GetStringWidth())
+    local below = sw + gap + qw > avail and (r.src2:GetText() or "") == ""
+    local x = below and 0 or math.min(sw, math.floor(avail * 0.42))
+    if sw + gap + qw <= avail then x = sw end
+    local line = below and r.src2 or r.src
+    if not below and sw > x then
+        r.src:ClearAllPoints()
+        r.src:SetPoint("TOPLEFT",r,"TOPLEFT",CARD_PAD + 470,-ROW_TOP_PAD)
+        skin.FitLabel(r.src,x,12,11)
+    end
+    if hasIcon then r.facIcon:SetPoint("TOPLEFT",line,"TOPLEFT",x + (below and 0 or 4),1) end
+    local qx = below and (hasIcon and 22 or 0) or x + gap
+    r.srcQ:SetPoint("TOPLEFT",line,"TOPLEFT",qx,0)
+    skin.FitLabel(r.srcQ,avail - qx,12,11)
+    r.srcZone:SetWidth(math.min(avail,math.max(sw,qx+qw,r.src2:GetStringWidth())) + 6)
 end
 
 local function PaintRow(r)
@@ -1596,6 +1682,31 @@ local function PaintRow(r)
         return
     end
     r:Show()
+    if r.bossIcon then r.bossIcon:Hide() end
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    if native or r.__dfFitted then
+        if r.__dfFitted then
+            r.src:SetWidth(0)
+            r.srcQ:SetWidth(0)
+            r.name:SetWidth(180)
+            r.sub:SetWidth(180)
+            G.ResetLabel(r.sub,12)
+            G.ResetLabel(r.src,12)
+            if not native or e.hdr or e.kind == "set" then
+                G.ResetLabel(r.name,14)
+                G.ResetLabel(r.meta,14)
+            end
+            G.ResetLabel(r.srcQ,12)
+        end
+        r.__dfFitted = native
+        if e.kind == "set" then SetTextC(r.sub,"") end
+        r.srcQ:Hide()
+        r.facIcon:Hide()
+        local item = not e.hdr and e.kind ~= "set" and e.kind ~= "bonus" and e.id ~= nil
+        r.star:SetShown(not native or item)
+        r.srcZone:SetShown(not native or item)
+        r.src:SetHeight(native and e.kind == "bonus" and 0 or LINE2_H)
+    end
     r.__hover = r:IsMouseOver()
     if r.__huiCard or r.__plainCard then
         CardState(r, r.__hover and "hover" or "flat")
@@ -1612,11 +1723,30 @@ local function PaintRow(r)
     if e.hdr then
         r.icon:SetShown(false)
         if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
+        local disp = e.bossDisp
+        if disp and r.bossIcon then
+            local tex = r.bossIcon
+            tex:SetTexCoord(0, 1, 0, 1)
+            local ok = type(SetPortraitTextureFromCreatureDisplayID) == "function"
+                and pcall(SetPortraitTextureFromCreatureDisplayID, tex, disp)
+            if not ok then
+                tex:SetTexture(FALLBACK_ICON)
+                tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+            end
+            tex:Show()
+        end
         r.star:SetAlpha(0)
         SetTextC(r.name, e.hdr)
-        r.name:SetTextColor(Unpack(C_GOLD))
+        if native then r.name:SetWidth(math.max(180,r:GetWidth()-2*CARD_PAD-40)) end
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         r.name:ClearAllPoints()
-        r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -6)
+        if disp then
+            r.name:SetPoint("LEFT", r, "LEFT", CARD_PAD + 40, 0)
+            r.__h = 38
+        else
+            r.name:SetPoint("TOPLEFT", r, "TOPLEFT", CARD_PAD + 40, -6)
+            r.__h = 26
+        end
         SetTextC(r.meta, "")
         SetTextC(r.req, "")
         SetTextC(r.ilvl, "")
@@ -1629,7 +1759,6 @@ local function PaintRow(r)
         SetTextC(r.src, "")
         if r.facIcon then r.facIcon:Hide() end
         if r.srcQ then r.srcQ:SetText("") r.srcQ:Hide() end
-        r.__h = 26
         RowDivState(r)
         return
     end
@@ -1646,7 +1775,7 @@ local function PaintRow(r)
         r.src:SetPoint("RIGHT", r, "RIGHT", -CARD_PAD, 0)
         r.src:SetWordWrap(true)
         SetTextC(r.src, e.n > 0 and format(L["%d 件：%s"], e.n, e.text or "") or (e.text or ""))
-        r.src:SetTextColor(Unpack(e.dim and C_DIM or C_GOLD))
+        r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(e.dim and C_DIM or C_GOLD)))
         SetTextC(r.src2, "")
         SetTextC(r.sub, "")
         local h = r.src.GetStringHeight and r.src:GetStringHeight()
@@ -1704,7 +1833,7 @@ local function PaintRow(r)
         end
         local setNm = SetTitleOf(set)
         SetTextC(r.name, (G.setOpen == e.skey and "- " or "+ ") .. setNm)
-        r.name:SetTextColor(cr, cg, cb)
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
         local meta
         if set.auto then
             meta = SUB_LABEL["4:" .. tostring(set.u or 0)] or ""
@@ -1729,7 +1858,11 @@ local function PaintRow(r)
             srcTxt = format(L["%d 件套"], #(set.ids or {}))
         end
         SetTextC(r.src, srcTxt)
-        r.src:SetTextColor(Unpack(C_GREY))
+        if native then
+            ns.ForeverSkin.FitLabel(r.name, 306, 14, 12)
+            ns.ForeverSkin.FitLabel(r.meta, 96, 14, 12)
+        end
+        r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.__h = ROW_H
         RowDivState(r)
         return
@@ -1747,7 +1880,7 @@ local function PaintRow(r)
             ns.hui.SetIconRing(r.icon, { ns.hui.QColor(rec.q) })
         end
         SetTextC(r.name, rec.name)
-        r.name:SetTextColor(cr, cg, cb)
+        r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
         local slot = rec.s ~= "" and SLOT_LABEL[rec.s] or nil
         local sub = SUB_LABEL[rec.c .. ":" .. rec.u]
         local meta
@@ -1759,7 +1892,7 @@ local function PaintRow(r)
         SetTextC(r.meta, meta)
         SetTextC(r.req, rec.req and rec.req > 0 and tostring(rec.req) or "-")
         SetTextC(r.ilvl, rec.ilvl and rec.ilvl > 0 and tostring(rec.ilvl) or "-")
-        r.ilvl:SetTextColor(cr, cg, cb)
+        r.ilvl:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
         if rec.bind == nil then
             local bfn = GetItemInfo or (C_Item and C_Item.GetItemInfo)
             if type(bfn) == "function" then
@@ -1791,18 +1924,18 @@ local function PaintRow(r)
             end
             if type(qv) == "number" then
                 local cr, cg, cb = QColor(qv)
-                r.name:SetTextColor(cr, cg, cb)
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(cr, cg, cb))
             else
-                r.name:SetTextColor(Unpack(C_DIM))
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
             end
             SetTextC(r.req, rlv and rlv > 0 and tostring(rlv) or "-")
             SetTextC(r.ilvl, ilv and ilv > 0 and tostring(ilv) or "-")
             if ilv and ilv > 0 then
-                r.ilvl:SetTextColor(QColor(qv))
+                r.ilvl:SetTextColor(_G.DF_NS.VisualComp.RGB(QColor(qv)))
             end
         else
             SetTextC(r.name, format(L["未识别物品 #%d"], e.id))
-            r.name:SetTextColor(Unpack(C_DIM))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
             SetTextC(r.req, "")
             SetTextC(r.ilvl, "")
             if not G.__asked[e.id] then
@@ -1811,6 +1944,7 @@ local function PaintRow(r)
             end
         end
         SetTextC(r.meta, "")
+        if native then SetTextC(r.sub,"") end
     end
     if e.vgood then
         local costTxt
@@ -1821,17 +1955,17 @@ local function PaintRow(r)
             if e.vcur then costTxt = costTxt .. " " .. e.vcur end
         end
         SetTextC(r.src, costTxt)
-        r.src:SetTextColor(Unpack(C_GOLD))
+        r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         SetTextC(r.src2, "")
     else
         local s1, s2, slock = SrcLines(e)
         SetTextC(r.src, s1)
-        r.src:SetTextColor(Unpack(C_TEXT))
+        r.src:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         SetTextC(r.src2, s2)
         if slock then
-            r.src2:SetTextColor(1, 0.35, 0.3)
+            r.src2:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.35, 0.3))
         else
-            r.src2:SetTextColor(Unpack(C_DIM))
+            r.src2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         end
     end
     local qid = GD_SRC_Q and GD_SRC_Q[e.id]
@@ -1893,14 +2027,15 @@ local function PaintRow(r)
         if sw < 40 then sw = 40 end
         r.srcZone:SetWidth(sw + 6)
     end
+    if native then G.FitGearSource(r) end
     local wid = e.id
     if wid and WishIs(wid) then
         SetTextC(r.star.tex, "★")
-        r.star.tex:SetTextColor(1, 0.82, 0)
+        r.star.tex:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
         r.star:SetAlpha(1)
     else
         SetTextC(r.star.tex, "☆")
-        r.star.tex:SetTextColor(Unpack(C_GREY))
+        r.star.tex:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         r.star:SetAlpha(1)
     end
     r.__h = ROW_H
@@ -2108,10 +2243,10 @@ local function ChainRender()
             if t and GameTooltip then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:ClearLines()
-                GameTooltip:AddLine(t.nm, 1, 0.82, 0, true)
-                GameTooltip:AddLine(t.st, 0.75, 0.75, 0.75, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, t.nm, 1, 0.82, 0, true)
+                _G.DF_NS.VisualComp.AddLine(GameTooltip, t.st, 0.75, 0.75, 0.75, true)
                 if t.locTxt and t.locTxt ~= "" then
-                    GameTooltip:AddLine(t.locTxt, 0.75, 0.75, 0.75, true)
+                    _G.DF_NS.VisualComp.AddLine(GameTooltip, t.locTxt, 0.75, 0.75, 0.75, true)
                 end
                 GameTooltip:Show()
             end
@@ -2120,7 +2255,7 @@ local function ChainRender()
             if not CardState(self, "norm") then
                 self:SetBackdropColor(1, 1, 1, 0.04)
                 if self.__isCur then
-                    self:SetBackdropBorderColor(1, 0.82, 0, 0.55)
+                    self:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 0.55))
                 else
                     self:SetBackdropBorderColor(1, 1, 1, 0.08)
                 end
@@ -2165,8 +2300,7 @@ local function ChainRender()
             else
                 stTag, stCol = L["可接"], C_GREY
             end
-            local statHex = format("%02x%02x%02x",
-                stCol[1] * 255 + 0.5, stCol[2] * 255 + 0.5, stCol[3] * 255 + 0.5)
+            local statHex = _G.DF_NS.VisualComp.Hex6(stCol[1], stCol[2], stCol[3])
             local locTxt = L["未收录位置"]
             if loc then
                 local zname = ""
@@ -2234,9 +2368,9 @@ local function ChainRender()
                 sym = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\QUEST\\QMarkExcl"
                 ink = INK.todo
             end
-            rb.disc:SetVertexColor(stCol[1], stCol[2], stCol[3], 1)
+            rb.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(stCol[1], stCol[2], stCol[3], 1))
             rb.discT:SetTexture(sym)
-            rb.discT:SetVertexColor(ink[1], ink[2], ink[3], 1)
+            rb.discT:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
             rb.__isCur = isCur
             if rb.__ring then
                 for _, t in ipairs(rb.__ring) do t:SetShown(isCur) end
@@ -2244,17 +2378,17 @@ local function ChainRender()
             if not rb.__huiCard then
                 rb:SetBackdropColor(1, 1, 1, 0.04)
                 if isCur then
-                    rb:SetBackdropBorderColor(1, 0.82, 0, 0.55)
+                    rb:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0, 0.55))
                 else
                     rb:SetBackdropBorderColor(1, 1, 1, 0.08)
                 end
             end
             if isCur then
-                rb.nm:SetTextColor(Unpack(C_GOLD))
+                rb.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
             elseif done then
-                rb.nm:SetTextColor(Unpack(GREEN))
+                rb.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(GREEN)))
             else
-                rb.nm:SetTextColor(Unpack(C_TEXT))
+                rb.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             end
             rb.__tip = { nm = nm, st = stTag, locTxt = locTxt }
             if loc then
@@ -2276,6 +2410,10 @@ local POP_WATCH, POP_WATCH_EVT = {}, nil
 
 local function PopEscape(name)
     if type(UISpecialFrames) ~= "table" then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        ns.RegisterSpecialFrame(name)
+        return
+    end
     for i = #UISpecialFrames, 1, -1 do
         if UISpecialFrames[i] == name then table.remove(UISpecialFrames, i) end
     end
@@ -2572,7 +2710,8 @@ function G.VendorPickShow(anchor, ents, title)
             local a = cur and cur.__anchor
             return a and a.IsMouseOver and a:IsMouseOver()
         end)
-        ns.hui.BuildRoundedBG(pick, 6, ns.hui.layer.L3, "both", true, 1)
+        local fill, border, covers = ns.hui.BuildRoundedBG(pick, 6, ns.hui.layer.L3, "both", true, 1)
+        if ns.ForeverSkin then ns.ForeverSkin.Menu(pick, {fill, border, covers}) end
         pick.title = MakeFS(pick, 11, C_GOLD, "LEFT")
         pick.title:SetPoint("TOPLEFT", pick, "TOPLEFT", PICK_PAD + 4, -PICK_PAD)
         pick.__rows = {}
@@ -2603,20 +2742,21 @@ function G.VendorPickShow(anchor, ents, title)
                     for _, ht in ipairs(self.__hov) do ht:Hide() end
                 end
             end)
+            if ns.ForeverSkin then ns.ForeverSkin.MenuRow(r, r.__hov, r.txt) end
             rows[k] = r
         end
         local zn = GearZoneName(e.zone)
         r.txt:SetText(zn ~= "" and (tostring(e.name or "?") .. " · " .. zn)
                       or tostring(e.name or "?"))
         if e.loc then
-            r.txt:SetTextColor(Unpack(C_TEXT))
+            r.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             r:SetScript("OnClick", function()
                 ns.PlaySound(1)
                 G.VendorPickHide()
                 GearMarkVendor(e.loc)
             end)
         else
-            r.txt:SetTextColor(Unpack(C_DIM))
+            r.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
             r:SetScript("OnClick", function()
                 GearVendorMsg(L["该商人的位置暂未收录"])
             end)
@@ -2663,6 +2803,12 @@ local function BuildRow(parent)
     r.icon:SetPoint("LEFT", CARD_PAD, 0)
     r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
+    r.bossIcon = r:CreateTexture(nil, "ARTWORK")
+    r.bossIcon:SetSize(32, 32)
+    r.bossIcon:SetPoint("LEFT", CARD_PAD, 0)
+    r.bossIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.bossIcon) end
+    r.bossIcon:Hide()
     r.name = MakeFS(r, 14, C_TEXT, "LEFT")
     r.name:SetPoint("TOPLEFT", CARD_PAD + 40, -ROW_TOP_PAD)
     r.name:SetWidth(180)
@@ -2723,7 +2869,7 @@ local function BuildRow(parent)
         TipOff()
     end)
     r.cardDiv = r:CreateTexture(nil, "BACKGROUND", nil, 2)
-    r.cardDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+    r.cardDiv:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1))
     r.cardDiv:SetHeight(1)
     r.cardDiv:SetPoint("LEFT", r, "LEFT", CARD_DIV_PAD, 0)
     r.cardDiv:SetPoint("RIGHT", r, "RIGHT", -CARD_DIV_PAD, 0)
@@ -2731,7 +2877,7 @@ local function BuildRow(parent)
     r.cardDiv:Hide()
     if ns.hui and ns.hui.AddRepaint then
         ns.hui.AddRepaint(r, function()
-            r.cardDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+            r.cardDiv:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1))
         end)
     end
     r:SetScript("OnEnter", function()
@@ -2800,7 +2946,15 @@ local function BuildRow(parent)
         if not e or not e.id then return end
         GameTooltip:SetOwner(r.srcZone, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["点击：在搜索模块中查看来源"], 1, 0.82, 0, true)
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+            for i = 1, 3 do
+                local fs = i == 1 and r.src or i == 2 and r.srcQ or r.src2
+                if fs:IsShown() and fs.IsTruncated and fs:IsTruncated() then
+                    _G.DF_NS.VisualComp.AddLine(_G.GameTooltip, fs:GetText(), 1, 1, 1, true)
+                end
+            end
+        end
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击：在搜索模块中查看来源"], 1, 0.82, 0, true)
         GameTooltip:Show()
     end)
     r.srcZone:SetScript("OnLeave", TipOff)
@@ -2810,7 +2964,7 @@ local function BuildRow(parent)
         if ns.ModuleOn and not ns.ModuleOn("QuestSearch") then
             local cf = DEFAULT_CHAT_FRAME
             if cf and cf.AddMessage then
-                pcall(cf.AddMessage, cf, "|cffff7a66" .. ns.NotifySearchDown() .. "|r")
+                pcall(cf.AddMessage, cf, (_G.DF_NS.VisualComp.Code("ff7a66")) .. ns.NotifySearchDown() .. "|r")
             end
             return
         end
@@ -2827,7 +2981,7 @@ end
 local PAINT_FIRST = 2
 local PAINT_BATCH = 2
 
-function G.PaintList(full)
+function G.PaintList(full, rowsOnly)
     if not G.built then return end
     local cur = (G.pagesData or {})[G.page or 1] or {}
     local total = #cur
@@ -2847,10 +3001,12 @@ function G.PaintList(full)
     else
         G.emptyFs:Hide()
     end
-    G.PaintCats()
-    G.PaintChips()
-    G.PaintPager()
-    G.PaintChrome()
+    if not rowsOnly then
+        G.PaintCats()
+        G.PaintChips()
+        G.PaintPager()
+        G.PaintChrome()
+    end
     if total == 0 then
         G.__paintedSig = G.__viewSig
         return
@@ -2928,12 +3084,13 @@ function G.PaintCats()
         if not b then return end
         b.n:SetText(tostring(nOverride or counts[key] or 0))
         local sel = (G.cat == key)
+        if ns.ForeverSkin then ns.ForeverSkin.Select(b,sel) end
         if sel then
-            b.txt:SetTextColor(Unpack(C_GOLD))
+            b.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
         elseif b.__clsColor then
-            b.txt:SetTextColor(Unpack(b.__clsColor))
+            b.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(b.__clsColor)))
         else
-            b.txt:SetTextColor(Unpack(C_TEXT))
+            b.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         end
         if b.__huiCard or b.__plainCard then
             CardState(b, sel and "norm" or (b:IsMouseOver() and "hover" or "flat"))
@@ -3040,6 +3197,30 @@ local function FoldTable()
     return s.fold
 end
 
+function G.FitCategory(b, native)
+    b.txt:ClearAllPoints()
+    b.txt:SetPoint("LEFT",b,"LEFT",b.__dfPad,0)
+    if native then b.txt:SetPoint("RIGHT",b.n,"LEFT",-6,0) end
+end
+
+function G.FitPage()
+    G.__fitPending = nil
+    for _, e in ipairs((G.pagesData or {})[G.page or 1] or {}) do
+        if e.kind == "bonus" and G.built then G.PaintList(true,true); return end
+    end
+    for _, r in ipairs(G.rowPool or {}) do
+        if r.entry and r:IsShown() then PaintRow(r) end
+    end
+end
+
+if ns.ForeverSkin then
+    ns.ForeverSkin.OnChange(function(native)
+        for _, b in pairs(G.catRows or {}) do G.FitCategory(b,native) end
+        if G.pageFrame and not G.pageFrame:IsVisible() then G.__fitPending = true; return end
+        G.FitPage()
+    end)
+end
+
 local function BuildCats(parent)
     local LayoutCats
     local rawCounts = {}
@@ -3068,6 +3249,8 @@ local function BuildCats(parent)
         b.txt:SetWordWrap(false)
         b.n = MakeFS(b, 14, C_GREY, "RIGHT")
         b.n:SetPoint("RIGHT", -CARD_PAD, 0)
+        b.__dfPad = pad
+        if ns.ForeverSkin and ns.ForeverSkin.IsActive() then G.FitCategory(b,true) end
         b:SetScript("OnEnter", function()
             if G.cat ~= key and (b.__huiCard or b.__plainCard) then CardState(b, "hover") end
         end)
@@ -3199,7 +3382,7 @@ local function BuildCats(parent)
                         local kb = Node("SET:" .. bt.key .. ":" .. cls, L[SET_CLS_ZH[cls]], 2)
                         local cc = RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
                         if cc and cc.r then
-                            kb.f.txt:SetTextColor(cc.r, cc.g, cc.b)
+                            kb.f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(cc.r, cc.g, cc.b))
                             kb.f.__clsColor = { cc.r, cc.g, cc.b }
                         end
                         bKids[#bKids + 1] = kb
@@ -3210,7 +3393,7 @@ local function BuildCats(parent)
                     if (set.batch or "t1") == bt.key then
                         local kb = Node(SetKeyOf(set, idx), SetTitleOf(set), 2)
                         if set.revealed == false then
-                            kb.f.txt:SetTextColor(Unpack(C_DIM))
+                            kb.f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
                         end
                         bKids[#bKids + 1] = kb
                     end
@@ -3230,7 +3413,7 @@ local function BuildCats(parent)
             local kb = Node("AUTOSET:" .. s.sid, cls and L[SET_CLS_ZH[cls]] or SetNameOf(s.sid), 2)
             local cc = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
             if cc and cc.r then
-                kb.f.txt:SetTextColor(cc.r, cc.g, cc.b)
+                kb.f.txt:SetTextColor(_G.DF_NS.VisualComp.RGB(cc.r, cc.g, cc.b))
                 kb.f.__clsColor = { cc.r, cc.g, cc.b }
             end
             tKids[#tKids + 1] = kb
@@ -3368,7 +3551,8 @@ end
 
 function G.BuildChips(parent)
     G.filterBtn = NewButton(parent, L["过滤器"], 50, 24, 14)
-    G.filterBtn:GetFontString():SetTextColor(Unpack(C_TEXT))
+    if ns.ForeverSkin then ns.ForeverSkin.Dropdown(G.filterBtn, nil, nil, G.filterBtn:GetFontString()) end
+    G.filterBtn:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     G.filterBtn:SetScript("OnClick", function()
         if G.attrPop and G.attrPop:IsShown() then
             G.SetAttrPop(false)
@@ -3389,7 +3573,7 @@ function G.PaintChips()
         end
         local active = next(G.qset) ~= nil or (G.ilvlMin or G.ilvlMax) ~= nil
             or srcOn == true
-        G.filterBtn:GetFontString():SetTextColor(Unpack(active and C_GOLD or C_TEXT))
+        G.filterBtn:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(active and C_GOLD or C_TEXT)))
     end
     if G.headSort then
         for key, hd in pairs(G.headSort) do
@@ -3397,18 +3581,18 @@ function G.PaintChips()
             hd.fs:SetText(L[key == "ilvl" and "物品等级" or "需要等级"])
             if on then
                 local ar, ag, ab = ns.SortArrowAccent()
-                hd.fs:SetTextColor(ar, ag, ab, 1)
+                hd.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(ar, ag, ab, 1))
                 if G.sortDir == 1 then
-                    hd.up:SetVertexColor(ar, ag, ab, 1)
-                    hd.dn:SetVertexColor(Unpack(ns.SORT_DIM))
+                    hd.up:SetVertexColor(_G.DF_NS.VisualComp.RGB(ar, ag, ab, 1))
+                    hd.dn:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(ns.SORT_DIM)))
                 else
-                    hd.dn:SetVertexColor(ar, ag, ab, 1)
-                    hd.up:SetVertexColor(Unpack(ns.SORT_DIM))
+                    hd.dn:SetVertexColor(_G.DF_NS.VisualComp.RGB(ar, ag, ab, 1))
+                    hd.up:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(ns.SORT_DIM)))
                 end
             else
-                hd.fs:SetTextColor(Unpack(C_GREY))
-                hd.up:SetVertexColor(Unpack(C_GREY))
-                hd.dn:SetVertexColor(Unpack(C_GREY))
+                hd.fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+                hd.up:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
+                hd.dn:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             end
         end
     end
@@ -3446,48 +3630,51 @@ function G.SyncFilterPop()
     if not G.filterRows then return end
     for q, bt in pairs(G.filterRows) do
         local on = QSelected(q)
+        if ns.ForeverSkin then ns.ForeverSkin.Select(bt, on) end
         bt.ring:SetShown(not on)
         bt.disc:SetShown(on)
         bt.tick:SetShown(on)
         if on then
             local col = G.qcolors[q] or { 0.91, 0.78, 0.42 }
-            bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+            bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             bt.tick:SetVertexColor(1, 1, 1, 1)
-            bt.label:SetTextColor(col[1], col[2], col[3], 1)
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
         else
-            bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-            bt.label:SetTextColor(0.55, 0.58, 0.65, 1)
+            bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
         end
     end
     local ub = G.useTypeBtn
     if ub then
         local on = G.useType and true or false
+        if ns.ForeverSkin then ns.ForeverSkin.Select(ub, on) end
         ub.ring:SetShown(not on)
         ub.disc:SetShown(on)
         ub.tick:SetShown(on)
         if on then
-            ub.disc:SetVertexColor(0.91, 0.78, 0.42)
+            ub.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
             ub.tick:SetVertexColor(1, 1, 1, 1)
-            ub.label:SetTextColor(Unpack(C_TEXT))
+            ub.label:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         else
-            ub.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-            ub.label:SetTextColor(0.55, 0.58, 0.65, 1)
+            ub.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            ub.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
         end
     end
     if G.srcBtns then
         for key, bt in pairs(G.srcBtns) do
             local on = false
             if type(G.srcSet) == "table" and G.srcSet[key] then on = true end
+            if ns.ForeverSkin then ns.ForeverSkin.Select(bt, on) end
             bt.ring:SetShown(not on)
             bt.disc:SetShown(on)
             bt.tick:SetShown(on)
             if on then
-                bt.disc:SetVertexColor(0.91, 0.78, 0.42)
+                bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.91, 0.78, 0.42))
                 bt.tick:SetVertexColor(1, 1, 1, 1)
-                bt.label:SetTextColor(Unpack(C_TEXT))
+                bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             else
-                bt.ring:SetVertexColor(0.42, 0.41, 0.38, 0.9)
-                bt.label:SetTextColor(0.55, 0.58, 0.65, 1)
+                bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+                bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.55, 0.58, 0.65, 1))
             end
         end
     end
@@ -3527,11 +3714,16 @@ function G.BuildAttrPop()
     end)
     pop:Hide()
     if ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+        local fill, border, covers = ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+        if ns.ForeverSkin then ns.ForeverSkin.Menu(pop, {fill, border, covers}) end
     else
         Cardify(pop, nil, 2)
     end
     G.attrPop = pop
+    if ns.ForeverSkin then
+        pop:HookScript("OnShow", function() ns.ForeverSkin.MenuOpen(G.filterBtn, true) end)
+        pop:HookScript("OnHide", function() ns.ForeverSkin.MenuOpen(G.filterBtn, false) end)
+    end
     PopEscape("DFGearAttrPop")
     PopWatch(pop, function()
         return G.filterBtn and G.filterBtn.IsMouseOver
@@ -3558,7 +3750,7 @@ function G.BuildAttrPop()
     rb.label = MakeFS(rb, 14, C_TEXT, "CENTER")
     rb.label:SetAllPoints()
     rb.label:SetText(L["重置"])
-    rb.label:SetTextColor(0.92, 0.28, 0.28, 1)
+    rb.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.92, 0.28, 0.28, 1))
     rb:SetScript("OnClick", function()
         G.qset = {}
         GDB().qset = {}
@@ -3618,8 +3810,9 @@ function G.BuildAttrPop()
         bt.label = MakeFS(bt, 14, C_TEXT, "LEFT")
         bt.label:SetPoint("LEFT", boxF, "RIGHT", 7, 0)
         bt.label:SetText(label)
-        bt.label:SetTextColor(col[1], col[2], col[3], 1)
+        bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
         bt:SetScript("OnClick", onClick)
+        if ns.ForeverSkin then ns.ForeverSkin.MenuRow(bt, nil, bt.label) end
         return bt
     end
     local function MakeCheckRow(y, label, onClick)
@@ -3642,6 +3835,7 @@ function G.BuildAttrPop()
         bt.label:SetPoint("LEFT", bx, "RIGHT", 7, 0)
         bt.label:SetText(label)
         bt:SetScript("OnClick", onClick)
+        if ns.ForeverSkin then ns.ForeverSkin.MenuRow(bt, nil, bt.label) end
         return bt
     end
     local function SrcToggle(key)
@@ -3700,6 +3894,7 @@ function G.BuildAttrPop()
         G.Refresh()
         ns.PlaySound(1)
     end)
+    if ns.ForeverSkin then ns.ForeverSkin.MenuRow(ub, nil, ub.label) end
     G.useTypeBtn = ub
     local sy = uy + 26 + 6
     local sty = MakeFS(pop, 14, C_GOLD, "LEFT")
@@ -3714,7 +3909,7 @@ end
 
 function G.BuildPager(parent)
     G.pgPrev = NewButton(parent, L["上一页"], 62, 24, 14)
-    G.pgPrev:GetFontString():SetTextColor(Unpack(C_TEXT))
+    G.pgPrev:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     G.pgPrev:SetScript("OnClick", function()
         if (G.page or 1) > 1 then
             G.page = G.page - 1
@@ -3723,7 +3918,7 @@ function G.BuildPager(parent)
         end
     end)
     G.pgNext = NewButton(parent, L["下一页"], 62, 24, 14)
-    G.pgNext:GetFontString():SetTextColor(Unpack(C_TEXT))
+    G.pgNext:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     G.pgNext:SetScript("OnClick", function()
         if (G.page or 1) < (G.pages or 1) then
             G.page = G.page + 1
@@ -3756,7 +3951,7 @@ function G.BuildPager(parent)
         end
     end)
     G.pgGo = NewButton(parent, L["确定"], 44, 24, 14)
-    G.pgGo:GetFontString():SetTextColor(Unpack(C_TEXT))
+    G.pgGo:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
     G.pgGo:SetScript("OnClick", function()
         local v = tonumber(G.pgJump:GetText())
         if v and G.pages and v >= 1 and v <= G.pages then
@@ -3798,13 +3993,13 @@ function G.PaintPager()
                 b.page = nil
                 b:SetEnabled(false)
                 b:GetFontString():SetText("...")
-                b:GetFontString():SetTextColor(Unpack(C_GREY))
+                b:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                 b:Show()
             else
                 b.page = p
                 b:SetEnabled(p ~= page)
                 b:GetFontString():SetText(tostring(p))
-                b:GetFontString():SetTextColor(Unpack(p == page and C_GOLD or C_TEXT))
+                b:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(p == page and C_GOLD or C_TEXT)))
                 b:Show()
             end
         else
@@ -4466,9 +4661,15 @@ function G.Build(page)
 
     local py, pb = PAGE_TOP, PAGE_BOTTOM
     G.pageFrame = page
+    if ns.ForeverSkin then
+        page:HookScript("OnShow", function()
+            if G.__fitPending then G.FitPage() end
+        end)
+    end
 
     local left = CreateFrame("Frame", nil, page)
     Cardify(left, nil, 1)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(left,6) end
     left:SetPoint("TOPLEFT", page, "TOPLEFT", PAGE_INSET, -py)
     left:SetPoint("BOTTOMRIGHT", page, "BOTTOMLEFT", PAGE_INSET + LEFT_W, pb)
     coroutine.yield()
@@ -4486,15 +4687,15 @@ function G.Build(page)
     sclrX:SetText("×")
     sclr:Hide()
     sclr:SetScript("OnEnter", function(self)
-        sclrX:SetTextColor(Unpack(C_TEXT))
+        sclrX:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
         GameTooltip:SetText(L["清空搜索内容"], 1, 1, 1)
-        GameTooltip:AddLine(L["点击即清空搜索框并恢复完整列表"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击即清空搜索框并恢复完整列表"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end)
     sclr:SetScript("OnLeave", function()
-        sclrX:SetTextColor(Unpack(C_GREY))
+        sclrX:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         TipOff()
     end)
     sclr:SetScript("OnClick", function()
@@ -4504,6 +4705,7 @@ function G.Build(page)
     end)
     G.searchClear = sclr
     search:SetTextInsets(5, 24, 0, 0)
+    if ns.ForeverSkin and ns.ForeverSkin.SearchIcon then ns.ForeverSkin.SearchIcon(search, search, nil) end
     search:SetScript("OnTextChanged", function(self)
         local txt = self:GetText() or ""
         G.search = txt:lower()
@@ -4532,20 +4734,21 @@ function G.Build(page)
     local rightX = PAGE_INSET + LEFT_W + CARD_GAP
     local right = CreateFrame("Frame", nil, page)
     Cardify(right, nil, 1)
+    if ns.ForeverSkin then ns.ForeverSkin.Chamfer(right,6) end
     right:SetPoint("TOPLEFT", page, "TOPLEFT", rightX, -py)
     right:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAGE_INSET, pb)
     coroutine.yield()
 
     G.wishClear = NewButton(right, L["清空"], 52, 24, 14)
-    G.wishClear:GetFontString():SetTextColor(Unpack(C_GREY))
+    G.wishClear:GetFontString():SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
     G.wishClear:SetPoint("TOPLEFT", left, "TOPLEFT", CARD_PAD + LEFT_W - 2 * CARD_PAD - 50, -(CARD_PAD))
     local function WishClearTip()
         if not (G.wishClear and GameTooltip) then return end
         GameTooltip:SetOwner(G.wishClear, "ANCHOR_RIGHT")
         GameTooltip:ClearLines()
         GameTooltip:SetText(L["清空所有的心愿清单"], 1, 1, 1)
-        GameTooltip:AddLine(L["Shift+点击左键：一次清空全部心愿"], 0.85, 0.75, 0.45, true)
-        GameTooltip:AddLine(L["直接点击只弹提示，不会清空"], 0.75, 0.75, 0.75, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["Shift+点击左键：一次清空全部心愿"], 0.85, 0.75, 0.45, true)
+        _G.DF_NS.VisualComp.AddLine(GameTooltip, L["直接点击只弹提示，不会清空"], 0.75, 0.75, 0.75, true)
         GameTooltip:Show()
     end
     G.wishClear:SetScript("OnEnter", function() WishClearTip() end)
@@ -4632,13 +4835,13 @@ function G.Build(page)
     headWish:SetText(L["心愿"])
     G.headRow = headRow
     G.headDiv = headRow:CreateTexture(nil, "BACKGROUND", nil, 2)
-    G.headDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+    G.headDiv:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1))
     G.headDiv:SetHeight(1)
     G.headDiv:SetPoint("BOTTOMLEFT", G.listHost, "TOPLEFT", CARD_DIV_PAD, -(DIV_GAP + ROW_TOP_PAD))
     G.headDiv:SetPoint("BOTTOMRIGHT", G.listHost, "TOPRIGHT", -CARD_DIV_PAD, -(DIV_GAP + ROW_TOP_PAD))
     if ns.hui and ns.hui.AddRepaint then
         ns.hui.AddRepaint(headRow, function()
-            G.headDiv:SetColorTexture(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1)
+            G.headDiv:SetColorTexture(_G.DF_NS.VisualComp.RGB(ns.hui.layer.L3[1], ns.hui.layer.L3[2], ns.hui.layer.L3[3], 1))
         end)
     end
     coroutine.yield()

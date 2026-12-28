@@ -135,7 +135,7 @@ LFGF.FILTER_TAB_STRIP_INSET_X = TAB_STRIP_INSET_X
 local TAB_STRIP_GAP = 0
 
 -- The least tab a label gets on each side, by the author's request (a
--- screenshot of an English tab, its label all but touching
+-- screenshot of the English Raid manager tab, its label all but touching
 -- both edges). About what Blizzard's Transmog top tabs give theirs: textPadding
 -- 17 plus the template's 10, halved (Blizzard_TransmogTemplates.xml:612,
 -- TabSystemTemplates.lua:233-235). See GiveTabLabelsRoom.
@@ -624,8 +624,8 @@ end
 -------------------------------------------------------
 ---------- The tabs
 -------------------------------------------------------
--- TABS over one column: FILTERS, holding the filter sections; WHISPERS,
--- holding the log core/whisperlog.lua builds; and RAID MANAGER.
+-- TWO TABS over one column: FILTERS, holding the filter sections; WHISPERS,
+-- holding the log core/whisperlog.lua builds.
 --
 -- BLIZZARD'S TabSystem, not a pair of buttons of ours. Shared\TabSystem\ is
 -- gated only [ExcludeLoadGameType vanilla tbc] (Blizzard_SharedXML.toc:131-134),
@@ -850,7 +850,7 @@ end
 --- (92), or a label wider than that plus 10, which leaves it 5 px a side
 --- (UpdateTabWidth, TabSystemTemplates.lua:225-254). Its own knob,
 --- textPadding, is no way to promise a margin: it counts only once label and
---- padding pass 92, so a label near that width
+--- padding pass 92, so a label near that width (the English "Raid manager")
 --- gains nothing from it. So the width is set here, with the art mixin's own
 --- setter (:78-80), and only ever raised: a short label keeps Blizzard's 92.
 ---
@@ -859,7 +859,7 @@ end
 --- has already marked the strip dirty, and it lays out on the next frame
 --- (LayoutFrame.lua:78-100), with these widths.
 local function GiveTabLabelsRoom(panel)
-	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID,
+	for _, tabID in ipairs({ panel.filtersTabID, panel.whispersTabID, panel.ratingsTabID,
 			panel.raidManagerTabID }) do
 		local button = panel:GetTabButton(tabID)
 		local needed = button.Text:GetStringWidth() + 2 * TAB_LABEL_MARGIN
@@ -869,7 +869,7 @@ local function GiveTabLabelsRoom(panel)
 	end
 end
 
---- Build the strip and hand the three tabs their contents.
+--- Build the strip and hand the four tabs their contents.
 ---
 --- THE POOL IS REBUILT ON PURPOSE. TabSystemMixin:OnLoad reads self.tabTemplate
 --- when it creates the button pool (TabSystemTemplates.lua:281), and that field
@@ -958,7 +958,6 @@ local function BuildTabs(panel)
 	BuildMyFilterControls(panel)
 	panel.ClearChatLink = AddHeaderLink(whispersSection,
 		LFGF.CLEAR_CHAT_LABEL, function() whispers:Clear() end)
-
 	BuildTabGlow(panel)
 
 	-- Filters is where a Group Finder starts. SetTab rather than
@@ -966,9 +965,6 @@ local function BuildTabs(panel)
 	-- element of every tab is left showing.
 	panel:SetTab(panel.filtersTabID)
 
-	-- The Raid manager tab follows its setting, now and on every change
-	-- (core/settings.lua announces it). Owned by the panel, whose other
-	-- callbacks are on other events: one callback per owner per event.
 	ShowOptionalTab(panel, panel.raidManagerTabID, LFGF.ShowRaidManager())
 	EventRegistry:RegisterCallback(LFGF.EVENT_RAID_MANAGER_CHANGED, function(_, shown)
 		ShowOptionalTab(panel, panel.raidManagerTabID, shown == true)
@@ -1270,7 +1266,7 @@ local function MeasureLayout(panel, headerRoom)
 	local separatorWidth = HEADER_LINK_GAP + Width(LFGF.SEPARATOR, separator) + HEADER_LINK_GAP
 	-- Every Filters-tab title starts after its +/- and the gap, and is followed
 	-- by room for the warning a collapsed section can show (BuildHeader,
-	-- core/filterpanel_shared.lua). The Whispers title has neither.
+	-- core/filterpanel_shared.lua). The Whispers title has none.
 	local headerIcons = Shared.COLLAPSE_ICON_WIDTH + Shared.COLLAPSE_ICON_TO_TITLE_GAP
 		+ Shared.TITLE_TO_WARNING_GAP + Shared.WARNING_ICON_SIZE
 	local function TitleWidth(text) return headerIcons + Width(text, "GameFontNormalLarge") end
@@ -1543,6 +1539,15 @@ function LFGF.CreateFilterPanel(parent, headerRoom)
 	EventRegistry:RegisterCallback(LFGF.EVENT_FILTERS_FORGOTTEN, function()
 		ApplyFilters(panel, nil)
 		panel.MiscellaneousSection:ClearWhisperAdditions()
+	end, panel)
+
+	-- 2026-12-28: Blizzard's Defaults restores the baked current
+	-- filters instead of clearing them (core/db.lua).
+	EventRegistry:RegisterCallback(LFGF.EVENT_BAKED_DEFAULTS_APPLIED, function()
+		ApplyFilters(panel, LFGF.SavedFilters())
+		if not LFGF.SavedSetting("advancedMessaging") then
+			panel.MiscellaneousSection:ClearWhisperAdditions()
+		end
 	end, panel)
 
 	-- Blizzard's Defaults button forgot the collapsed sections too

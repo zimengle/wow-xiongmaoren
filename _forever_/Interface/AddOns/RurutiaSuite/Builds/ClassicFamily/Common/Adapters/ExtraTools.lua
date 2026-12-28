@@ -275,6 +275,53 @@ function Adapter:GetLootSlotInfo(slot)
     return _G.GetLootSlotInfo(slot)
 end
 
+function Adapter:GetLootSlotType(slot)
+    if type(_G.GetLootSlotType) ~= "function" then return nil end
+    local ok, slotType = pcall(_G.GetLootSlotType, slot)
+    if ok then return slotType end
+    return nil
+end
+
+local function IsSecretLootValue(value)
+    local check = _G.issecretvalue
+    return type(check) == "function" and check(value) == true
+end
+
+local function ReadLootMethod(query)
+    if type(query) ~= "function" then return end
+    local ok, method = pcall(query)
+    if not ok or IsSecretLootValue(method) then return end
+    if type(method) == "number" or (type(method) == "string" and method ~= "") then return method end
+end
+
+-- 只看分配方式，不依赖可能受限的 partyID/raidID。每批重新读取，避免沿用上次分配规则。
+function Adapter:GetMasterLootThreshold()
+    local grouped = false
+    if type(_G.IsInGroup) == "function" then
+        local okGroup, inGroup = pcall(_G.IsInGroup)
+        if okGroup and not IsSecretLootValue(inGroup) then
+            if inGroup == false then return nil end
+            grouped = inGroup == true
+        end
+    end
+    local partyInfo = _G.C_PartyInfo
+    local method = ReadLootMethod(partyInfo and partyInfo.GetLootMethod) or ReadLootMethod(_G.GetLootMethod)
+    -- 已组队但新旧接口均不可读时，绿装及以上暂交原生窗口，下一批自动恢复。
+    if method == nil then return grouped and 2 or nil end
+    local enum = _G.Enum and _G.Enum.LootMethod
+    local masterEnum = enum and enum.Masterlooter
+    local isMaster = (masterEnum ~= nil and method == masterEnum) or method == "master" or method == 2
+    if not isMaster then return nil end
+    if type(_G.GetLootThreshold) == "function" then
+        local okThreshold, threshold = pcall(_G.GetLootThreshold)
+        if okThreshold and type(threshold) == "number" and not IsSecretLootValue(threshold) then
+            return threshold
+        end
+    end
+    -- 团长分配已激活但门槛读取失败时保守按绿装门槛（2）放行给原生窗口手点。
+    return 2
+end
+
 function Adapter:LootSlot(slot)
     return _G.LootSlot(slot)
 end
@@ -490,7 +537,7 @@ end
 
 function Adapter:GetAltPowerState(preview)
     if preview then
-        return { value = 50, maximum = 100, title = "天神能量条", tooltip = "预览模式" }
+        return { value = 50, maximum = 100, title = "特殊能量条", tooltip = "预览模式" }
     end
     if type(_G.GetUnitPowerBarInfo) ~= "function" or type(_G.GetUnitPowerBarStrings) ~= "function"
         or type(_G.UnitPower) ~= "function" or type(_G.UnitPowerMax) ~= "function" then return nil end
@@ -503,7 +550,7 @@ function Adapter:GetAltPowerState(preview)
     return {
         value = _G.UnitPower("player", _G.ALTERNATE_POWER_INDEX) or 0,
         maximum = maximum,
-        title = type(name) == "string" and name or "天神能量条",
+        title = type(name) == "string" and name or "特殊能量条",
         tooltip = type(tooltip) == "string" and tooltip or nil,
     }
 end

@@ -12,7 +12,7 @@ local FALLBACK_MESSAGES = {
     experienceBar = "所选字体已失效，经验条字体已回退到 RS Rurutia。",
     consumableBar = "所选字体已失效，消耗品字体已回退到 RS Rurutia。",
     time = "所选字体已失效，时间字体已回退到 RS Rurutia。",
-    celestialBar = "所选字体已失效，天神条字体已回退到 RS Rurutia。",
+    celestialBar = "所选字体已失效，特殊能量条字体已回退到 RS Rurutia。",
     magePortal = "所选字体已失效，法师动作条字体已回退到 RS Rurutia。",
 }
 

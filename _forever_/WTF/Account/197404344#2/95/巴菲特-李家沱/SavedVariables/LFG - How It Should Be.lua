@@ -2,11 +2,6 @@
 LFGEnhancedCharacterDB = {
 ["playerRoles"] = {
 },
-["classFilters"] = {
-},
-["searchLanguages"] = {
-["zhCN"] = true,
-},
 ["listingSort"] = {
 ["group"] = {
 },
@@ -21,40 +16,118 @@ true,
 true,
 true,
 },
+["autoMatch"] = false,
+["searchLanguages"] = {
+["zhCN"] = true,
+},
 ["roles"] = {
 },
 ["openings"] = {
 ["HEALER"] = true,
 },
-["autoMatch"] = false,
+["classFilters"] = {
+},
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
+{
+["id"] = "whisper:麻衣 大神",
+["messages"] = {
+{
+["text"] = "谢啦老哥，这趟多亏你了，下回有任务还喊你！",
+["outgoing"] = true,
+},
+},
+["name"] = "麻衣 大神",
+},
+{
+["id"] = "whisper:陆渡撕袜王 恩师服貼",
+["messages"] = {
+{
+["text"] = "老哥辛苦啦，跟你组队真舒服，下次接着组~",
+["outgoing"] = true,
+},
+},
+["name"] = "陆渡撕袜王 恩师服貼",
+},
+{
+["id"] = "whisper:锅很黑 我来背",
+["messages"] = {
+{
+["text"] = "谢啦老哥，「最后的元素」一起搞定了！下次再组~",
+["outgoing"] = true,
+},
+},
+["name"] = "锅很黑 我来背",
+},
+{
+["id"] = "whisper:空气给我一下 八百就八百",
+["messages"] = {
+{
+["text"] = "谢啦老哥，这趟多亏你了，下回有任务还喊你！",
+["outgoing"] = true,
+},
+},
+["name"] = "空气给我一下 八百就八百",
+},
+{
+["id"] = "whisper:火华 恩师滴滴叭叭",
+["messages"] = {
+{
+["text"] = "多谢老哥，配合太顺了，祝你早日60、天天出紫！",
+["outgoing"] = true,
+},
+},
+["name"] = "火华 恩师滴滴叭叭",
+},
+{
+["id"] = "whisper:凯撒大丽丽 陆渡",
+["messages"] = {
+{
+["text"] = "老哥辛苦啦，跟你组队真舒服，下次接着组~",
+["outgoing"] = true,
+},
+},
+["name"] = "凯撒大丽丽 陆渡",
+},
 },
 ["contacts"] = {
 {
 ["isLFG"] = false,
+["comment"] = "与<巴菲特-李家沱>的交易成功了。付出85金。",
+["id"] = "whisper:团子 很暗的团子",
+["class"] = "MAGE",
+["waitingUnread"] = true,
+["name"] = "团子 很暗的团子",
+["className"] = "法师",
+["level"] = 60,
+["unread"] = 0,
 ["messages"] = {
 {
-["text"] = "合剂带好 别丢人",
+["text"] = "与<巴菲特-李家沱>的交易失败了，因为<交易取消。>。",
 ["outgoing"] = false,
 },
 {
-["text"] = "roll还是g",
-["outgoing"] = true,
-},
-{
-["text"] = "G",
+["text"] = "与<巴菲特-李家沱>的交易成功了。付出85金。",
 ["outgoing"] = false,
 },
 {
-["text"] = "这个多牧师",
+["text"] = "谢了老哥，带飞了！祝你次次出货~",
 ["outgoing"] = true,
+},
+},
 },
 {
-["text"] = "擦",
-["outgoing"] = true,
-},
+["isLFG"] = false,
+["comment"] = "HAHA",
+["id"] = "whisper:我 叫",
+["class"] = "SHAMAN",
+["waitingUnread"] = true,
+["name"] = "我 叫",
+["className"] = "萨满祭司",
+["level"] = 60,
+["unread"] = 0,
+["messages"] = {
 {
 ["text"] = "搞毛啊",
 ["outgoing"] = true,
@@ -235,51 +308,31 @@ LFGEnhancedWhisperDB = {
 ["text"] = "以后给我玩吧",
 ["outgoing"] = false,
 },
-},
-["id"] = "whisper:我 叫",
-["unread"] = 0,
-["waitingUnread"] = true,
-["name"] = "我 叫",
-["className"] = "萨满祭司",
-["level"] = 60,
-["comment"] = "以后给我玩吧",
-["class"] = "SHAMAN",
+{
+["text"] = "黑团",
+["outgoing"] = true,
 },
 {
-["messages"] = {
-{
-["text"] = "[YUI] 交易<巴菲特 李家沱> 交出 ||cnIQ4:[连结水晶]×2 ||cnIQ4:[可塑自然精华]×2, 收到 100G",
+["text"] = "HAHA",
 ["outgoing"] = false,
 },
-},
-["id"] = "whisper:鲨鱼辣椒 小丑",
-["class"] = "SHAMAN",
-["waitingUnread"] = true,
-["name"] = "鲨鱼辣椒 小丑",
-["className"] = "萨满祭司",
-["level"] = 60,
-["unread"] = 0,
-["comment"] = "[YUI] 交易<巴菲特 李家沱> 交出 ||cnIQ4:[连结水晶]×2 ||cnIQ4:[可塑自然精华]×2, 收到 100G",
+{
+["text"] = "各种毛",
+["outgoing"] = true,
 },
 {
-["messages"] = {
+["text"] = "擦",
+["outgoing"] = true,
+},
 {
-["text"] = "大哥  可以加一下buff吗  我在你旁边  谢谢",
-["outgoing"] = false,
+["text"] = "多谢老哥，配合太顺了，祝你早日60、天天出紫！",
+["outgoing"] = true,
 },
 },
-["id"] = "whisper:牛法 九只",
-["class"] = "MAGE",
-["waitingUnread"] = true,
-["name"] = "牛法 九只",
-["className"] = "法师",
-["level"] = 19,
-["unread"] = 0,
-["comment"] = "大哥  可以加一下buff吗  我在你旁边  谢谢",
 },
 {
 ["isLFG"] = false,
-["comment"] = "战歌活动3-5",
+["comment"] = "什么",
 ["id"] = "whisper:咆哮特斯拉 诛你惊叫唤",
 ["class"] = "SHAMAN",
 ["waitingUnread"] = true,
@@ -340,21 +393,50 @@ LFGEnhancedWhisperDB = {
 ["text"] = "战歌活动3-5",
 ["outgoing"] = false,
 },
+{
+["text"] = "每餐了",
+["outgoing"] = true,
+},
+{
+["text"] = "什么",
+["outgoing"] = false,
+},
 },
 },
 {
 ["isLFG"] = false,
-["comment"] = "与<巴菲特-李家沱>的交易失败了，因为<交易取消。>。",
-["id"] = "whisper:团子 很暗的团子",
-["class"] = "MAGE",
+["comment"] = "[YUI] 交易<巴菲特 李家沱> 交出 ||cnIQ4:[连结水晶]×2 ||cnIQ4:[可塑自然精华]×2, 收到 100G",
+["id"] = "whisper:鲨鱼辣椒 小丑",
+["class"] = "SHAMAN",
 ["waitingUnread"] = true,
-["name"] = "团子 很暗的团子",
-["className"] = "法师",
+["name"] = "鲨鱼辣椒 小丑",
+["className"] = "萨满祭司",
 ["level"] = 60,
 ["unread"] = 0,
 ["messages"] = {
 {
-["text"] = "与<巴菲特-李家沱>的交易失败了，因为<交易取消。>。",
+["text"] = "[YUI] 交易<巴菲特 李家沱> 交出 ||cnIQ4:[连结水晶]×2 ||cnIQ4:[可塑自然精华]×2, 收到 100G",
+["outgoing"] = false,
+},
+{
+["text"] = "谢了老哥，带飞了！祝你次次出货~",
+["outgoing"] = true,
+},
+},
+},
+{
+["isLFG"] = false,
+["comment"] = "大哥  可以加一下buff吗  我在你旁边  谢谢",
+["id"] = "whisper:牛法 九只",
+["class"] = "MAGE",
+["waitingUnread"] = true,
+["name"] = "牛法 九只",
+["className"] = "法师",
+["level"] = 19,
+["unread"] = 0,
+["messages"] = {
+{
+["text"] = "大哥  可以加一下buff吗  我在你旁边  谢谢",
 ["outgoing"] = false,
 },
 },

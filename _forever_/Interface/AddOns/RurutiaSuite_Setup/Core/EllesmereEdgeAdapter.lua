@@ -113,8 +113,9 @@ function Adapter:Guard()
     Require(not api.IsUnlockModeActive() and not api.SpecOverrides_EditSessionActive(), "请先退出EUI布局编辑")
     Require(not api._specProfileSwitching and not api._abAnchorSuppressed, "布局正在刷新，请稍后再试")
     local name = api.GetActiveProfileName()
-    Require(name == "露露-左布局" or name == "露露-右布局" or name == "露露-中布局",
-        "请先切换露露左、中或右布局")
+    local middleAllowed = ns.ProductManifest:Check("middleLayout")
+    Require(name == "露露-左布局" or name == "露露-右布局" or (middleAllowed and name == "露露-中布局"),
+        middleAllowed and "请先切换露露左、中或右布局" or "请先切换露露左或右布局")
     local profile = db.profiles[name]
     Require(type(profile) == "table" and type(profile.addons) == "table", "当前布局数据未就绪")
     -- A complete layer fork can own different sizes and growth directions.

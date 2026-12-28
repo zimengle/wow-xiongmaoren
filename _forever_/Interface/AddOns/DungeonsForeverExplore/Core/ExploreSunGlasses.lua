@@ -156,7 +156,6 @@ local TIPS = {
 
 local NOS = { "①", "②", "③", "④", "⑤" }
 
-
 local TOTAL_GROUPS = {
     { head = L["必得 · 第⑦步"], items = { { ITEM_GLASS, L["⑦ 布甲头部"] }, { ITEM_RUNE, L["⑦ 拾取"] }, { ITEM_COM, L["⑦ 占武器栏"] } } },
     { head = L["必得 · 第④步"], items = { { ITEM_BAG, L["④ 16 格容器"] } } },
@@ -220,6 +219,10 @@ local function Build(EG, page)
     EG.sgFrame = root
 
     local function Skin(f, base, rad)
+        if H and H.HuiCardFX and H.HuiCardFX(f, nil, 2) then
+            if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
+            return
+        end
         if H and H.SkinPopup then
             H.SkinPopup(f, rad or 8, nil, base)
         elseif f.SetBackdrop then
@@ -228,9 +231,10 @@ local function Build(EG, page)
                 edgeFile = "Interface\\Buttons\\WHITE8x8",
                 edgeSize = 1,
             })
-            f:SetBackdropColor(base[1], base[2], base[3], base[4] or 1)
+            f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(base[1], base[2], base[3], base[4] or 1))
             f:SetBackdropBorderColor(1, 1, 1, 0.08)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(f) end
     end
 
     local title = MakeFS(root, 16, C_WHITE, "LEFT")
@@ -288,7 +292,7 @@ local function Build(EG, page)
     chev:SetTexCoord(1, 0, 0, 1)
     chev:SetSize(9, 9)
     chev:SetPoint("RIGHT", rwBtn, "RIGHT", -6, 0)
-    chev:SetVertexColor(Unpack(C_GOLD))
+    chev:SetVertexColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     rwBtn:SetScript("OnClick", function()
         EG.sgMode = (EG.sgMode == "total") and "detail" or "total"
         if EG.sgTScroll then EG.sgTScroll:SetVerticalScroll(0) end
@@ -304,7 +308,7 @@ local function Build(EG, page)
     EG.sgProg = prog
 
     local headRule = root:CreateTexture(nil, "OVERLAY")
-    headRule:SetColorTexture(0.11, 0.13, 0.16, 1)
+    headRule:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.11, 0.13, 0.16, 1))
     headRule:SetHeight(1)
     headRule:SetPoint("TOPLEFT", root, "TOPLEFT", 0, -(HEAD_Y + HEAD_H + DIV_GAP))
     headRule:SetPoint("TOPRIGHT", root, "TOPRIGHT", 0, -(HEAD_Y + HEAD_H + DIV_GAP))
@@ -351,11 +355,16 @@ local function Build(EG, page)
         if H and H.BuildRoundedBG then
             r:SetBackdropColor(0, 0, 0, 0)
             r:SetBackdropBorderColor(0, 0, 0, 0)
-            H.BuildRoundedBG(r, 10, CL2, "both", true, 1)
+            local fill, border = H.BuildRoundedBG(r, 10, CL2, "both", true, 1)
             r.__huiCard = true
             if H.BuildCapsule then
                 r.__hov = H.BuildCapsule(r, 10, LV.L4, 1, 2)
                 for _, t in ipairs(r.__hov) do t:Hide() end
+            end
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(r, fill, border, r.__hov)
+                if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
+                if ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(r) end
             end
         else
             r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
@@ -432,13 +441,13 @@ local function Build(EG, page)
         thumb:SetScript("OnEnter", function()
             if tp then
                 local c = LV.L5
-                for _, t in ipairs(tp) do t:SetVertexColor(c[1], c[2], c[3]) end
+                for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
             end
         end)
         thumb:SetScript("OnLeave", function()
             if tp then
                 local c = LV.L4
-                for _, t in ipairs(tp) do t:SetVertexColor(c[1], c[2], c[3]) end
+                for _, t in ipairs(tp) do t:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
             end
         end)
 
@@ -488,6 +497,7 @@ local function Build(EG, page)
             update()
         end)
         thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Scroll(track, thumb) end
         return update
     end
 
@@ -547,8 +557,8 @@ local function Build(EG, page)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
             local lc2 = self.__loc
-            if lc2 then GameTooltip:AddLine(format("%.1f, %.1f", lc2[2], lc2[3]), 1, 0.82, 0.24, false) end
-            GameTooltip:AddLine(L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
+            if lc2 then _G.DF_NS.VisualComp.AddLine(GameTooltip, format("%.1f, %.1f", lc2[2], lc2[3]), 1, 0.82, 0.24, false) end
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -644,11 +654,16 @@ local function Build(EG, page)
         if H and H.BuildRoundedBG then
             c:SetBackdropColor(0, 0, 0, 0)
             c:SetBackdropBorderColor(0, 0, 0, 0)
-            H.BuildRoundedBG(c, 6, CL3, "both", true, 1)
+            local fill, border = H.BuildRoundedBG(c, 6, CL3, "both", true, 1)
             c.__huiCard = true
             if H.BuildCapsule then
                 c.__hov = H.BuildCapsule(c, 6, LV.L4, 1, 2)
                 for _, t in ipairs(c.__hov) do t:Hide() end
+            end
+            if ns.ForeverSkin then
+                ns.ForeverSkin.Card(c, fill, border, c.__hov)
+                if ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(c) end
+                if ns.ForeverSkin.CardMouse then ns.ForeverSkin.CardMouse(c) end
             end
         else
             c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
@@ -734,8 +749,8 @@ local function Build(EG, page)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
             local lc2 = self.__loc
-            if lc2 then GameTooltip:AddLine(format("%.1f, %.1f", lc2[2], lc2[3]), 1, 0.82, 0.24, false) end
-            GameTooltip:AddLine(L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
+            if lc2 then _G.DF_NS.VisualComp.AddLine(GameTooltip, format("%.1f, %.1f", lc2[2], lc2[3]), 1, 0.82, 0.24, false) end
+            _G.DF_NS.VisualComp.AddLine(GameTooltip, L["点击在世界地图上定位"], 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -810,7 +825,7 @@ local function Build(EG, page)
                 EG.sgNeedNames = true
             end
             c.nm:SetText(nm or "?")
-            c.nm:SetTextColor(Unpack(nm and C_TEXT or C_DIM))
+            c.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(nm and C_TEXT or C_DIM)))
             c.sb:SetText(it[2] or "")
             local col = n % COLS
             local row = math.floor(n / COLS)
@@ -835,7 +850,7 @@ local function Build(EG, page)
             f:SetWidth(w or math.max(40, AVAIL - (x - PAD)))
             f:SetWordWrap(false)
         end
-        f:SetTextColor(Unpack(color))
+        f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color)))
         f:SetText(text)
         local h = 20
         if wrap then
@@ -910,12 +925,12 @@ local function Build(EG, page)
         end
         head[1].lab:SetText(L["可接等级："])
         head[1].val:SetText(format(L["%d 级可接"], st.req))
-        head[1].val:SetTextColor(Unpack(C_TEXT))
+        head[1].val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         head[2].lab:SetText(L["区域："])
         head[2].val:SetText(st.zone or "")
         head[3].lab:SetText(L["状态："])
         head[3].val:SetText(stateTxt)
-        head[3].val:SetTextColor(Unpack(scol))
+        head[3].val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(scol)))
         for _, k in ipairs({ "a", "b" }) do
             local t = head[k]
             local side = (k == "a") and st.from or st.to
@@ -949,7 +964,7 @@ local function Build(EG, page)
         if st.boss then
             Head(L["战斗 · 麦田傀儡 V000-A"])
             for _, ph in ipairs(PHASES) do
-                Text(format("|cffffd100%s|r  %s  %s", ph.p, ph.title, ph.at), C_TEXT, false, PAD, AVAIL)
+                Text(format((_G.DF_NS.VisualComp.Code("ffd100") .. "%s|r  %s  %s"), ph.p, ph.title, ph.at), C_TEXT, false, PAD, AVAIL)
                 local y0 = cursor
                 Text(ph.todo, C_GREY, true, PAD + 16)
                 if cursor <= y0 then cursor = y0 + 20 end
@@ -976,7 +991,7 @@ local function Build(EG, page)
 
         head[1].lab:SetText(L["阶段："])
         head[1].val:SetText(format(L["%s · 第 %d 阶段"], ph.p, i))
-        head[1].val:SetTextColor(Unpack(C_TEXT))
+        head[1].val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         head[2].lab:SetText(L["血量："])
         head[2].val:SetText(ph.at)
         head[3].lab:SetText(L["机制："])
@@ -984,7 +999,7 @@ local function Build(EG, page)
         head.a.lab:SetText(L["对象："])
         head.a.lab:Show()
         head.a.val:SetText(ph.target)
-        head.a.val:SetTextColor(Unpack(C_TEXT))
+        head.a.val:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
         head.a.val:Show()
         head.a.btn.__loc = nil
         head.a.btn:Hide()
@@ -1035,7 +1050,7 @@ local function Build(EG, page)
                     EG.sgNeedNames = true
                 end
                 c.nm:SetText(nm2 or "?")
-                c.nm:SetTextColor(Unpack(nm2 and C_TEXT or C_DIM))
+                c.nm:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(nm2 and C_TEXT or C_DIM)))
                 c.sb:SetText(it[2] or "")
                 local col = n % COLS
                 local row = math.floor(n / COLS)
@@ -1060,10 +1075,10 @@ local function Build(EG, page)
         for key, bt in pairs(E.sgSegBtns) do
             local on = (seg == key) and not total
             local fs = bt:GetFontString()
-            if fs then fs:SetTextColor(Unpack(on and C_WHITE or C_GREY)) end
+            if fs then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(on and C_WHITE or C_GREY))) end
         end
         local rfs = E.sgRwBtn:GetFontString()
-        if rfs then rfs:SetTextColor(Unpack(total and C_WHITE or C_GOLD)) end
+        if rfs then rfs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(total and C_WHITE or C_GOLD))) end
 
         if seg == "boss" then
             E.sgPhase = E.sgPhase or 1
@@ -1077,21 +1092,21 @@ local function Build(EG, page)
                     r.no:ClearAllPoints()
                     r.no:SetPoint("TOPLEFT", r, "TOPLEFT", 44, -8)
                     r.no:SetText(ph.p)
-                    r.no:SetTextColor(Unpack(C_GOLD))
+                    r.no:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
                     r.t:ClearAllPoints()
                     r.t:SetPoint("LEFT", r.no, "RIGHT", 6, 0)
                     r.t:SetPoint("RIGHT", r, "RIGHT", -70, 0)
                     r.t:SetText(ph.title)
-                    r.t:SetTextColor(Unpack(C_TEXT))
+                    r.t:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
                     r.p:ClearAllPoints()
                     r.p:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 44, 8)
                     r.p:SetPoint("RIGHT", r, "RIGHT", -70, 0)
                     r.p:SetText(ph.at)
-                    r.p:SetTextColor(Unpack(C_GREY))
+                    r.p:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     r.st:ClearAllPoints()
                     r.st:SetPoint("BOTTOMRIGHT", r, "BOTTOMRIGHT", -8, 8)
                     r.st:SetText(ph.mech)
-                    r.st:SetTextColor(Unpack(C_DIM))
+                    r.st:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
                     r.tint:SetColorTexture(1, 1, 1, (E.sgPhase == i) and 0.10 or 0)
                     r:Show()
                 else
@@ -1117,21 +1132,21 @@ local function Build(EG, page)
                     r.no:ClearAllPoints()
                     r.no:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -6)
                     r.no:SetText(st.no)
-                    r.no:SetTextColor(Unpack(C_GOLD))
+                    r.no:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
                     r.t:ClearAllPoints()
                     r.t:SetPoint("TOPLEFT", r, "TOPLEFT", 32, -6)
                     r.t:SetPoint("RIGHT", r, "RIGHT", -70, 0)
                     r.t:SetText(QName(st.q, st.title))
-                    r.t:SetTextColor(Unpack(s == 2 and C_DIM or C_TEXT))
+                    r.t:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(s == 2 and C_DIM or C_TEXT)))
                     r.p:ClearAllPoints()
                     r.p:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 32, 6)
                     r.p:SetPoint("RIGHT", r, "RIGHT", -8, 0)
                     r.p:SetText(st.where)
-                    r.p:SetTextColor(Unpack(C_GREY))
+                    r.p:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                     r.st:ClearAllPoints()
                     r.st:SetPoint("TOPRIGHT", r, "TOPRIGHT", -8, -6)
                     r.st:SetText(s == 2 and L["已完成"] or (s == 1 and L["已接取"] or L["未完成"]))
-                    r.st:SetTextColor(Unpack(s == 2 and C_OK or (s == 1 and C_GOLD or C_GREY)))
+                    r.st:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(s == 2 and C_OK or (s == 1 and C_GOLD or C_GREY))))
                     r.tint:SetColorTexture(1, 1, 1, (E.sgSel == i) and 0.10 or 0)
                     r:Show()
                 end

@@ -504,7 +504,7 @@ end
 -- the Playstyle dropdown's right end, the Invite box the same under
 -- Languages; a grey hint in each says which whisper it ends. What the player
 -- types is added to the end of that whisper only (LFGF.SetWhisperAddition,
--- core/main.lua), held in memory only: /reload and logout empty both, and so
+-- core/whispertext.lua), held in memory only: /reload and logout empty both, and so
 -- do Reset filters and Blizzard's Defaults (ClearWhisperAdditions, called
 -- from core/filterpanel.lua). They are NO FILTER: not in FilterSnapshot, so
 -- neither the saved Filters tab nor My filters hold them, and the collapsed
@@ -527,10 +527,10 @@ local WHISPER_ADDITION_BOX_HEIGHT = 20
 -- label above it does.
 local INPUT_BOX_BORDER_LEFT = 5
 
--- The text each box's tooltip example ends with, the author's. English in
--- every pack, because the whispers go out in English.
-local ASK_TO_JOIN_EXAMPLE_ADDITION = "Just need reels"
-local INVITE_EXAMPLE_ADDITION = "Lava skip"
+-- The text each box's tooltip example ends with, localized to Simplified Chinese
+-- to match the Chinese default whispers.
+local ASK_TO_JOIN_EXAMPLE_ADDITION = "只需要鱼饵"
+local INVITE_EXAMPLE_ADDITION = "跳过熔岩"
 
 --- This character's saved message for a whisper, as typed, %placeholders%
 --- and all; `default` when it is missing, blank or not a string. Read on

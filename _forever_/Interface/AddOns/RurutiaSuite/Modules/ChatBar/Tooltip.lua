@@ -12,10 +12,11 @@ local function Action(text) return ACTION .. text .. RESET end
 local function Prefix(text) return WHITE .. text .. RESET end
 local function Text(text) return WHITE .. text .. RESET end
 
-local function LootLines(left, middle)
+local function LootLines(left, middle, shiftLeft)
     local lines = { Prefix("左：") .. Action(left or "掉落插件") }
     if middle then lines[#lines + 1] = Prefix("中：") .. Action(middle) end
     lines[#lines + 1] = Prefix("右：") .. Action("拾取面板")
+    if shiftLeft then lines[#lines + 1] = Prefix("Shift+左：") .. Action(shiftLeft) end
     return lines
 end
 
@@ -57,11 +58,16 @@ local retailLinesByKey = {
 local linesByKey = Adapter and Adapter:GetTooltipVariant() == "retail"
     and retailLinesByKey or classicLinesByKey
 
-local function LoggingState(active, onText, offText)
-    if active == nil then return "|cffffd700未启用|r" end
-    if active then return "|cff00ff00" .. (onText or "已开启") .. RESET end
-    return "|cffff4040" .. (offText or "已关闭") .. RESET
+local function LoggingState(active)
+    if active then return "|cff00ff00" .. "开" .. RESET end
+    return "|cffff4040" .. "关" .. RESET
 end
+
+local trStatusText = {
+    missing = "|cffff4040未安装|r", unloaded = "|cffff4040未加载|r",
+    unavailable = "|cffff4040不可用|r",
+    idle = LoggingState(false), recording = LoggingState(true),
+}
 
 local function IsAdvancedCombatLogging()
     local cvar = _G.C_CVar
@@ -88,30 +94,56 @@ end
 
 function Definition:GetCombatLogStatus(recording)
     if recording == nil then recording = self:IsCombatLogging() end
-    return { recording = recording, tr = Adapter:GetTranscriptorState() }
+    local auto, mrt, elles
+    if Adapter and type(Adapter.GetAutoLoggingState) == "function" then
+        auto = Adapter:GetAutoLoggingState()
+    end
+    local trKey = Adapter and type(Adapter.GetTRStatus) == "function" and Adapter:GetTRStatus() or nil
+    if Adapter and type(Adapter.GetExternalLoggingStatus) == "function" then
+        mrt, elles = Adapter:GetExternalLoggingStatus()
+    end
+    return {
+        recording = recording,
+        auto = auto,
+        mrt = mrt,
+        elles = elles,
+        trText = trStatusText[trKey] or trStatusText.unavailable,
+    }
 end
 
 function Definition:ReportCombatLogStatus()
-    -- Share this read with the hovered tooltip, including an unavailable TR.
+    -- Share this read with the hovered tooltip, including unavailable states.
     local status = self:GetCombatLogStatus()
-    Adapter:Notify("|cffffd700[日志状态]|r 战斗日志：" .. LoggingState(status.recording)
-        .. " ｜ 高级战斗日志：" .. LoggingState(IsAdvancedCombatLogging())
-        .. " ｜ TR：" .. LoggingState(status.tr))
+    local message = Text("[日志状态]") .. " 战斗日志：" .. LoggingState(status.recording)
+        .. " ｜ 高级：" .. LoggingState(IsAdvancedCombatLogging())
+        .. " ｜ TR：" .. status.trText
+        .. " ｜ RS：" .. LoggingState(status.auto)
+    if status.mrt ~= nil then
+        message = message .. " ｜ MRT：" .. LoggingState(status.mrt)
+    end
+    if status.elles == true then
+        message = message .. " ｜ Elles：" .. LoggingState(true)
+    end
+    Adapter:Notify(message)
     self.view:RefreshCombatButton(false, status)
     return true
 end
 
-local function CombatLines(recording, tr)
-    local auto = Adapter:GetAutoLoggingState()
-    local lines = {
-        Prefix("左：") .. "|cffffffff战斗日志|r " .. LoggingState(recording, "开", "关"),
-        Prefix("中：") .. "|cffffffff当前记录状态|r",
-    }
-    if auto ~= nil then
-        lines[#lines + 1] = Prefix("右：") .. "|cffffffffMRT自动记录|r " .. LoggingState(auto, "开", "关")
+local function CombatLines(status)
+    local right = Text("右：RS") .. " " .. LoggingState(status.auto)
+    if status.mrt ~= nil then
+        right = right .. "  " .. Text("MRT") .. " " .. LoggingState(status.mrt)
     end
-    if tr ~= nil then lines[#lines + 1] = Prefix("TR：") .. LoggingState(tr, "开启", "关闭") end
-    return lines
+    if status.elles == true then
+        right = right .. "  " .. Text("Elles") .. " " .. LoggingState(true)
+    end
+    return {
+        Text("左：战斗日志") .. " " .. LoggingState(status.recording),
+        Text("中：当前记录状态"),
+        right,
+        Prefix("TR：") .. status.trText,
+        Text("Shift+左：设置"),
+    }
 end
 
 function Definition:HasButtonTooltip(key)
@@ -123,7 +155,7 @@ function Definition:GetButtonTooltipText(key, status)
     local lines = linesByKey[key]
     if key == "combat" then
         if type(status) ~= "table" then status = self:GetCombatLogStatus(status) end
-        lines = CombatLines(status.recording, status.tr)
+        lines = CombatLines(status)
     elseif key == "loot" and Adapter and Adapter.GetLootLabels then
         lines = LootLines(Adapter:GetLootLabels())
     end

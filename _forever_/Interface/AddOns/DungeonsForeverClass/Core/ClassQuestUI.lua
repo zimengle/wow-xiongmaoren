@@ -502,7 +502,7 @@ local function PaintSel(fr, on)
     if type(bp.border) == "table" then
         for _, tex in ipairs(bp.border) do
             local c = on and ac or cb
-            tex:SetVertexColor(c[1], c[2], c[3])
+            tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
             tex:SetAlpha(on and 0.95 or (cb[4] or 1))
         end
     end
@@ -572,7 +572,9 @@ local function Ensure()
         local f = CreateFrame("Frame", nil, page, "BackdropTemplate")
         f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8",
                         edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        if not (ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, 1)) then
+        if ns.hui and ns.hui.HuiCardFX and ns.hui.HuiCardFX(f, nil, 1) then
+            if ns.ForeverSkin then ns.ForeverSkin.Chamfer(f, 6) end
+        else
             f:SetBackdropColor(1, 1, 1, 0.04)
             f:SetBackdropBorderColor(1, 1, 1, 0.07)
         end
@@ -596,6 +598,7 @@ local function Ensure()
             bt:SetPoint("LEFT", CQ.dropBtns[i - 1], "RIGHT", GAP, 0)
         end
         bt:SetScript("OnClick", function() onMenu(bt) end)
+        if ns.ForeverSkin then ns.ForeverSkin.Dropdown(bt, nil, nil, i == 2 and bt:GetFontString() or nil) end
         CQ.dropBtns[i] = bt
         return bt
     end
@@ -678,6 +681,9 @@ local function Ensure()
     end)
     ds:SetScript("OnVerticalScroll", function() CQ.UpdateDBar() end)
     CQ.dscroll, CQ.dchild = ds, dc
+    if ns.ForeverSkin then
+        dc:SetScript("OnShow", function() CQ.RefreshSkin(ns.ForeverSkin.IsActive()) end)
+    end
     CQ.dv = 0
 
     local dtrack = CreateFrame("Frame", nil, page)
@@ -698,6 +704,7 @@ local function Ensure()
         local L4, L5 = ns.hui.layer.L4, ns.hui.layer.L5
         local tp = ns.hui.BuildCapsule(dthumb, 2, L4)
         local th = ns.hui.BuildCapsule(dthumb, 2, L5)
+        if ns.ForeverSkin then dthumb.__hov, dthumb.__rest = th, tp end
         for _, t in ipairs(th) do t:Hide() end
         dthumb:SetScript("OnEnter", function()
             for _, t in ipairs(tp) do t:Hide() end
@@ -731,6 +738,7 @@ local function Ensure()
     end)
     dthumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
     dthumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    if ns.ForeverSkin then ns.ForeverSkin.Scroll(dtrack, dthumb) end
     CQ.dtrack, CQ.dthumb = dtrack, dthumb
 
     CQ.heads = {}
@@ -741,6 +749,7 @@ local function Ensure()
         if ns.hui and ns.hui.HuiCardFX then
             ns.hui.HuiCardFX(fr, 5, 2)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
         HookSelRepaint(fr)
         fr.arrow = MakeFS(fr, 14, C_DIM, "CENTER")
         fr.arrow:SetPoint("LEFT", fr, "LEFT", 9, 0)
@@ -781,6 +790,7 @@ local function Ensure()
         if ns.hui and ns.hui.HuiCardFX then
             ns.hui.HuiCardFX(fr, 5, 2)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(fr) end
         HookSelRepaint(fr)
         fr.dot = fr:CreateTexture(nil, "ARTWORK")
         fr.dot:SetTexture(DOT_DONE)
@@ -828,6 +838,14 @@ local function Hui(on, fr, st)
     ns.hui.HuiCardState(fr, on and "hover" or (st or "norm"))
 end
 
+local function HuiSel(fr, sel)
+    if sel and ns.ForeverSkin and ns.ForeverSkin.IsActive() and ns.ForeverSkin.CardState then
+        ns.ForeverSkin.CardState(fr, "hover")
+        return
+    end
+    Hui(false, fr)
+end
+
 local function ResetRows()
     CQ.nHead, CQ.nRow = 0, 0
     for i = 1, HEAD_MAX do if CQ.heads[i] then CQ.heads[i]:Hide() end end
@@ -863,10 +881,10 @@ end
 
 local function PutDot(tex, sym, st)
     local col = StatusColor(st)
-    tex:SetVertexColor(col[1], col[2], col[3], 1)
+    tex:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
     sym:SetTexture(DOT_SYM[st] or DOT_SYM.todo)
     local ink = DOT_INK[st] or DOT_INK.todo
-    sym:SetVertexColor(ink[1], ink[2], ink[3], 1)
+    sym:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
 end
 
 local function PutOpt(b, txt)
@@ -890,10 +908,10 @@ end
 local function RowMark(r, st, col)
     if not (r and r.ic) then return end
     if st and col then
-        r.ic:SetVertexColor(col[1], col[2], col[3], 1)
+        r.ic:SetVertexColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3], 1))
         r.icT:SetTexture(DOT_SYM[st] or DOT_SYM.todo)
         local ink = DOT_INK[st] or DOT_INK.todo
-        r.icT:SetVertexColor(ink[1], ink[2], ink[3], 1)
+        r.icT:SetVertexColor(_G.DF_NS.VisualComp.RGB(ink[1], ink[2], ink[3], 1))
         r.ic:Show()
         r.icT:Show()
     else
@@ -975,6 +993,7 @@ local function TakeNode()
             r:SetBackdropColor(1, 1, 1, DG.LOOT_CARD_BG or 0.04)
             r:SetBackdropBorderColor(1, 1, 1, DG.LOOT_CARD_EDGE or 0.10)
         end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
         r.name = MakeFS(r, DET_FS, C_TEXT, "LEFT")
         r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -3)
         r.name:SetWidth(DetRowW() - 126)
@@ -1029,7 +1048,7 @@ local function SkillTip(owner, sid)
             if ok and type(v) == "string" and v ~= "" then nm = v end
         end
         GT:SetText(nm or format("#%d", sid), 1, 1, 1, 1, true)
-        GT:AddLine(L["技能"], 0.6, 0.6, 0.6)
+        GT:AddLine(L["技能"],_G.DF_NS.VisualComp.RGB( 0.6, 0.6, 0.6))
     end
     GT:Show()
 end
@@ -1044,6 +1063,7 @@ local function TakeChip()
         r:SetSize(DetRowW(), 44)
         r:EnableMouse(true)
         if ns.hui and ns.hui.HuiCardFX then ns.hui.HuiCardFX(r, 12, 2) end
+        if ns.ForeverSkin and ns.ForeverSkin.WardrobeCard then ns.ForeverSkin.WardrobeCard(r) end
         r:SetScript("OnEnter", function(self)
             if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
             if self.__it then
@@ -1118,27 +1138,33 @@ local function putDet(fr, x, y, h)
     return y - h
 end
 
-local function DetHead(subTxt)
+local function DetHead(subTxt, search)
     CQ.title:ClearAllPoints()
     CQ.title:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT", DET_X, -(TOP_Y + 8))
-    CQ.title:SetWidth(DetRowW() - 8)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local width = search and math.max(80, DetRowW() - search:GetWidth() - 14) or DetRowW() - 8
+    CQ.title:SetWidth(width)
+    CQ.title:SetWordWrap(native or false)
     CQ.title:Show()
+    local extra = native and math.max(0, math.ceil(CQ.title:GetStringHeight()) - 18) or 0
     CQ.sub:ClearAllPoints()
-    CQ.sub:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT", DET_X, -(TOP_Y + 34))
+    CQ.sub:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT", DET_X, -(TOP_Y + 34 + extra))
     if subTxt and subTxt ~= "" then
         CQ.sub:SetText(subTxt)
         CQ.sub:Show()
     else
         CQ.sub:Hide()
     end
-    return -(TOP_Y + 56)
+    return -(TOP_Y + 56 + extra)
 end
 
 local function AddLine(y, text, color, h)
-    local f = TakeKv()
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local f = TakeKv(native)
     if not f then return y end
     f:SetText(text)
-    f:SetTextColor(Unpack(color or C_TEXT))
+    f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(color or C_TEXT)))
+    if native then h = math.max(h or 20, math.ceil(f:GetStringHeight()) + 6) end
     return putDet(f, DET_X, y, h or 20)
 end
 
@@ -1148,22 +1174,26 @@ local function AddNpc(y, label, name, npcID, loc, zone, x, yy)
     local txt = DG.Hex(C_GREY) .. label .. "|r"
     if name and name ~= "" then
         txt = txt .. DG.Hex(C_GOLD) .. name .. "|r"
-        if npcID then txt = txt .. format(" |cff9a9a9a#%d|r", npcID) end
+        if npcID then txt = txt .. format((" " .. _G.DF_NS.VisualComp.Code("9a9a9a") .. "#%d|r"), npcID) end
     elseif npcID then
-        txt = txt .. format("|cff9a9a9a#%d|r", npcID)
+        txt = txt .. format((_G.DF_NS.VisualComp.Code("9a9a9a") .. "#%d|r"), npcID)
     end
     if zone and zone ~= "" then
         txt = txt .. " · " .. zone
         if x and yy then txt = txt .. format(" %.1f,%.1f", x, yy) end
     end
     f.fs:SetText(txt)
-    f.fs:SetWidth(DetRowW() - 76)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    f.fs:SetWidth(DetRowW() - ((native and not loc) and 8 or 76))
+    f.fs:SetWordWrap(native or false)
+    local height = native and math.max(28, math.ceil(f.fs:GetStringHeight()) + 8) or 28
+    f:SetHeight(height)
     f.__npc = npcID
     f.__loc = loc
     if f.mark then
         if loc then f.mark:Show() else f.mark:Hide() end
     end
-    return putDet(f, DET_X, y, 28)
+    return putDet(f, DET_X, y, height)
 end
 
 local function SpellName(id)
@@ -1239,7 +1269,7 @@ local function AddRaceChips(y, races)
     local prev, head, rows, usedW = nil, nil, 1, 0
     if lab then
         lab:SetText(L["限定种族"])
-        lab:SetTextColor(Unpack(C_GREY))
+        lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         putDet(lab, DET_X, y, 20)
         local lw = lab:GetStringWidth()
         usedW = (type(lw) == "number" and lw or 0) + 6
@@ -1272,7 +1302,9 @@ local function AddRaceChips(y, races)
     return y - (20 + (rows - 1) * lineH) - 6
 end
 
-local function ChipRow(y, items, spell)
+local function ChipRow(y, items, spell, layoutOnly)
+    local skin = ns.ForeverSkin
+    local native = skin and skin.IsActive()
     local detW = DetRowW()
     local ncol = 2
     local colW = math.floor((detW - GAP) / ncol)
@@ -1282,6 +1314,15 @@ local function ChipRow(y, items, spell)
     local function place(r)
         n = n + 1
         r:SetSize(colW, 44)
+        if native then
+            skin.FitLabel(r.name, nameW, DET_FS, 12)
+            skin.FitLabel(r.sub, nameW, 12, 11)
+        elseif r.__chipNative then
+            r.name:SetFont(Fnt(DET_FS))
+            r.sub:SetFont(Fnt(12))
+            r.sub:SetWidth(0)
+        end
+        r.__chipNative = native
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT",
             DET_X + (n - 1) % ncol * (colW + GAP),
@@ -1301,9 +1342,9 @@ local function ChipRow(y, items, spell)
             r.icon:SetTexture(tex or "Interface\\Icons\\INV_Misc_QuestionMark")
             if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, nil) end
             local sn = SpellName(spell) or format("#%d", spell)
-            if DG.FitText then sn = DG.FitText(sn, DET_FS, nameW) end
+            if not native and DG.FitText then sn = DG.FitText(sn, DET_FS, nameW) end
             r.name:SetText(sn)
-            r.name:SetTextColor(Unpack(C_GOLD))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
             r.name:SetWidth(nameW)
             r.sub:SetText(L["技能"])
             r.sub:Show()
@@ -1321,15 +1362,15 @@ local function ChipRow(y, items, spell)
         if not iok and ns.ClassQuestItemName and ns.ClassQuestItemName[iid] then
             inm, iok = ns.ClassQuestItemName[iid], true
         end
-        if DG.FitText then inm = DG.FitText(inm, DET_FS, nameW) end
+        if not native and DG.FitText then inm = DG.FitText(inm, DET_FS, nameW) end
         r.name:SetText(inm)
         r.name:SetWidth(nameW)
         local qiid = ItemQual(iid)
         local qr, qg, qb = DG.QColor(qiid)
         if qr then
-            r.name:SetTextColor(qr, qg, qb)
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(qr, qg, qb))
         else
-            r.name:SetTextColor(Unpack(C_GREY))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         end
         if ns.hui and ns.hui.SetIconRing then ns.hui.SetIconRing(r.icon, qiid and { ns.hui.QColor(qiid) } or nil) end
         local mt = DG.ItemMeta and DG.ItemMeta(iid) or ""
@@ -1338,7 +1379,7 @@ local function ChipRow(y, items, spell)
         place(r)
     end
     for _, iid in ipairs(items) do
-        if DG.RequestItem then
+        if not layoutOnly and DG.RequestItem then
             local _, iok = DG.ItemName(iid)
             DG.RequestItem(iid, not iok)
         end
@@ -1373,10 +1414,37 @@ local function ChainTotal(chain)
     return items, spell
 end
 
-renderChain = function(row, y)
+local function FitListName(fr, width, native)
+    if native then
+        local right = 12 + fr.lv:GetStringWidth()
+        if fr.meta then right = right + 10 + fr.meta:GetStringWidth() end
+        if fr.opt and fr.opt:IsShown() then right = right + 6 + fr.opt:GetWidth() end
+        ns.ForeverSkin.FitLabel(fr.name, fr:GetWidth() - (fr.meta and 38 or 36) - right, 14, 12)
+    else
+        if fr.__listNative then fr.name:SetFont(Fnt(14)) end
+        fr.name:SetWidth(width)
+    end
+    fr.__listNative, fr.__listWidth = native, width
+end
+
+local function PlaceChainNode(r, native)
+    if not native and not r.__chainNative then return 38 end
+    r.__chainNative = native
+    r.name:SetWordWrap(native)
+    r.sub:SetWordWrap(native)
+    r.name:SetWidth(native and DetRowW() - 42 - r.st:GetStringWidth() or DetRowW() - 126)
+    local subY = native and math.max(23, math.ceil(r.name:GetStringHeight()) + 9) or 23
+    r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 8, -subY)
+    local h = native and subY + math.ceil(r.sub:GetStringHeight()) + 6 or 38
+    r:SetHeight(h)
+    return h
+end
+
+renderChain = function(row, y, layoutOnly)
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     DetReset()
     CQ.title:SetText(row.t)
-    CQ.title:SetTextColor(Unpack(C_GOLD))
+    CQ.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GOLD)))
     local sub = format(L["%d 级"], row.lv) .. " · " .. format(L["%d 步"], #(row.groups or row.ids))
     if row.side == "A" then
         sub = sub .. " · " .. DG.Hex(DG.C_FAC_A) .. L["联盟"] .. "|r"
@@ -1393,7 +1461,7 @@ renderChain = function(row, y)
         local f = TakeTxt()
         if f then
             f:SetText(row.note)
-            f:SetTextColor(Unpack(C_GREY))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
         end
@@ -1402,7 +1470,7 @@ renderChain = function(row, y)
     local lab = TakeLab()
     if lab then
         lab:SetText(L["任务链"])
-        lab:SetTextColor(Unpack(C_GREY))
+        lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         y = putDet(lab, DET_X, y - 2, 20)
     end
 
@@ -1423,9 +1491,9 @@ renderChain = function(row, y)
             else
                 r.name:SetText("   · " .. nm)
             end
-            r.name:SetTextColor(Unpack(nm ~= "" and col or C_GREY))
+            r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(nm ~= "" and col or C_GREY)))
             r.st:SetText((DG.Q_STATUS_TAG and DG.Q_STATUS_TAG[st]) or "")
-            r.st:SetTextColor(Unpack(col))
+            r.st:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(col)))
             RowMark(r, nm ~= "" and st or nil, col)
             local q = Info(id)
             local pts = q and StartPts(q) or {}
@@ -1448,7 +1516,7 @@ renderChain = function(row, y)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", CQ.dchild, "TOPLEFT", DET_X, y)
             r:Show()
-            y = y - 38
+            y = y - PlaceChainNode(r, native)
         end
         if full then break end
     end
@@ -1458,20 +1526,20 @@ renderChain = function(row, y)
         local l2 = TakeLab()
         if l2 then
             l2:SetText(L["本链总奖励"])
-            l2:SetTextColor(Unpack(C_GREY))
+            l2:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(l2, DET_X, y - 2, 20)
         end
-        y = ChipRow(y, items, spell)
+        y = ChipRow(y, items, spell, layoutOnly)
     end
     return y
 end
 
-renderQuest = function(id, y)
+renderQuest = function(id, y, layoutOnly)
     DetReset()
     local q = Info(id)
     local nm, ok = QName(id)
-    CQ.title:SetText(nm .. (ok and format(" |cff9a9a9a#%d|r", id) or ""))
-    CQ.title:SetTextColor(Unpack(ok and C_GOLD or C_GREY))
+    CQ.title:SetText(nm .. (ok and format((" " .. _G.DF_NS.VisualComp.Code("9a9a9a") .. "#%d|r"), id) or ""))
+    CQ.title:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ok and C_GOLD or C_GREY)))
 
     local st = QState(id)
     local ch = CQ.sel and CQ.sel.chain
@@ -1482,30 +1550,29 @@ renderQuest = function(id, y)
     end
     local col = (st == "done" and C_GREEN) or (st == "active" and C_GOLD) or C_GREY
     local sub = L["状态："] .. ((DG.Q_STATUS_TAG and DG.Q_STATUS_TAG[st]) or "")
-    CQ.sub:SetTextColor(Unpack(ok and col or C_DARKGREY))
-    y = DetHead(sub)
+    CQ.sub:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(ok and col or C_DARKGREY)))
     local sb = EnsureDetSearch()
+    y = DetHead(sub, sb)
     if sb then
         sb.__qid = id
         sb.__qname = nm
         sb:ClearAllPoints()
         sb:SetPoint("TOPRIGHT", CQ.dchild, "TOPRIGHT", 0, -(TOP_Y + 4))
         sb:Show()
-        CQ.title:SetWidth(math.max(80, DetRowW() - sb:GetWidth() - 14))
     end
 
     if not q then
         local f = TakeTxt()
         if f then
             f:SetText(L["本表未收录这个任务的数据"])
-            f:SetTextColor(Unpack(C_GREY))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
         end
         return y
     end
 
-    if DG.RequestQuestRewardData then pcall(DG.RequestQuestRewardData, id) end
+    if not layoutOnly and DG.RequestQuestRewardData then pcall(DG.RequestQuestRewardData, id) end
 
     local row
     if DG.QuestRowByID then
@@ -1596,13 +1663,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务说明"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(desc)
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1614,13 +1681,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务注释"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(note)
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1636,13 +1703,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务需求"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(objTxt)
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1653,10 +1720,10 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["任务奖励"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
-        y = ChipRow(y, q.items)
+        y = ChipRow(y, q.items, nil, layoutOnly)
     end
 
     local segs = {}
@@ -1675,13 +1742,13 @@ renderQuest = function(id, y)
         local lab = TakeLab()
         if lab then
             lab:SetText(L["收获"])
-            lab:SetTextColor(Unpack(C_GREY))
+            lab:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             y = putDet(lab, DET_X, y, 20)
         end
         local f = TakeTxt()
         if f then
             f:SetText(table.concat(segs, " · "))
-            f:SetTextColor(Unpack(C_TEXT))
+            f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT)))
             local h = f:GetStringHeight()
             y = putDet(f, DET_X, y, (type(h) == "number" and h or 18) + 4)
             y = y - 2
@@ -1692,7 +1759,7 @@ renderQuest = function(id, y)
         local t = TakeTxt()
         if t then
             t:SetText(L["状态来自你自己的任务日志，交完任务这里会自动变。"])
-            t:SetTextColor(Unpack(C_DARKGREY))
+            t:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DARKGREY)))
             y = putDet(t, DET_X, y, 22)
         end
     end
@@ -1798,8 +1865,8 @@ local function Layout()
         local fs = sb[2]:GetFontString()
         local fc = (CQ.side == "A" and DG.C_FAC_A) or (CQ.side == "H" and DG.C_FAC_H) or nil
         if fs then
-            if fc then fs:SetTextColor(fc[1], fc[2], fc[3], 1)
-            else fs:SetTextColor(Unpack(C_TEXT)) end
+            if fc then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(fc[1], fc[2], fc[3], 1))
+            else fs:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_TEXT))) end
         end
         local tex = FAC_TEX[CQ.side or ""]
         if CQ.sideIcon then
@@ -1824,6 +1891,7 @@ end
 
 function CQ.Hide()
     CQ.active = false
+    CQ.__detailSel = nil
     if CQ.built then
         ResetRows()
         if CQ.title then CQ.title:Hide() end
@@ -1847,13 +1915,48 @@ local function Placeholder(y)
         CQ.title:Hide()
         CQ.sub:Hide()
         f:SetText(L["点左侧任务查看详情"])
-        f:SetTextColor(Unpack(C_GREY))
+        f:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         y = putDet(f, DET_X, y, 24)
     end
     return y
 end
 
+local function PaintDetail(sel, layoutOnly)
+    CQ.__detailSel = sel
+    CQ.__detailNative = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+    local yRight
+    if sel and sel.type == "quest" then
+        yRight = -renderQuest(sel.id, -(TOP_Y), layoutOnly)
+    elseif sel and sel.type == "chain" and sel.row then
+        yRight = -renderChain(sel.row, -(TOP_Y), layoutOnly)
+    else
+        yRight = -Placeholder(-(TOP_Y))
+    end
+    if CQ.dchild then
+        CQ.dchild:SetHeight(math.max(yRight, 40) + 12)
+        CQ.UpdateDBar()
+    end
+end
+
+if ns.ForeverSkin then
+    function CQ.RefreshSkin(native)
+        if CQ.__detailNative == nil or CQ.__detailNative == native then return end
+        if not (CQ.active and CQ.dchild and CQ.dchild:IsVisible()) then return end
+        for i = 1, math.min(CQ.nHead, #CQ.heads) do
+            local fr = CQ.heads[i]
+            if fr.__listWidth then FitListName(fr, fr.__listWidth, native) end
+        end
+        for i = 1, math.min(CQ.nRow, #CQ.rows) do
+            local fr = CQ.rows[i]
+            if fr.__listWidth then FitListName(fr, fr.__listWidth, native) end
+        end
+        PaintDetail(CQ.__detailSel, true)
+    end
+    ns.ForeverSkin.OnChange(CQ.RefreshSkin)
+end
+
 function CQ.Render()
+    CQ.__detailNative = nil
     CQ.active = true
     CQ.cls = TT.PaintHeader()
     if not CQ.cls then return end
@@ -1870,6 +1973,7 @@ function CQ.Render()
     ResetRows()
     DetReset()
 
+    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     local sel = CQ.sel
     if not sel or (sel.type == "chain" and not sel.row) then
         if list[1] then
@@ -1896,11 +2000,12 @@ function CQ.Render()
             fr.dot:Hide()
             fr.sym:Hide()
             fr.name:SetText((#full > 0) and L["当前筛选下没有任务"] or L["暂无职业任务数据"])
-            fr.name:SetTextColor(Unpack(C_GREY))
+            fr.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
             fr.meta:SetText("")
             fr.lv:SetText("")
-            fr.__act = nil
-            fr.__sel = false
+            if native or fr.__listNative then FitListName(fr, fr.__listWidth or 0, native) end
+        fr.__act = nil
+        fr.__sel = false
             fr:ClearAllPoints()
             fr:SetPoint("TOPLEFT", TT.child, "TOPLEFT", 0, y)
             fr:Show()
@@ -1917,19 +2022,19 @@ function CQ.Render()
         local isOpen = CQ.open[row.key] and true or false
         local isSel = (sel and sel.type == "chain" and sel.row.key == row.key) and true or false
         fr.arrow:SetText(isOpen and "-" or "+")
-        fr.arrow:SetTextColor(Unpack(isOpen and C_GOLD or C_GREY))
+        fr.arrow:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(isOpen and C_GOLD or C_GREY)))
         local doneN, stepN, st = RowProg(row)
         PutDot(fr.dot, fr.sym, st)
         fr.name:SetText(row.t)
-        fr.name:SetTextColor(Unpack(isSel and C_WHITE or ((st == "done") and C_DONE or C_TEXT)))
-        fr.name:SetWidth(RowW() - 34 - 52 - 46)
+        fr.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(isSel and C_WHITE or ((st == "done") and C_DONE or C_TEXT))))
         fr.meta:SetText(format("%d/%d", doneN, stepN))
-        fr.meta:SetTextColor(Unpack(C_DIM))
+        fr.meta:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_DIM)))
         fr.lv:SetText(LvTxt(row.lv))
-        fr.lv:SetTextColor(Unpack(C_GREY))
+        FitListName(fr, RowW() - 34 - 52 - 46, native)
+        fr.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
         fr.__sel = isSel
         PaintSel(fr, isSel)
-        Hui(false, fr)
+        HuiSel(fr, isSel)
         fr.__act = function()
             CQ.open[row.key] = not CQ.open[row.key]
             CQ.sel = { type = "chain", row = row }
@@ -1953,20 +2058,20 @@ function CQ.Render()
                 local qn = QName(qid)
                 local qsel = (sel and sel.type == "quest" and sel.id == qid) and true or false
                 r.name:SetText(qn)
-                r.name:SetTextColor(Unpack(qsel and C_WHITE or ((qst == "done") and C_DONE or C_TEXT)))
+                r.name:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(qsel and C_WHITE or ((qst == "done") and C_DONE or C_TEXT))))
                 local nmW = RowW() - ROW_IND - 30 - 46
                 local grp = row.groups and row.groups[GroupOf(row, j) or 0]
                 if grp and #grp > 1 and r.opt then
                     local bw = PutOpt(r.opt, L["可选"])
                     if bw and bw > 0 then nmW = math.max(nmW - bw - 8, 80) end
                 end
-                r.name:SetWidth(nmW)
                 local q = Info(qid)
                 r.lv:SetText(LvTxt(q and q.r))
-                r.lv:SetTextColor(Unpack(C_GREY))
+                FitListName(r, nmW, native)
+                r.lv:SetTextColor(_G.DF_NS.VisualComp.RGB(Unpack(C_GREY)))
                 r.__sel = qsel
                 PaintSel(r, qsel)
-                Hui(false, r)
+                HuiSel(r, qsel)
                 r.__act = function()
                     CQ.sel = { type = "quest", id = qid, chain = row }
                     CQ.ToDetailTop()
@@ -1984,23 +2089,11 @@ function CQ.Render()
     end
     local yLeft = -y
 
-    local yRight
-    if sel and sel.type == "quest" then
-        yRight = -renderQuest(sel.id, -(TOP_Y))
-    elseif sel and sel.type == "chain" and sel.row then
-        yRight = -renderChain(sel.row, -(TOP_Y))
-    else
-        yRight = -Placeholder(-(TOP_Y))
-    end
-
     local h = math.max(yLeft, 40) + 12
     TT.child:SetHeight(h)
     TT.overflowed = CQ.nHead > HEAD_MAX or CQ.nRow > ROW_MAX
 
-    if CQ.dchild then
-        CQ.dchild:SetHeight(math.max(yRight, 40) + 12)
-        CQ.UpdateDBar()
-    end
+    PaintDetail(sel)
 end
 
 function CQ.Focus(key)

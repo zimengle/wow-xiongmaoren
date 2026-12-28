@@ -122,8 +122,8 @@ function ns.BuildPanel(p)
     p.ahBtn:SetPoint("TOPRIGHT", body, "TOPLEFT", 12 + CARD_W, y - 3)
     p.ahBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(L("单人时自动邀请向你求助的公会会员和同图玩家。", "Automatically invite guild and public requests when solo."), 1, 1, 1, true)
-        GameTooltip:AddLine(L("组队、排队、战斗和副本中暂停自动邀请。", "Paused while grouped, queued, in combat or in instances."), 0.7, 0.85, 1, true)
+        GameTooltip:AddLine(L("单人时可同时邀请最多 4 位求助者。有人先入队也会继续邀请同批玩家。", "When solo, invite up to 4 players together, even if one joins early."), 1, 1, 1, true)
+        GameTooltip:AddLine(L("普通队伍、团队、排队、战斗和副本中暂停自动邀请。", "Paused in other parties, raids, queues, combat or instances."), 0.7, 0.85, 1, true)
         GameTooltip:Show()
     end)
     p.ahBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -186,7 +186,7 @@ function ns.BuildPanel(p)
     local function offSet(k) return function(v) if v then D()[k] = nil else D()[k] = false end end end
     p.checks[1] = check(body, 10, 0, L("愿意帮助其他玩家换层", "Help others switch layers"),
         function() return D().helper end, function(v) LH.SetHelper(v); p.refreshNow() end)
-    p.checks[2] = check(body, 310, 0, L("换层求助自动拉（没组队时）", "Auto-invite requests when solo"),
+    p.checks[2] = check(body, 310, 0, L("单人时自动邀请求助者（最多 4 人）", "Auto-invite up to 4 when solo"),
         function() return D().autoHelp end, own("autoHelp"))
     p.checks[3] = check(body, 10, 0, L("换层成功后自动退队", "Leave the group after a move"),
         function() return D().autoLeave end, own("autoLeave"))

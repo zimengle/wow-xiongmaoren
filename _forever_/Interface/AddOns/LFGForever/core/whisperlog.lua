@@ -129,8 +129,10 @@ LFGF.WHISPER_TOOLTIP_MAX_CHARS = TOOLTIP_MAX_CHARS
 --- In chat-messaging lockdown the sender's name cannot be read, and the menu
 --- does not open at all (Row.OpenMenu says why).
 ---
---- VIEW CHARACTER ARMORY, LAST: LFG Forever's own, for the sender
---- (LFGF.AddArmoryEntry, core/main.lua, .claude/rules/armory-link.md).
+--- VIEW CHARACTER ARMORY AND VIEW WARCRAFT LOGS, LAST: LFG Forever's own, for
+--- the sender (LFGF.AddArmoryEntry and LFGF.AddWarcraftLogsEntry,
+--- core/main.lua, .claude/rules/armory-link.md,
+--- .claude/rules/warcraft-logs-link.md).
 local function ShowRowMenu(row)
 	local entry = row.entry
 	if not entry then
@@ -143,6 +145,7 @@ local function ShowRowMenu(row)
 		guid = guid,
 	}, function(rootDescription)
 		LFGF.AddArmoryEntry(rootDescription, entry.name)
+		LFGF.AddWarcraftLogsEntry(rootDescription, entry.name)
 	end)
 end
 

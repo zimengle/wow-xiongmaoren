@@ -232,6 +232,10 @@ local function BuildTemplateControls(manager, section)
 		controls.Forgotten()
 		manager:ApplyTemplate({})
 	end, manager)
+	-- 2026-12-28: restore the baked Raid settings on Defaults.
+	EventRegistry:RegisterCallback(LFGF.EVENT_BAKED_DEFAULTS_APPLIED, function()
+		manager:ApplyTemplate({ lootRules = LFGF.BAKED_DEFAULTS.character.raidLootRules })
+	end, manager)
 	built = true
 end
 

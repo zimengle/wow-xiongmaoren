@@ -302,6 +302,7 @@ end
 
 local function OnLoggingCombat(module, value)
     -- The getter also fires the post-hook. Only setters need a readback.
+    if issecretvalue and issecretvalue(value) then return end
     if value ~= nil and module.runtimeActive then
         module.view:RefreshCombatButton()
     end
@@ -425,10 +426,15 @@ function Definition:HandleButtonClick(info, mouseButton)
     elseif info.action == "run" then
         if info.key == "roll" then return Adapter:RandomRoll() end
         if info.key == "combat" then
+            if mouseButton == "LeftButton" and _G.IsShiftKeyDown and _G.IsShiftKeyDown() then
+                return ns.UI:OpenMain("combat-log")
+            end
             local previous = self.view.recording
             local result = false
             if right then
-                result = Adapter:ToggleAutoLogging()
+                if type(Adapter.ToggleAutoLogging) == "function" then
+                    result = Adapter:ToggleAutoLogging()
+                end
             elseif mouseButton == "MiddleButton" then
                 return self:ReportCombatLogStatus()
             elseif (mouseButton == nil or mouseButton == "LeftButton") and type(_G.LoggingCombat) == "function" then
