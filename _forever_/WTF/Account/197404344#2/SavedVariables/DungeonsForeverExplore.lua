@@ -2,10 +2,10 @@
 DungeonsForeverExploreDB = {
 ["explore"] = {
 ["charFound"] = {
-["三角碑-李家沱"] = {
-},
 ["巴菲特-李家沱"] = {
 [210177] = true,
+},
+["三角碑-李家沱"] = {
 },
 ["重庆-智能体"] = {
 },
@@ -23,15 +23,15 @@ DungeonsForeverExploreDB = {
 ["hudScale"] = 1,
 ["graveStyle"] = "native",
 ["autoRoute"] = false,
-["autoRecalc"] = true,
-["lockPos"] = false,
+["showMiniPins"] = true,
+["bookMode"] = "manual",
 ["pinSize"] = 14,
+["showUnver"] = false,
 ["showPins"] = false,
 ["showMeLine"] = true,
-["showUnver"] = false,
 ["showNum"] = true,
-["bookMode"] = "manual",
-["showMiniPins"] = true,
+["lockPos"] = false,
+["autoRecalc"] = true,
 },
 },
 }
