@@ -70,3 +70,6 @@ VER 3 0100000000000008 "GV饰品爆发" "INV_Misc_QuestionMark"
 /use 13
 /use 14
 END
+VER 3 0100000000000010 "target" "134331"
+/target 洛古
+END

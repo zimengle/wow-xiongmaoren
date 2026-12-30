@@ -22,11 +22,12 @@ LH.AFTER_INST = 0
 LH.FRESH = 300
 LH.RATIO = 1.5
 LH.HELP_MAX, LH.HELP_WIN = 5, 600
-LH.ACCEPT_WIN = 30
+LH.ACCEPT_WIN = 5
+LH.RESERVE_WIN = 30
 LH.POP_DELAY = 3
 LH.CLAIMED_LINGER = 4
 LH.POP_LIVE = 90
-LH.BATCH_MAX, LH.BATCH_DELAY = 3, 5
+LH.BATCH_MAX, LH.BATCH_DELAY = 3, 2
 LH.SAME_AFTER = 10
 LH.SAME_FRESH = 5
 LH.CONFIRM = 15
@@ -317,7 +318,7 @@ local function sendRequest(p, dist, msg, target, attempt)
     end
     attempt = attempt or 1
     if (not done or err == "login") and attempt < 4 and C_Timer and C_Timer.After then
-        C_Timer.After(attempt, function() sendRequest(p, dist, msg, target, attempt + 1) end)
+        C_Timer.After(1, function() sendRequest(p, dist, msg, target, attempt + 1) end)
     else
         LY.Log("求助未发出 " .. route .. " " .. tostring(err))
     end
@@ -344,19 +345,8 @@ local function watch(p)
     end
     -- 首发时没有可点名的帮手，才需要等迟到的心跳。
     if p.broadcast then
-        local function supplement()
-            if not canSend(p) or p.names then return end
-            if not LH.Supplement(p) and now() - p.t < LH.ACCEPT_WIN - 10 then
-                C_Timer.After(3, supplement)
-            end
-        end
-        C_Timer.After(LH.BATCH_DELAY, supplement)
+        C_Timer.After(LH.BATCH_DELAY, function() LH.Supplement(p) end)
     end
-    C_Timer.After(7, function()
-        if not p.sent and p.broadcast and p.names then
-            C_Timer.After(LH.BATCH_DELAY, function() if not p.sent then check() end end)
-        elseif not p.sent then check() end
-    end)
     C_Timer.After(LH.ACCEPT_WIN, check)
 end
 LH.Watch = watch
@@ -901,7 +891,7 @@ function LH.InviteRoom()
     local size = grouped and (GetNumGroupMembers and GetNumGroupMembers() or 0) or 1
     local reserved, joined, t = 0, 0, now()
     for name, inv in pairs(LY.invited) do
-        if t - inv.t >= LH.ACCEPT_WIN then
+        if t - inv.t >= LH.RESERVE_WIN then
             LY.invited[name] = nil
         elseif grouped and LY.InMyGroup(name) then
             inv.joined = true

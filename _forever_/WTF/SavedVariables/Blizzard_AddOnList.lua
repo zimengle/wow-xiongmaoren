@@ -4,6 +4,7 @@ g_addonCategoriesCollapsed = {
 ["拍卖"] = true,
 ["任务"] = true,
 ["Group Finder"] = true,
-["动作条"] = true,
 ["圆圆的插件"] = true,
+["Polestar"] = true,
+["动作条"] = true,
 }

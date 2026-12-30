@@ -44,7 +44,7 @@ end
 function O.Pulling()
     local t, names = now(), {}
     for name, inv in pairs(LY.invited) do
-        if t - inv.t < LH.ACCEPT_WIN and LH.myInvites and LH.myInvites[inv.n] then names[#names+1] = name end
+        if t - inv.t < LH.RESERVE_WIN and LH.myInvites and LH.myInvites[inv.n] then names[#names+1] = name end
     end
     if #names == 0 then return end
     table.sort(names)

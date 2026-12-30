@@ -9,10 +9,10 @@ LueurCharDB = {
 ["herb"] = true,
 },
 ["profile"] = 1,
-["otherReadables"] = false,
+["nodeSwitch"] = false,
 ["bodyScale"] = 100,
 ["bodyShift"] = 0,
 ["nodeSwitchYards"] = 15,
 ["nodeSwitchRest"] = true,
-["nodeSwitch"] = false,
+["otherReadables"] = false,
 }

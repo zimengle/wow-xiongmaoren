@@ -50,7 +50,7 @@ BiaoGe = {
 },
 ["itemLevel3"] = 68,
 ["zhuangbei7"] = "|cnIQ4:|Hitem:18422::::::::60:1487:::::::::|h[奥妮克希亚的头颅]|h|r",
-["itemLevel5"] = 68,
+["bindOnEquip8"] = true,
 ["zhuangbei1"] = "|cnIQ3:|Hitem:15410::::::::60:1489:::::::::|h[奥妮克希亚鳞片]|h|rx10",
 ["bindOnEquip9"] = true,
 ["zhuangbei9"] = "|cnIQ3:|Hitem:13073::::::::60:1487:::::::::|h[玛格索尔之盔]|h|r",
@@ -64,7 +64,14 @@ BiaoGe = {
 },
 },
 ["itemLevel8"] = 58,
-["bindOnEquip8"] = true,
+["loot10"] = {
+{
+["class"] = "PALADIN",
+["player"] = "卢易發 烧鸟",
+["count"] = 1,
+["time"] = 1798121912,
+},
+},
 ["loot3"] = {
 {
 ["class"] = "DRUID",
@@ -117,14 +124,7 @@ BiaoGe = {
 ["time"] = 1798121854,
 },
 },
-["loot10"] = {
-{
-["class"] = "PALADIN",
-["player"] = "卢易發 烧鸟",
-["count"] = 1,
-["time"] = 1798121912,
-},
-},
+["itemLevel5"] = 68,
 ["itemLevel2"] = 68,
 ["zhuangbei8"] = "|cnIQ3:|Hitem:13070::::::::60:1487:::::::::|h[萨菲隆的鳞片长靴]|h|r",
 ["zhuangbei6"] = "|cnIQ2:|Hitem:17966::::::::60:1487:::::::::|h[奥妮克希亚皮袋]|h|r",
@@ -357,7 +357,7 @@ nil,
 ["realmName"] = {
 [0] = "",
 },
-["FB"] = "BDforever",
+["FB"] = "HSforever",
 ["NotifyChannel"] = "RAID",
 ["sendMail"] = {
 ["split"] = "\n",
@@ -367,30 +367,69 @@ nil,
 },
 ["HSforever"] = {
 ["boss8"] = {
+["zhuangbei4"] = "|cnIQ4:|Hitem:278524::::::::60:1487:::::::::|h[月亮守卫战盔]|h|r",
+["zhuangbei2"] = "|cnIQ4:|Hitem:278538::::::::60:1489:::::::::|h[艾露恩之誓]|h|r",
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798562543,
+["class"] = "MAGE",
+},
+},
+["itemLevel4"] = 65,
+["loot1"] = {
+{
+["player"] = "陪太子 读书",
+["class"] = "WARRIOR",
+["time"] = 1798031391,
+["count"] = 1,
+},
+},
 ["loot2"] = {
 {
 ["player"] = "陪太子 读书",
 ["class"] = "WARRIOR",
 ["time"] = 1798031391,
 ["count"] = 1,
+},
+},
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798562543,
+["class"] = "MAGE",
 },
 },
 ["zhuangbei1"] = "|cnIQ4:|Hitem:278302::::::::60:1489:::::::::|h[新月狩猎之冠]|h|r",
 ["itemLevel2"] = 65,
 ["itemLevel1"] = 65,
-["loot1"] = {
-{
-["player"] = "陪太子 读书",
-["class"] = "WARRIOR",
-["time"] = 1798031391,
-["count"] = 1,
-},
-},
-["zhuangbei2"] = "|cnIQ4:|Hitem:278538::::::::60:1489:::::::::|h[艾露恩之誓]|h|r",
+["itemLevel3"] = 65,
+["zhuangbei3"] = "|cnIQ4:|Hitem:278309::::::::60:1487:::::::::|h[星陨护腿]|h|r",
 },
 ["tradeTbl"] = {
 },
 ["boss9"] = {
+["zhuangbei4"] = "|cnIQ4:|Hitem:278312::::::::60:1487:::::::::|h[冰冻护肩]|h|r",
+["zhuangbei2"] = "|cnIQ4:|Hitem:278317::::::::60:1489:::::::::|h[活力披风]|h|r",
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798563567,
+["class"] = "MAGE",
+},
+},
+["itemLevel4"] = 68,
+["loot1"] = {
+{
+["player"] = "陪太子 读书",
+["class"] = "WARRIOR",
+["time"] = 1798033053,
+["count"] = 1,
+},
+},
 ["loot2"] = {
 {
 ["player"] = "陪太子 读书",
@@ -399,21 +438,33 @@ nil,
 ["count"] = 1,
 },
 },
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798563567,
+["class"] = "MAGE",
+},
+},
 ["zhuangbei1"] = "|cnIQ4:|Hitem:278322::::::::60:1489:::::::::|h[熊爪护腕]|h|r",
 ["itemLevel2"] = 68,
 ["itemLevel1"] = 68,
-["loot1"] = {
-{
-["player"] = "陪太子 读书",
-["class"] = "WARRIOR",
-["time"] = 1798033053,
-["count"] = 1,
-},
-},
-["zhuangbei2"] = "|cnIQ4:|Hitem:278317::::::::60:1489:::::::::|h[活力披风]|h|r",
+["itemLevel3"] = 68,
+["zhuangbei3"] = "|cnIQ4:|Hitem:278480::::::::60:1487:::::::::|h[森林追猎者便鞋]|h|r",
 },
 ["boss11"] = {
-["zhuangbei2"] = "|cnIQ4:|Hitem:278456::::::::60:1489:::::::::|h[缚根者长靴]|h|r",
+["zhuangbei4"] = "|cnIQ4:|Hitem:278460::::::::60:1487:::::::::|h[狂野庭院神像]|h|r",
+["zhuangbei3"] = "|cnIQ4:|Hitem:279490::::::::60:1487:::::::::|h[先锋巨盔]|h|r",
+["itemLevel4"] = 70,
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798564708,
+["class"] = "MAGE",
+},
+},
+["itemLevel3"] = 70,
 ["loot2"] = {
 {
 ["class"] = "WARRIOR",
@@ -422,6 +473,17 @@ nil,
 ["time"] = 1798035870,
 },
 },
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798564717,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278407::::::::60:1489:::::::::|h[繁盛恩赐手套]|h|r",
+["itemLevel2"] = 70,
+["itemLevel1"] = 70,
 ["loot1"] = {
 {
 ["class"] = "WARRIOR",
@@ -430,10 +492,21 @@ nil,
 ["time"] = 1798035860,
 },
 },
-["zhuangbei1"] = "|cnIQ4:|Hitem:278407::::::::60:1489:::::::::|h[繁盛恩赐手套]|h|r",
+["zhuangbei2"] = "|cnIQ4:|Hitem:278456::::::::60:1489:::::::::|h[缚根者长靴]|h|r",
 },
 ["boss12"] = {
-["zhuangbei2"] = "|cnIQ4:|Hitem:278429::::::::60:1489::::1:28:181:::::|h[缚梦外壳]|h|r",
+["zhuangbei4"] = "|cnIQ4:|Hitem:278464::::::::60:1487::::1:28:181:::::|h[苦痛服役手套]|h|r",
+["zhuangbei3"] = "|cnIQ4:|Hitem:278395::::::::60:1487::::1:28:181:::::|h[缚龙者指环]|h|r",
+["itemLevel4"] = 72,
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798565147,
+["class"] = "MAGE",
+},
+},
+["itemLevel3"] = 72,
 ["loot2"] = {
 {
 ["class"] = "WARRIOR",
@@ -442,6 +515,17 @@ nil,
 ["time"] = 1798037610,
 },
 },
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798565147,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278464::::::::60:1489::::1:28:181:::::|h[苦痛服役手套]|h|r",
+["itemLevel2"] = 72,
+["itemLevel1"] = 72,
 ["loot1"] = {
 {
 ["class"] = "WARRIOR",
@@ -450,7 +534,7 @@ nil,
 ["time"] = 1798037610,
 },
 },
-["zhuangbei1"] = "|cnIQ4:|Hitem:278464::::::::60:1489::::1:28:181:::::|h[苦痛服役手套]|h|r",
+["zhuangbei2"] = "|cnIQ4:|Hitem:278429::::::::60:1489::::1:28:181:::::|h[缚梦外壳]|h|r",
 },
 ["boss17"] = {
 ["zhuangbei4"] = "分钱人数",
@@ -465,6 +549,26 @@ nil,
 ["jine3"] = "70",
 },
 ["boss2"] = {
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798559837,
+["class"] = "MAGE",
+},
+},
+["zhuangbei2"] = "|cnIQ4:|Hitem:278238::::::::60:1487:::::::::|h[荆腐步甲]|h|r",
+["itemLevel2"] = 65,
+["itemLevel1"] = 65,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798559837,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278511::::::::60:1487:::::::::|h[卡多雷抵抗军护腿]|h|r",
 },
 ["auctionLog"] = {
 {
@@ -1829,11 +1933,31 @@ nil,
 },
 },
 ["boss5"] = {
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798560386,
+["class"] = "MAGE",
+},
+},
+["zhuangbei2"] = "|cnIQ4:|Hitem:278508::::::::60:1487:::::::::|h[末代先知裹手]|h|r",
+["itemLevel2"] = 65,
+["itemLevel1"] = 65,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798560386,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278420::::::::60:1487:::::::::|h[无形低语长袍]|h|r",
 },
 ["boss16"] = {
 ["zhuangbei1"] = "T补贴",
-["zhuangbei2"] = "N补贴",
 ["zhuangbei3"] = "DPS补贴",
+["zhuangbei2"] = "N补贴",
 },
 ["boss20"] = {
 },
@@ -1842,15 +1966,28 @@ nil,
 ["boss22"] = {
 },
 ["boss14"] = {
+["zhuangbei4"] = "|cnIQ4:|Hitem:279041::::::::60:1487:::::::::|h[哨兵的腐化鞋子]|h|r",
+["zhuangbei3"] = "|cnIQ4:|Hitem:279041::::::::60:1487:::::::::|h[哨兵的腐化鞋子]|h|r",
+["level1"] = 60,
+["itemLevel1"] = 65,
+["jine1"] = "70",
 ["maijia1"] = "无害的猫崽 猫崽",
 ["class1"] = "SHAMAN",
-["level1"] = 60,
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798564146,
+["class"] = "MAGE",
+},
+},
 ["color1"] = {
 0,
 0.4392156898975372,
 0.8666666746139526,
 1,
 },
+["zhuangbei2"] = "|cnIQ3:|Hitem:262890::::::::60:1487:::::::::|h[密封的大师级工匠文书]|h|r",
 ["loot2"] = {
 {
 ["player"] = "王大宝一 战",
@@ -1859,8 +1996,17 @@ nil,
 ["count"] = 1,
 },
 },
-["zhuangbei2"] = "|cnIQ3:|Hitem:262890::::::::60:1487:::::::::|h[密封的大师级工匠文书]|h|r",
 ["zhuangbei1"] = "|cnIQ4:|Hitem:279516::::::::60:1487:::::::::|h[蔓生护腿]|h|r",
+["itemLevel2"] = 1,
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798564146,
+["class"] = "MAGE",
+},
+},
+["itemLevel4"] = 70,
 ["loot1"] = {
 {
 ["player"] = "王大宝一 战",
@@ -1869,21 +2015,12 @@ nil,
 ["count"] = 1,
 },
 },
-["itemLevel1"] = 65,
-["jine1"] = "70",
-["itemLevel2"] = 1,
+["itemLevel3"] = 70,
 },
 ["boss10"] = {
-["loot2"] = {
-{
-["time"] = 1798034782,
-["class"] = "WARRIOR",
-["count"] = 1,
-["player"] = "陪太子 读书",
-},
-},
-["zhuangbei1"] = "|cnIQ4:|Hitem:278410::::::::60:1489:::::::::|h[国王狩猎护肩]|h|r",
+["zhuangbei4"] = "|cnIQ4:|Hitem:278390::::::::60:1487:::::::::|h[猎神者之握]|h|r",
 ["zhuangbei2"] = "|cnIQ4:|Hitem:279041::::::::60:1489:::::::::|h[哨兵的腐化鞋子]|h|r",
+["itemLevel4"] = 70,
 ["loot3"] = {
 {
 ["time"] = 1798034782,
@@ -1892,6 +2029,26 @@ nil,
 ["player"] = "陪太子 读书",
 },
 },
+["itemLevel3"] = 70,
+["loot2"] = {
+{
+["time"] = 1798034782,
+["class"] = "WARRIOR",
+["count"] = 1,
+["player"] = "陪太子 读书",
+},
+},
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798564146,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278410::::::::60:1489:::::::::|h[国王狩猎护肩]|h|r",
+["itemLevel2"] = 70,
+["itemLevel1"] = 70,
 ["loot1"] = {
 {
 ["time"] = 1798034782,
@@ -1905,18 +2062,173 @@ nil,
 ["boss21"] = {
 },
 ["boss4"] = {
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798559029,
+["class"] = "MAGE",
+},
+},
+["zhuangbei2"] = "|cnIQ4:|Hitem:278274::::::::60:1487:::::::::|h[乘峰者便鞋]|h|r",
+["itemLevel2"] = 70,
+["itemLevel1"] = 70,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798559029,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278298::::::::60:1487:::::::::|h[苍穹守望者坠饰]|h|r",
 },
 ["boss19"] = {
 },
 ["boss1"] = {
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798557643,
+["class"] = "MAGE",
+},
+},
+["zhuangbei2"] = "|cnIQ4:|Hitem:278203::::::::60:1487:::::::::|h[月织护腿]|h|r",
+["itemLevel2"] = 65,
+["itemLevel1"] = 70,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798557643,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278209::::::::60:1487:::::::::|h[班达拉尔之握]|h|r",
 },
 ["boss6"] = {
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798560985,
+["class"] = "MAGE",
+},
+},
+["zhuangbei2"] = "|cnIQ4:|Hitem:279492::::::::60:1487:::::::::|h[柔雨步甲]|h|r",
+["itemLevel2"] = 68,
+["itemLevel1"] = 70,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798560985,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278228::::::::60:1487:::::::::|h[悔恨长戟]|h|r",
 },
 ["boss13"] = {
+["zhuangbei4"] = "|cnIQ4:|Hitem:279024::::::::60:1487:::::::::|h[守望者的腐化胸甲]|h|r",
+["zhuangbei2"] = "|cnIQ4:|Hitem:280208::::::::60:1487:::::::::|h[废王护腕]|h|r",
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798568813,
+["class"] = "MAGE",
+},
+},
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798568813,
+["class"] = "MAGE",
+},
+},
+["zhuangbei5"] = "|cnIQ4:|Hitem:278487::::::::60:1487:::::::::|h[荒野之神的恩宠]|h|r",
+["zhuangbei1"] = "|cnIQ4:|Hitem:280205::::::::60:1487:::::::::|h[狂野威仪披风]|h|r",
+["zhuangbei3"] = "|cnIQ4:|Hitem:279026::::::::60:1487:::::::::|h[先驱的腐化胸甲]|h|r",
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798568813,
+["class"] = "MAGE",
+},
+},
+["loot5"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798568814,
+["class"] = "MAGE",
+},
+},
+["loot4"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798568814,
+["class"] = "MAGE",
+},
+},
 },
 ["boss3"] = {
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798558520,
+["class"] = "MAGE",
+},
+},
+["zhuangbei2"] = "|cnIQ4:|Hitem:278268::::::::60:1487:::::::::|h[活化花岗岩腰带]|h|r",
+["itemLevel2"] = 68,
+["itemLevel1"] = 68,
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798558520,
+["class"] = "MAGE",
+},
+},
+["zhuangbei1"] = "|cnIQ4:|Hitem:278256::::::::60:1487:::::::::|h[无尽进军腰带]|h|r",
 },
 ["boss7"] = {
+["zhuangbei2"] = "|cnIQ4:|Hitem:278453::::::::60:1487:::::::::|h[低语之链护符]|h|r",
+["loot3"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798561704,
+["class"] = "MAGE",
+},
+},
+["loot2"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798561704,
+["class"] = "MAGE",
+},
+},
+["zhuangbei3"] = "|cnIQ4:|Hitem:279030::::::::60:1487:::::::::|h[先驱的腐化肩铠]|h|r",
+["zhuangbei1"] = "|cnIQ4:|Hitem:279028::::::::60:1487:::::::::|h[守望者的腐化肩铠]|h|r",
+["loot1"] = {
+{
+["count"] = 1,
+["player"] = "我是新手 我来开团",
+["time"] = 1798561704,
+["class"] = "MAGE",
+},
+},
+["itemLevel1"] = 70,
+["itemLevel3"] = 70,
+["itemLevel2"] = 70,
 },
 ["boss15"] = {
 },
@@ -2081,12 +2393,11 @@ nil,
 ["mainIconFrameLevel"] = "HIGH",
 },
 ["BGNext"] = {
-["startingBalanceSequence"] = 0,
+["roleOverviewCharacterOrder"] = {
+},
 ["currentRaid"] = {
 ["purchases"] = {
 },
-},
-["roleOverviewCharacterOrder"] = {
 },
 ["leaderTools"] = {
 ["expenseTemplates"] = {
@@ -2099,164 +2410,107 @@ nil,
 ["trades"] = {
 {
 ["completed"] = true,
-["player"] = "救我 唐天鱼",
-["time"] = 1798169613,
+["player"] = "我是新手 我来开团",
+["time"] = 1798568976,
+["theirGold"] = 0,
+["status"] = "complete",
+["myGold"] = 200,
+["theirItems"] = {
+{
+["itemId"] = 280205,
+["quantity"] = 1,
+},
+},
+["myItems"] = {
+},
+},
+{
+["completed"] = true,
+["player"] = "茉莉 蜜猹",
+["time"] = 1798569351,
 ["theirGold"] = 0,
 ["status"] = "pending",
 ["myGold"] = 0,
 ["theirItems"] = {
 {
-["itemId"] = 8079,
-["quantity"] = 40,
-},
-},
-["myItems"] = {
-},
-},
-{
-["completed"] = true,
-["player"] = "保护 小白",
-["time"] = 1798173379,
-["theirGold"] = 0,
-["status"] = "pending",
-["myGold"] = 0,
-["theirItems"] = {
-{
-["itemId"] = 275985,
-["quantity"] = 1,
-},
-},
-["myItems"] = {
-},
-},
-{
-["completed"] = true,
-["player"] = "保护 小白",
-["time"] = 1798174179,
-["theirGold"] = 0,
-["status"] = "complete",
-["myGold"] = 100,
-["theirItems"] = {
-{
-["itemId"] = 278931,
-["quantity"] = 1,
-},
-},
-["myItems"] = {
-},
-},
-{
-["completed"] = true,
-["player"] = "保护 小白",
-["time"] = 1798174479,
-["theirGold"] = 0,
-["status"] = "complete",
-["myGold"] = 100,
-["theirItems"] = {
-{
-["itemId"] = 279512,
-["quantity"] = 1,
-},
-},
-["myItems"] = {
-},
-},
-{
-["completed"] = true,
-["player"] = "鲨鱼辣椒 小丑",
-["time"] = 1798387086,
-["myItems"] = {
-},
-["status"] = "pending",
-["theirItems"] = {
-{
-["quantity"] = 2,
-["itemId"] = 20725,
-},
-{
-["quantity"] = 2,
 ["itemId"] = 274030,
+["quantity"] = 1,
+},
+{
+["itemId"] = 20725,
+["quantity"] = 1,
 },
 },
-["myGold"] = 100,
-["theirGold"] = 0,
+["myItems"] = {
+},
 },
 {
 ["completed"] = true,
-["player"] = "团子 很暗的团子",
-["time"] = 1798467960,
-["theirGold"] = 85,
+["player"] = "我是新手 我来开团",
+["time"] = 1798569825,
+["theirGold"] = 1500,
 ["status"] = "pending",
 ["myGold"] = 0,
-["myItems"] = {
-},
 ["theirItems"] = {
 },
+["myItems"] = {
 },
 },
-["raidId"] = "BDforever@1798169613",
-["startedAt"] = 1798169613,
+{
+["completed"] = true,
+["player"] = "怀旧奶德 大叔",
+["time"] = 1798569856,
+["theirGold"] = 0,
+["status"] = "pending",
+["myGold"] = 300,
+["theirItems"] = {
+},
+["myItems"] = {
+},
+},
+{
+["completed"] = true,
+["player"] = "砂上 萤火",
+["time"] = 1798569870,
+["theirGold"] = 0,
+["status"] = "pending",
+["myGold"] = 300,
+["theirItems"] = {
+},
+["myItems"] = {
+},
+},
+},
+["raidId"] = "HSforever@1798557195",
+["startedAt"] = 1798557195,
 ["sourceRealm"] = "",
 ["mails"] = {
 },
 ["returns"] = {
 },
-["sourceFb"] = "BDforever",
-["expiresAt"] = 1798774413,
+["sourceFb"] = "HSforever",
+["expiresAt"] = 1799161995,
 },
-["leaderAuctionPricePresets"] = {
-["vanilla"] = {
-["ONYforever"] = {
-["presets"] = {
-["p1"] = {
-["basePrice"] = 100,
-["name"] = "默认方案",
-["itemPrices"] = {
-},
+["startingBalanceSequence"] = 0,
+["billResetGeneration"] = 0,
+["schemaVersion"] = 1,
+["settings"] = {
+["forever_defaults_v1"] = true,
+["forever_presets_v1"] = true,
+["features"] = {
 },
 },
-["activePresetId"] = "p1",
-},
-["UBRSforever"] = {
-["presets"] = {
-["p1"] = {
-["basePrice"] = 100,
-["name"] = "默认方案",
-["itemPrices"] = {
-},
-},
-},
-["activePresetId"] = "p1",
-},
-["BDforever"] = {
-["presets"] = {
-["p1"] = {
-["basePrice"] = 100,
-["name"] = "默认方案",
-["itemPrices"] = {
-},
-},
-},
-["activePresetId"] = "p1",
-},
-["HSforever"] = {
-["presets"] = {
-["p1"] = {
-["basePrice"] = 100,
-["name"] = "默认方案",
-["itemPrices"] = {
-},
-},
-},
-["activePresetId"] = "p1",
-},
-},
+["personalAuctionExpectations"] = {
 },
 ["ownCharacters"] = {
 ["forever"] = {
 [0] = {
 ["仓库 李家沱"] = {
-["money"] = 84445,
+["currencies"] = {
+["undermineReal"] = 0,
+["honorPoints"] = 0,
+["merchantsFavor"] = 0,
+},
 ["activityStates"] = {
 ["bootyBayWeekly"] = {
 ["status"] = "incomplete",
@@ -2267,11 +2521,7 @@ nil,
 ["raidStates"] = {
 },
 ["restXpResting"] = true,
-["currencies"] = {
-["undermineReal"] = 0,
-["honorPoints"] = 0,
-["merchantsFavor"] = 0,
-},
+["realmId"] = 0,
 ["class"] = "WARRIOR",
 ["itemLevel"] = 0,
 ["secondarySkills"] = {
@@ -2366,30 +2616,33 @@ nil,
 ["faction"] = "Horde",
 ["updatedAt"] = 1798277169,
 ["restXpPercent"] = 150,
-["realmId"] = 0,
+["money"] = 84445,
 },
 ["巴菲特 李家沱"] = {
 ["activityStates"] = {
 ["bootyBayWeekly"] = {
 ["status"] = "completed",
 ["resetsAt"] = 1798671599,
-["observedAt"] = 1798467984,
+["observedAt"] = 1798599200,
 },
 },
 ["realmId"] = 0,
 ["class"] = "PRIEST",
 ["professionCooldowns"] = {
+["transmute"] = {
+["endsAt"] = 1798637258.238,
+},
 ["ironToGold"] = {
 ["ready"] = true,
 },
 ["mooncloth"] = {
-["endsAt"] = 1798712687.129,
+["endsAt"] = 1798712687.84,
 },
-["transmute"] = {
-["endsAt"] = 1798637257.491,
+["diligentStudy"] = {
+["ready"] = true,
 },
 },
-["restXpObservedAt"] = 1798467984,
+["restXpObservedAt"] = 1798599322,
 ["restXpPercent"] = 0,
 ["raidStates"] = {
 ["ONYforever"] = {
@@ -2397,8 +2650,8 @@ nil,
 ["resetsAt"] = 1798671600,
 ["total"] = 1,
 ["completedParts"] = 1,
-["difficulty"] = 9,
 ["progress"] = 1,
+["difficulty"] = 9,
 ["totalParts"] = 1,
 },
 ["BDforever"] = {
@@ -2406,196 +2659,205 @@ nil,
 ["resetsAt"] = 1798671600,
 ["total"] = 8,
 ["completedParts"] = 1,
-["difficulty"] = 243,
 ["progress"] = 8,
+["difficulty"] = 243,
+["totalParts"] = 1,
+},
+["HSforever"] = {
+["completed"] = true,
+["resetsAt"] = 1798671600,
+["total"] = 13,
+["completedParts"] = 1,
+["progress"] = 13,
+["difficulty"] = 242,
 ["totalParts"] = 1,
 },
 },
 ["restXpResting"] = true,
-["money"] = 6718996,
-["level"] = 60,
+["money"] = 3639674,
+["updatedAt"] = 1798600101,
+["currencies"] = {
+["undermineReal"] = 32,
+["honorPoints"] = 14,
+["merchantsFavor"] = 0,
+},
 ["equipment"] = {
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:18727::::::::60:1487::1::1:28:5251:::::|h[血红毡帽]|h|r",
-["quality"] = 3,
+["itemId"] = 18727,
 ["itemLevel"] = 59,
 ["icon"] = 133153,
-["itemId"] = 18727,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:13960::::::::60:1487::1::1:28:5248:::::|h[恶魔之心]|h|r",
-["quality"] = 3,
+["itemId"] = 13960,
 ["itemLevel"] = 61,
 ["icon"] = 134335,
-["itemId"] = 13960,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:16689::::::::60:1487::1:::::::|h[博学者衬肩]|h|r",
-["quality"] = 3,
+["itemId"] = 16689,
 ["itemLevel"] = 60,
 ["icon"] = 135054,
-["itemId"] = 16689,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ1:|Hitem:53::::::::60:1487::75:::::::|h[见习牧师衬衣]|h|r",
-["quality"] = 1,
+["itemId"] = 53,
 ["itemLevel"] = 1,
 ["icon"] = 135005,
-["itemId"] = 53,
+["quality"] = 1,
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ2:|Hitem:15824::::::::60:1487::11:::::::|h[阿斯托里长袍]|h|r",
-["quality"] = 2,
-["itemLevel"] = 59,
-["icon"] = 132648,
-["itemId"] = 15824,
+["link"] = "|cnIQ4:|Hitem:14154:8492:::::::60:1487::::::::Player-6749-17BD3A3C:|h[信念外衣]|h|r",
+["itemId"] = 14154,
+["itemLevel"] = 62,
+["icon"] = 132672,
+["quality"] = 4,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:18740::::::::60:1487::1::1:28:5251:::::|h[图萨丁腰带]|h|r",
-["quality"] = 3,
+["itemId"] = 18740,
 ["itemLevel"] = 61,
 ["icon"] = 132502,
-["itemId"] = 18740,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ3:|Hitem:16694::::::::60:1487::1:::::::|h[虔诚长裙]|h|r",
-["quality"] = 3,
+["link"] = "|cnIQ3:|Hitem:16694:8492:::::::60:1487::1:::::::|h[虔诚长裙]|h|r",
+["itemId"] = 16694,
 ["itemLevel"] = 61,
 ["icon"] = 134588,
-["itemId"] = 16694,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ3:|Hitem:16691::::::::60:1487::1:::::::|h[虔诚软鞋]|h|r",
-["quality"] = 3,
+["link"] = "|cnIQ3:|Hitem:16691:8492:::::::60:1487::1:::::::|h[虔诚软鞋]|h|r",
+["itemId"] = 16691,
 ["itemLevel"] = 59,
 ["icon"] = 132539,
-["itemId"] = 16691,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ4:|Hitem:279511::::::::60:1487:::::::::|h[根丝护腕]|h|r",
-["quality"] = 4,
+["itemId"] = 279511,
 ["itemLevel"] = 65,
 ["icon"] = 132612,
-["itemId"] = 279511,
+["quality"] = 4,
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ3:|Hitem:16692::::::::60:1487::1::1:28:5251:::::|h[虔诚护手]|h|r",
-["quality"] = 3,
+["link"] = "|cnIQ3:|Hitem:16692:8492:::::::60:1487::1::1:28:5251:::::|h[虔诚护手]|h|r",
+["itemId"] = 16692,
 ["itemLevel"] = 59,
 ["icon"] = 132948,
-["itemId"] = 16692,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:16058::::::::60:1487::11:::::::|h[弗丁徽记之戒]|h|r",
-["quality"] = 3,
+["itemId"] = 16058,
 ["itemLevel"] = 63,
 ["icon"] = 133361,
-["itemId"] = 16058,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:12545::::::::60:1487::11:::::::|h[奥格瑞玛之眼]|h|r",
-["quality"] = 3,
+["itemId"] = 12545,
 ["itemLevel"] = 60,
 ["icon"] = 133347,
-["itemId"] = 12545,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:11832::::::::60:1487::1::1:28:5238:::::|h[博学坠饰]|h|r",
-["quality"] = 3,
+["itemId"] = 11832,
 ["itemLevel"] = 58,
 ["icon"] = 133282,
-["itemId"] = 11832,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:272439::::::::60:1487::14:::::::|h[宁静领域]|h|r",
-["quality"] = 3,
+["itemId"] = 272439,
 ["itemLevel"] = 65,
 ["icon"] = 465877,
-["itemId"] = 272439,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ3:|Hitem:12608::::::::60:1487::1::1:28:5239:::::|h[屠夫披风]|h|r",
-["quality"] = 3,
-["itemLevel"] = 58,
-["icon"] = 133770,
-["itemId"] = 12608,
+["link"] = "|cnIQ4:|Hitem:280205::::::::60:1487:::::::::|h[狂野威仪披风]|h|r",
+["itemId"] = 280205,
+["itemLevel"] = 72,
+["icon"] = 133755,
+["quality"] = 4,
 },
 {
 ["count"] = 1,
-["link"] = "|cnIQ3:|Hitem:13360::::::::60:1487::1:::::::|h[精灵法师的礼物]|h|r",
-["quality"] = 3,
+["link"] = "|cnIQ3:|Hitem:13360:8216:::::::60:1487::1:::::::|h[精灵法师的礼物]|h|r",
+["itemId"] = 13360,
 ["itemLevel"] = 63,
 ["icon"] = 135651,
-["itemId"] = 13360,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:15805::::::::60:1487::11:::::::|h[波尼的玫瑰]|h|r",
-["quality"] = 3,
+["itemId"] = 15805,
 ["itemLevel"] = 61,
 ["icon"] = 133941,
-["itemId"] = 15805,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
 ["link"] = "|cnIQ3:|Hitem:22254::::::::60:1487::1:::::::|h[永恒光明魔杖]|h|r",
-["quality"] = 3,
+["itemId"] = 22254,
 ["itemLevel"] = 57,
 ["icon"] = 135464,
-["itemId"] = 22254,
+["quality"] = 3,
 },
 {
 ["empty"] = true,
 },
 },
-["items"] = {
-},
 ["player"] = "巴菲特 李家沱",
-["itemLevel"] = 60.75,
-["faction"] = "Horde",
-["professions"] = {
-{
-["maxSkill"] = 300,
-["name"] = "炼金术",
-["icon"] = 136240,
-["skillLineId"] = 171,
-["skill"] = 300,
-},
-{
-["maxSkill"] = 300,
-["name"] = "裁缝",
-["icon"] = 136249,
-["skillLineId"] = 197,
-["skill"] = 234,
-},
-},
 ["secondarySkills"] = {
 ["cooking"] = {
 ["skill"] = 1,
 ["maxSkill"] = 75,
 },
 },
-["currencies"] = {
-["undermineReal"] = 32,
-["honorPoints"] = 14,
-["merchantsFavor"] = 0,
+["faction"] = "Horde",
+["professions"] = {
+{
+["maxSkill"] = 300,
+["name"] = "炼金术",
+["skill"] = 300,
+["icon"] = 136240,
+["skillLineId"] = 171,
 },
-["updatedAt"] = 1798468091,
+{
+["maxSkill"] = 300,
+["name"] = "裁缝",
+["skill"] = 296,
+["icon"] = 136249,
+["skillLineId"] = 197,
+},
+},
+["itemLevel"] = 61.8125,
+["items"] = {
+},
+["level"] = 60,
 },
 ["重庆 智能体"] = {
 ["activityStates"] = {
@@ -2791,16 +3053,16 @@ nil,
 {
 ["maxSkill"] = 75,
 ["name"] = "制皮",
-["icon"] = 136247,
 ["skillLineId"] = 165,
 ["skill"] = 23,
+["icon"] = 136247,
 },
 {
 ["maxSkill"] = 300,
 ["name"] = "裁缝",
-["icon"] = 136249,
 ["skillLineId"] = 197,
 ["skill"] = 230,
+["icon"] = 136249,
 },
 },
 ["itemLevel"] = 62.0625,
@@ -2812,7 +3074,7 @@ nil,
 ["bootyBayWeekly"] = {
 ["status"] = "incomplete",
 ["resetsAt"] = 1798671599,
-["observedAt"] = 1798476844,
+["observedAt"] = 1798620884,
 },
 },
 ["realmId"] = 0,
@@ -2823,11 +3085,11 @@ nil,
 ["maxSkill"] = 75,
 },
 },
-["restXpObservedAt"] = 1798476874,
-["restXpPercent"] = 0.07692307692307693,
+["restXpObservedAt"] = 1798620771,
+["restXpPercent"] = 0,
 ["raidStates"] = {
 },
-["restXpResting"] = true,
+["restXpResting"] = false,
 ["currencies"] = {
 ["undermineReal"] = 0,
 ["honorPoints"] = 0,
@@ -2835,12 +3097,17 @@ nil,
 },
 ["equipment"] = {
 {
-["empty"] = true,
+["count"] = 1,
+["itemLevel"] = 33,
+["link"] = "|cnIQ2:|Hitem:7420::::::::30:1491::1:1:12755::::::|h[骑士之重装步兵头盔]|h|r",
+["itemId"] = 7420,
+["icon"] = 132767,
+["quality"] = 2,
 },
 {
 ["count"] = 1,
 ["itemLevel"] = 20,
-["link"] = "|cnIQ2:|Hitem:281265::::::::26:1491::11:::::::|h[守路者的信心]|h|r",
+["link"] = "|cnIQ2:|Hitem:281265::::::::30:1491::11:::::::|h[守路者的信心]|h|r",
 ["itemId"] = 281265,
 ["icon"] = 133288,
 ["quality"] = 2,
@@ -2848,7 +3115,7 @@ nil,
 {
 ["count"] = 1,
 ["itemLevel"] = 27,
-["link"] = "|cnIQ2:|Hitem:270024::::::::26:1491::11:::::::|h[古铜护肩]|h|r",
+["link"] = "|cnIQ2:|Hitem:270024::::::::30:1491::11:::::::|h[古铜护肩]|h|r",
 ["itemId"] = 270024,
 ["icon"] = 135058,
 ["quality"] = 2,
@@ -2856,7 +3123,7 @@ nil,
 {
 ["count"] = 1,
 ["itemLevel"] = 14,
-["link"] = "|cnIQ1:|Hitem:5107::::::::26:1491:::::::::|h[水手衬衣]|h|r",
+["link"] = "|cnIQ1:|Hitem:5107::::::::30:1491:::::::::|h[水手衬衣]|h|r",
 ["itemId"] = 5107,
 ["icon"] = 135016,
 ["quality"] = 1,
@@ -2864,69 +3131,74 @@ nil,
 {
 ["count"] = 1,
 ["itemLevel"] = 27,
-["link"] = "|cnIQ3:|Hitem:6642::::::::26:1491::1::1:28:5249:::::|h[幻影之甲]|h|r",
+["link"] = "|cnIQ3:|Hitem:6642::::::::30:1491::1::1:28:5249:::::|h[幻影之甲]|h|r",
 ["itemId"] = 6642,
 ["icon"] = 132627,
 ["quality"] = 3,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 17,
-["link"] = "|cnIQ2:|Hitem:14725::::::::26:1491::1::1:28:5254:::::|h[战痕腰带]|h|r",
-["itemId"] = 14725,
-["icon"] = 132514,
-["quality"] = 2,
+["itemLevel"] = 30,
+["link"] = "|cnIQ3:|Hitem:273846::::::::30:1491::1::1:28:5237:::::|h[暮光领主腰带]|h|r",
+["itemId"] = 273846,
+["icon"] = 132516,
+["quality"] = 3,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 18,
-["link"] = "|cnIQ2:|Hitem:15451::::::::26:1491::11:::::::|h[石像鬼护腿]|h|r",
-["itemId"] = 15451,
+["itemLevel"] = 33,
+["link"] = "|cnIQ2:|Hitem:15541::::::::30:1491::1:1:12753:1:28:5246:::::|h[勇士之邪恶链甲护腿]|h|r",
+["itemId"] = 15541,
 ["icon"] = 134583,
 ["quality"] = 2,
 },
 {
 ["count"] = 1,
 ["itemLevel"] = 23,
-["link"] = "|cnIQ3:|Hitem:6459::::::::26:1491::1::1:28:5254:::::|h[野蛮锁靴]|h|r",
+["link"] = "|cnIQ3:|Hitem:6459::::::::30:1491::1::1:28:5254:::::|h[野蛮锁靴]|h|r",
 ["itemId"] = 6459,
 ["icon"] = 132535,
 ["quality"] = 3,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 10,
-["link"] = "|cnIQ2:|Hitem:281272::::::::26:1491::11:::::::|h[布罗格的友谊手镯]|h|r",
-["itemId"] = 281272,
-["icon"] = 132602,
+["itemLevel"] = 33,
+["link"] = "|cnIQ2:|Hitem:3835::::::::30:1491::::::::Player-6749-000B1F37:|h[绿铁护腕]|h|r",
+["itemId"] = 3835,
+["icon"] = 132605,
 ["quality"] = 2,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 24,
-["link"] = "|cnIQ2:|Hitem:2230::::::::26:1491::11:::::::|h[野猪手套]|h|r",
-["itemId"] = 2230,
-["icon"] = 132939,
+["itemLevel"] = 33,
+["link"] = "|cnIQ2:|Hitem:7421::::::::30:1491::1:1:12752::::::|h[野兽之重装步兵护手]|h|r",
+["itemId"] = 7421,
+["icon"] = 132945,
 ["quality"] = 2,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 23,
-["link"] = "|cnIQ2:|Hitem:17692::::::::26:1491::11:::::::|h[犄角戒指]|h|r",
-["itemId"] = 17692,
+["itemLevel"] = 28,
+["link"] = "|cnIQ2:|Hitem:17694::::::::30:1491::11:::::::|h[巨拳指环]|h|r",
+["itemId"] = 17694,
 ["icon"] = 133344,
 ["quality"] = 2,
 },
 {
 ["count"] = 1,
 ["itemLevel"] = 29,
-["link"] = "|cnIQ3:|Hitem:6414::::::::26:1491::11:::::::|h[希尔瓦娜斯的图章]|h|r",
+["link"] = "|cnIQ3:|Hitem:6414::::::::30:1491::11:::::::|h[希尔瓦娜斯的图章]|h|r",
 ["itemId"] = 6414,
 ["icon"] = 133357,
 ["quality"] = 3,
 },
 {
-["empty"] = true,
+["count"] = 1,
+["itemLevel"] = 30,
+["link"] = "|cnIQ2:|Hitem:276895::::::::30:1491::11:::::::|h[变形之茧]|h|r",
+["itemId"] = 276895,
+["icon"] = 237431,
+["quality"] = 2,
 },
 {
 ["empty"] = true,
@@ -2934,33 +3206,33 @@ nil,
 {
 ["count"] = 1,
 ["itemLevel"] = 22,
-["link"] = "|cnIQ3:|Hitem:6629::::::::26:1491::1::1:28:5254:::::|h[蜘蛛斗篷]|h|r",
+["link"] = "|cnIQ3:|Hitem:6629::::::::30:1491::1::1:28:5254:::::|h[蜘蛛斗篷]|h|r",
 ["itemId"] = 6629,
 ["icon"] = 133769,
 ["quality"] = 3,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 25,
-["link"] = "|cnIQ3:|Hitem:1292::::::::26:1491::1::1:28:5249:::::|h[屠夫的切肉刀]|h|r",
-["itemId"] = 1292,
-["icon"] = 132417,
+["itemLevel"] = 32,
+["link"] = "|cnIQ3:|Hitem:16886::::::::30:1491::11:::::::|h[逃犯弯刀]|h|r",
+["itemId"] = 16886,
+["icon"] = 135343,
 ["quality"] = 3,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 21,
-["link"] = "|cnIQ3:|Hitem:6447::::::::26:1491::1::1:28:5254:::::|h[破旧的龟壳盾牌]|h|r",
-["itemId"] = 6447,
-["icon"] = 134967,
+["itemLevel"] = 31,
+["link"] = "|cnIQ3:|Hitem:7787::::::::30:1491::1::1:28:5247:::::|h[光辉盾牌]|h|r",
+["itemId"] = 7787,
+["icon"] = 134948,
 ["quality"] = 3,
 },
 {
 ["count"] = 1,
-["itemLevel"] = 20,
-["link"] = "|cnIQ2:|Hitem:5309::::::::26:1491::11:::::::|h[海盗步枪]|h|r",
-["itemId"] = 5309,
-["icon"] = 135613,
+["itemLevel"] = 23,
+["link"] = "|cnIQ2:|Hitem:287064::::::::30:1491::11:::::::|h[扑兽者的飞刀]|h|r",
+["itemId"] = 287064,
+["icon"] = 135646,
 ["quality"] = 2,
 },
 {
@@ -2968,7 +3240,7 @@ nil,
 },
 },
 ["player"] = "三角碑 李家沱",
-["updatedAt"] = 1798476879,
+["updatedAt"] = 1798620903,
 ["faction"] = "Horde",
 ["professions"] = {
 {
@@ -2979,41 +3251,61 @@ nil,
 ["skill"] = 3,
 },
 },
-["itemLevel"] = 17.875,
-["money"] = 82527,
-["level"] = 26,
+["itemLevel"] = 26.9375,
+["money"] = 133944,
+["level"] = 30,
 },
 },
 },
 },
-["schemaVersion"] = 1,
-["settings"] = {
-["forever_defaults_v1"] = true,
-["forever_presets_v1"] = true,
-["features"] = {
+["leaderAuctionPricePresets"] = {
+["vanilla"] = {
+["ONYforever"] = {
+["presets"] = {
+["p1"] = {
+["basePrice"] = 100,
+["name"] = "默认方案",
+["itemPrices"] = {
 },
 },
-["personalAuctionExpectations"] = {
 },
-["billResetActivity"] = {
-["at"] = 1797905297,
-["scopes"] = {
-["3052:243"] = {
-["lockout"] = 29606808,
-["answered"] = true,
+["activePresetId"] = "p1",
 },
-["2981:242"] = {
-["lockout"] = 28789370,
-["answered"] = true,
-},
-["249:9"] = {
-["lockout"] = 29430789,
-["answered"] = true,
+["UBRSforever"] = {
+["presets"] = {
+["p1"] = {
+["basePrice"] = 100,
+["name"] = "默认方案",
+["itemPrices"] = {
 },
 },
-["generation"] = 0,
 },
-["billResetGeneration"] = 0,
+["activePresetId"] = "p1",
+},
+["BDforever"] = {
+["presets"] = {
+["p1"] = {
+["basePrice"] = 100,
+["name"] = "默认方案",
+["itemPrices"] = {
+},
+},
+},
+["activePresetId"] = "p1",
+},
+["HSforever"] = {
+["presets"] = {
+["p1"] = {
+["basePrice"] = 100,
+["name"] = "默认方案",
+["itemPrices"] = {
+},
+},
+},
+["activePresetId"] = "p1",
+},
+},
+},
 ["wishlist"] = {
 },
 ["equipmentFilters"] = {
@@ -3603,7 +3895,6 @@ true,
 ["三角碑 李家沱"] = 0,
 },
 },
-["font"] = "ARKai_T.ttf",
 ["Auction"] = {
 ["money"] = 100,
 ["duration"] = 40,
@@ -3616,7 +3907,23 @@ true,
 },
 ["aotoSendLate"] = 3,
 },
-["migrated_dropIdentityFields"] = true,
+["font"] = "ARKai_T.ttf",
+["clearBiaoGeMoney"] = {
+["ONYforever"] = {
+["name"] = "巴菲特 李家沱",
+["money"] = 257,
+["realmID"] = 0,
+["FB"] = "ONYforever",
+["time"] = 1797607229,
+},
+["UBRSforever"] = {
+["name"] = "重庆 智能体",
+["money"] = 399,
+["realmID"] = 0,
+["FB"] = "UBRSforever",
+["time"] = 1797520816,
+},
+},
 ["playerInfo"] = {
 [0] = {
 ["仓库 李家沱"] = {
@@ -3648,28 +3955,12 @@ true,
 ["talent"] = 1,
 ["iLevel"] = 0,
 ["class"] = "WARRIOR",
-["level"] = 26,
+["level"] = 30,
 ["raceID"] = 8,
 },
 },
 },
 ["lastFrame"] = "FB",
-["clearBiaoGeMoney"] = {
-["ONYforever"] = {
-["name"] = "巴菲特 李家沱",
-["money"] = 257,
-["realmID"] = 0,
-["FB"] = "ONYforever",
-["time"] = 1797607229,
-},
-["UBRSforever"] = {
-["name"] = "重庆 智能体",
-["money"] = 399,
-["realmID"] = 0,
-["FB"] = "UBRSforever",
-["time"] = 1797520816,
-},
-},
 ["BDforever"] = {
 ["boss8"] = {
 ["zhuangbei1"] = "|cnIQ4:|Hitem:279503::::::::60:1487::::1:28:181:::::|h[铁鸦之爪]|h|r",
@@ -3779,11 +4070,18 @@ true,
 },
 },
 ["zhuangbei7"] = "|cnIQ3:|Hitem:275985::::::::60:1489:::::::::|h[无暇的猫头鹰雕像]|h|r",
-["zhuangbei9"] = "|cnIQ3:|Hitem:275985::::::::60:1489:::::::::|h[无暇的猫头鹰雕像]|h|r",
+["zhuangbei14"] = "|cnIQ3:|Hitem:277179::::::::60:1489:::::::::|h[腐化的阿梅斯拉克斯碎片]|h|r",
 ["itemLevel12"] = 60,
 ["itemLevel14"] = 1,
 ["jine11"] = "100",
-["zhuangbei14"] = "|cnIQ3:|Hitem:277179::::::::60:1489:::::::::|h[腐化的阿梅斯拉克斯碎片]|h|r",
+["loot12"] = {
+{
+["count"] = 1,
+["player"] = "保护 小白",
+["time"] = 1798170728,
+["class"] = "SHAMAN",
+},
+},
 ["itemLevel9"] = 60,
 ["loot13"] = {
 {
@@ -3836,14 +4134,7 @@ true,
 ["count"] = 1,
 },
 },
-["loot12"] = {
-{
-["count"] = 1,
-["player"] = "保护 小白",
-["time"] = 1798170728,
-["class"] = "SHAMAN",
-},
-},
+["zhuangbei9"] = "|cnIQ3:|Hitem:275985::::::::60:1489:::::::::|h[无暇的猫头鹰雕像]|h|r",
 ["loot8"] = {
 {
 ["count"] = 1,
@@ -4404,15 +4695,15 @@ true,
 },
 ["boss18"] = {
 },
-["boss19"] = {
+["boss21"] = {
 },
 ["boss22"] = {
 },
 ["boss14"] = {
 },
-["boss21"] = {
-},
 ["boss10"] = {
+},
+["boss19"] = {
 },
 ["boss4"] = {
 ["loot2"] = {
@@ -4561,4 +4852,5 @@ true,
 ["itemLevel2"] = 65,
 },
 },
+["migrated_dropIdentityFields"] = true,
 }

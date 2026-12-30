@@ -18,12 +18,13 @@ RurutiaSuiteDB = {
 ["char"] = {
 ["三角碑 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 34840,
-["lastXPMax"] = 36400,
-["levelPlayed"] = 3323,
-["startTime"] = 1798476840,
-["totalPlayed"] = 67201,
-["playedAt"] = 1798476870,
+["lastXP"] = 40901,
+["gainedXP"] = 13076,
+["levelPlayed"] = 4397,
+["playedAt"] = 1798619751,
+["lastXPMax"] = 47400,
+["totalPlayed"] = 92943,
+["startTime"] = 1798618110,
 },
 },
 ["露露缇娅 - 嗷呜"] = {
@@ -155,15 +156,6 @@ RurutiaSuiteDB = {
 },
 },
 },
-["CombatLog"] = {
-["profiles"] = {
-["Default"] = {
-["trAuto"] = true,
-["logAuto"] = false,
-["logRaid"] = true,
-},
-},
-},
 ["ExtraTools"] = {
 ["profiles"] = {
 ["Default"] = {
@@ -193,6 +185,15 @@ RurutiaSuiteDB = {
 ["centerHorizontal"] = false,
 ["y"] = 277.65966796875,
 ["x"] = 497.9889221191406,
+},
+},
+},
+["CombatLog"] = {
+["profiles"] = {
+["Default"] = {
+["trAuto"] = true,
+["logAuto"] = false,
+["logRaid"] = true,
 },
 },
 },

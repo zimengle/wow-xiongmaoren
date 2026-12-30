@@ -2,7 +2,14 @@ Version: 1
 Frame: DcrMUFsContainer
 FrameLevel: 1
 Anchor: CENTER
-X: -340
-Y: 114
+X: -441
+Y: 123
 W: 20
 H: 20
+Frame: DungeonsForever_MainFrame
+FrameLevel: 1
+Anchor: BOTTOM
+X: -200
+Y: 93
+W: 1000
+H: 708

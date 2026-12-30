@@ -10,7 +10,7 @@ DungeonsForeverClassDB = {
 ["cls"] = "SHAMAN",
 },
 ["legacy"] = {
-["preset"] = 1,
+["preset"] = 2,
 },
 ["talentSim"] = {
 ["cur"] = 2,

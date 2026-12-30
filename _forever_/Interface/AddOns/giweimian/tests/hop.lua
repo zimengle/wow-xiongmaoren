@@ -123,13 +123,13 @@ gi.Layer.cur = {map=map,z=20,conf=2,npcs={}}
 player = "Help"
 gi.Layer.handlers.R(request, "Test", "whisper", "Test-Realm")
 assert(gi.LayerHop.popups[request.n])
-advance(8)
+advance(3)
 assert(invited == "Test-Realm" and h.pending)
 player, gi.db.layer.on = "Test", false
 local claim = gi.Layer.Encode("C", {n=request.n, h="Help"})
 ly.Handle(claim, "Help Family-Realm", "whisper")
 assert(h.ctx.a["Help Family"])
-advance(3)
+advance(1)
 assert(h.pending and not h.Request())
 ly.OnInvite("Help Family")
 assert(h.ctx.miss and not ly.lastAccept)
@@ -144,13 +144,13 @@ SendAddonMessage = function(...)
     return send(...)
 end
 assert(h.Request() and not h.pending.sent)
-advance(7)
+advance(1)
 assert(h.pending.sent and attempts == 2 and sends[1].dist == "CHANNEL")
 peer("Late")
 advance(1)
 assert(h.pending and h.WaitingFor(h.pending) == "Late" and sends[2].dist == "WHISPER")
 assert(ly.Decode(sends[2].msg).n == ly.Decode(sends[1].msg).n)
-advance(22)
+advance(3)
 assert(not h.pending and #sends == 2)
 reset()
 attempts = 0
@@ -220,7 +220,7 @@ for _, out in ipairs(sends) do
     asked[req.to]=true
 end
 assert(asked.A and asked.B and asked.C and #h.round.ns==1)
-advance(29)
+advance(4)
 assert(h.pending and not h.Request())
 advance(1)
 after=ns.LayerStats.Sum()
@@ -236,10 +236,10 @@ assert(h.Request() and #sends==4 and sends[1].dist=="CHANNEL")
 for i=2,4 do
     assert(sends[i].dist=="WHISPER" and ly.Decode(sends[i].msg).n==ly.Decode(sends[1].msg).n)
 end
-advance(5)
+advance(4)
 assert(#sends==4 and #h.pending.names==3 and #h.round.ns==1)
 assert(not h.Supplement(h.pending))
-advance(25)
+advance(1)
 assert(not h.pending and #sends==4)
 print("same-tick broadcast and three direct requests share one deadline OK")
 
@@ -254,7 +254,7 @@ end
 assert(h.Request() and #sends==1 and retries==1)
 assert(h.AskLeft("Retry")==0 and h.AskLeft("Claim")>0)
 ly.Handle("C|n="..h.pending.n.."|h=Claim", "Claim-Realm", "whisper")
-advance(8)
+advance(4)
 assert(retries==1 and h.pending.claimed=="Claim")
 SendAddonMessage=send
 print("per-recipient retry and stop on claim OK")
@@ -286,14 +286,14 @@ assert(h.AskChain(card.list,card.far,card.key) and #sends==4)
 h.pending.cardKey=card.key
 assert(not h.Supplement(h.pending))
 assert(not ns.LayerPub.CardState(card,"pending"))
-advance(30)
+advance(5)
 assert(not h.pending and #sends==4)
 reset()
 assert(h.Request() and #sends==1)
-advance(2)
+advance(1)
 for i=1,4 do peer("Quick"..i) end
 ly.OnInvite("Quick2")
-advance(8)
+advance(3)
 assert(h.pending and #sends==1 and h.WaitingFor(h.pending)=="Quick2")
 print("immediate card action and early real invitation suppress automatic supplement OK")
 
@@ -313,7 +313,7 @@ assert(h.Request() and #sends==5 and sends[1].dist=="GUILD" and sends[2].dist=="
 assert(sends[1].msg==sends[2].msg)
 ly.Handle("C|h=Leader|n="..h.pending.n, "Leader", "pub")
 assert(h.pending.helper=="Leader")
-advance(12)
+advance(4)
 ly.OnInvite("Leader")
 inGroup=true
 ly._ev:OnEvent("GROUP_ROSTER_UPDATE")
