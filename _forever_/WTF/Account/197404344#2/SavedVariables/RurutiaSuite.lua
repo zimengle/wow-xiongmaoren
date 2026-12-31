@@ -55,8 +55,8 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["iconHeight"] = 30,
-["menuDirection"] = "AUTO",
+["spacing"] = 1,
+["slot"] = "LAST",
 ["order"] = {
 1494,
 19883,
@@ -74,11 +74,11 @@ RurutiaSuiteDB = {
 ["y"] = -350,
 ["x"] = 0,
 ["alignment"] = "CENTER",
-["spacing"] = 1,
+["iconHeight"] = 30,
 ["iconWidth"] = 30,
 ["perLine"] = 9,
 ["useAspectStyle"] = true,
-["slot"] = "LAST",
+["menuDirection"] = "AUTO",
 },
 },
 },
@@ -91,6 +91,13 @@ RurutiaSuiteDB = {
 },
 },
 ["CVarSettings"] = {
+["global"] = {
+["friendlyPlayerNameSnapshots"] = {
+["classic-infinite"] = {
+["UnitNameFriendlyPlayerName"] = "1",
+},
+},
+},
 ["profiles"] = {
 ["Default"] = {
 ["nameOnlyNameFontSize"] = 18,
@@ -107,12 +114,12 @@ RurutiaSuiteDB = {
 },
 },
 },
-["CombatLog"] = {
+["CombatReminder"] = {
 ["profiles"] = {
 ["Default"] = {
-["trAuto"] = true,
-["logAuto"] = false,
-["logRaid"] = true,
+["timer"] = {
+["positionVersion"] = 2,
+},
 },
 },
 },
@@ -121,11 +128,11 @@ RurutiaSuiteDB = {
 ["仓库 - 存放"] = {
 ["session"] = {
 ["lastXP"] = 55,
-["startTime"] = 1796563261,
-["playedAt"] = 1796564261,
 ["lastXPMax"] = 400,
-["totalPlayed"] = 2565,
 ["levelPlayed"] = 2565,
+["startTime"] = 1796563261,
+["totalPlayed"] = 2565,
+["playedAt"] = 1796564261,
 },
 },
 ["露露缇娅 - 嗷呜"] = {
@@ -165,10 +172,12 @@ RurutiaSuiteDB = {
 },
 ["三角碑 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 43596,
-["gainedXP"] = 2695,
-["startTime"] = 1798623160,
-["lastXPMax"] = 47400,
+["lastXP"] = 39998,
+["gainedXP"] = 52053,
+["playedAt"] = 1798644360,
+["lastXPMax"] = 58600,
+["totalPlayed"] = 107619,
+["startTime"] = 1798642665,
 },
 },
 },
@@ -192,12 +201,12 @@ RurutiaSuiteDB = {
 },
 },
 },
-["CombatReminder"] = {
+["CombatLog"] = {
 ["profiles"] = {
 ["Default"] = {
-["timer"] = {
-["positionVersion"] = 2,
-},
+["trAuto"] = true,
+["logAuto"] = false,
+["logRaid"] = true,
 },
 },
 },

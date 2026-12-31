@@ -202,15 +202,13 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Shazzrah"] = {
+["Ragnaros-Classic"] = {
 {
 ["Enabled"] = true,
-["PrivateAuraSound19714SWSound"] = 1,
-["PrivateAuraSound19714"] = true,
 ["AutoRelease"] = false,
 },
 },
-["Ragnaros-Classic"] = {
+["Chromaggus"] = {
 {
 ["Enabled"] = true,
 ["AutoRelease"] = false,
@@ -228,13 +226,11 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Majordomo"] = {
+["Shazzrah"] = {
 {
 ["Enabled"] = true,
-["PrivateAuraSound21075"] = true,
-["PrivateAuraSound20619SWSound"] = 1,
-["PrivateAuraSound21075SWSound"] = 1,
-["PrivateAuraSound20619"] = false,
+["PrivateAuraSound19714SWSound"] = 1,
+["PrivateAuraSound19714"] = true,
 ["AutoRelease"] = false,
 },
 },
@@ -262,11 +258,17 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
+["AQ40Trash"] = {
+{
+["Enabled"] = true,
+["AutoRelease"] = false,
+},
+},
 ["Geddon"] = {
 {
 ["PrivateAuraSound20475"] = true,
-["Enabled"] = true,
 ["PrivateAuraSound19695"] = true,
+["Enabled"] = true,
 ["PrivateAuraSound19659SWSound"] = 1,
 ["PrivateAuraSound20475SWSound"] = 1,
 ["PrivateAuraSound19659"] = true,
@@ -274,15 +276,7 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Gehennas"] = {
-{
-["Enabled"] = true,
-["PrivateAuraSound19717"] = true,
-["PrivateAuraSound19717SWSound"] = 1,
-["AutoRelease"] = false,
-},
-},
-["AQ40Trash"] = {
+["GluthVanilla"] = {
 {
 ["Enabled"] = true,
 ["AutoRelease"] = false,
@@ -308,9 +302,13 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Chromaggus"] = {
+["Majordomo"] = {
 {
 ["Enabled"] = true,
+["PrivateAuraSound21075"] = true,
+["PrivateAuraSound20619SWSound"] = 1,
+["PrivateAuraSound20619"] = false,
+["PrivateAuraSound21075SWSound"] = 1,
 ["AutoRelease"] = false,
 },
 },
@@ -384,7 +382,7 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["GluthVanilla"] = {
+["Buru"] = {
 {
 ["Enabled"] = true,
 ["AutoRelease"] = false,
@@ -402,9 +400,11 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Buru"] = {
+["Gehennas"] = {
 {
 ["Enabled"] = true,
+["PrivateAuraSound19717"] = true,
+["PrivateAuraSound19717SWSound"] = 1,
 ["AutoRelease"] = false,
 },
 },
@@ -647,9 +647,11 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Buru"] = {
+["Gehennas"] = {
 {
 ["Enabled"] = true,
+["PrivateAuraSound19717"] = true,
+["PrivateAuraSound19717SWSound"] = 1,
 ["AutoRelease"] = false,
 },
 },
@@ -679,11 +681,9 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["Gehennas"] = {
+["AQ40Trash"] = {
 {
 ["Enabled"] = true,
-["PrivateAuraSound19717"] = true,
-["PrivateAuraSound19717SWSound"] = 1,
 ["AutoRelease"] = false,
 },
 },
@@ -693,7 +693,7 @@ DBMRaidsVanilla_AllSavedVars = {
 ["AutoRelease"] = false,
 },
 },
-["AQ40Trash"] = {
+["Buru"] = {
 {
 ["Enabled"] = true,
 ["AutoRelease"] = false,

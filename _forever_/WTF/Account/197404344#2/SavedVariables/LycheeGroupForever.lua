@@ -17,8 +17,8 @@ LycheeGroupForeverDB = {
 ["settings.guideSeen"] = true,
 ["settings.defaultAccountBindingSet"] = true,
 ["layout.floating.position"] = {
-["y"] = -114.9087448120117,
-["x"] = 0,
+["y"] = 0,
+["x"] = 128.1226501464844,
 ["point"] = "TOPLEFT",
 ["relativePoint"] = "TOPLEFT",
 },

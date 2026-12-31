@@ -2,7 +2,7 @@
 LFGForeverCharDB = {
 ["searchSelection"] = {
 ["activities"] = {
-1987,
+838,
 },
 ["category"] = 114,
 },
@@ -30,7 +30,7 @@ LFGForeverCharDB = {
 ["roles"] = true,
 ["miscellaneous"] = true,
 },
-["raidListingSize"] = 20,
+["raidListingSize"] = 40,
 ["filters"] = {
 ["playerRoles"] = {
 ["tank"] = true,
@@ -61,10 +61,10 @@ LFGForeverCharDB = {
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
-["Expert"] = true,
-["Learning"] = true,
-["FunSerious"] = true,
 ["FunRelaxed"] = true,
+["Expert"] = true,
+["FunSerious"] = true,
+["Learning"] = true,
 },
 ["playerFilters"] = {
 ["noBossesDefeated"] = false,

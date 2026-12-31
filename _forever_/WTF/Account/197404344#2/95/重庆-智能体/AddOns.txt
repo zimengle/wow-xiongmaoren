@@ -57,3 +57,4 @@ ConsolePort_Bar: disabled
 DungeonsForeverQuest: enabled
 DungeonsForeverSearch: enabled
 ArkInventory: disabled
+Polestar: disabled

@@ -1,20 +1,32 @@
 
 LFGForeverCharDB = {
-["inviteMessage"] = "Hey! Want to join %dungeon_en%?",
+["inviteMessage"] = "嘿！想一起打 %dungeon% 吗？",
+["raidLootRules"] = {
+["lootCouncilRules"] = "",
+["note"] = "需要 %wanted%. 战利品: %loot_rules%",
+["softReserveCount"] = 2,
+["hardReserve"] = false,
+["hardReserveItems"] = "",
+["softReserve"] = false,
+["softReserveLink"] = "",
+["msos"] = true,
+["lootCouncil"] = false,
+},
 ["raidManagerMembers"] = {
 ["重庆 智能体"] = {
 ["guid"] = "Player-6750-0800D8CA",
-["slot"] = 3,
+["slot"] = 1,
 },
 },
 ["searchSelection"] = {
 ["activities"] = {
 1987,
+1988,
 },
 ["category"] = 114,
 },
-["askToJoinMessage"] = "Hi! I am a %talents% %class%, %level%. Inv please to %dungeon_en%",
-["raidListingSize"] = 5,
+["askToJoinMessage"] = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！",
+["raidListingSize"] = 20,
 ["filters"] = {
 ["playerRoles"] = {
 ["tank"] = true,
@@ -45,10 +57,10 @@ LFGForeverCharDB = {
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
-["Learning"] = true,
 ["FunRelaxed"] = true,
-["FunSerious"] = true,
 ["Expert"] = true,
+["FunSerious"] = true,
+["Learning"] = true,
 },
 ["playerFilters"] = {
 ["noBossesDefeated"] = false,

@@ -20,7 +20,7 @@ LFGForeverCharDB = {
 },
 ["searchSelection"] = {
 ["activities"] = {
-801,
+1983,
 },
 ["category"] = 2,
 },
@@ -40,8 +40,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["SHAMAN"] = false,
 ["PALADIN"] = false,
+["SHAMAN"] = false,
 },
 ["groupRequiredClasses"] = {
 ["HUNTER"] = false,
@@ -51,8 +51,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["SHAMAN"] = false,
 ["PALADIN"] = false,
+["SHAMAN"] = false,
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
@@ -61,9 +61,8 @@ LFGForeverCharDB = {
 ["FunSerious"] = true,
 ["Learning"] = true,
 },
-["playerLevels"] = {
-["min"] = 0,
-["max"] = 0,
+["playerFilters"] = {
+["noBossesDefeated"] = false,
 },
 ["languages"] = {
 ["zhCN"] = true,
@@ -84,11 +83,12 @@ LFGForeverCharDB = {
 ["PRIEST"] = true,
 ["WARLOCK"] = true,
 ["DRUID"] = true,
-["SHAMAN"] = true,
 ["PALADIN"] = true,
+["SHAMAN"] = true,
 },
-["playerFilters"] = {
-["noBossesDefeated"] = false,
+["playerLevels"] = {
+["min"] = 0,
+["max"] = 0,
 },
 },
 }
