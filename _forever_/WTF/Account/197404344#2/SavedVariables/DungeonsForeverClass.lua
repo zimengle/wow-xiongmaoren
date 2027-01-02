@@ -111,10 +111,10 @@ nil,
 ["tier"] = {
 ["tab"] = "dps",
 ["lookSel"] = 2102,
-["nav"] = "look",
-["mode"] = "talents",
-["spec"] = "enh",
 ["sec"] = "changes",
+["spec"] = "enh",
+["mode"] = "talents",
+["nav"] = "look",
 ["cls"] = "SHAMAN",
 },
 }

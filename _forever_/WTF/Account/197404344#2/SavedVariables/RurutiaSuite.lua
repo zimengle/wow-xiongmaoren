@@ -55,8 +55,8 @@ RurutiaSuiteDB = {
 ["tracking"] = {
 ["enabled"] = true,
 ["direction"] = "RIGHT",
-["spacing"] = 1,
-["slot"] = "LAST",
+["iconHeight"] = 30,
+["menuDirection"] = "AUTO",
 ["order"] = {
 1494,
 19883,
@@ -74,11 +74,11 @@ RurutiaSuiteDB = {
 ["y"] = -350,
 ["x"] = 0,
 ["alignment"] = "CENTER",
-["iconHeight"] = 30,
+["spacing"] = 1,
 ["iconWidth"] = 30,
 ["perLine"] = 9,
 ["useAspectStyle"] = true,
-["menuDirection"] = "AUTO",
+["slot"] = "LAST",
 },
 },
 },
@@ -91,13 +91,6 @@ RurutiaSuiteDB = {
 },
 },
 ["CVarSettings"] = {
-["global"] = {
-["friendlyPlayerNameSnapshots"] = {
-["classic-infinite"] = {
-["UnitNameFriendlyPlayerName"] = "1",
-},
-},
-},
 ["profiles"] = {
 ["Default"] = {
 ["nameOnlyNameFontSize"] = 18,
@@ -114,12 +107,12 @@ RurutiaSuiteDB = {
 },
 },
 },
-["CombatReminder"] = {
+["CombatLog"] = {
 ["profiles"] = {
 ["Default"] = {
-["timer"] = {
-["positionVersion"] = 2,
-},
+["trAuto"] = true,
+["logAuto"] = false,
+["logRaid"] = true,
 },
 },
 },
@@ -128,11 +121,11 @@ RurutiaSuiteDB = {
 ["仓库 - 存放"] = {
 ["session"] = {
 ["lastXP"] = 55,
-["lastXPMax"] = 400,
-["levelPlayed"] = 2565,
 ["startTime"] = 1796563261,
-["totalPlayed"] = 2565,
 ["playedAt"] = 1796564261,
+["lastXPMax"] = 400,
+["totalPlayed"] = 2565,
+["levelPlayed"] = 2565,
 },
 },
 ["露露缇娅 - 嗷呜"] = {
@@ -172,12 +165,10 @@ RurutiaSuiteDB = {
 },
 ["三角碑 - 李家沱"] = {
 ["session"] = {
-["lastXP"] = 39998,
-["gainedXP"] = 52053,
-["playedAt"] = 1798644360,
-["lastXPMax"] = 58600,
-["totalPlayed"] = 107619,
-["startTime"] = 1798642665,
+["lastXP"] = 40731,
+["gainedXP"] = 27644,
+["startTime"] = 1798893016,
+["lastXPMax"] = 90700,
 },
 },
 },
@@ -189,8 +180,8 @@ RurutiaSuiteDB = {
 ["scale"] = 1,
 ["revealDefaultVersion"] = 1,
 ["centerHorizontal"] = false,
-["y"] = 277.65966796875,
-["x"] = 497.9889221191406,
+["y"] = 239.7254638671875,
+["x"] = 497.9888916015625,
 },
 },
 },
@@ -201,12 +192,12 @@ RurutiaSuiteDB = {
 },
 },
 },
-["CombatLog"] = {
+["CombatReminder"] = {
 ["profiles"] = {
 ["Default"] = {
-["trAuto"] = true,
-["logAuto"] = false,
-["logRaid"] = true,
+["timer"] = {
+["positionVersion"] = 2,
+},
 },
 },
 },

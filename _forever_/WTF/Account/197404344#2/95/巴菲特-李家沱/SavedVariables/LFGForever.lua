@@ -24,12 +24,12 @@ LFGForeverCharDB = {
 ["slot"] = 1,
 },
 },
-["askToJoinMessage"] = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！",
 ["collapsedFilterSections"] = {
 ["classes"] = true,
 ["roles"] = true,
 ["miscellaneous"] = true,
 },
+["askToJoinMessage"] = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！",
 ["raidListingSize"] = 40,
 ["filters"] = {
 ["playerRoles"] = {
@@ -45,8 +45,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
 ["groupRequiredClasses"] = {
 ["HUNTER"] = false,
@@ -56,8 +56,8 @@ LFGForeverCharDB = {
 ["PRIEST"] = false,
 ["WARLOCK"] = false,
 ["DRUID"] = false,
-["PALADIN"] = false,
 ["SHAMAN"] = false,
+["PALADIN"] = false,
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
@@ -66,8 +66,9 @@ LFGForeverCharDB = {
 ["FunSerious"] = true,
 ["Learning"] = true,
 },
-["playerFilters"] = {
-["noBossesDefeated"] = false,
+["playerLevels"] = {
+["min"] = 0,
+["max"] = 0,
 },
 ["languages"] = {
 ["zhCN"] = true,
@@ -88,12 +89,11 @@ LFGForeverCharDB = {
 ["PRIEST"] = true,
 ["WARLOCK"] = true,
 ["DRUID"] = true,
-["PALADIN"] = true,
 ["SHAMAN"] = true,
+["PALADIN"] = true,
 },
-["playerLevels"] = {
-["min"] = 0,
-["max"] = 0,
+["playerFilters"] = {
+["noBossesDefeated"] = false,
 },
 },
 }

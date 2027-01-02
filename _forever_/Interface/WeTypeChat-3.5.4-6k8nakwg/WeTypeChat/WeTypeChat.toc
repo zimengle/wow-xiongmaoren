@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: WeTypeChat |cff75dbc6微信语音快聊|r
+## Notes: Mac 回车打开原生聊天栏，按住左 Command+S 说话，回车发送，Windows 配合桌面程序按住 Alt+S 说话。
+## Version: 3.5.4
+## SavedVariablesPerCharacter: WeTypeChatDB
+
+WeTypeChat.lua
+

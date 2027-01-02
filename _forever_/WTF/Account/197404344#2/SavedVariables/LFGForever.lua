@@ -2,9 +2,9 @@
 LFGForeverDB = {
 ["showAllLevelRanges"] = false,
 ["showActivityLevelRanges"] = true,
-["windowY"] = 25.38717651367188,
+["windowY"] = 60.35787963867188,
 ["showRaidManager"] = true,
-["windowX"] = 418.7451171875,
+["windowX"] = -75.600830078125,
 ["markFriends"] = true,
 ["windowScale"] = 1,
 ["playerSortOrder"] = "newest",

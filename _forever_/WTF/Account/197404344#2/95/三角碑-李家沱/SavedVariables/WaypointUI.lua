@@ -2,17 +2,29 @@
 WaypointDB_Local = {
 ["mapPinSessionData"] = {
 ["pins"] = {
+["3"] = {
+["mapID"] = 1454,
+["sequence"] = 3,
+["requestRecolor"] = true,
+["iconType"] = "TEXTURE",
+["y"] = 0.75,
+["x"] = 0.55,
+["name"] = "坐骑",
+["fromWUI"] = true,
+["flags"] = "WaypointUI_SlashWay",
+["iconTexture"] = "Interface\\AddOns\\WaypointUI\\Art\\Icons\\Navigation",
+},
 },
 ["userNavigation"] = {
-["y"] = 0.488977462053299,
-["mapID"] = 1441,
-["name"] = "走到 台地升降梯，顶部",
-["x"] = 0.4699241816997528,
+["mapID"] = 1434,
+["superTracked"] = true,
+["y"] = 0.7761871218681335,
+["x"] = 0.2768268585205078,
+["name"] = "穿过山口前往 藏宝海湾",
 ["flags"] = "Polestar",
-["superTracked"] = false,
 ["fromWUI"] = true,
 },
-["pinSequence"] = 1,
+["pinSequence"] = 3,
 },
 }
 WaypointDB_Local_Persistent = {

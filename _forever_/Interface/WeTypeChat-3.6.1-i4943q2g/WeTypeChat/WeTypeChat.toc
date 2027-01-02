@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: WeTypeChat |cff75dbc6微信语音快聊|r
+## Notes: 按住左 Alt+S（Mac 左 Option+S）说话，松开自动发送。
+## Version: 3.6.1
+## SavedVariablesPerCharacter: WeTypeChatDB
+
+WeTypeChat.lua
+

@@ -1,7 +1,7 @@
 
 BugGrabberDB = {
 ["lastSanitation"] = 3,
-["session"] = 423,
+["session"] = 449,
 ["errors"] = {
 {
 ["message"] = "...erface/AddOns/Questie/Database/QuestXP/QuestieXP.lua:14: attempt to index global 'LibQuestieDB' (a nil value)",
@@ -648,20 +648,6 @@ BugGrabberDB = {
 ["counter"] = 1,
 },
 {
-["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1062: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1058>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1058: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1044: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
-["session"] = 354,
-["time"] = 1798356947,
-["counter"] = 1,
-},
-{
-["message"] = "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap",
-["time"] = 1798356947,
-["locals"] = "",
-["stack"] = "[Interface/AddOns/Blizzard_MawBuffs/Blizzard_MawBuffs.lua]:4: in function 'ShouldShowMawBuffs'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ScenarioObjectiveTracker.lua]:187: in function 'LayoutContents'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerModule.lua]:147: in function <...ObjectiveTracker/Blizzard_ObjectiveTrackerModule.lua:126>\n[C]: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerContainer.lua]:82: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua]:70: in function <...zzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua:62>\n[tail call]: ?\n[Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua]:341: in function <Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua:340>\n",
-["session"] = 354,
-["counter"] = 4,
-},
-{
 ["message"] = "...s/Blizzard_CooldownViewer/CooldownViewerItemData.lua:750: attempt to compare a secret number value (execution tainted by 'BGNext')",
 ["time"] = 1798360082,
 ["locals"] = "aura=<table>{\n spellId=<secret number>\n isBossAura=<secret boolean>\n duration=<secret number>\n hideOnPartyFrames=<secret boolean>\n expirationTime=<secret number>\n isFromPlayerOrPlayerPet=<secret boolean>\n isHelpful=<secret boolean>\n points=<secret table>\n icon=<secret number>\n nameplateShowPersonal=<secret boolean>\n isStealable=<secret boolean>\n timeMod=<secret number>\n auraInstanceID=<secret number>\n nameplateShowAll=<secret boolean>\n isRaid=<secret boolean>\n canActivePlayerDispel=<secret boolean>\n isTankRoleAura=<secret boolean>\n isHarmful=<secret boolean>\n canApplyAura=<secret boolean>\n name=<secret string>\n isDPSRoleAura=<secret boolean>\n applications=<secret number>\n isNameplateOnly=<secret boolean>\n sourceUnit=<secret string>\n isHealerRoleAura=<secret boolean>\n}\ntimeNow=40381.607000\n(*temporary)=<secret number>\n(*temporary)=\"attempt to compare a secret number value (execution tainted by 'BGNext')\"\n",
@@ -843,6 +829,28 @@ BugGrabberDB = {
 ["locals"] = "self=<table>\nevent=\"ADDON_ACTION_FORBIDDEN\"\naddonName=\"*** ForceTaint_Strong ***\"\naddonFunc=\"SetRaidTarget()\"\nname=\"*** ForceTaint_Strong ***\"\nbadAddons=<table>{\n *** ForceTaint_Strong ***=true\n}\nL=<table>{\n NO_DISPLAY_2=\"|cffffff00标准的错误显示插件名叫 BugSack，可以在找到 !BugGrabber 的网站上找到它。|r\"\n ERROR_DETECTED=\"%s |cffffff00已抓取，点击链接获取更多信息。|r\"\n BUGGRABBER_STOPPED=\"|cffffff00用户界面有太多的错误。所以，游戏体验会被降低。如不想再看到此信息请禁用或升级失效插件。|r\"\n USAGE=\"|cffffff00用法：/buggrabber <1-%d>。|r\"\n STOP_NAG=\"|cffffff00!BugGrabber 将不再提示缺失错误显示插件信息知道下个版本发布。|r\"\n NO_DISPLAY_STOP=\"|cffffff00如果你不希望再次被提醒，请输入 /stopnag。|r\"\n NO_DISPLAY_1=\"|cffffff00似乎没有与 !BugGrabber 一起运行的错误显示插件。虽然斜线命令访问错误报告，但错误显示插件可以以更快捷的方式帮助您管理这些错误。|r\"\n ERROR_UNABLE=\"|cffffff00!BugGrabber 本身无法检索其他玩家的错误。请安装 BugSack 或类似的错误显示插件，可能会包含这些功能。|r\"\n ADDON_CALL_PROTECTED=\"[%s] 插件 '%s' 尝试调用保护功能 '%s'。\"\n}\n",
 ["stack"] = "[Interface/AddOns/!BugGrabber/BugGrabber.lua]:554: in function '?'\n[Interface/AddOns/!BugGrabber/BugGrabber.lua]:538: in function <Interface/AddOns/!BugGrabber/BugGrabber.lua:538>\n[C]: in function 'SetRaidTarget'\n[SetRaidTarget(\"target\", 8)]:1: in main chunk\n[C]: in function 'RunScript'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua]:1235: in function '?'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:271: in function 'ParseText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameEditBox.lua]:296: in function 'SendText'\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/MacroExecutionManager.lua]:27: in function <...zzard_ChatFrameBase/Shared/MacroExecutionManager.lua:20>\n[C]: in function 'UseAction'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:357: in function 'handler'\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:752: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:730>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:766: in function <...terface/AddOns/Blizzard_FrameXML/SecureTemplates.lua:759>\n[Interface/AddOns/Blizzard_FrameXML/SecureTemplates.lua]:818: in function 'SecureActionButton_OnClick'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:112: in function 'TryUseActionButton'\n[Interface/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua]:157: in function <...ce/AddOns/Blizzard_ActionBar/Shared/ActionButton.lua:146>\n[C]: ?\n[C]: in function 'ActionButtonDown'\n[ACTIONBUTTON1]:2: in function <[string \"ACTIONBUTTON1\"]:1>\n",
 ["session"] = 423,
+["counter"] = 5,
+},
+{
+["message"] = "Interface/AddOns/MUGEChat/ChatChannels.lua:66: attempt to index local 'live' (a nil value)",
+["time"] = 1798871890,
+["locals"] = "merged=false\n(for state)=<table>{\n dm:san lu=<table>\n dm:星垂 小雪=<table>\n dm:泰然 暗月=<table>\n dm:天灾 与我同在=<table>\n PARTY=<table>\n dm:蜜桃 泡芙卷=<table>\n bn:53a908bc3c36c5d3=<table>\n ch:交易（本地） - 奥格瑞玛=<table>\n dm:卡仔锯大髀 卡哇娃依捏=<table>\n SYSTEM=<table>\n dm:那个术士 有点瓜=<table>\n ch:大脚世界频道=<table>\n dm:问题的关键 是关键的问题=<table>\n dm:凡我所需 皆应我所有=<table>\n dm:克莱恩蒙特 永恒观察者=<table>\n ch:交易=<table>\n ch:综合=<table>\n dm:猴猴 二宝=<table>\n ch:本地防务=<table>\n dm:冲锋撞墙 跑路最强=<table>\n YELL=<table>\n SAY=<table>\n dm:资深的帐篷 一=<table>\n dm:小骑士 小低调=<table>\n dm:没人要 进不去=<table>\n dm:就着圣光吃肉 得加锤=<table>\n ch:gifm1456=<table>\n dm:dawn yy=<table>\n dm:神崎福尔摩斯 亚莉亚=<table>\n ch:gifm1412=<table>\n ch:psz14133qm=<table>\n dm:葉落 一夕=<table>\n dm:源初 破土=<table>\n dm:鸭梨 世多德=<table>\n dm:贾医生 甄死神=<table>\n dm:慌啥子嘛 慢慢来嗎=<table>\n dm:一路火花闪电 尺寸随意的牛=<table>\n dm:英俊的 排骨=<table>\n dm:咆哮特斯拉 诛你惊叫唤=<table>\n dm:暴走 小萝力=<table>\n dm:牛 已回=<table>\n dm:pale creep=<table>\n ch:交易（本地） - 幽暗城=<table>\n dm:万能 之音=<table>\n dm:梦醒 丶似梦=<table>\n dm:老北京 刀抢炮=<table>\n dm:我是饿魔 嚼个朋友=<table>\n dm:嫂子 我不行啊=<table>\n dm:术前 准备=<table>\n dm:牛 常胜=<table>\n dm:无脑 硬=<table>\n dm:真燄鍛朽木 白蓮華耀八荒=<table>\n dm:风中的流云 仓库一=<table>\n dm:冰脊 之触=<table>\n dm:虔诚的 玛德玮哥=<table>\n GUILD=<table>\n dm:开局一根棍 傲武=<table>\n dm:vakan shadow=<table>\n dm:何处夜惊歌 月沉江水寒=<table>\n dm:米老楚 丶=<table>\n dm:der hh=<table>\n dm:安 圣光照耀大地=<table>\n ch:gifm1454x1=<table>\n dm:老表 快来救我=<table>\n dm:今天的圣光 有点凉=<table>\n dm:小诺 哎呦=<table>\n dm:惩戒灬骑 一山口山一=<table>\n dm:radio headache=<table>\n dm:叶染赤光 歌燃银月=<table>\n INSTANCE_CHAT=<table>\n dm:名剑无名 墨苍离=<table>\n dm:大渡口 郭德纲=<table>\n dm:断刃守夜 烬野观星=<table>\n dm:盘头大姨 惹不起=<table>\n dm:爱新觉罗 未必=<table>\n dm:剑心犹在 誓未蒙尘=<table>\n dm:青春 壹袋=<table>\n dm:sky dzei=<table>\n dm:蔡 八戒=<table>\n dm:野牛冲撞 小虫子=<table>\n dm:魔都 老克拉=<table>\n OFFICER=<table>\n dm:癞蛤蟆 吃烤鱼=<table>\n dm:jin jian=<table>\n dm:aquarius shing=<table>\n bn:30f153d03c737018=<table>\n dm:mini druid=<table>\n dm:曼妮芬 古杭锅=<table>\n bn:65f90a8d05638e0e=<table>\n dm:吴说 九九=<table>\n dm:海 噬=<table>\n RAID=<table>\n dm:寒冰牙 火焰刀=<table>\n dm:嘉亮丁添 依赤=<table>\n dm:四大爷 与五大爷=<table>\n dm:猫尾草 大肥鱼=<table>\n}\n(for control)=\"ch:交易（本地） - 奥格瑞玛\"\n_=\"ch:交易（本地） - 奥格瑞玛\"\nt=<table>{\n messages=<table>\n id=\"ch:交易（本地） - 奥格瑞玛\"\n unread=39\n notices=0\n desc=\"交易频道\"\n seq=58731\n name=\"交易（本地） - 奥格瑞玛\"\n recent=1798796861\n adCount=0\n kind=\"CHANNEL\"\n icon=\"chat\"\n rank=7\n}\ninto=nil\n(for state)=<table>{\n ch:综合=3\n ch:gifm1456=9\n ch:本地交易=6\n ch:交易=4\n ch:本地防务=5\n ch:psz14133qm=8\n}\n(for control)=\"ch:本地交易\"\nid=\"ch:本地交易\"\nlive=nil\n(*temporary)=\"ch:本地交易\"\n(*temporary)=6\n(*temporary)=\"交易（本地） - 奥格瑞玛\"\n(*temporary)=\"attempt to index local 'live' (a nil value)\"\nM=<table>{\n listOffset=0\n pending=false\n ChannelBar=<table>\n player=\"三角碑 李家沱\"\n Copy=<table>\n mode=\"chat\"\n Dock=<table>\n redraw=true\n Overlay=<table>\n total=1642\n ui=<table>\n TeamTools=<table>\n lastWhisper=\"dm:曼妮芬 古杭锅\"\n Live=<table>\n BN=<table>\n lastChannel=<table>\n Sound=<table>\n W=<table>\n VoiceAdapter=<table>\n playerGUID=\"Player-6749-29097290\"\n offset=0\n forever=true\n NoticeHistory=<table>\n maxTotal=3000\n CombatView=<table>\n joined=<table>\n defaults=<table>\n Groups=<table>\n addon=\"MUGEChat\"\n Ads=<",
+["stack"] = "[Interface/AddOns/MUGEChat/ChatChannels.lua]:66: in function <Interface/AddOns/MUGEChat/ChatChannels.lua:53>\n[Interface/AddOns/MUGEChat/ChatChannels.lua]:251: in function 'scanChannels'\n[Interface/AddOns/MUGEChat/ChatEvents.lua]:284: in function <Interface/AddOns/MUGEChat/ChatEvents.lua:283>\n[Interface/AddOns/MUGEChat/ChatEvents.lua]:294: in function <Interface/AddOns/MUGEChat/ChatEvents.lua:291>\n",
+["session"] = 443,
+["counter"] = 1,
+},
+{
+["message"] = "LUA_WARNING: GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap\n|cffffd200Stack:|r\n[C]: in function 'secureexecuterange'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1062: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:1058>\n[C]: in function 'pcall'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1058: in function 'InvokeOnAnyEditModeSystemAnchorChanged'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:1044: in function 'UpdateLayoutInfo'\n[Interface/AddOns/Blizzard_EditMode/Shared/EditModeManager.lua]:206: in function <.../AddOns/Blizzard_EditMode/Shared/EditModeManager.lua:192>\n",
+["session"] = 443,
+["time"] = 1798873808,
+["counter"] = 2,
+},
+{
+["message"] = "GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by 'OpenMap'\nLua Taint: OpenMap",
+["time"] = 1798873808,
+["locals"] = "",
+["stack"] = "[Interface/AddOns/Blizzard_MawBuffs/Blizzard_MawBuffs.lua]:4: in function 'ShouldShowMawBuffs'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ScenarioObjectiveTracker.lua]:187: in function 'LayoutContents'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerModule.lua]:147: in function <...ObjectiveTracker/Blizzard_ObjectiveTrackerModule.lua:126>\n[C]: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTrackerContainer.lua]:82: in function 'Update'\n[Interface/AddOns/Blizzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua]:70: in function <...zzard_ObjectiveTracker/Blizzard_ObjectiveTracker.lua:62>\n[tail call]: ?\n[Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua]:341: in function <Interface/AddOns/Blizzard_SharedXML/MixinUtil.lua:340>\n",
+["session"] = 443,
 ["counter"] = 5,
 },
 },

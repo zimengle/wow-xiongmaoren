@@ -47,7 +47,7 @@ DBMPartyForever_AllSavedVars = {
 },
 },
 ["talent1"] = "11670",
-["Nanaya"] = {
+["Vitrix"] = {
 {
 ["Enabled"] = true,
 },
@@ -62,12 +62,12 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Vitrix"] = {
+["AtrexistheGraveKnight"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Bolt"] = {
+["ArcaneAnomaly"] = {
 {
 ["Enabled"] = true,
 },
@@ -77,7 +77,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Snowtalon"] = {
+["DeathlessGuardians"] = {
 {
 ["Enabled"] = true,
 },
@@ -92,7 +92,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["KingOp"] = {
+["Saltspine"] = {
 {
 ["Enabled"] = true,
 },
@@ -102,7 +102,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["TheButcher"] = {
+["Snowtalon"] = {
 {
 ["Enabled"] = true,
 },
@@ -122,7 +122,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["DeathlessGuardians"] = {
+["DurgenDirgehammer"] = {
 {
 ["Enabled"] = true,
 },
@@ -142,7 +142,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["RavasaurHunters"] = {
+["ManaElemental"] = {
 {
 ["Enabled"] = true,
 },
@@ -157,7 +157,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Rathmael"] = {
+["ShadeoftheArchmage"] = {
 {
 ["Enabled"] = true,
 },
@@ -167,12 +167,12 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["ManaElemental"] = {
+["Nanaya"] = {
 {
 ["Enabled"] = true,
 },
 },
-["ElderShamanBloodmane"] = {
+["OverseerMugg"] = {
 {
 ["Enabled"] = true,
 },
@@ -197,13 +197,9 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["VarroxBleakhoof"] = {
+["FelAncient"] = {
 {
 ["Enabled"] = true,
-["PrivateAuraSound1246362SWSound"] = 1,
-["PrivateAuraSound1246456"] = true,
-["PrivateAuraSound1246456SWSound"] = 1,
-["PrivateAuraSound1246362"] = true,
 },
 },
 ["UnboundSpirit"] = {
@@ -211,7 +207,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Witherfang"] = {
+["Bolt"] = {
 {
 ["Enabled"] = true,
 },
@@ -221,7 +217,7 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Withermaw"] = {
+["Blazeroar"] = {
 {
 ["Enabled"] = true,
 },
@@ -236,22 +232,26 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["Blazeroar"] = {
+["Withermaw"] = {
 {
 ["Enabled"] = true,
 },
 },
-["FelAncient"] = {
+["Witherfang"] = {
 {
 ["Enabled"] = true,
 },
 },
-["OverseerMugg"] = {
+["VarroxBleakhoof"] = {
 {
 ["Enabled"] = true,
+["PrivateAuraSound1246362SWSound"] = 1,
+["PrivateAuraSound1246456"] = true,
+["PrivateAuraSound1246456SWSound"] = 1,
+["PrivateAuraSound1246362"] = true,
 },
 },
-["ShadeoftheArchmage"] = {
+["ElderShamanBloodmane"] = {
 {
 ["Enabled"] = true,
 },
@@ -261,12 +261,12 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["DurgenDirgehammer"] = {
+["RavasaurHunters"] = {
 {
 ["Enabled"] = true,
 },
 },
-["Saltspine"] = {
+["Rathmael"] = {
 {
 ["Enabled"] = true,
 },
@@ -276,12 +276,12 @@ DBMPartyForever_AllSavedVars = {
 ["Enabled"] = true,
 },
 },
-["ArcaneAnomaly"] = {
+["TheButcher"] = {
 {
 ["Enabled"] = true,
 },
 },
-["AtrexistheGraveKnight"] = {
+["KingOp"] = {
 {
 ["Enabled"] = true,
 },

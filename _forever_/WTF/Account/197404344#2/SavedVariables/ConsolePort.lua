@@ -619,7 +619,9 @@ ConsolePortDevices = {
 }
 ConsolePortShared = {
 [0] = {
+[524289] = 71,
 [458753] = 2457,
+[589825] = 2458,
 },
 ["仓库 存放 (猎人) CN5 Realm 3 PvP"] = {
 ["Meta"] = {
@@ -636,9 +638,9 @@ ConsolePortShared = {
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
-["PAD2"] = {
+["PADSOCIAL"] = {
 ["CTRL-"] = "",
-["SHIFT-"] = "ACTIONBUTTON2",
+["SHIFT-"] = "",
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
@@ -696,9 +698,9 @@ ConsolePortShared = {
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
-["PADLSTICKUP"] = {
+["PAD2"] = {
 ["CTRL-"] = "",
-["SHIFT-"] = "",
+["SHIFT-"] = "ACTIONBUTTON2",
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
@@ -810,7 +812,7 @@ ConsolePortShared = {
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
-["PADSOCIAL"] = {
+["PADLSTICKUP"] = {
 ["CTRL-"] = "",
 ["SHIFT-"] = "",
 [""] = "",
@@ -839,7 +841,7 @@ ConsolePortShared = {
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
-["PADSOCIAL"] = {
+["PADLSTICKUP"] = {
 ["CTRL-"] = "",
 ["SHIFT-"] = "",
 [""] = "",
@@ -899,9 +901,9 @@ ConsolePortShared = {
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
-["PAD2"] = {
+["PADSOCIAL"] = {
 ["CTRL-"] = "",
-["SHIFT-"] = "ACTIONBUTTON3",
+["SHIFT-"] = "",
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },
@@ -1013,9 +1015,9 @@ ConsolePortShared = {
 [""] = "MULTIACTIONBAR1BUTTON11",
 ["CTRL-SHIFT-"] = "",
 },
-["PADLSTICKUP"] = {
+["PAD2"] = {
 ["CTRL-"] = "",
-["SHIFT-"] = "",
+["SHIFT-"] = "ACTIONBUTTON3",
 [""] = "",
 ["CTRL-SHIFT-"] = "",
 },

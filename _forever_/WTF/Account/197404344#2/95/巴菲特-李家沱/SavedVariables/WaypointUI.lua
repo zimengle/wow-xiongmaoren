@@ -1,15 +1,34 @@
 
 WaypointDB_Local = {
 ["mapPinSessionData"] = {
-["userNavigation"] = {
-["mapID"] = 1445,
-["superTracked"] = true,
-["y"] = 0.7754118793249083,
-["x"] = 0.5160215393787363,
-["name"] = "地图标记",
+["pins"] = {
+["1"] = {
+["mapID"] = 1440,
+["sequence"] = 1,
+["requestRecolor"] = true,
+["iconType"] = "TEXTURE",
+["y"] = 0.73,
+["x"] = 0.6,
+["name"] = "月布",
 ["fromWUI"] = true,
+["flags"] = "WaypointUI_SlashWay",
+["iconTexture"] = "Interface\\AddOns\\WaypointUI\\Art\\Icons\\Navigation",
 },
-["pinSequence"] = 0,
+},
+["userNavigation"] = {
+["mapID"] = 1440,
+["sourcePinID"] = "1",
+["requestRecolor"] = true,
+["iconType"] = "TEXTURE",
+["y"] = 0.73,
+["x"] = 0.6,
+["name"] = "月布",
+["fromWUI"] = true,
+["flags"] = "WaypointUI_SlashWay",
+["superTracked"] = true,
+["iconTexture"] = "Interface\\AddOns\\WaypointUI\\Art\\Icons\\Navigation",
+},
+["pinSequence"] = 1,
 },
 }
 WaypointDB_Local_Persistent = {
