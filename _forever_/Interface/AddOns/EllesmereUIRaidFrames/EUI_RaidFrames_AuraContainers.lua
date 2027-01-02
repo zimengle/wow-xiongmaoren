@@ -104,9 +104,7 @@ local registry = {} -- array of buttons with containers (iterate for reload)
 ns._rfcRegistry = registry -- DEBUG: /euidm dump reads this; remove with the slash
 
 local function ProxyFor(d)
-    if d._isParty then return ns._scaledPartyProxy end
-    if d._isExtra then return ns._scaledExtraProxy end
-    return ns._scaledProfile
+    return ns.RF_DebuffSettings(d)
 end
 
 local function StyleKeyFor(d)
@@ -1235,7 +1233,35 @@ local function BmCropKey()
     return on and ("c" .. tostring(pct)) or "-"
 end
 
+-- Compare Profiles shows the standard Buff Manager on its page while a spec's or
+-- condition's own one is set aside (SpecOverrides_BaseManagers). The frames stay on
+-- the own one: those already built are left alone (ReloadBm), and one built meanwhile
+-- reads this copy of it, taken before the switch. A copy, because both managers count
+-- their indicators from the same id: they would share views and style keys.
+local HELD_KINDS = { "raid", "party", "all" }
+function _G._ERF_BMHold(on)
+    ns._rfcBmHeld = nil
+    if not (on and ns.db and ns.BM2_SpecIndicators) then return end
+    local held = { zoom = ns.RFC_BmZoom() }
+    for i = 1, #HELD_KINDS do
+        local kind = HELD_KINDS[i]
+        local inds, specKey, mode = ns.BM2_SpecIndicators(kind ~= "all" and kind or nil)
+        held[kind] = { inds = inds and CopyTable(inds), specKey = specKey, mode = mode }
+    end
+    ns._rfcBmHeld = held
+end
+
+function ns.RFC_BmZoom()
+    local held, p = ns._rfcBmHeld, ns.db and ns.db.profile
+    return held and held.zoom or p and p.bmIconZoom or 0.08
+end
+
 local function BmIndicators(d)
+    local held = ns._rfcBmHeld
+    if held then
+        held = held[not d and "all" or d._isParty and "party" or "raid"]
+        return held.inds, held.specKey, held.mode
+    end
     -- Buff Manager v2 (spell -> filter -> indicator): the adapter returns legacy-
     -- shaped indicators with resolved spell unions. d: the button asking; its
     -- frame kind applies each indicator's Show In (party header buttons are party,
@@ -1737,7 +1763,7 @@ end
 
 local function BuildBmIconStyle(ind, iscale, size)
     local hideIcon = ind.hideIcon == true
-    local zoom = (ns.db and ns.db.profile and ns.db.profile.bmIconZoom) or 0.08
+    local zoom = ns.RFC_BmZoom()
     -- Cropped Icons: the cropped height and its texcoords (the aura kit takes
     -- texCoord over its square zoom).
     local cl, cr, ct, cb = ns.RFC_BmIconCoords(zoom)
@@ -2392,16 +2418,31 @@ local function AnchorBmChainContainer(container, health, members, iscale)
     local posB = pos:find("BOTTOM", 1, true) ~= nil
 
     local per = tonumber(ind.iconsPerRow) or 0
+    -- Max Icons with Custom Order: a line holds exactly maxN icons and the next one
+    -- lands off screen, so the first maxN ACTIVE buffs show (which are active is secret).
+    local maxN = tonumber(ind.maxIcons) or 0
+    local firstN = false
+    if maxN > 0 and #members > 1 and members[#members].memberIndex == 1
+        and (per <= 0 or per >= maxN) then
+        local total = 0
+        for j = 1, #members do total = total + (members[j].count or 0) end
+        firstN = maxN < total
+    end
 
     container:ClearAllPoints()
     local gH, gV
     if grow == "CENTER" then
         local point = (posT and "TOP") or (posB and "BOTTOM") or "CENTER"
-        container:SetPoint(point, health, pos, ox, oy)
+        if firstN and point == "CENTER" then
+            -- The off-screen line makes the height useless for centering.
+            container:SetPoint("TOP", health, pos, ox, oy + sizeH / 2)
+        else
+            container:SetPoint(point, health, pos, ox, oy)
+        end
         -- Wrapped rows stack away from the anchored edge (simple-grid
         -- convention); the flow origin corner follows the stack direction.
         gH = "RIGHT"
-        gV = (per > 0 and posB) and "UP" or "DOWN"
+        gV = ((per > 0 or firstN) and posB) and "UP" or "DOWN"
         AK.SetContainerAnchor(container, (gV == "UP") and "BOTTOMLEFT" or "TOPLEFT")
     else
         gH = (grow == "LEFT") and "LEFT" or "RIGHT"
@@ -2439,15 +2480,16 @@ local function AnchorBmChainContainer(container, health, members, iscale)
     local vertical = (grow == "UP" or grow == "DOWN")
     -- Grid wrap (12.1 feature -- live indicators were always linear runs): Icons Per
     -- Row > 0 caps each line at n cells; vertical orientations flip the flow axis so
-    -- lines are COLUMNS (n tall, wrapping sideways). 0/nil = one unbounded line (exact
-    -- pre-grid behavior; explicit axis reset keeps pooled containers clean across retargets).
+    -- lines are COLUMNS (n tall, wrapping sideways). 0/nil = one unbounded line along
+    -- the run (axis and width are always set: pooled containers retarget).
+    if firstN then per = maxN end
     if per > 0 then
         AK.SetContainerAxis(container, vertical)
         -- A vertical line is a column: n icons' heights long.
         AK.SetContainerRowWidth(container, per * (vertical and sizeH or size) + (per - 1) * spacing + 0.4)
     else
-        AK.SetContainerAxis(container, false)
-        AK.SetContainerRowWidth(container, vertical and (size + 0.4) or nil)
+        AK.SetContainerAxis(container, vertical)
+        AK.SetContainerRowWidth(container, nil)
     end
 
     -- Element size/spacing feed the FLOW math (button SetSize is only physical size),
@@ -2455,8 +2497,9 @@ local function AnchorBmChainContainer(container, health, members, iscale)
     -- Order member contributes one group per SEGMENT -- see BmSegments; entries then
     -- carry memberIndex/segIndex, plain arrays behave as one segment per member):
     -- anchored members keep their own element size; layoutIndex pins flow order (root
-    -- first) so lazily re-declared groups never reorder. Inter-group gap matches the
-    -- root's icon spacing so the seam reads as one continuous run.
+    -- first) so lazily re-declared groups never reorder. The engine adds elementSpacing
+    -- after a group's last icon too, so groupSpacing holds only an Anchor To offset.
+    local lineGap = firstN and 10000 or spacing -- 10000: the next line is off screen
     local budgets = {}
     for j = 1, #members do
         local mm = members[j]
@@ -2469,7 +2512,7 @@ local function AnchorBmChainContainer(container, health, members, iscale)
         -- direction, so positive always pushes the member further along the run.
         -- Applies only at a MEMBER boundary; a member's own later segments keep the
         -- plain icon spacing so its run stays continuous.
-        local mGap = spacing
+        local mGap = 0
         if j > 1 and (mm.segIndex or 1) <= 1 and mi > 1 then
             local off
             if vertical then
@@ -2479,27 +2522,28 @@ local function AnchorBmChainContainer(container, health, members, iscale)
                 off = (mm.ind.offsetX or 0)
                 if gH == "LEFT" then off = -off end
             end
-            -- Negative values pull the member back along the run (overlap
-            -- is legitimate -- parity with what a free offset could do).
-            mGap = spacing + off * iscale
+            -- The engine ignores a negative groupSpacing: an offset can only
+            -- move the member further away.
+            mGap = off * iscale
         end
         container:SetAuraGroupLayout(gk, {
             elementWidth = msize, elementHeight = ns.RFC_BmIconH(kind, msize),
-            elementSpacing = spacing, lineSpacing = spacing,
-            groupSpacing = mGap,
+            elementSpacing = spacing, lineSpacing = lineGap,
+            groupSpacing = mGap, groupLineSpacing = lineGap,
             layoutIndex = j,
         })
         -- Max Icons: cap each member's groups below its own spell count.
         -- Runs here so both the acquire path and the geometry pass re-drive
         -- it live (the setter is dirty-mark cheap on unchanged values).
-        -- Segmented members spend ONE member-wide budget along the arranged
-        -- order, so Max Icons means "first N configured" there (which groups
-        -- are ACTIVE is secret in combat -- a live first-N-active cap is
-        -- inexpressible); trailing segments zero out.
+        -- Segmented members outside firstN (Icons Per Row below Max Icons, or
+        -- Anchor To) spend ONE budget along the arranged order: "first N
+        -- configured", trailing segments zero out.
         local cap = mm.count or 0
         if cap > 0 then
             local maxI = tonumber(mm.ind.maxIcons) or 0
-            if maxI > 0 then
+            if firstN then
+                if cap > maxN then cap = maxN end
+            elseif maxI > 0 then
                 local rem = budgets[mi]
                 if rem == nil then rem = maxI end
                 if cap > rem then cap = rem end
@@ -2524,7 +2568,7 @@ local function BmVisualKey(kind, ind, size, font, spellID)
     -- BmTipsOff joins every interactive kind's key so the "Hide Buff
     -- Tooltips" toggle restyles (the fingerprint guards skip otherwise).
     if kind == "icon" then
-        return FP(font, size, (ns.db and ns.db.profile and ns.db.profile.bmIconZoom) or 0.08, BmCropKey(),
+        return FP(font, size, ns.RFC_BmZoom(), BmCropKey(),
             ind.iconOpacity, ind.hideIcon, ind.showRank,
             ind.showRank == true and ns.BM2_IndicatorRank and ns.BM2_IndicatorRank(ind),
             ind.indBorderSize, CK(ind.indBorderColor),
@@ -2866,6 +2910,7 @@ local function DispelSlotSpecs(button, health, d, s)
 end
 
 local function CreateBmContainer(button, health, d, unit)
+    d.rfcBmFromHeld = ns._rfcBmHeld and true or nil
     local inds, specKey, mode = BmIndicators(d)
     -- Party Frames kit: every buff icon joins one run right of the frame.
     if d.kit and inds and ns.RF_KitBmView then inds = ns.RF_KitBmView(inds) end
@@ -2973,6 +3018,7 @@ end
 local function BmRebindPendingChains(button, d, cls)
     if not d.rfcBmChainsPending then return end
     if not cls.inds or not d.rfcHealth then return end
+    if ns._rfcBmHeld then d.rfcBmFromHeld = true end
     local health = d.rfcHealth
     local iscale = cls.iscale
     local counters = {}
@@ -3102,7 +3148,13 @@ function ns.RFC_BmSyncDashSize(meta)
 end
 
 local function ReloadBm(button, d, s, cls)
-    if cls.sig ~= d.rfcBmSig then
+    -- The own manager is set aside: a built button keeps it (_ERF_BMHold).
+    if ns._rfcBmHeld and d.rfcBmSig ~= nil then
+        BmRebindPendingChains(button, d, cls)
+        return
+    end
+    -- Built from the held copy: rebuilt once on the live views, whose edits it follows.
+    if d.rfcBmFromHeld or cls.sig ~= d.rfcBmSig then
         if InCombatLockdown() then
             d.rfcBmPending = true
             return
@@ -3732,6 +3784,7 @@ function ns.RFC_ReloadAll()
     AK = AK or EllesmereUI.AuraKit
     if not AK then return end
     ns.RFC_ResetSnap()
+    ns.RF_HeldSync()
     -- The Extra Frames scale this pass covers (ns.XF_Apply compares).
     ns._rfcXfRatio, ns._rfcXfBmScale = ns._xfExtraRatio, ns._xfBmScale
 

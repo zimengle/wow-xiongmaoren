@@ -72,7 +72,7 @@ LFGF.SAVED_KEYS = {
 	-- the dungeon placeholder empty. core/settings.lua moves a character still
 	-- holding an older default to this one (.claude/rules/ask-to-join-dungeon.md).
 	{ key = "askToJoinMessage", scope = CHARACTER, variable = "LFGFOREVER_ASK_TO_JOIN_MESSAGE",
-		type = "string", default = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！" },
+		type = "string", default = "嗨！我是 %talents_client% %class_client%，等级 %level%。求组 %dungeon%，请邀请！" },
 
 	-- Invite: whisper the invited player with the message (0.12.0-dev.1).
 	{ key = "inviteAutoWhisper", scope = ACCOUNT, variable = "LFGFOREVER_INVITE_AUTO_WHISPER",
@@ -396,7 +396,7 @@ LFGF.BAKED_DEFAULTS = {
 		["windowY"] = -44.02996826171875,
 	},
 	character = {
-		["askToJoinMessage"] = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！",
+		["askToJoinMessage"] = "嗨！我是 %talents_client% %class_client%，等级 %level%。求组 %dungeon%，请邀请！",
 		["filters"] = {
 			["dungeonDistance"] = "anywhere",
 			["groupExcludedClasses"] = {

@@ -9,8 +9,21 @@ if ns.Build.GetID() == "classic-infinite" then
     end
     ns.ChatBarInput.Install(adapter)
 
+    -- Hover may precede the first click. Check availability without loading optional addons.
+    local function Available(name)
+        if adapter:IsAddOnLoaded(name) then return true end
+        local info = _G.C_AddOns and _G.C_AddOns.GetAddOnInfo or _G.GetAddOnInfo
+        if type(info) ~= "function" then return false end
+        local ok, found, _, _, loadable = pcall(info, name)
+        return ok and found == name and loadable == true
+    end
+
     -- 按屏幕从上到下配置。菜单从底部向上布局，在露露系列上方同一位置依次插入。
     local suiteItems = { toolbox = true, combat = true, class = true, timeline = true, trinkets = true }
+    local bisShortcut = {
+        id = "foreverlevelingbis", label = "毕业装查询",
+        open = function() return adapter:OpenForeverLevelingBiS() end,
+    }
     local shortcuts = {
         { id = "lycheepedia", label = "荔枝百科", slash = "LYCHEEPEDIA" },
         { id = "lycheetools", label = "荔枝工具箱", slash = "LYCHEETOOLS" },
@@ -27,6 +40,9 @@ if ns.Build.GetID() == "classic-infinite" then
         while items[insertAt] and suiteItems[items[insertAt].id] do
             insertAt = insertAt + 1
         end
+        if Available("ForeverLevelingBiS") then
+            table.insert(items, insertAt, bisShortcut)
+        end
         for _, entry in ipairs(shortcuts) do
             if commands and type(commands[entry.slash]) == "function" then
                 table.insert(items, insertAt, entry)
@@ -37,15 +53,6 @@ if ns.Build.GetID() == "classic-infinite" then
 
     local OpenAtlasLoot = adapter.OpenAtlasLoot
     local HandleBaseLoot = adapter.HandleLoot
-
-    -- Hover may precede the first click. Check availability without loading optional addons.
-    local function Available(name)
-        if adapter:IsAddOnLoaded(name) then return true end
-        local info = _G.C_AddOns and _G.C_AddOns.GetAddOnInfo or _G.GetAddOnInfo
-        if type(info) ~= "function" then return false end
-        local ok, found, _, _, loadable = pcall(info, name)
-        return ok and found == name and loadable == true
-    end
 
     function adapter:GetLootLabels()
         local middle = Available("DungeonsForever") and "地图待办" or nil

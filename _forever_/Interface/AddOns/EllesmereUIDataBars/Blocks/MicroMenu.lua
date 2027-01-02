@@ -608,17 +608,17 @@ local function MMOpenWhisper(charName, bnetName)
     -- separate branch exists only for the clearer message.
     local blocked
     if EllesmereUI.IsDevModeActive() then
-        blocked = "This action is protected while dev mode (/euidev) is on."
+        blocked = EllesmereUI.L("This action is protected while dev mode (/euidev) is on.")
     elseif EllesmereUI.InProtectedInstance() then
-        blocked = "This action is protected in Mythic+ and raid combat."
+        blocked = EllesmereUI.L("This action is protected in Mythic+ and raid combat.")
     end
     if blocked then
         if UIErrorsFrame then UIErrorsFrame:AddMessage(blocked, 1.0, 0.3, 0.3, 1.0) end
         return
     end
     if bnetName and bnetName ~= "" then
-        local sendBN = (ChatFrameUtil and ChatFrameUtil.SendBNetTell) or ChatFrame_SendBNetTell
-        if sendBN then sendBN(bnetName, DEFAULT_CHAT_FRAME); return end
+        local sendBN = ChatFrameUtil and ChatFrameUtil.SendBNetTell
+        if sendBN then sendBN(bnetName); return end
     end
     if charName and charName ~= "" then
         local sendTell = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell

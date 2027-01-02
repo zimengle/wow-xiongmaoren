@@ -25,8 +25,26 @@ local SUPPORT_TEXT = "• |cffFFFFFFNDui|r\n"
     .. "• |cffFFFFFFDF插件|r (DandersFrames)\n"
     .. "• |cffFFFFFFNephUI插件|r"
 
+-- Shorten long key names on the button only. Keep the full binding in the editor.
+local shortKeys = {
+    NUMPADMULTIPLY = "Num*", NUMPADDIVIDE = "Num/", NUMPADPLUS = "Num+",
+    NUMPADMINUS = "Num-", NUMPADDECIMAL = "Num.", NUMPADENTER = "Num回车",
+    BACKSPACE = "退格", PAGEDOWN = "PgDn", PAGEUP = "PgUp",
+    INSERT = "Ins", DELETE = "Del",
+}
+
+local function BindingButtonText(module)
+    local binding = Data.GetBinding(module:GetProfile())
+    if binding == "" then return "点击设置" end
+    local text = Data.BindingLabel(binding):gsub("[A-Z]+$", shortKeys)
+    if binding:match("^%u+%-%u+%-.") then
+        text = text:gsub(" %+ ", "+"):gsub("鼠标", ""):gsub("NUMPAD", "Num")
+    end
+    return text
+end
+
 local function BuildPage(context, module)
-    local page, reason = ns.UI:CreateSettingsPage(context, { id = Settings.pageId })
+    local page, reason = ns.UI:CreateSettingsPage(context, { id = Settings.pageId, refreshOnCombatChange = true })
     if not page then
         error("Unable to create FastFocus settings page: " .. tostring(reason), 2)
     end
@@ -39,31 +57,30 @@ local function BuildPage(context, module)
 
     -- Shared centre-text handle; the page only claims movement it started.
     local build
-    -- Tab switch is a page-leave for the shared movement entry as well.
+    -- Tab switch is a page-leave for the shared movement entry and sound preview.
     local function OnTabChanged(_, key)
         page:ClosePopovers()
         if key ~= "reminder" and build and build.ReleaseMove then build.ReleaseMove() end
+        if key ~= "castSound" then module:StopCastSoundPreview() end
     end
     local tabs = page:Tabs("fastFocusTabs", {
         default = "focus", onChange = OnTabChanged,
     })
     local focusTab = tabs:Tab("focus", { title = "焦点设置" })
     local speechTab = tabs:Tab("speech", { title = "焦点发言" })
+    local castSoundSupported = module.adapter
+        and type(module.adapter.SupportsCastSound) == "function"
+        and module.adapter:SupportsCastSound() == true
+    local castSoundTab = castSoundSupported and tabs:Tab("castSound", { title = "焦点语音" }) or nil
     local reminderTab = tabs:Tab("reminder", { title = "文字提醒" })
-    local helpTab = tabs:Tab("help", { title = "使用说明" })
+    local helpTab = tabs:Tab("help", { title = "说明" })
     local profile = module:GetProfile()
-    local general = focusTab:Section("基础设置")
-    local toggles = general:QuadRow()
-    toggles:Checkbox("allowClearFocus", {
-        text = "空白清焦点",
-        tooltip = "鼠标未指向单位时，按焦点快捷键清除当前焦点。",
-        value = profile.allowClearFocus,
-        onChange = function(_, value) module:SetAllowClearFocus(value) end,
-    })
-    local bindings = focusTab:Section("焦点按键"):ActionRow({ columns = 2 })
-    bindings:Button("focusBinding", { text = Data.BindingLabel(Data.GetBinding(profile)),
-        getText = function() return Data.BindingLabel(Data.GetBinding(module:GetProfile())) end })
-    bindings:Button("setFocusBinding", { text = "设置按键",
+    local bindings = focusTab:Section("焦点按键"):ActionRow({ columns = 2, allowMixed = true })
+    bindings:Button("setFocusBinding", {
+        matchToggleColumn = true,
+        text = BindingButtonText(module),
+        getText = function() return BindingButtonText(module) end,
+        tooltip = "设置和清除焦点共用此键，战斗中不可修改。",
         getEnabled = function() return not module.adapter:IsInCombat() end,
         onAction = function()
             page:ShowKeyBindingDialog({ value = Data.GetBinding(module:GetProfile()),
@@ -75,6 +92,22 @@ local function BuildPage(context, module)
                 end })
         end })
 
+    bindings:Checkbox("allowClearFocus", {
+        matchToggleColumn = true,
+        text = "点击空白处清焦点",
+        tooltip = function()
+            local key = module.activeBinding
+            if not key or key == "" then
+                return module.runtimeActive and "未设置焦点快捷键。" or "快速焦点未启用。"
+            end
+            return "鼠标未指向单位时，按 " .. Data.BindingLabel(key) .. " 清除焦点。"
+        end,
+        value = profile.allowClearFocus,
+        getEnabled = function() return not module.adapter:IsInCombat() end,
+        onChange = function(control, value)
+            if not module:SetAllowClearFocus(value) then control:SetValue(module:GetProfile().allowClearFocus, true) end
+        end,
+    })
     local markers = focusTab:Section("焦点标记")
     local markerToggles = markers:QuadRow()
     markerToggles:Checkbox("markEnabled", {
@@ -196,7 +229,7 @@ local function BuildPage(context, module)
             onChange = function(_, value) module:SetMarkerExcluded(markerID, value) end,
         })
     end
-    helpTab:Section("使用说明"):Description(
+    helpTab:Section("操作方法"):Description(
         "鼠标指向单位框体、姓名板或模型，按设置的快捷键设为焦点。战斗中不能修改按键。"
     )
     helpTab:Section("支持框体"):Description(SUPPORT_TEXT, { nonSpaceWrap = true })
@@ -240,8 +273,84 @@ local function BuildPage(context, module)
             includeReset = false,
         })
     end
+    if castSoundTab then
+        local castSoundSection = castSoundTab:Section("焦点语音")
+        local castSoundToggles = castSoundSection:QuadRow()
+        castSoundToggles:Checkbox("castSoundEnabled", {
+            text = "启用焦点语音",
+            tooltip = "焦点开始读条或引导时播放提示音。",
+            value = profile.castSoundEnabled,
+            getValue = function() return module:IsCastSoundEnabled() end,
+            onChange = function(_, value) module:SetCastSoundEnabled(value) end,
+        })
+        castSoundToggles:Checkbox("castSoundHostileOnly", {
+            text = "仅敌对焦点",
+            tooltip = "仅在焦点可攻击时播放提示音。",
+            value = profile.castSoundHostileOnly,
+            getValue = function() return module:IsCastSoundHostileOnly() end,
+            onChange = function(_, value) module:SetCastSoundHostileOnly(value) end,
+        })
+        if type(module.adapter.SupportsInterruptCooldownCheck) == "function"
+            and module.adapter:SupportsInterruptCooldownCheck() then
+            castSoundToggles:Checkbox("castSoundMuteOnInterruptCD", {
+                text = "打断冷却中静音",
+                tooltip = "自身可用打断技能处于实际冷却时静音；公共冷却和无打断职业不静音。",
+                value = profile.castSoundMuteOnInterruptCD,
+                getValue = function() return module:IsCastSoundMuteOnInterruptCD() end,
+                onChange = function(_, value) module:SetCastSoundMuteOnInterruptCD(value) end,
+            })
+        end
+        local soundOptions, soundOrder = module:GetCastSoundCatalog()
+        local castSoundFields = castSoundSection:FieldRow({ columns = 3 })
+        castSoundFields:SoundDropdown("castSound", {
+            text = "提示音效",
+            tooltip = "选择焦点施法提示音，点击右侧喇叭试听。",
+            value = module:GetCastSound(),
+            getValue = function() return module:GetCastSound() end,
+            options = soundOptions,
+            order = soundOrder,
+            onChange = function(_, value) module:SetCastSound(value) end,
+            getPreviewEnabled = function(value) return module:CanPreviewCastSound(value) end,
+            onPreview = function(value) return module:PlayCastSoundPreview(value) end,
+            onStopPreview = function() module:StopCastSoundPreview() end,
+        })
+        castSoundFields:Dropdown("castSoundTypes", {
+            text = "提醒类型", multiple = true, allText = "施法、引导", showSelectedNames = true,
+            options = Data.castSoundTypeOptions, order = Data.castSoundTypeOrder,
+            getValue = function() return module:GetProfile().castSoundTypes end,
+            onChange = function(_, value) module:SetCastSoundFilter("castSoundTypes", value) end,
+        })
+        local filters = castSoundSection:FieldRow({ columns = 3 })
+        filters:Dropdown("castSoundScope", {
+            text = "生效范围", multiple = true, showSelectedNames = true, maxSelectedNames = 2,
+            allText = "全部已选", tooltip = "野外包含主城等非副本区域。",
+            options = Data.castSoundScopeOptions, order = Data.castSoundScopeOrder,
+            getValue = function() return module:GetProfile().castSoundScope end,
+            onChange = function(_, value) module:SetCastSoundFilter("castSoundScope", value) end,
+        })
+        local classOptions, classOrder = module:GetCastSoundClassCatalog()
+        filters:Dropdown("castSoundClasses", {
+            text = "生效职业", multiple = true, allText = "全职业",
+            options = classOptions, order = classOrder,
+            getValue = function() return module:GetProfile().castSoundClasses end,
+            onChange = function(_, value) module:SetCastSoundFilter("castSoundClasses", value) end,
+        })
+        filters:Dropdown("castSoundRoles", {
+            text = "生效职责", multiple = true, allText = "全职责", showSelectedNames = true,
+            options = Data.castSoundRoleOptions, order = Data.castSoundRoleOrder,
+            getValue = function() return module:GetProfile().castSoundRoles end,
+            onChange = function(_, value) module:SetCastSoundFilter("castSoundRoles", value) end,
+        })
+        if type(page.SetDeactivateHandler) == "function" then
+            local previousDeactivate = page.deactivateHandler
+            page:SetDeactivateHandler(function()
+                if previousDeactivate then previousDeactivate() end
+                module:StopCastSoundPreview()
+            end)
+        end
+    end
     local footer = page:FooterActions({ columns = 3,
-        description = "预览与重置仅针对文字提醒；恢复默认针对本页全部设置（保留启用状态）。",
+        description = "预览与重置位置仅用于文字提醒。恢复默认会保留快速焦点总开关。",
     })
     footer:Button("previewReminder", { action = "preview", onDeactivate = function() module:HideReminderCallout("page-hidden") end,
         text = "预览提醒",
@@ -263,7 +372,7 @@ local function BuildPage(context, module)
             page:ShowTextDialog({
                 title = "恢复快速焦点设置", confirmLabel = "恢复默认",
                 description = "恢复本页默认设置？",
-                value = "将重置按键、标记、发言和提醒设置，保留启用状态。",
+                value = "将重置按键、标记、发言和提醒设置，关闭焦点语音，保留快速焦点总开关。",
                 onConfirm = function()
                     if not module:RestorePageSettings() then return false end
                     Settings:RefreshControls(context, module)
@@ -287,12 +396,25 @@ function Settings:RefreshControls(context, module)
         "useEnglishChat", "disableChatInRaid", "disableMarkInRaid", "marker", "chatCommand",
         "chatTemplateCN", "chatTemplateEN",
         "disableCenterReminder", "disableHealerReminder",
+        "castSoundEnabled", "castSoundHostileOnly", "castSoundMuteOnInterruptCD",
+        "castSoundScope", "castSoundTypes", "castSoundClasses", "castSoundRoles",
     }
     local index
     for index = 1, #keys do
         local control = page:GetControl(keys[index])
         if control and type(control.SetValue) == "function" then
             control:SetValue(profile[keys[index]], true)
+        end
+    end
+    local soundControl = page:GetControl("castSound")
+    if soundControl then
+        local soundOptions, soundOrder = module:GetCastSoundCatalog()
+        if soundControl.options then
+            soundControl.options.options = soundOptions
+            soundControl.options.order = soundOrder
+        end
+        if type(soundControl.SetValue) == "function" then
+            soundControl:SetValue(module:GetCastSound(), true)
         end
     end
     local marker
@@ -315,6 +437,7 @@ function Settings:Register(module)
         searchKeywords = {
             "焦点", "快捷键", "鼠标按键", "Shift", "Ctrl", "Alt",
             "焦点标记", "焦点发言", "发言模板", "恢复发言",
+            "焦点语音", "焦点施法", "打断静音", "生效范围", "战场", "竞技场", "野外", "生效职业", "生效职责", "提醒类型",
         },
         showInNavigation = true,
         navigationSwitch = {

@@ -3,6 +3,7 @@
 local _, ns = ...; ns = _G.GearInsightForever or ns
 ns.LayerLxBuiltin = {
     ["1662844106b29f91"] = 1827716100,
+    ["1ecb420a93c7f96c"] = 1828713540,
     ["2aa75966c05e6112"] = 1828713540,
     ["608bc1d5345b3267"] = 1827716100,
     ["c3e21f9579ae5b7b"] = 1812460860,

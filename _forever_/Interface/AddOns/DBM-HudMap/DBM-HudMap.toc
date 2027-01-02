@@ -1,0 +1,32 @@
+## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120107, 120200
+## X-DBM-Forever-Pack: 12.1.31
+## Category: DBM
+## Title:|cffffe00a<|r|cffff7d0aDBM Extra|r|cffffe00a>|r |cff69ccf0HudMap|r
+## Title-ruRU:|cffffe00a<|r|cffff7d0aDBM Дополнение|r|cffffe00a>|r |cff69ccf0HudMap|r
+## Notes: Optional on-screen HUD map for DBM and supported third-party addons
+## Notes-deDE: Optionale Bildschirm-HudMap für DBM und unterstützte Addons von Drittanbietern
+## Notes-ruRU: Дополнительная экранная карта HUD для DBM и поддерживаемых сторонних модификаций
+## LoadOnDemand: 0
+## RequiredDeps: DBM-Core
+## DefaultState: enabled
+## Author: MysticalOS
+## URL: https://deadlybossmods.com
+## SavedVariables: DBM_HudMap_Settings
+## IconTexture: Interface\AddOns\DBM-Core\textures\dbm_airhorn
+## X-Curse-Project-ID: 1767596
+## Version: r3
+
+localization.en.lua
+localization.de.lua [AllowLoadTextLocale deDE]
+localization.cn.lua [AllowLoadTextLocale zhCN]
+localization.tw.lua [AllowLoadTextLocale zhTW]
+localization.kr.lua [AllowLoadTextLocale koKR]
+localization.es.lua [AllowLoadTextLocale esES, esMX]
+localization.fr.lua [AllowLoadTextLocale frFR]
+localization.it.lua [AllowLoadTextLocale itIT]
+localization.ru.lua [AllowLoadTextLocale ruRU]
+localization.br.lua [AllowLoadTextLocale ptBR]
+
+DBM-HudMap.lua
+Options.lua
+Commands.lua

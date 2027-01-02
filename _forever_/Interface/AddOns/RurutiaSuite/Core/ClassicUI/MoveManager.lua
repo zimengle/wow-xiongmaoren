@@ -189,11 +189,19 @@ function MoveManager:HideTarget(r)
     self.console:Refresh()
 end
 
+local function ClearTemporaryHide(r)
+    if r.hideHook then
+        RS.MoveManagerModule:RemoveHook(r.hideHook)
+        r.hideHook = nil
+    end
+    r.hidden = nil
+end
+
 function MoveManager:ShowHidden()
     for r in pairs(self.bindings) do
         if r.hidden then
             if self:Valid(r) and self:IsTargetAvailable(r) then
-                r.hidden = nil
+                ClearTemporaryHide(r)
                 self.hiddenCount = self.hiddenCount-1
                 r.overlay:Show()
             else
@@ -237,7 +245,8 @@ function MoveManager:ReleaseRecord(r, reason)
     elseif self.nudge.target == r.target then self.nudge:Hide() end
     if r.hidden then self.hiddenCount=self.hiddenCount-1 end
     RS.MoveOverlay:ClearInteraction(r)
-    r.hidden,r.selected,r.sessionLevel,r.binding = nil,nil,nil,nil
+    ClearTemporaryHide(r)
+    r.selected,r.sessionLevel,r.binding = nil,nil,nil
     -- Keep the provider association so an explicit unlock can reuse this overlay in the same session.
     if reason ~= "hidden" then r.module,r.generation = nil,nil end
     r.pressRevision = -1

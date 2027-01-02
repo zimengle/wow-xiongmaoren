@@ -148,8 +148,8 @@ local function QuestFac(id)
     return GD_SRC_RACE[qid]
 end
 local FAC_TEX = {
-    a = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    h = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    a = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    h = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 local QN_MARK = _G.DF_NS.VisualComp.CodeRGB(C_TEXT[1] or 1, C_TEXT[2] or 1, C_TEXT[3] or 1)
 _G.DF_NS.VisualComp.OnRefresh(function()
@@ -166,7 +166,7 @@ local function ApplyFacIcon(r, id)
     end
 end
 local function EnsureGDCache()
-    if GD then return end
+    if GD and GD_SLOTS then return end
     local fn = ns.EnsureGearData
     GD = type(fn) == "function" and fn() or nil
     GD_ITEMS = GD and GD.items or {}
@@ -179,7 +179,8 @@ local function EnsureGDCache()
     GD_QLOC2 = type(ns.GearQuestLoc2) == "table" and ns.GearQuestLoc2 or nil
     GD_CHAIN = type(ns.GearQuestChain) == "table" and ns.GearQuestChain or nil
     GD_SRC_RACE = type(ns.GearQuestRace) == "table" and ns.GearQuestRace or nil
-    GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or nil
+    if type(ns.GearSlots) ~= "table" and type(fn) == "function" then pcall(fn) end
+    GD_SLOTS = type(ns.GearSlots) == "table" and ns.GearSlots or GD_SLOTS
     for _, pair in ipairs(GD and GD.cls or {}) do
         CLS_LABEL[pair[1]] = pair[2]
         local arr
@@ -306,6 +307,8 @@ local G = {}
 ns.GearModule = G
 
 local ROW_FIELDS = { id = 1, name = 2, pack = 3, icon = 4 }
+G.EnsureGDCache = EnsureGDCache
+
 local ROW_MT = {
     __index = function(t, k)
         if k == 2 then
@@ -343,6 +346,14 @@ local ROW_MT = {
         if k == "st" then return math.floor(p / 33554432) % 2 == 1 and "new" or "" end
         if k == "s" then
             local sl = GD_SLOTS
+            if type(sl) ~= "table" then
+                sl = (type(ns.GearSlots) == "table") and ns.GearSlots or nil
+                if type(sl) ~= "table" then
+                    EnsureGDCache()
+                    sl = GD_SLOTS or ((type(ns.GearSlots) == "table") and ns.GearSlots or nil)
+                end
+                if type(sl) == "table" then GD_SLOTS = sl end
+            end
             if not sl then return "" end
             return sl[math.floor(p / 67108864) % 64 + 1] or ""
         end
@@ -1606,7 +1617,7 @@ end
 local function TipOff()
     G.__tipOwner = nil
     G.__tipId = nil
-    if GameTooltip then GameTooltip:Hide() end
+    if ns.Tip then ns.Tip.Hide(nil) elseif GameTooltip then GameTooltip:Hide() end
 end
 
 local function SaveQset()
@@ -1683,6 +1694,7 @@ local function PaintRow(r)
     end
     r:Show()
     if r.bossIcon then r.bossIcon:Hide() end
+    if r.bossRing then r.bossRing:Hide() end
     local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
     if native or r.__dfFitted then
         if r.__dfFitted then
@@ -1734,6 +1746,7 @@ local function PaintRow(r)
                 tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
             end
             tex:Show()
+            if r.bossRing then r.bossRing:SetShown(native) end
         end
         r.star:SetAlpha(0)
         SetTextC(r.name, e.hdr)
@@ -2107,11 +2120,7 @@ local function MarkQuest(qid, loc)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, loc[1])
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, loc[1])
-    end
+    ns.OpenWorldMapSafe(loc[1])
 end
 
 local CQF = nil
@@ -2409,15 +2418,7 @@ end
 local POP_WATCH, POP_WATCH_EVT = {}, nil
 
 local function PopEscape(name)
-    if type(UISpecialFrames) ~= "table" then return end
-    if type(InCombatLockdown) == "function" and InCombatLockdown() then
-        ns.RegisterSpecialFrame(name)
-        return
-    end
-    for i = #UISpecialFrames, 1, -1 do
-        if UISpecialFrames[i] == name then table.remove(UISpecialFrames, i) end
-    end
-    table.insert(UISpecialFrames, 1, name)
+    if ns.RegisterSpecialFrame then ns.RegisterSpecialFrame(name) end
 end
 
 local function PopWatch(pop, exempt)
@@ -2478,7 +2479,9 @@ local function ChainPopup(qid)
         pop:SetFrameLevel(baseLv + 41)
         pop:EnableMouse(true)
         pop:Hide()
-        if ns.hui and ns.hui.BuildRoundedBG then
+        if ns.hui and ns.hui.SkinPopup then
+            ns.hui.SkinPopup(pop, 6, "both", ns.hui.layer.L0)
+        elseif ns.hui and ns.hui.BuildRoundedBG then
             ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L0, "both", true, 1)
         else
             Cardify(pop, nil, 2)
@@ -2601,11 +2604,7 @@ local function GearMarkVendor(loc)
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 local function GearZoneName(aid)
@@ -2809,6 +2808,11 @@ local function BuildRow(parent)
     r.bossIcon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.bossIcon) end
     r.bossIcon:Hide()
+    r.bossRing = r:CreateTexture(nil, "OVERLAY")
+    r.bossRing:SetSize(36, 36)
+    r.bossRing:SetPoint("CENTER", r.bossIcon, "CENTER", 0, 0)
+    r.bossRing:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\DFLegacyRing.tga")
+    r.bossRing:Hide()
     r.name = MakeFS(r, 14, C_TEXT, "LEFT")
     r.name:SetPoint("TOPLEFT", CARD_PAD + 40, -ROW_TOP_PAD)
     r.name:SetWidth(180)
@@ -4307,9 +4311,6 @@ end
 function G.EnsureListener()
     ns.EvtPool = ns.EvtPool or {}
     if ns.EvtPool.gearItem then return end
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    pcall(ev.RegisterEvent, ev, "QUEST_DATA_LOAD_RESULT")
     local pendIds, pendQ, queued = {}, false, nil
     local function flush()
         queued = nil
@@ -4323,6 +4324,15 @@ function G.EnsureListener()
             pendIds = {}
         end
     end
+    local function armFlush()
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            if not queued then queued = C_Timer.After(0, flush) end
+        else
+            flush()
+        end
+    end
+    local ev = CreateFrame("Frame")
+    pcall(ev.RegisterEvent, ev, "QUEST_DATA_LOAD_RESULT")
     ev:SetScript("OnEvent", function(_, event, arg1, success)
         if event == "QUEST_DATA_LOAD_RESULT" then
             if not arg1 then return end
@@ -4331,12 +4341,19 @@ function G.EnsureListener()
             if success == false or not arg1 then return end
             pendIds[#pendIds + 1] = arg1
         end
-        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-            if not queued then queued = C_Timer.After(0, flush) end
-        else
-            flush()
-        end
+        armFlush()
     end)
+    if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+        ns.BagBus.OnItemData("GearUI.itemdata", function(_, idMap)
+            if type(idMap) ~= "table" then return end
+            for id in pairs(idMap) do
+                if id then pendIds[#pendIds + 1] = id end
+            end
+            armFlush()
+        end)
+    else
+        pcall(ev.RegisterEvent, ev, "GET_ITEM_INFO_RECEIVED")
+    end
     ns.EvtPool.gearItem = ev
 end
 
@@ -4535,7 +4552,7 @@ function G.BuildCatalog()
         if loot then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], d, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 4 == 0 and type(ns.__yslice) == "function" then ns.__yslice() end; NoteSrc(its[k][1], d, s[2] or "") end
             end
         end
     end
@@ -4545,7 +4562,7 @@ function G.BuildCatalog()
         if not known then
             for _, s in ipairs(loot) do
                 local its = s[5]
-                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 30 == 0 and debugprofilestop() - __sliceT >= 1 then coroutine.yield(); __sliceT = debugprofilestop() end; NoteSrc(its[k][1], nil, s[2] or "") end
+                for k = 1, #(its or {}) do __bc = __bc + 1; if __canYield and __bc % 4 == 0 and type(ns.__yslice) == "function" then ns.__yslice() end; NoteSrc(its[k][1], nil, s[2] or "") end
             end
         end
     end

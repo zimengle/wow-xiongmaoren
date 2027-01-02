@@ -45,7 +45,7 @@ end
 function View:ApplyFont(fontString, size, color)
     local fallback = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
     local service, path = ns.Font
-    if service and type(service.GetInterfaceFontPath) == "function" then path = service:GetInterfaceFontPath() end
+    if service and type(service.GetDefaultFontPath) == "function" then path = service:GetDefaultFontPath() end
     if service and type(service.ApplyFontString) == "function" then
         service:ApplyFontString(fontString, path, size, "OUTLINE", fallback)
     else Call(fontString, "SetFont", path or fallback, size, "OUTLINE") end

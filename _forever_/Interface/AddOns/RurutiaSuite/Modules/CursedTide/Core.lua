@@ -94,7 +94,7 @@ local function NormalizeProfile(profile)
         rawset(profile, "positionAnchor", Data.layout.positionAnchor)
     end
 
-    -- 旧 font 是单模块选项；新版统一使用 Presentation/Font 的 interface role。
+    -- 旧 font 是单模块选项；面板统一使用 RS 内置字体。
     rawset(profile, "font", nil)
     rawset(profile, "fontSettingVersion", nil)
     local key

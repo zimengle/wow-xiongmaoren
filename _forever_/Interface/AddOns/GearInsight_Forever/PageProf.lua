@@ -781,21 +781,82 @@ function Shop.TipLine(link)
         "With a vendor open: click to buy the recipe and vendor mats you lack - with the AH open: click to search missing mats")
 end
 
+local PICON = { alchemy = "trade_alchemy", blacksmithing = "trade_blacksmithing", enchanting = "trade_engraving",
+    engineering = "trade_engineering", leatherworking = "inv_misc_armorkit_17", tailoring = "trade_tailoring",
+    herbalism = "spell_nature_naturetouchgrow", mining = "trade_mining", skinning = "inv_misc_pelt_wolf_01",
+    cooking = "inv_misc_food_15", firstaid = "spell_holy_sealofsacrifice", fishing = "trade_fishing" }
+local function icon(key) return "Interface\\Icons\\" .. (PICON[key] or "inv_misc_questionmark") end
+
+-- ==================== 2026 暗黑磨砂玻璃视觉工具（零内核增长） ====================
+local FONT_PROF = STANDARD_TEXT_FONT or "Fonts\\ARKai_T.ttf"
+local function box1px(f, r, g, b, a)
+    for i = 1, 4 do
+        local t = f:CreateTexture(nil, "BORDER")
+        t:SetColorTexture(r, g, b, a)
+        if i == 1 then t:SetPoint("TOPLEFT"); t:SetPoint("TOPRIGHT"); t:SetHeight(1)
+        elseif i == 2 then t:SetPoint("BOTTOMLEFT"); t:SetPoint("BOTTOMRIGHT"); t:SetHeight(1)
+        elseif i == 3 then t:SetPoint("TOPLEFT"); t:SetPoint("BOTTOMLEFT"); t:SetWidth(1)
+        else t:SetPoint("TOPRIGHT"); t:SetPoint("BOTTOMRIGHT"); t:SetWidth(1) end
+    end
+end
+local function gradH(tex, r1, g1, b1, a1, r2, g2, b2, a2)
+    tex:SetColorTexture(1, 1, 1, 1)
+    if tex.SetGradient and CreateColor then pcall(tex.SetGradient, tex, "HORIZONTAL", CreateColor(r1, g1, b1, a1), CreateColor(r2, g2, b2, a2))
+    elseif tex.SetGradientAlpha then pcall(tex.SetGradientAlpha, tex, "HORIZONTAL", r1, g1, b1, a1, r2, g2, b2, a2)
+    else tex:SetColorTexture(r1, g1, b1, a1) end
+end
+local function styleActBtn(b, tone)
+    local sk = rawget(b, "_skin")
+    if not sk then return end
+    local br, bg, bb, er, eg, eb, ea = 0.07, 0.12, 0.20, 0.30, 0.66, 0.94, 0.72
+    if tone == "gold" then br, bg, bb, er, eg, eb, ea = 0.20, 0.14, 0.04, 0.98, 0.78, 0.22, 0.85
+    elseif tone == "green" then br, bg, bb, er, eg, eb, ea = 0.05, 0.18, 0.13, 0.24, 0.84, 0.56, 0.82 end
+    sk.bg:SetColorTexture(br, bg, bb, 0.96)
+    for _, t in ipairs(sk.edges or {}) do t:SetColorTexture(er, eg, eb, ea) end
+end
+-- 懒建配色表（单串压缩，首次渲染行才拆）：barR,G,B,A, washA, bgR,G,B,A, bdA（均 ×0.01）
+local TONE, TONE_S = nil, "here:20,88,56,100,17,6,11,12,95,28;shop:98,78,22,100,15,9,9,9,95,26;tier:22,74,97,96,13,6,9,14,95,24;ready:24,90,54,100,16,6,11,11,95,30;toggle:24,84,58,90,9,6,8,12,94,14;off:42,48,58,75,5,6,7,11,92,12;done:20,72,46,68,7,5,7,9,86,15;total:74,54,98,92,11,7,7,13,94,20;warn:98,52,36,95,13,10,7,9,95,24;"
+local function getTone(k)
+    if not k then return nil end
+    if not TONE then
+        TONE = {}
+        for nm, vals in TONE_S:gmatch("(%a+):([^;]+);") do
+            local a = {}
+            for v in vals:gmatch("%d+") do a[#a + 1] = tonumber(v) / 100 end
+            TONE[nm] = a
+        end
+    end
+    return TONE[k]
+end
+
 local function getRow(i)
     local r = page.rows[i]
     if r then return r end
     r = CreateFrame("Button", nil, page.child)
     if r.RegisterForClicks then r:RegisterForClicks("LeftButtonUp") end
-    r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints(); r.bg:SetColorTexture(1, 1, 1, 0.03)
-    r.ic = r:CreateTexture(nil, "ARTWORK"); r.ic:SetSize(24, 24); r.ic:SetPoint("TOPLEFT", 4, -5); r.ic:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()
+    r.bg:SetColorTexture(0.060, 0.078, 0.122, 0.92)
+    r.wash = r:CreateTexture(nil, "BACKGROUND", nil, 1)
+    r.wash:SetPoint("TOPLEFT", 3, -1); r.wash:SetPoint("BOTTOMLEFT", 3, 1); r.wash:SetWidth(180); r.wash:Hide()
+    r.bdT = r:CreateTexture(nil, "BORDER"); r.bdT:SetPoint("TOPLEFT"); r.bdT:SetPoint("TOPRIGHT"); r.bdT:SetHeight(1)
+    r.bdT:SetColorTexture(0.58, 0.66, 0.78, 0.10)
+    r.bdB = r:CreateTexture(nil, "BORDER"); r.bdB:SetPoint("BOTTOMLEFT"); r.bdB:SetPoint("BOTTOMRIGHT"); r.bdB:SetHeight(1)
+    r.bdB:SetColorTexture(0.58, 0.66, 0.78, 0.10)
+    r.accent = r:CreateTexture(nil, "OVERLAY"); r.accent:SetWidth(3)
+    r.accent:SetPoint("TOPLEFT", 0, -1); r.accent:SetPoint("BOTTOMLEFT", 0, 1); r.accent:Hide()
+    r.icBg = r:CreateTexture(nil, "ARTWORK"); r.icBg:SetSize(26, 26); r.icBg:SetPoint("LEFT", 8, 0)
+    r.icBg:SetColorTexture(0.42, 0.50, 0.64, 0.55); r.icBg:Hide()
+    r.ic = r:CreateTexture(nil, "OVERLAY"); r.ic:SetSize(24, 24); r.ic:SetPoint("CENTER", r.icBg); r.ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.t = r:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    r.t:SetPoint("TOPLEFT", 34, -3); r.t:SetPoint("RIGHT", -8, 0); r.t:SetJustifyH("LEFT"); r.t:SetWordWrap(false)
+    r.t:SetPoint("TOPLEFT", 40, -4); r.t:SetPoint("RIGHT", -8, 0); r.t:SetJustifyH("LEFT"); r.t:SetWordWrap(false)
     r.s = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    r.s:SetPoint("TOPLEFT", 34, -20); r.s:SetPoint("RIGHT", -8, 0); r.s:SetJustifyH("LEFT"); r.s:SetWordWrap(false)
-    r.s:SetTextColor(0.7, 0.7, 0.7)
-    r.head = r:CreateFontString(nil, "OVERLAY", "GameFontNormal"); r.head:SetPoint("LEFT", 6, 0)
-    r.head:SetPoint("RIGHT", -8, 0); r.head:SetJustifyH("LEFT")
-    local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.05)
+    r.s:SetPoint("TOPLEFT", 40, -21); r.s:SetPoint("RIGHT", -8, 0); r.s:SetJustifyH("LEFT"); r.s:SetWordWrap(false)
+    r.s:SetTextColor(0.66, 0.73, 0.83)
+    r.head = r:CreateFontString(nil, "OVERLAY", "GameFontNormal"); r.head:SetPoint("LEFT", 12, 0)
+    r.head:SetPoint("RIGHT", -10, 0); r.head:SetJustifyH("LEFT")
+    r.rHint = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.rHint:SetPoint("RIGHT", -10, 0); r.rHint:SetJustifyH("RIGHT"); r.rHint:SetTextColor(0.56, 0.64, 0.76); r.rHint:Hide()
+    local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(0.55, 0.72, 0.98, 0.10)
     -- 显示不全一律能悬停看全文（用户硬规定）；配方行先出游戏自己的物品 / 法术说明
     r:SetScript("OnEnter", function(self)
         local link = rawget(self, "link")
@@ -823,7 +884,7 @@ local function getRow(i)
     local function mk(part, x)
         local b = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
         if ns.SkinButton then ns.SkinButton(b) end
-        b:SetSize(62, 18); b:SetPoint("TOPRIGHT", r, "TOPRIGHT", x, -4); b:Hide()
+        b:SetSize(64, 20); b:SetPoint("RIGHT", r, "RIGHT", x, 0); b:Hide()
         b.part = part
         b:SetScript("OnClick", function(self)
             local row = self:GetParent()
@@ -845,8 +906,8 @@ local function getRow(i)
         b:SetScript("OnLeave", function() GameTooltip:Hide() end)
         return b
     end
-    r.buy = mk("mats", -6)
-    r.buy2 = mk("recipe", -72)
+    r.buy = mk("mats", -8)
+    r.buy2 = mk("recipe", -76)
     -- 配方库：点一下 = 出处打地图标记 + 聊天框列全部出处（10-20 GI-22）
     r:SetScript("OnClick", function(self)
         local oc = rawget(self, "onClick")
@@ -900,6 +961,29 @@ local function getTick(bar, i)
     return t
 end
 
+-- Hero 技能进度条（懒建，只在顶部专业助手横幅出现）
+local function getHeroBar(r)
+    local hb = rawget(r, "heroBar")
+    if hb then return hb end
+    hb = CreateFrame("Frame", nil, r)
+    hb:SetPoint("BOTTOMLEFT", 44, 7); hb:SetPoint("BOTTOMRIGHT", -110, 7); hb:SetHeight(7)
+    hb.bg = hb:CreateTexture(nil, "BACKGROUND"); hb.bg:SetAllPoints(); hb.bg:SetColorTexture(0.032, 0.044, 0.075, 0.98)
+    box1px(hb, 0.58, 0.66, 0.78, 0.18)
+    hb.cap = hb:CreateTexture(nil, "ARTWORK"); hb.cap:SetPoint("TOPLEFT", 1, -1); hb.cap:SetHeight(5)
+    hb.cap:SetColorTexture(0.28, 0.42, 0.62, 0.34)
+    hb.fill = hb:CreateTexture(nil, "OVERLAY"); hb.fill:SetPoint("TOPLEFT", 1, -1); hb.fill:SetHeight(5)
+    hb.ticks = {}
+    for idx, pct in ipairs({ 0.25, 0.50, 0.75 }) do
+        local tk = hb:CreateTexture(nil, "OVERLAY")
+        tk:SetSize(1, 9); tk:SetColorTexture(0.75, 0.84, 0.96, 0.45)
+        hb.ticks[idx] = { tex = tk, pct = pct }
+    end
+    hb.pill = r:CreateFontString(nil, "OVERLAY"); hb.pill:SetFont(FONT_PROF, 12, "OUTLINE")
+    hb.pill:SetPoint("RIGHT", -12, -1); hb.pill:SetWidth(94); hb.pill:SetJustifyH("RIGHT")
+    r.heroBar = hb
+    return hb
+end
+
 -- 写行的小工具：head 标题行 / item 普通行 / timeRow 带轴的行
 local y, n
 local function reset(r, h)
@@ -908,25 +992,119 @@ local function reset(r, h)
     if bb then bb:Hide(); r.buy2:Hide() end
     local bar = rawget(r, "bar")
     if bar then bar:Hide() end
-    r.s:ClearAllPoints(); r.s:SetPoint("TOPLEFT", 34, -20); r.s:SetPoint("RIGHT", -8, 0)
-    r:ClearAllPoints(); r:SetPoint("TOPLEFT", 0, y); r:SetPoint("RIGHT", page.child, "RIGHT", 0, 0); r:SetHeight(h); r:Show()
+    local hb = rawget(r, "heroBar")
+    if hb then hb:Hide(); hb.pill:Hide() end
+    r.wash:Hide(); r.accent:Hide(); r.icBg:Hide(); r.rHint:Hide()
+    r.bdT:SetColorTexture(0.58, 0.66, 0.78, 0.08); r.bdB:SetColorTexture(0.58, 0.66, 0.78, 0.08)
+    r.bdT:Show(); r.bdB:Show()
+    r.head:ClearAllPoints(); r.head:SetPoint("LEFT", 12, 0); r.head:SetPoint("RIGHT", -10, 0)
+    r.t:ClearAllPoints(); r.t:SetPoint("TOPLEFT", 40, -4); r.t:SetPoint("RIGHT", -8, 0)
+    r.s:ClearAllPoints(); r.s:SetPoint("TOPLEFT", 40, -21); r.s:SetPoint("RIGHT", -8, 0)
+    r:ClearAllPoints(); r:SetPoint("TOPLEFT", 4, y); r:SetPoint("RIGHT", page.child, "RIGHT", -4, 0); r:SetHeight(h); r:Show()
 end
-local function head(text)
+local function head(text, meta)
     n = n + 1
     local r = getRow(n)
-    reset(r, 22)
-    r.ic:Hide(); r.t:SetText(""); r.s:SetText(""); r.bg:Hide()
+    if meta and meta.hero then
+        reset(r, 44)
+        r.t:SetText(""); r.s:SetText("")
+        r.bg:SetColorTexture(0.064, 0.090, 0.148, 0.96); r.bg:Show()
+        r.accent:SetColorTexture(0.20, 0.88, 0.56, 1.00); r.accent:Show()
+        r.wash:SetWidth(260); gradH(r.wash, 0.18, 0.82, 0.52, 0.16, 0.18, 0.82, 0.52, 0); r.wash:Show()
+        r.bdT:SetColorTexture(0.32, 0.86, 0.60, 0.28); r.bdB:SetColorTexture(0.58, 0.66, 0.78, 0.16)
+        r.icBg:SetSize(30, 30); r.icBg:SetPoint("LEFT", 9, 0); r.icBg:SetColorTexture(0.98, 0.80, 0.24, 0.82); r.icBg:Show()
+        r.ic:SetSize(28, 28); r.ic:SetTexture(meta.icon or icon(meta.key)); r.ic:Show()
+        r.head:ClearAllPoints(); r.head:SetPoint("TOPLEFT", 45, -6); r.head:SetPoint("RIGHT", -108, 0)
+        r.head:SetText("|cfffde047" .. text .. "|r")
+        local hb = getHeroBar(r)
+        local w = math.max(180, (page.child:GetWidth() or 600) - 166)
+        local rk = tonumber(meta.rank) or 0
+        local cp = tonumber(meta.cap) or 0
+        if cp > 0 then
+            hb.cap:SetWidth(math.max(2, math.floor((w - 2) * math.min(1, cp / 300))))
+            hb.cap:Show()
+        else
+            hb.cap:Hide()
+        end
+        if rk > 0 then
+            hb.fill:SetWidth(math.max(2, math.floor((w - 2) * math.min(1, rk / 300))))
+            gradH(hb.fill, 0.12, 0.68, 0.46, 0.98, 0.30, 0.92, 0.58, 0.98)
+            hb.fill:Show()
+            hb.pill:SetText(string.format("|cff4ade80%d|r|cff64748b/%d|r", rk, cp > 0 and cp or 300))
+        else
+            hb.fill:Hide()
+            hb.pill:SetText("|cff94a3b8" .. ns.L("未学习", "Unlearned") .. "|r")
+        end
+        for _, tk in ipairs(hb.ticks) do
+            tk.tex:ClearAllPoints(); tk.tex:SetPoint("CENTER", hb, "LEFT", math.floor(w * tk.pct), 0)
+        end
+        hb:Show(); hb.pill:Show()
+        y = y - 48
+        return r
+    end
+    reset(r, 25)
+    r.ic:Hide(); r.t:SetText(""); r.s:SetText("")
+    local here = meta and meta.here
+    r.bg:SetColorTexture(here and 0.068 or 0.070, here and 0.118 or 0.092, here and 0.128 or 0.150, 0.94); r.bg:Show()
+    if here then
+        r.accent:SetColorTexture(0.20, 0.88, 0.56, 1.00); r.accent:Show()
+        r.wash:SetWidth(220); gradH(r.wash, 0.18, 0.84, 0.54, 0.18, 0.18, 0.84, 0.54, 0); r.wash:Show()
+        r.bdT:SetColorTexture(0.24, 0.86, 0.56, 0.30); r.bdB:SetColorTexture(0.24, 0.86, 0.56, 0.22)
+    else
+        r.accent:SetColorTexture(0.98, 0.78, 0.24, 0.85); r.accent:Show()
+        r.wash:SetWidth(150); gradH(r.wash, 0.96, 0.76, 0.20, 0.11, 0.96, 0.76, 0.20, 0); r.wash:Show()
+        r.bdT:SetColorTexture(0.58, 0.66, 0.78, 0.16); r.bdB:SetColorTexture(0.58, 0.66, 0.78, 0.12)
+    end
     r.head:SetText("|cffffd100" .. text .. "|r")
-    y = y - 24
+    y = y - 28
+    return r
 end
 -- onClick（可选，12-03 采集点位）：整行点击改走这个回调（不给 = 照旧：任务 / 买 / 搜 / 配方出处）；btnText（可选）= 右边直接出个显眼按钮
-local function item(icon, title, sub, tip, link, onClick, btnText)
+local function item(iconTex, title, sub, tip, link, onClick, btnText, opt)
     n = n + 1
     local r = getRow(n)
-    reset(r, ROW_H)
+    local h = (opt and opt.h) or ROW_H
+    local toneKey = (opt and opt.tone) or (iconTex == "Interface\\Icons\\INV_Misc_Book_11" and ((type(title) == "string" and title:find("|cff33ff99", 1, true)) and "ready" or "tier") or nil)
+    local tone = getTone(toneKey)
+    reset(r, h)
     r.head:SetText(""); r.bg:Show()
-    if icon then r.ic:SetTexture(icon); r.ic:Show() else r.ic:Hide() end
-    r.t:SetText(title or ""); r.s:SetText(sub or "")
+    r.icBg:SetSize(26, 26); r.icBg:SetPoint("LEFT", 8, 0); r.ic:SetSize(24, 24)
+    if tone then
+        r.bg:SetColorTexture(tone[6], tone[7], tone[8], tone[9])
+        r.accent:SetColorTexture(tone[1], tone[2], tone[3], tone[4]); r.accent:Show()
+        r.wash:SetWidth(toneKey == "here" and 240 or 160)
+        gradH(r.wash, tone[1], tone[2], tone[3], tone[5], tone[1], tone[2], tone[3], 0)
+        r.wash:Show()
+        r.bdT:SetColorTexture(tone[1], tone[2], tone[3], tone[10])
+        r.bdB:SetColorTexture(tone[1], tone[2], tone[3], tone[10])
+    else
+        r.bg:SetColorTexture(0.056, 0.072, 0.114, (n % 2 == 1) and 0.92 or 0.78)
+        r.accent:SetColorTexture(0.42, 0.52, 0.68, 0.40); r.accent:Show()
+    end
+    local leftX = 11
+    if iconTex then
+        local sz = h <= 30 and 20 or 24
+        r.icBg:SetSize(sz + 2, sz + 2); r.ic:SetSize(sz, sz)
+        if tone then r.icBg:SetColorTexture(tone[1], tone[2], tone[3], 0.80)
+        else r.icBg:SetColorTexture(0.44, 0.54, 0.70, 0.65) end
+        r.icBg:Show()
+        r.ic:SetTexture(iconTex); r.ic:Show()
+        leftX = sz + 17
+    else
+        r.ic:Hide(); r.icBg:Hide()
+    end
+    if h <= 24 then
+        r.t:ClearAllPoints(); r.t:SetPoint("LEFT", leftX, 0); r.t:SetPoint("RIGHT", -96, 0)
+        r.s:SetText("")
+        if sub and sub ~= "" then r.rHint:SetText(sub); r.rHint:Show() end
+    else
+        local ty = h <= 32 and -2 or -4
+        local sy = h <= 32 and -16 or -21
+        r.t:ClearAllPoints(); r.t:SetPoint("TOPLEFT", leftX, ty); r.t:SetPoint("RIGHT", -8, 0)
+        r.s:ClearAllPoints(); r.s:SetPoint("TOPLEFT", leftX, sy); r.s:SetPoint("RIGHT", -8, 0)
+        r.s:SetText(sub or "")
+    end
+    r.t:SetText(title or "")
     r.tip = tip or { title or "", sub or "" }
     r.link = link
     r.onClick = onClick
@@ -936,25 +1114,27 @@ local function item(icon, title, sub, tip, link, onClick, btnText)
     local nb = 0
     if btnText and onClick then
         r.actBtn = true
-        r.buy:SetText(btnText); r.buy:Show(); nb = 1
+        r.buy:SetText(btnText); styleActBtn(r.buy, opt and opt.btnTone or (opt and opt.tone == "shop" and "gold" or "blue")); r.buy:Show(); nb = 1
     elseif hasMats then
         -- 都没开：材料按钮没东西可买 → 只在教材行留「在哪买」，配方行交给图纸按钮
-        if Shop.MerchantOpen() or Shop.AHOpen() or link.book then r.buy:SetText(Shop.BtnText(link, "mats")); r.buy:Show(); nb = 1 end
+        if Shop.MerchantOpen() or Shop.AHOpen() or link.book then
+            r.buy:SetText(Shop.BtnText(link, "mats")); styleActBtn(r.buy, Shop.MerchantOpen() and "gold" or "blue"); r.buy:Show(); nb = 1
+        end
     end
     if hasRec then
-        r.buy2:ClearAllPoints(); r.buy2:SetPoint("TOPRIGHT", r, "TOPRIGHT", nb == 1 and -72 or -6, -4)
-        r.buy2:SetText(Shop.BtnText(link, "recipe")); r.buy2:Show(); nb = nb + 1
+        r.buy2:ClearAllPoints(); r.buy2:SetPoint("RIGHT", r, "RIGHT", nb == 1 and -76 or -8, 0)
+        r.buy2:SetText(Shop.BtnText(link, "recipe")); styleActBtn(r.buy2, "blue"); r.buy2:Show(); nb = nb + 1
     end
-    r.t:SetPoint("RIGHT", nb == 2 and -140 or nb == 1 and -74 or -8, 0)
-    y = y - ROW_H - 2
+    if h > 24 then
+        local rx = nb == 2 and -146 or nb == 1 and -78 or -10
+        r.t:SetPoint("RIGHT", rx, 0)
+        if nb > 0 then r.s:SetPoint("RIGHT", rx, 0) end
+    end
+    y = y - h - 3
     return r
 end
 
-local PICON = { alchemy = "trade_alchemy", blacksmithing = "trade_blacksmithing", enchanting = "trade_engraving",
-    engineering = "trade_engineering", leatherworking = "inv_misc_armorkit_17", tailoring = "trade_tailoring",
-    herbalism = "spell_nature_naturetouchgrow", mining = "trade_mining", skinning = "inv_misc_pelt_wolf_01",
-    cooking = "inv_misc_food_15", firstaid = "spell_holy_sealofsacrifice", fishing = "trade_fishing" }
-local function icon(key) return "Interface\\Icons\\" .. (PICON[key] or "inv_misc_questionmark") end
+-- PICON / icon 已前置至行渲染区上方，供顶部 Hero 进度卡复用
 
 local function myClass()
     local _, c = UnitClass and UnitClass("player")
@@ -1078,30 +1258,21 @@ end
 
 -- ---------- 冲级路线 ----------
 -- 10-16 用户截图「选中的状态不明显，优化」：选中的保持可点，加金色粗边框 + 金色底光 + 白字
-local SEL = setmetatable({}, { __mode = "k" })
-local function markSel(b, on)
-    -- 11-14 用户截图专业页「按键美化」：按钮换成扁平分段样式（同组队顶上那种），选中 = 暗金底金边金线
-    if rawget(b, "_seg") and ns.SegSelect then ns.SegSelect(b, on); return end
-    local box = SEL[b]
-    if not box then
-        box = {}
-        SEL[b] = box
-        local glowTex = b:CreateTexture(nil, "OVERLAY")
-        glowTex:SetPoint("TOPLEFT", 3, -3); glowTex:SetPoint("BOTTOMRIGHT", -3, 3)
-        glowTex:SetColorTexture(1, 0.82, 0, 0.28); glowTex:SetBlendMode("ADD")
-        box[1] = glowTex
-        for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 2 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 2 },
-            { "TOPLEFT", "BOTTOMLEFT", 2, nil }, { "TOPRIGHT", "BOTTOMRIGHT", 2, nil } }) do
-            local t = b:CreateTexture(nil, "OVERLAY")
-            t:SetColorTexture(1, 0.85, 0.1, 1)
-            t:SetPoint(side[1]); t:SetPoint(side[2])
-            if side[3] then t:SetWidth(side[3]) else t:SetHeight(side[4]) end
-            box[#box + 1] = t
-        end
+local function markSel(b, on, learned)
+    -- 2026 暗黑磨砂分段样式：选中 = 尊金玻璃底+亮金底线；已学专业 = 淡翠绿微边+右上翠绿小点；未选 = 深冷灰玻璃
+    b._segOn = on and true or false
+    local fs, line = rawget(b, "_segFs"), rawget(b, "_segLine")
+    if b.SetBackdropColor then
+        if on then b:SetBackdropColor(0.18, 0.135, 0.038, 0.98); b:SetBackdropBorderColor(0.98, 0.80, 0.24, 0.94)
+        elseif learned then b:SetBackdropColor(0.055, 0.118, 0.104, 0.94); b:SetBackdropBorderColor(0.24, 0.78, 0.54, 0.52)
+        else b:SetBackdropColor(0.068, 0.088, 0.136, 0.92); b:SetBackdropBorderColor(0.42, 0.50, 0.64, 0.24) end
+    elseif ns.SegSelect then ns.SegSelect(b, on) end
+    if type(fs) == "table" then
+        if on then fs:SetTextColor(1, 0.90, 0.42) elseif learned then fs:SetTextColor(0.86, 0.96, 0.91) else fs:SetTextColor(0.72, 0.79, 0.88) end
     end
-    b:SetEnabled(true)
-    for _, t in ipairs(box) do t:SetShown(on) end
-    if b.SetNormalFontObject then b:SetNormalFontObject(on and "GameFontHighlight" or "GameFontNormal") end
+    if type(line) == "table" then line:SetColorTexture(0.98, 0.82, 0.24, 1); line:SetShown(on and true or false) end
+    local dot = rawget(b, "learnDot")
+    if dot then dot:SetShown(learned and not on) end
 end
 
 local ROUTE_KEYS = { "firstaid", "cooking", "alchemy", "blacksmithing", "enchanting", "engineering", "leatherworking", "tailoring" }
@@ -1603,9 +1774,10 @@ local function refresh()
     page.pickBtn:SetShown(tab == "pick"); page.unpickBtn:SetShown(tab == "pick" and P().Planned() ~= nil)
     -- 12-01「去哪学」子页（ProfTrain.lua）和冲级路线一样两排专业按钮（采集 / 钓鱼也要）
     local rk = tab == "route" or tab == "recipes" or tab == "train"
-    if rk then pickRouteKey(P().Skills(), tab == "route" or tab == "train") end
-    for k, b in pairs(page.routeBtns) do b:SetShown(rk and not (IS_GATHER[k] and tab ~= "route" and tab ~= "train")); markSel(b, k == routeKey) end
-    if tab == "recipes" and IS_GATHER[routeKey] then routeKey = nil; pickRouteKey(P().Skills(), false); for k, b in pairs(page.routeBtns) do markSel(b, k == routeKey) end end
+    local sk = P().Skills()
+    if rk then pickRouteKey(sk, tab == "route" or tab == "train") end
+    for k, b in pairs(page.routeBtns) do b:SetShown(rk and not (IS_GATHER[k] and tab ~= "route" and tab ~= "train")); markSel(b, k == routeKey, sk and sk[k] ~= nil) end
+    if tab == "recipes" and IS_GATHER[routeKey] then routeKey = nil; pickRouteKey(sk, false); for k, b in pairs(page.routeBtns) do markSel(b, k == routeKey, sk and sk[k] ~= nil) end end
     for i, b in ipairs(page.rangeBtns) do b:SetShown(tab == "recipes"); markSel(b, i - 1 == flt.range) end
     page.slotBtn:SetShown(tab == "recipes"); page.slotBtn:SetText(SLOTS[flt.slot][1])
     page.newBtn:SetShown(tab == "recipes"); markSel(page.newBtn, flt.new)
@@ -1622,6 +1794,17 @@ local function refresh()
     if vk == page.viewKey and page.sf.GetVerticalScroll then keep = tonumber(page.sf:GetVerticalScroll()) or 0 end
     page.viewKey = vk
     local sfH = 474 + top - 12
+    if page.navDock then
+        page.navDock:ClearAllPoints()
+        page.navDock:SetPoint("TOPLEFT", 8, -38)
+        page.navDock:SetPoint("TOPRIGHT", -8, -38)
+        page.navDock:SetHeight(math.max(30, -top - 42))
+    end
+    if page.sfBg then
+        page.sfBg:ClearAllPoints()
+        page.sfBg:SetPoint("TOPLEFT", 8, top + 2)
+        page.sfBg:SetSize(616, sfH + 2)
+    end
     page.sf:ClearAllPoints()
     page.sf:SetPoint("TOPLEFT", 6, top)
     page.sf:SetSize(616, sfH)
@@ -1650,6 +1833,16 @@ local function build(p)
     p.rows = {}
     ns.PageHeader(p, ns.L("专业", "Professions"),
         ns.L("边练级边练专业：选专业、路线上的训练和采集门槛、配方库", "Level your professions while you level: picks, route timeline, recipes"))
+    -- 顶部暗黑磨砂导航坞 + 滚动内容暗夜底板（彻底隔绝游戏场景透底）
+    p.navDock = CreateFrame("Frame", nil, p)
+    p.navDock:SetPoint("TOPLEFT", 8, -38); p.navDock:SetPoint("TOPRIGHT", -8, -38); p.navDock:SetHeight(82)
+    local ndBg = p.navDock:CreateTexture(nil, "BACKGROUND"); ndBg:SetAllPoints(); ndBg:SetColorTexture(0.050, 0.066, 0.104, 0.94)
+    local ndSh = p.navDock:CreateTexture(nil, "ARTWORK"); ndSh:SetPoint("TOPLEFT", 1, -1); ndSh:SetPoint("TOPRIGHT", -1, -1); ndSh:SetHeight(1); ndSh:SetColorTexture(0.68, 0.78, 0.94, 0.10)
+    box1px(p.navDock, 0.58, 0.66, 0.78, 0.16)
+    p.sfBg = CreateFrame("Frame", nil, p)
+    p.sfBg:SetPoint("TOPLEFT", 8, -96); p.sfBg:SetSize(616, 366)
+    local sbBg = p.sfBg:CreateTexture(nil, "BACKGROUND"); sbBg:SetAllPoints(); sbBg:SetColorTexture(0.040, 0.052, 0.082, 0.95)
+    box1px(p.sfBg, 0.58, 0.66, 0.78, 0.16)
     p.tabBtns = {}
     local x = 12
     -- 11-14 用户「专业快速冲级整理的更加容易找到」：「冲级路线 / 专业助手」挪到第一个、按钮加宽，左边多一个路线地图小图标 + 悬停说明
@@ -1694,10 +1887,14 @@ local function build(p)
     p.routeBtns = {}
     -- 11-15 用户截图「加上专业图标」「注意对齐」：按钮左边加专业图标（14px），文字跟着右挪；两排同一套 76px 格子，上下列对齐
     local function withIcon(b, k)
+        local ib = b:CreateTexture(nil, "ARTWORK")
+        ib:SetSize(16, 16); ib:SetPoint("LEFT", b, "LEFT", 4, 0); ib:SetColorTexture(0.02, 0.03, 0.06, 0.90)
         local t = b:CreateTexture(nil, "OVERLAY")
-        t:SetSize(14, 14); t:SetPoint("LEFT", b, "LEFT", 5, 0)
-        t:SetTexture(icon(k)); t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        t:SetSize(14, 14); t:SetPoint("CENTER", ib); t:SetTexture(icon(k)); t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         b.pic = t
+        local dot = b:CreateTexture(nil, "OVERLAY")
+        dot:SetSize(4, 4); dot:SetPoint("TOPRIGHT", -3, -3); dot:SetColorTexture(0.24, 0.90, 0.56, 0.95); dot:Hide()
+        b.learnDot = dot
         -- 文字整体右挪 8px 给图标让位（扁平按钮按下时自己把文字设回正中 +1/-1，这里跟在它后面再挪回来）
         local fs = rawget(b, "_segFs") or (b.GetFontString and b:GetFontString())
         if fs then

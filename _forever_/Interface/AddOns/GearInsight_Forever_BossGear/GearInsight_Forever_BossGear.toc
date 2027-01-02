@@ -1,0 +1,12 @@
+## Interface: 16001, 11507
+## Title: GearInsight |cff33ff99Forever|r - Boss Type Gear Swap Alert
+## Title-zhCN: GearInsight |cff33ff99无限版|r · BOSS类型特攻换装提醒
+## Notes: GearInsight Forever: Highlights and 1-click swaps creature-type bonus gear (trinkets, weapons, rings, armor) in your bags when targeting matching Bosses, with post-fight swap-back reminders. Loads on demand.
+## Notes-zhCN: GearInsight 无限版：选中野兽/恶魔/亡灵/龙类/元素/人型/巨人/机械首领时，自动扫描背包内对应特攻饰品、武器、戒指与护甲，高亮弹窗一键换装并支持战后一键换回，按需加载
+## Author: GearInsight
+## Version: 1.15.20
+## Dependencies: GearInsight_Forever
+## LoadOnDemand: 1
+## IconTexture: Interface\Icons\INV_Misc_MonsterClaw_04
+
+BossGear.lua

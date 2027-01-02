@@ -1,5 +1,5 @@
 ## Interface: 11509, 16001, 20506, 30405, 38002, 40402, 50504, 120107, 120200
-## X-DBM-Forever-Pack: 12.1.30.3
+## X-DBM-Forever-Pack: 12.1.31
 ## Category: DBM
 ## Title:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Dungeons (Vanilla)|r
 ## Title-deDE:|cffffe00a<|r|cffff7d0aDBM Mod|r|cffffe00a>|r |cffc030c0Dungeons (Vanilla)|r
@@ -66,7 +66,7 @@
 ## X-DBM-Mod-MinExpansion: 0
 ## X-Curse-Project-ID: 314994
 ## X-Wago-ID: xZKxZENk
-## Version: r274
+## Version: r276
 ## IconTexture: Interface\AddOns\DBM-Core\textures\dbm_airhorn [AllowLoadGameType cata, standard, mists]
 
 Classic\localization.en.lua [ExcludeLoadGameType standard, cata, mists]

@@ -453,8 +453,21 @@ local function bpPaint(host, disp, cr, cg, cb, size)
     local b = size >= 36 and 2 or 1
     local bc = bpBaseColor()
     host:SetSize(size, size)
-    local native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
-        and ns.ForeverSkin.InHandbook and ns.ForeverSkin.InHandbook(host)
+    local native = false
+    local f = host
+    local owner
+    while type(f) == "table" or type(f) == "userdata" do
+        if f.__mapWin then owner = true break end
+        if not f.GetParent then break end
+        f = f:GetParent()
+    end
+    if owner then
+        local MW = ns.MapWindowModule
+        native = MW and MW.Skin and MW.Skin() == "native" and true or false
+    else
+        native = ns.ForeverSkin and ns.ForeverSkin.IsActive()
+            and ns.ForeverSkin.InHandbook and ns.ForeverSkin.InHandbook(host) and true or false
+    end
     if native then
         host.avRing:Hide()
         host.avLegacyRing:ClearAllPoints()
@@ -2410,7 +2423,10 @@ function M.Build(detail, hero)
     hdrCard:SetSize(M.MAP_W, M.HDR_CARD_H)
     hdrCard:SetFrameLevel(frame:GetFrameLevel() + 1)
     if ns.hui and ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(hdrCard, M.BLK_RADIUS, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(hdrCard, M.BLK_RADIUS, ns.hui.layer.L2, "both", true, 1)
+        if ns.ForeverSkin then
+            ns.ForeverSkin.Card(hdrCard, base, border, nil, true)
+        end
     else
         hdrCard:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -4157,7 +4173,8 @@ function M.GotoDungeon(id, inWorld)
             MW.suppress = true
             if MW.Active and MW.Active() then MW.Hide() end
         end
-        if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+        if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
+            and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
             HideUIPanel(WorldMapFrame)
         end
         ns.ShowDungeonDetail(id)
@@ -4173,7 +4190,8 @@ function M.GotoDungeon(id, inWorld)
         MW.suppress = true
         if MW.Active and MW.Active() then MW.Hide() end
     end
-    if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+    if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
+        and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
         HideUIPanel(WorldMapFrame)
     end
     if ns.ShowDungeonDetail then ns.ShowDungeonDetail(id) end
@@ -4217,7 +4235,8 @@ function M.GotoQuest(qid, inWorld)
             MW.suppress = true
             if MW.Active and MW.Active() then MW.Hide() end
         end
-        if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown() then
+        if WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
+            and not (type(InCombatLockdown) == "function" and InCombatLockdown()) then
             HideUIPanel(WorldMapFrame)
         end
         if M.curId and ns.ShowDungeonDetail then ns.ShowDungeonDetail(M.curId) end
@@ -5897,7 +5916,42 @@ local function wpDlv()
     return m
 end
 
+local deferWpPinRegen
+local wpScheduleWorldPins
+do
+    local regenFrame
+    local pinDefer = false
+    local schedPending = false
+    local function flushWpRegen(self)
+        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        if not pinDefer then return end
+        pinDefer = false
+        M.SyncWorldQuestPins()
+    end
+    deferWpPinRegen = function()
+        pinDefer = true
+        if not regenFrame then
+            regenFrame = CreateFrame("Frame")
+            regenFrame:SetScript("OnEvent", flushWpRegen)
+        end
+        regenFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    end
+    wpScheduleWorldPins = function()
+        if schedPending then return end
+        schedPending = true
+        local function run()
+            schedPending = false
+            M.SyncWorldQuestPins()
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+    end
+end
+
 function M.SyncWorldQuestPins()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        deferWpPinRegen()
+        return
+    end
     if not (WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()
             and WorldMapFrame.GetMapID) then return end
     if not M.QuestPinsOn() or M.PinsHidden() then
@@ -6178,10 +6232,10 @@ end
 local function wpInit()
     if not WorldMapFrame then return end
     if hooksecurefunc then
-        pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", M.SyncWorldQuestPins)
+        pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", wpScheduleWorldPins)
     end
-    if WorldMapFrame.HookScript then
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", M.SyncWorldQuestPins)
+    if type(hooksecurefunc) == "function" then
+        pcall(hooksecurefunc, WorldMapFrame, "Show", wpScheduleWorldPins)
     end
     local wpRedrawAt
     local function wpRedrawSoon()
@@ -6199,12 +6253,9 @@ local function wpInit()
             wpRedrawAt = nil
         end
     end
-    if hooksecurefunc then
-        pcall(hooksecurefunc, WorldMapFrame, "OnShow", wpRedrawSoon)
-    end
     if WorldMapFrame.OnCanvasScaleChanged then
         pcall(hooksecurefunc, WorldMapFrame, "OnCanvasScaleChanged", function()
-            M.SyncWorldQuestPins()
+            wpScheduleWorldPins()
             wpRedrawSoon()
         end)
     end

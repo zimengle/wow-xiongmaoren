@@ -168,65 +168,71 @@ popupNaziHandler:SetAttribute("_onattributechanged", [[
 
 
 -- Clone the popup into the anchorButton
+-- This runs for both the press and the release of a click, but the client only uses the item on one of them, usually the
+-- release. Changing the anchor re-sorts the popup, so wait for the release or a different item could be under the mouse by then.
 local snippetOnClick = [[
-	local popupHeader = self:GetFrameRef("popupHeader")
-	local anchorButton = popupHeader:GetFrameRef("anchorButton")
+	if (not down) then
+		local popupHeader = self:GetFrameRef("popupHeader")
+		local anchorButton = popupHeader:GetFrameRef("anchorButton")
 
-	-- Move the attributes that make the button work
-	local itemType = self:GetAttribute("type")
-	local itemType1 = self:GetAttribute("type1")
-	local item_guid = self:GetAttribute("AutoBarGUID")
+		-- Move the attributes that make the button work
+		local itemType = self:GetAttribute("type")
+		local itemType1 = self:GetAttribute("type1")
+		local item_guid = self:GetAttribute("AutoBarGUID")
 
-	if(itemType1) then
-		anchorButton:SetAttribute("type1", self:GetAttribute("type1"))
-		anchorButton:SetAttribute("target-slot1", self:GetAttribute("target-slot1"))
-		anchorButton:SetAttribute("target-bag1", self:GetAttribute("target-bag1"))
-		anchorButton:SetAttribute("item1", self:GetAttribute("item1"))
-		anchorButton:SetAttribute("spell1", self:GetAttribute("spell1"))
+		if(itemType1) then
+			anchorButton:SetAttribute("type1", self:GetAttribute("type1"))
+			anchorButton:SetAttribute("target-slot1", self:GetAttribute("target-slot1"))
+			anchorButton:SetAttribute("target-bag1", self:GetAttribute("target-bag1"))
+			anchorButton:SetAttribute("item1", self:GetAttribute("item1"))
+			anchorButton:SetAttribute("spell1", self:GetAttribute("spell1"))
+		else
+			anchorButton:SetAttribute("type1", nil)
+		end
+		anchorButton:SetAttribute("type", self:GetAttribute("type"))
+		anchorButton:SetAttribute("unit", self:GetAttribute("unit"))
+		anchorButton:SetAttribute("target-slot", self:GetAttribute("target-slot"))
+		anchorButton:SetAttribute("target-bag", self:GetAttribute("target-bag"))
+		anchorButton:SetAttribute("AutoBarGUID", self:GetAttribute("AutoBarGUID"))
+
+		if (itemType == "toy") then
+			anchorButton:SetAttribute("toy", self:GetAttribute("toy"))
+		elseif (itemType == "item") then
+			anchorButton:SetAttribute("item", self:GetAttribute("item"))
+		elseif (itemType == "spell") then
+			anchorButton:SetAttribute("spell", self:GetAttribute("spell"))
+		elseif (itemType == "macro") then
+			anchorButton:SetAttribute("macro", self:GetAttribute("macro"))
+			anchorButton:SetAttribute("macrotext", self:GetAttribute("macrotext"))
+			anchorButton:SetAttribute("macroName", self:GetAttribute("macroName"))
+			anchorButton:SetAttribute("macroBody", self:GetAttribute("macroBody"))
+		end
+
+
+		-- Move the right click attributes
+		itemType = self:GetAttribute("type2")
+		anchorButton:SetAttribute("type2", self:GetAttribute("type2"))
+		anchorButton:SetAttribute("target-slot2", self:GetAttribute("target-slot2"))
+		anchorButton:SetAttribute("target-bag2", self:GetAttribute("target-bag2"))
+		anchorButton:SetAttribute("unit2", self:GetAttribute("unit2"))
+		if (itemType == "item") then
+			anchorButton:SetAttribute("item2", self:GetAttribute("item2"))
+		elseif (itemType == "spell") then
+			anchorButton:SetAttribute("spell2", self:GetAttribute("spell2"))
+		elseif (itemType == "macro") then
+			anchorButton:SetAttribute("macro2", self:GetAttribute("macro2"))
+			anchorButton:SetAttribute("macrotext2", self:GetAttribute("macrotext2"))
+		end
+
+		-- Tooltip and Icon support
+		anchorButton:SetAttribute("category", self:GetAttribute("category"))
+		anchorButton:SetAttribute("itemId", self:GetAttribute("itemId"))
+		anchorButton:SetAttribute("icon", self:GetAttribute("icon"))
+		anchorButton:SetAttribute("itemLink", self:GetAttribute("itemLink"))
+
+		-- Arrange on Use source popup button
+		anchorButton:SetAttribute("sourceButton", self)
 	end
-	anchorButton:SetAttribute("type", self:GetAttribute("type"))
-	anchorButton:SetAttribute("unit", self:GetAttribute("unit"))
-	anchorButton:SetAttribute("target-slot", self:GetAttribute("target-slot"))
-	anchorButton:SetAttribute("target-bag", self:GetAttribute("target-bag"))
-	anchorButton:SetAttribute("AutoBarGUID", self:GetAttribute("AutoBarGUID"))
-
-	if (itemType == "toy") then
-		anchorButton:SetAttribute("toy", self:GetAttribute("toy"))
-	elseif (itemType == "item") then
-		anchorButton:SetAttribute("item", self:GetAttribute("item"))
-	elseif (itemType == "spell") then
-		anchorButton:SetAttribute("spell", self:GetAttribute("spell"))
-	elseif (itemType == "macro") then
-		anchorButton:SetAttribute("macro", self:GetAttribute("macro"))
-		anchorButton:SetAttribute("macrotext", self:GetAttribute("macrotext"))
-		anchorButton:SetAttribute("macroName", self:GetAttribute("macroName"))
-		anchorButton:SetAttribute("macroBody", self:GetAttribute("macroBody"))
-	end
-
-
-	-- Move the right click attributes
-	itemType = self:GetAttribute("type2")
-	anchorButton:SetAttribute("type2", self:GetAttribute("type2"))
-	anchorButton:SetAttribute("target-slot2", self:GetAttribute("target-slot2"))
-	anchorButton:SetAttribute("target-bag2", self:GetAttribute("target-bag2"))
-	anchorButton:SetAttribute("unit2", self:GetAttribute("unit2"))
-	if (itemType == "item") then
-		anchorButton:SetAttribute("item2", self:GetAttribute("item2"))
-	elseif (itemType == "spell") then
-		anchorButton:SetAttribute("spell2", self:GetAttribute("spell2"))
-	elseif (itemType == "macro") then
-		anchorButton:SetAttribute("macro2", self:GetAttribute("macro2"))
-		anchorButton:SetAttribute("macrotext2", self:GetAttribute("macrotext2"))
-	end
-
-	-- Tooltip and Icon support
-	anchorButton:SetAttribute("category", self:GetAttribute("category"))
-	anchorButton:SetAttribute("itemId", self:GetAttribute("itemId"))
-	anchorButton:SetAttribute("icon", self:GetAttribute("icon"))
-	anchorButton:SetAttribute("itemLink", self:GetAttribute("itemLink"))
-
-	-- Arrange on Use source popup button
-	anchorButton:SetAttribute("sourceButton", self)
 
 	-- If Ctrl is held, set as default without using the item/spell
 	if IsControlKeyDown() then
@@ -263,15 +269,11 @@ local function UpdateHandlers(frame)
 	if(item_guid) then
 		itemId = item_guid
 	elseif (itemType) then
-		if (itemType == "item") then
+		if (itemType == "item" or itemType == "spell" or itemType == "macro") then
+			-- "itemId" always holds the original sorted key needed for SwapToFront. Don't use "spell", since
+			-- per-button SetupAttributes overrides may replace it with a numeric ID (e.g. AutoBarButtonCrafting),
+			-- or "macroId", since clicking a popup doesn't copy it to this button.
 			itemId = frame:GetAttribute("itemId")
-		elseif (itemType == "spell") then
-			-- Use "itemId" not "spell": per-button SetupAttributes overrides may replace the
-			-- spell attribute with a numeric ID (e.g. AutoBarButtonCrafting), but "itemId"
-			-- always holds the original sorted key (spell name) needed for SwapToFront.
-			itemId = frame:GetAttribute("itemId")
-		elseif (itemType == "macro") then
-			itemId = frame:GetAttribute("macroId")
 		else
 			print("AutoBar UpdateHandlers can't handle:", itemType);
 		end
@@ -502,10 +504,12 @@ local function ClearButtonAttributes(frame)
 	frame:SetAttribute("target-bag2", nil)
 	frame:SetAttribute("unit2", nil)
 	frame:SetAttribute("type", nil)
+	frame:SetAttribute("type1", nil)
 	frame:SetAttribute("type2", nil)
 	frame:SetAttribute("item", nil)
 	frame:SetAttribute("item2", nil)
 	frame:SetAttribute("spell", nil)
+	frame:SetAttribute("spell1", nil)
 	frame:SetAttribute("spell2", nil)
 	frame:SetAttribute("toy", nil)
 	frame:SetAttribute("macroId", nil)
@@ -765,12 +769,16 @@ end
 local SPELL_FEED_PET
 local SPELL_PICK_LOCK
 local SPELL_MILL_HERB
+local SPELL_COMPREHEND_SCROLL
 
 function AB.ResolveButtonSpellNames()
 	SPELL_FEED_PET = code.get_spell_name_by_name("Feed Pet")
 	SPELL_PICK_LOCK = code.get_spell_name_by_name("Pick Lock")
 	if(ABGData.is_mainline_wow) then
 		SPELL_MILL_HERB = code.get_spell_name_by_name("Milling")
+	end
+	if(ABGData.is_forever_wow) then
+		SPELL_COMPREHEND_SCROLL = code.get_spell_name_by_name("Comprehend Scroll")
 	end
 end
 
@@ -835,6 +843,16 @@ function AutoBarButton:SetupAttributes(button, bag, slot, spell, macroId, p_type
 				frame:SetAttribute("spell2", SPELL_PICK_LOCK)
 				frame:SetAttribute("target-bag2", bag)
 				frame:SetAttribute("target-slot2", slot)
+		elseif (targeted == "Decipher") then
+			-- Using the scroll itself does nothing, so both buttons decipher it
+			if (AutoBar.CLASS == "MAGE" and SPELL_COMPREHEND_SCROLL and bag and slot) then
+				for _, mouse_button in ipairs({"1", "2"}) do
+					frame:SetAttribute("type" .. mouse_button, "spell")
+					frame:SetAttribute("spell" .. mouse_button, SPELL_COMPREHEND_SCROLL)
+					frame:SetAttribute("target-bag" .. mouse_button, bag)
+					frame:SetAttribute("target-slot" .. mouse_button, slot)
+				end
+			end
 		elseif (targeted == "Milling") then
 				frame:SetAttribute("type1", "spell")
 				frame:SetAttribute("spell1", SPELL_MILL_HERB)
@@ -1269,6 +1287,11 @@ AutoBar.Class["AutoBarButtonBuff"] = AutoBarButtonBuff
 function AutoBarButtonBuff:init(parentBar, buttonDB)
 	AutoBarButtonBuff.super.init(self, parentBar, buttonDB)
 
+	-- First, so that ordinary buff items keep the main button
+	if (AutoBar.CLASS == "MAGE" and ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Misc.MageScroll.General")
+	end
+
 	self:AddCategory("Consumable.Buff.Chest")
 	self:AddCategory("Consumable.Buff.Shield")
 	self:AddCategory("Consumable.Buff.Other.Self")
@@ -1307,6 +1330,11 @@ AutoBar.Class["AutoBarButtonBuffWeapon"] = AutoBarButtonBuffWeapon
 
 function AutoBarButtonBuffWeapon:init(parentBar, buttonDB)
 	AutoBarButtonBuffWeapon.super.init(self, parentBar, buttonDB)
+
+	-- First, so that ordinary weapon buffs keep the main button
+	if (AutoBar.CLASS == "MAGE" and ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Misc.MageScroll.Weapon")
+	end
 
 	self:AddCategory("Consumable.Weapon Buff")
 	self:AddCategory("Spell.Buff.Weapon")
@@ -1588,23 +1616,34 @@ function AutoBarButtonDebuff:init(parentBar, buttonDB)
 end
 
 
-local AutoBarButtonElixirBattle = Class(AutoBarButton)
-AutoBar.Class["AutoBarButtonElixirBattle"] = AutoBarButtonElixirBattle
+if (ABGData.is_forever_wow) then	-- Elixirs aren't split into Battle and Guardian there
+	local AutoBarButtonElixir = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonElixir"] = AutoBarButtonElixir
 
-function AutoBarButtonElixirBattle:init(parentBar, buttonDB)
-	AutoBarButtonElixirBattle.super.init(self, parentBar, buttonDB)
+	function AutoBarButtonElixir:init(parentBar, buttonDB)
+		AutoBarButtonElixir.super.init(self, parentBar, buttonDB)
 
-	self:AddCategory("Muffin.Elixir.Battle")
-end
+		self:AddCategory("Muffin.Elixir")
+	end
+else
+	local AutoBarButtonElixirBattle = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonElixirBattle"] = AutoBarButtonElixirBattle
+
+	function AutoBarButtonElixirBattle:init(parentBar, buttonDB)
+		AutoBarButtonElixirBattle.super.init(self, parentBar, buttonDB)
+
+		self:AddCategory("Muffin.Elixir.Battle")
+	end
 
 
-local AutoBarButtonElixirGuardian = Class(AutoBarButton)
-AutoBar.Class["AutoBarButtonElixirGuardian"] = AutoBarButtonElixirGuardian
+	local AutoBarButtonElixirGuardian = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonElixirGuardian"] = AutoBarButtonElixirGuardian
 
-function AutoBarButtonElixirGuardian:init(parentBar, buttonDB)
-	AutoBarButtonElixirGuardian.super.init(self, parentBar, buttonDB)
+	function AutoBarButtonElixirGuardian:init(parentBar, buttonDB)
+		AutoBarButtonElixirGuardian.super.init(self, parentBar, buttonDB)
 
-	self:AddCategory("Muffin.Elixir.Guardian")
+		self:AddCategory("Muffin.Elixir.Guardian")
+	end
 end
 
 
@@ -1644,11 +1683,15 @@ AutoBar.Class["AutoBarButtonFishing"] = AutoBarButtonFishing
 function AutoBarButtonFishing:init(parentBar, buttonDB)
 	AutoBarButtonFishing.super.init(self, parentBar, buttonDB)
 
-	self:AddCategory("Muffin.Skill.Fishing.Bait")
+	if (not ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Skill.Fishing.Bait")
+	end
 	self:AddCategory("Muffin.Skill.Fishing.Lure")
 	self:AddCategory("Muffin.Skill.Fishing.Misc")
 	self:AddCategory("Muffin.Skill.Fishing.Pole")
-	self:AddCategory("Muffin.Skill.Fishing.Rare Fish")
+	if (not ABGData.is_forever_wow) then
+		self:AddCategory("Muffin.Skill.Fishing.Rare Fish")
+	end
 	if (ABGData.is_mainline_wow) then
 		AutoBarCategoryList["Muffin.Toys.Fishing"].only_favourites = false
 
@@ -1905,6 +1948,20 @@ function AutoBarButtonPickLock:init(parentBar, buttonDB)
 	self:AddCategory("Misc.Lockboxes")
 	if (AutoBarCategoryList["Spell.Rogue.Pick Lock"]) then
 		self:AddCategory("Spell.Rogue.Pick Lock")
+	end
+end
+
+
+if (ABGData.is_forever_wow) then
+	local AutoBarButtonDecipher = Class(AutoBarButton)
+	AutoBar.Class["AutoBarButtonDecipher"] = AutoBarButtonDecipher
+
+	function AutoBarButtonDecipher:init(parentBar, buttonDB)
+		AutoBarButtonDecipher.super.init(self, parentBar, buttonDB)
+
+		-- The last category gets the main button, so the spell only shows there when there are no scrolls
+		self:AddCategory("Spell.Mage.Comprehend Scroll")
+		self:AddCategory("Muffin.Misc.Decipherable")
 	end
 end
 
@@ -2689,6 +2746,9 @@ if ABGData.are_mounts_spells then
 	local reverse_sort_func = function( a,b ) return a > b end
 	local forward_sort_func = function( a,b ) return a < b end
 
+	-- Most mounts to show when the player has no usable favourites. Some players have hundreds.
+	local MAX_FALLBACK_MOUNTS = 24
+
 	local AutoBarButtonMount = Class(AutoBarButton)
 	AutoBar.Class["AutoBarButtonMount"] = AutoBarButtonMount
 
@@ -2712,114 +2772,113 @@ if ABGData.are_mounts_spells then
 		if(buttonDB.mount_show_rng_fave == nil) then buttonDB.mount_show_rng_fave = false end
 
 
-		if(buttonDB.mount_show_class == true) then
+		self:SetMountCategories(buttonDB)
+
+	end
+
+	-- The last category has the highest priority, so the order matters
+	function AutoBarButtonMount:SetMountCategories(buttonDB)
+		if (buttonDB.hasCustomCategories) then	-- The player picked the categories
+			if (buttonDB.mount_show_rng_fave) then
+				self:AddCategory("Macro.Mount.SummonRandomFave")
+			else
+				self:DeleteCategory("Macro.Mount.SummonRandomFave")
+			end
+			return
+		end
+
+		for i = # self, 1, -1 do
+			self[i] = nil
+		end
+
+		if (buttonDB.mount_show_class) then
 			self:AddCategory("Misc.Mount.Summoned")
 			-- Whether this actually contributes anything is entirely up to the per-class
 			-- "Muffin.Mounts.<Class>" PT set data -- no class whitelist needed here.
 			self:AddCategory("Muffin.Mounts")
 		end
 
-		if(buttonDB.mount_show_rng_fave == true) then
+		if (buttonDB.mount_show_rng_fave) then
 			self:AddCategory("Macro.Mount.SummonRandomFave")
 		end
 
 		self:AddCategory("Spell.Mount")
-
 	end
 
 	function AutoBarButtonMount:Refresh(parentBar, buttonDB)
 		AutoBarButtonMount.super.Refresh(self, parentBar, buttonDB)
 
-		if(buttonDB.mount_show_rng_fave) then
-			self:AddCategory("Macro.Mount.SummonRandomFave")
-		else
-			self:DeleteCategory("Macro.Mount.SummonRandomFave")
-		end
-
-		--code.log_warning("AutoBarButtonMount:Refresh DataMissing:", self.is_mount_data_missing) --, " ", debugstack(1, 6, 6))
 		if (not AutoBarCategoryList["Spell.Mount"] or (self.is_mount_data_missing == nil)) then
 			--AutoBarButtonMount:init hasn't run, so skip
-			--print("Skipping AutoBarButtonMount:Refresh  UpdateMount:" .. tostring(updateMount));
 			return;
 		end
 
-		local category = AutoBarCategoryList["Spell.Mount"]
+		self:SetMountCategories(buttonDB)
 
-
-		local needs_update = buttonDB.is_dirty or self.is_mount_data_missing
-
-		--code.log_warning("\nAutoBarButtonMount:Refresh ", "is_dirty:", buttonDB.is_dirty, "NeedsUpdate:", needs_update, ", MissingData:", self.is_mount_data_missing )
-		--print("NumMounts:" .. num_mounts .. " UpdateMount:" .. tostring(updateMount) , "Dirty:", buttonDB.is_dirty, "NeedsUpdate:", needs_update)
-		--print(debugstack(1, 3, 3));
-
-		--If the number of known mounts has changed, do stuff
-		if (needs_update) then
-			--print("   Gonna do stuff");
-
-			-- Get the player's current mount filter settings
-			local setting_filter_collected = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED);
-			local setting_filter_not_collected = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED);
-			local setting_filter_unusable = C_MountJournal.GetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE);
-
-			--Set the mount filter settings the way we want
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED, true);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, false);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE, false);
-
-			if buttonDB.is_dirty then
-				AB.EraseMountInfoCache()
-			end
-
-			local mount_ids = C_MountJournal.GetMountIDs()
-			self.is_mount_data_missing = false
-			buttonDB.is_dirty = false
-
-			wipe(category.castList)
-
-			local cast_list_next_index = 1
-			for _k, id in ipairs(mount_ids) do
-				local mount_data = AB.GetMountInfoByID(id)
-				local user_selected = (mount_data.is_favourite and buttonDB.mount_show_favourites) or (not mount_data.is_favourite and buttonDB.mount_show_nonfavourites)
-	 			if (mount_data.is_usable and mount_data.is_collected and user_selected) then
-						local spell_name = C_Spell.GetSpellName(mount_data.spell_id)
-						if spell_name then
-							spellIconList[spell_name] = mount_data.icon
-							AutoBarSearch:RegisterSpell(spell_name, mount_data.spell_id, true)
-							local spellInfo = AutoBarSearch.GetRegisteredSpellInfo(spell_name)
-							spellInfo.spell_link = "spell:" .. mount_data.spell_id
-							category.castList[cast_list_next_index] = spell_name
-							cast_list_next_index = cast_list_next_index + 1
-						end
-				elseif (mount_data.is_usable == nil) then
-					--code.log_warning("Missing data :(")
-					self.is_mount_data_missing = true
-				end
-
-			end
-
-			category.castCount = cast_list_next_index - 1
-
-			--This is backwards because the  original sort *is* a reverse sort, so this is a reverse-reverse sort.
-			if(buttonDB.mount_reverse_sort) then
-				table.sort(category.castList, forward_sort_func)
-			else
-				table.sort(category.castList, reverse_sort_func)
-			end
-
-			--code.log_warning("\nNumMounts:", #mount_ids, "#CastList:", #category.castList)
-
-			AutoBarCategoryList["Spell.Mount"]:Refresh()
-
-			-- Reset the player's current mount filter settings to their original settings
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_COLLECTED, setting_filter_collected);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_NOT_COLLECTED, setting_filter_not_collected);
-			C_MountJournal.SetCollectedFilterSetting(LE_MOUNT_JOURNAL_FILTER_UNUSABLE, setting_filter_unusable);
+		if (buttonDB.is_dirty or self.is_mount_data_missing) then
+			self:RebuildMountList(buttonDB)
 		end
-
-
-
 	end
 
+	function AutoBarButtonMount:RebuildMountList(buttonDB)
+		if buttonDB.is_dirty then
+			AB.EraseMountInfoCache()
+		end
+
+		self.is_mount_data_missing = false
+		buttonDB.is_dirty = false
+
+		local favourites, others, mounts_by_name = {}, {}, {}
+		for _, id in ipairs(C_MountJournal.GetMountIDs()) do
+			local mount_data = AB.GetMountInfoByID(id)
+			if (mount_data.is_usable and mount_data.is_collected) then
+				local spell_name = C_Spell.GetSpellName(mount_data.spell_id)
+				if spell_name then
+					local list = mount_data.is_favourite and favourites or others
+					list[# list + 1] = spell_name
+					mounts_by_name[spell_name] = mount_data
+				end
+			elseif (mount_data.is_usable == nil) then
+				self.is_mount_data_missing = true
+			end
+		end
+
+		-- Many players have no favourites, and an empty button looks broken. Show them some of their other mounts.
+		local is_fallback = buttonDB.mount_show_favourites and not buttonDB.mount_show_nonfavourites and # favourites == 0 and # others > 0
+		self.tooltip_note = is_fallback and L["MountFallbackTooltip"] or nil
+
+		local mount_names = {}
+		if (buttonDB.mount_show_favourites) then
+			tAppendAll(mount_names, favourites)
+		end
+		if (buttonDB.mount_show_nonfavourites or is_fallback) then
+			tAppendAll(mount_names, others)
+		end
+
+		--This is backwards because the last one in the list gets shown first
+		table.sort(mount_names, buttonDB.mount_reverse_sort and forward_sort_func or reverse_sort_func)
+
+		local first_index = is_fallback and math.max(1, # mount_names - MAX_FALLBACK_MOUNTS + 1) or 1
+
+		local category = AutoBarCategoryList["Spell.Mount"]
+		local old_names = table.concat(category.castList, "\n")
+		wipe(category.castList)
+		for i = first_index, # mount_names do
+			local spell_name = mount_names[i]
+			local mount_data = mounts_by_name[spell_name]
+			spellIconList[spell_name] = mount_data.icon
+			AutoBarSearch:RegisterSpell(spell_name, mount_data.spell_id, true)
+			AutoBarSearch.GetRegisteredSpellInfo(spell_name).spell_link = "spell:" .. mount_data.spell_id
+			category.castList[# category.castList + 1] = spell_name
+		end
+		category.castCount = # category.castList
+
+		category:Refresh()
+
+		if (table.concat(category.castList, "\n") ~= old_names) then
+			ABGData.TickScheduler.FullScanItemsFlag = true	-- The search still has the old list
+		end
+	end
 
 
 	function AutoBarButtonMount:AddOptions(optionList, passValue)

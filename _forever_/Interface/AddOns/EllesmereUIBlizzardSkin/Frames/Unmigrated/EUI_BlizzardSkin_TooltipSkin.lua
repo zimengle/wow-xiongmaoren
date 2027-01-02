@@ -55,6 +55,18 @@ local FFD, GetFFD = I.FFD, I.GetFFD
     local _roundConfiguredBorder = EllesmereUI._roundBlizzardConfiguredBorder
     local _resolveConfiguredBorder = ns.ResolveConfiguredBorder
 
+    -- Popup Background (popupMenuBackgroundColor, unset = the fixed dark one):
+    -- the fill of the popups, set on every show.
+    EllesmereUI._paintPopupMenuBackground = function(bg)
+        local RS = EllesmereUI.RESKIN
+        local c = EllesmereUIDB and EllesmereUIDB.popupMenuBackgroundColor
+        if c then
+            bg:SetColorTexture(c.r, c.g, c.b, c.a)
+        else
+            bg:SetColorTexture(RS.BG_R, RS.BG_G, RS.BG_B, RS.QT_ALPHA)
+        end
+    end
+
     -- Element & Text Color mode. "native" = surfaces keep original coloring. UNSET resolves to native unless the user had the legacy Accent Colored Elements toggle on, so old choices carry forward with no migration write and a fresh install sees no change.
     local function _elementColorMode()
         local db = EllesmereUIDB or {}
@@ -300,8 +312,8 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         return _elementColorMode() ~= "native"
     end
 
-    -- Unified inspect system: while Show Item Level is active, one INSPECT_READY handler fills the tooltip ilvl cache from every inspect, whoever requested it; the tooltip's own requests are paced below.
-    local _ilvlCache = {}       -- guid -> { ilvl = number, time = GetTime() }
+    -- Unified inspect system: while Item Level or Gear Score is on, one INSPECT_READY handler fills the tooltip ilvl cache from every inspect, whoever requested it; the tooltip's own requests are paced below.
+    local _ilvlCache = {}       -- guid -> { ilvl = number, gs = number|false|nil, gsAt = GetTime() of gs, time = GetTime() }
     local _ilvlCacheTTL = 120
     -- Mount-name cache: short TTL, just enough to survive one hover's refresh ticks so an unmounted player is scanned once, not per tick. name=false means "scanned, none".
     local _mountCache = {}      -- guid -> { name = string|false, collected = bool|nil, time = GetTime() }
@@ -313,7 +325,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
     -- stays shut. Hovering across raid frames used to fire one request per frame.
     -- Timings are tuned from one in-game log; the server's real limits are undocumented.
     local _insp = {
-        active = false,         -- Show Item Level live: event registered, hooks doing work
+        active = false,         -- Item Level or Gear Score on: event registered, hooks doing work
         pruneAt = 0,            -- next time expired _ilvlCache entries are swept
         lastAny = 0,            -- last NotifyInspect from ANY source (ours, Blizzard, other addons)
         lastForeign = 0,        -- last NotifyInspect that was not ours
@@ -393,6 +405,75 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         end
         return nil
     end
+
+    _insp.GearScoreOn = function()
+        return EllesmereUI.IS_FOREVER == true and EllesmereUIDB and EllesmereUIDB.tooltipGearScore and true or false
+    end
+
+    _insp.Wanted = function()
+        return not EllesmereUIDB or EllesmereUIDB.tooltipItemLevel ~= false or _insp.GearScoreOn()
+    end
+
+    _insp.Cached = function(guid)
+        local e = _ilvlCache[guid]
+        if e and (GetTime() - e.time) < _ilvlCacheTTL then return e end
+    end
+
+    -- The player's own score, read once a second at most: a shown tooltip refreshes several times a second.
+    _insp.OwnScore = function()
+        if not _insp.GearScoreOn() then return nil end
+        local now = GetTime()
+        if not _insp.ownAt or now - _insp.ownAt >= 1 then
+            _insp.ownAt, _insp.own = now, (ns.GearScore("player"))
+        end
+        return _insp.own
+    end
+
+    -- gs: nil = not read yet, false = could not be read (no new request until the entry expires).
+    _insp.Complete = function(guid)
+        local e = _insp.Cached(guid)
+        return e and (e.gs ~= nil or not _insp.GearScoreOn()) or false
+    end
+
+    _insp.AddLines = function(tt, ilvl, gs)
+        local ttd, added = GetFFD(tt), false
+        if ilvl and EllesmereUIDB.tooltipItemLevel ~= false and not ttd.ilvlShown
+            and not _tipHasLine(tt, EllesmereUI.L("Item Level")) then
+            tt:AddDoubleLine(EllesmereUI.L("Item Level:"), ilvl, 1, 1, 1, 1, 1, 1)
+            ttd.ilvlShown, added = true, true
+        end
+        if gs and _insp.GearScoreOn() and not ttd.gsShown
+            and not _tipHasLine(tt, EllesmereUI.L("Gear Score:")) then
+            tt:AddDoubleLine(EllesmereUI.L("Gear Score:"), gs, 1, 1, 1, 1, 1, 1)
+            ttd.gsShown, added = true, true
+        end
+        return added
+    end
+
+    -- The items can arrive after INSPECT_READY, so an incomplete read is tried again.
+    _insp.ReadGearScore = function(guid, try)
+        local entry = _ilvlCache[guid]
+        if not (entry and _insp.GearScoreOn() and _G.UnitTokenFromGUID) then return end
+        -- One inspect fires 10+ events: no second scan once it gave a score, or while a retry is due.
+        if try == 0 and (entry.gsTry or (entry.gsAt and entry.gsAt >= _insp.lastAny)) then return end
+        local u = _G.UnitTokenFromGUID(guid)
+        if not u or (_isSecret and _isSecret(u)) or not UnitExists(u) then return end
+        local gs = ns.GearScore(u)
+        if gs then
+            entry.gs, entry.gsAt = gs, GetTime()
+        elseif try >= 3 then
+            entry.gs = entry.gs or false
+        else
+            entry.gsTry = true
+            C_Timer.After(0.5, function()
+                entry.gsTry = nil
+                if _ilvlCache[guid] ~= entry then return end
+                _insp.ReadGearScore(guid, try + 1)
+                _insp.Append(guid)
+            end)
+        end
+    end
+
     -- InspectFrame_Show's NotifyInspect ran just before this post-hook, in the same frame,
     -- and was counted as foreign. It is the user's own inspect, not another addon
     -- polling, so it must not switch the tooltip to passive mode.
@@ -408,7 +489,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         -- Option turned off this session: stop listening; the next unit tooltip with it
         -- on re-activates. Same test as the tooltip pass, so the two never flip-flop
         -- (the reskin master only takes effect on /reload, when nothing is activated).
-        if EllesmereUIDB and EllesmereUIDB.tooltipItemLevel == false then
+        if not _insp.Wanted() then
             self:UnregisterEvent("INSPECT_READY")
             _insp.active = false
             return
@@ -441,24 +522,26 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 end
             end
         end
-        -- Append only while the tooltip still shows this GUID and the line is not already present.
-        -- No primary info means a world-unit tooltip is fading out; re-Showing it would cancel the fade.
+        _insp.ReadGearScore(guid, 0)
+        _insp.Append(guid)
+    end
+
+    -- Append only while the tooltip still shows this GUID and the line is not already present.
+    -- No primary info means a world-unit tooltip is fading out; re-Showing it would cancel the fade.
+    _insp.Append = function(guid)
         local cached = _ilvlCache[guid]
-        local ttd = GetFFD(_GameTooltip)
-        if cached and _GameTooltip:IsShown() and _tipShownGUID == guid
-            and _GameTooltip:GetPrimaryTooltipInfo()
-            and not ttd.ilvlShown
-            and not _tipHasLine(_GameTooltip, EllesmereUI.L("Item Level")) then
-            local nBefore = _GameTooltip:NumLines() or 0
-            _GameTooltip:AddDoubleLine(EllesmereUI.L("Item Level:"), cached.ilvl, 1, 1, 1, 1, 1, 1)
+        if not (cached and _GameTooltip:IsShown() and _tipShownGUID == guid
+            and _GameTooltip:GetPrimaryTooltipInfo()) then return end
+        local nBefore = _GameTooltip:NumLines() or 0
+        if _insp.AddLines(_GameTooltip, cached.ilvl, cached.gs) then
             _ttFonts(_GameTooltip, nBefore + 1)
             -- Runs for every source's result, also in combat; pcall'd like the re-Show in
             -- _ttOnShow, since a tainted re-Show can be denied as forbidden access.
             pcall(_GameTooltip.Show, _GameTooltip)
-            ttd.ilvlShown = true
         end
     end
-    -- Built and registered only while Show Item Level is on (from _ttInitData at login,
+
+    -- Built and registered only while Item Level or Gear Score is on (from _ttInitData at login,
     -- or from the first unit tooltip after it is turned back on), so with it or the
     -- tooltip reskin off after a /reload nothing is registered, hooked or created.
     -- hooksecurefunc cannot be undone: after a mid-session toggle-off the hook returns
@@ -548,13 +631,12 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         local db = EllesmereUIDB
         -- Cursor moved on, option turned off, or combat started: drop it; the next tooltip pass re-arms.
         if _tipShownGUID ~= guid or not _GameTooltip:IsShown()
-            or not (db and db.tooltipItemLevel ~= false) or InCombatLockdown() then
+            or not (db and _insp.Wanted()) or InCombatLockdown() then
             _insp.dwellGUID = nil
             return
         end
         local now = GetTime()
-        local cached = _ilvlCache[guid]
-        if cached and (now - cached.time) < _ilvlCacheTTL then
+        if _insp.Complete(guid) then
             _insp.dwellGUID = nil
             return
         end
@@ -963,7 +1045,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         -- Record who this render is for (so a late INSPECT_READY can confirm the tooltip still shows this person) and reset the ilvl marker, before any early return.
         _tipShownGUID = guid
         local ttd = GetFFD(tt)
-        ttd.ilvlShown = false
+        ttd.ilvlShown, ttd.gsShown = false, false
         if not guid then return end
         -- Class and plain name from the authoritative GUID, with a live-token fallback. Non-players get no additions (GetPlayerInfoByGUID returns no class for non-player GUIDs, matching stock hover).
         local classFile, pname, prealm
@@ -1101,18 +1183,19 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         _ttShowBuffs(guid, unit)
         -- Who the hovered player currently targets (opt-in, default off).
         _ttTargetLine(tt, unit)
-        -- Item Level. Cache keyed strictly by the authoritative GUID so reads/writes can never land under a different person.
-        if db and db.tooltipItemLevel ~= false then
+        -- Item Level and Gear Score. Cache keyed strictly by the authoritative GUID so reads/writes can never land under a different person.
+        if db and _insp.Wanted() then
             -- Re-activates after a mid-session toggle back on (login activation is in _ttInitData).
             if not _insp.active then _insp.Activate() end
-            local ilvl
+            local ilvl, gs
             if unit and guid == UnitGUID("player") then
                 local _, equipped = GetAverageItemLevel()
                 if equipped and equipped > 0 then ilvl = math.floor(equipped) end
+                gs = _insp.OwnScore()
             else
-                local cached = _ilvlCache[guid]
-                if cached and (GetTime() - cached.time) < _ilvlCacheTTL then
-                    ilvl = cached.ilvl
+                local cached = _insp.Cached(guid)
+                if cached then
+                    ilvl, gs = cached.ilvl, cached.gs
                 elseif unit then
                     if C_PaperDollInfo and C_PaperDollInfo.GetInspectItemLevel then
                         local val = C_PaperDollInfo.GetInspectItemLevel(unit)
@@ -1121,18 +1204,15 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                             _ilvlCache[guid] = { ilvl = ilvl, time = GetTime() }
                         end
                     end
-                    local inspOpen = InspectFrame and InspectFrame:IsShown()
-                    if not ilvl and not inspOpen
-                        and CanInspect(unit) and not InCombatLockdown() then
-                        -- Paced and re-checked there; timed gaps are waited out, not dropped.
-                        _requestTooltipInspect(guid)
-                    end
+                end
+                local inspOpen = InspectFrame and InspectFrame:IsShown()
+                if unit and not _insp.Complete(guid) and not inspOpen
+                    and CanInspect(unit) and not InCombatLockdown() then
+                    -- Paced and re-checked there; timed gaps are waited out, not dropped.
+                    _requestTooltipInspect(guid)
                 end
             end
-            if ilvl and not _tipHasLine(tt, EllesmereUI.L("Item Level")) then
-                tt:AddDoubleLine(EllesmereUI.L("Item Level:"), ilvl, 1, 1, 1, 1, 1, 1)
-                ttd.ilvlShown = true
-            end
+            _insp.AddLines(tt, ilvl, gs)
         end
         -- Re-apply our font to lines added after OnShow.
         _ttFonts(tt, nLinesBefore)
@@ -1219,7 +1299,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         end
         -- Item level inspect pacing starts at login, so the request history from other
         -- addons is already being tracked before the first hover.
-        if not EllesmereUIDB or EllesmereUIDB.tooltipItemLevel ~= false then _insp.Activate() end
+        if _insp.Wanted() then _insp.Activate() end
         -- Accent-color the title line for spells/macros (not items or units)
         local function _ttAccentTitle(tt)
             if tt ~= _GameTooltip or tt:IsForbidden() or not _accentEnabled() then return end
@@ -1472,13 +1552,13 @@ local FFD, GetFFD = I.FFD, I.GetFFD
             local RS = EllesmereUI.RESKIN
             GetFFD(popup).bg = popup:CreateTexture(nil, "BACKGROUND", nil, -8)
             GetFFD(popup).bg:SetAllPoints()
-            GetFFD(popup).bg:SetColorTexture(RS.BG_R, RS.BG_G, RS.BG_B, RS.QT_ALPHA)
             GetFFD(GetFFD(popup).bg).owned = true
             if not _PP then _PP = EllesmereUI and EllesmereUI.PP end
             if _PP and _PP.CreateBorder then
                 _PP.CreateBorder(popup, 1, 1, 1, RS.BRD_ALPHA, 1, "OVERLAY", 7)
             end
         end
+        EllesmereUI._paintPopupMenuBackground(GetFFD(popup).bg)
         GetFFD(popup).bg:Show()
         _applyConfiguredBorder(popup, "popupMenu", 1)
         -- Corner Radius (popupMenuBorderCornerRadius): our background and the
@@ -1588,7 +1668,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
     end
 
     local function _popupInit()
-        for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
+        for i = 1, 4 do
             local popup = _G["StaticPopup" .. i]
             if popup then
                 popup:HookScript("OnShow", function(self) _popupSkin(self) end)
@@ -1682,7 +1762,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
     end
 
     local function _resGlowRefreshAll()
-        for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
+        for i = 1, 4 do
             local popup = _G["StaticPopup" .. i]
             if popup and not popup:IsForbidden() then _resGlowRefresh(popup) end
         end
@@ -1692,7 +1772,7 @@ local FFD, GetFFD = I.FFD, I.GetFFD
     local function _resGlowInit()
         if _resGlowHooked then return end
         _resGlowHooked = true
-        for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
+        for i = 1, 4 do
             local popup = _G["StaticPopup" .. i]
             if popup then
                 popup:HookScript("OnShow", function(self)
@@ -1820,11 +1900,11 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         if x.tooltipShowTarget then
             tt:AddDoubleLine(L("Targeting:"), L("You"), 1, 1, 1, 0.1, 1, 0.1)
         end
-        if on and db.tooltipItemLevel ~= false then
+        if on then
             local _, equipped = GetAverageItemLevel()
-            if equipped and equipped > 0 then
-                tt:AddDoubleLine(L("Item Level:"), math.floor(equipped), 1, 1, 1, 1, 1, 1)
-            end
+            local ttd = GetFFD(tt)
+            ttd.ilvlShown, ttd.gsShown = false, false
+            _insp.AddLines(tt, equipped and equipped > 0 and math.floor(equipped) or nil, _insp.OwnScore())
         end
 
         -- The look: the live skin and fonts, or Blizzard's own frame and fonts
@@ -2072,10 +2152,30 @@ local FFD, GetFFD = I.FFD, I.GetFFD
             return not EllesmereUIDB or EllesmereUIDB.reskinQueuePopup ~= false
         end
 
-        -- popup/dialog/closeBtn default to the LFG dungeon trio. The params
-        -- exist so a caller can pass a different popup/dialog pair; PvP support
-        -- was built on that and then SCRAPPED by maintainer call, so the LFG popup
-        -- is currently the only caller and the defaults are always used.
+        -- Blizzard's red hide button as a flat glyph (the popup's and the ready list's).
+        local function SkinHideButton(btn)
+            if not btn then return end
+            for i = 1, _select("#", btn:GetRegions()) do
+                local r = _select(i, btn:GetRegions())
+                if r and r:GetObjectType() == "Texture" and not GetFFD(r).owned then
+                    r:SetAlpha(0)
+                end
+            end
+            if not GetFFD(btn).icon then
+                local icoW, icoH = btn:GetSize()
+                local ico = btn:CreateTexture(nil, "OVERLAY", nil, 7)
+                ico:SetSize((icoW or 16) - 2, (icoH or 16) - 2)
+                ico:SetPoint("CENTER", btn, "CENTER", -4, 4)
+                ico:SetAtlas("UI-QuestTrackerButton-Secondary-Collapse-Pressed")
+                GetFFD(ico).owned = true
+                GetFFD(btn).icon = ico
+            end
+            GetFFD(btn).icon:Show()
+        end
+
+        -- popup/dialog/closeBtn default to the LFG dungeon trio, the only caller.
+        -- The PvP queue popup has a pass of its own under the same toggle
+        -- (EUI_BlizzardSkin_Dialogs.lua) and shares SkinPopupButton and StyleTimer.
         local function SkinQueuePopup(popup, dialog, closeBtn)
             popup = popup or LFGDungeonReadyPopup
             if not popup then return end
@@ -2105,29 +2205,10 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 end
             end
 
-            closeBtn = closeBtn or _G.LFGDungeonReadyDialogCloseButton
-            if closeBtn then
-                for i = 1, _select("#", closeBtn:GetRegions()) do
-                    local r = _select(i, closeBtn:GetRegions())
-                    if r and r:GetObjectType() == "Texture" and not GetFFD(r).owned then
-                        r:SetAlpha(0)
-                    end
-                end
-                if not GetFFD(closeBtn).icon then
-                    local icoW, icoH = closeBtn:GetSize()
-                    local ico = closeBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-                    ico:SetSize((icoW or 16) - 2, (icoH or 16) - 2)
-                    ico:SetPoint("CENTER", closeBtn, "CENTER", -4, 4)
-                    ico:SetAtlas("UI-QuestTrackerButton-Secondary-Collapse-Pressed")
-                    GetFFD(ico).owned = true
-                    GetFFD(closeBtn).icon = ico
-                end
-                GetFFD(closeBtn).icon:Show()
-            end
+            SkinHideButton(closeBtn or _G.LFGDungeonReadyDialogCloseButton)
 
             -- Our dark background + border (create once), anchored to the dialog (not the popup wrapper) so the skin follows if a mover addon drags LFGDungeonReadyDialog independently.
             if not GetFFD(popup).bg then
-                local RS = EllesmereUI.RESKIN
                 if not _PP then _PP = EllesmereUI and EllesmereUI.PP end
                 local anchor = dialog or popup
                 -- SIBLING, not a child. A child frame draws ABOVE its parent's
@@ -2147,9 +2228,9 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 GetFFD(popup).bgFrame = bgFrame
                 GetFFD(popup).bg = bgFrame:CreateTexture(nil, "ARTWORK")
                 GetFFD(popup).bg:SetAllPoints()
-                GetFFD(popup).bg:SetColorTexture(RS.BG_R, RS.BG_G, RS.BG_B, RS.QT_ALPHA)
                 GetFFD(GetFFD(popup).bg).owned = true
             end
+            EllesmereUI._paintPopupMenuBackground(GetFFD(popup).bg)
             _applyConfiguredBorder(GetFFD(popup).bgFrame, "popupMenu", 1)
 
             -- Enter Dungeon / Leave Queue. Textures are re-stripped every show (Blizzard re-applies art per popup); bg/border created once.
@@ -2227,6 +2308,24 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 and true or false
         end
 
+        -- Bar height and text of a queue countdown, the PvP queue popup's too.
+        local function StyleTimer(bar, text)
+            local db = EllesmereUIDB or {}
+            local QT = EllesmereUI.QUEUE_TIMER
+            local c = db.queueTimerTextColor
+            local fontPath = (EllesmereUI.GetFontPath("extras"))
+                or "Fonts\\FRIZQT__.TTF"
+            EllesmereUI.PrimeFontShadow(text, true)
+            text:SetFont(fontPath, db.queueTimerTextSize or QT.TEXT_SIZE, "")
+            text:SetTextColor((c and c.r) or QT.TEXT_R, (c and c.g) or QT.TEXT_G,
+                (c and c.b) or QT.TEXT_B, 1)
+            text:ClearAllPoints()
+            text:SetPoint("CENTER", bar, "CENTER", 0,
+                db.queueTimerTextOffsetY or QT.TEXT_OFFSET_Y)
+            bar:SetHeight(db.queueTimerBarHeight or QT.BAR_HEIGHT)
+        end
+        ns.StyleQueueTimer = StyleTimer
+
         -- Applied after either style branch, so the look holds with the reskin on or off.
         local function ApplyTimerStyle()
             if not timerBar then return end
@@ -2238,21 +2337,13 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 timerBar:SetHeight(9)
                 return
             end
-            local db = EllesmereUIDB or {}
-            local QT = EllesmereUI.QUEUE_TIMER
-            local c = db.queueTimerTextColor
-            local fontPath = (EllesmereUI.GetFontPath("extras"))
-                or "Fonts\\FRIZQT__.TTF"
-            EllesmereUI.PrimeFontShadow(timerText, true)
-            timerText:SetFont(fontPath, db.queueTimerTextSize or QT.TEXT_SIZE, "")
-            timerText:SetTextColor((c and c.r) or QT.TEXT_R, (c and c.g) or QT.TEXT_G,
-                (c and c.b) or QT.TEXT_B, 1)
-            timerText:ClearAllPoints()
-            timerText:SetPoint("CENTER", timerBar, "CENTER", 0,
-                db.queueTimerTextOffsetY or QT.TEXT_OFFSET_Y)
-            timerBar:SetHeight(db.queueTimerBarHeight or QT.BAR_HEIGHT)
+            StyleTimer(timerBar, timerText)
         end
-        EllesmereUI.RefreshQueueTimerStyle = ApplyTimerStyle
+        EllesmereUI.RefreshQueueTimerStyle = function()
+            ApplyTimerStyle()
+            local pvp = ns.pvpQueueTimer
+            if pvp then StyleTimer(pvp, pvp.text) end
+        end
 
         local function ShowQueueTimer(useEuiStyle)
             local popup = LFGDungeonReadyPopup
@@ -2359,13 +2450,14 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 local RS = EllesmereUI.RESKIN
                 GetFFD(status).bg = status:CreateTexture(nil, "BACKGROUND", nil, -8)
                 GetFFD(status).bg:SetAllPoints()
-                GetFFD(status).bg:SetColorTexture(RS.BG_R, RS.BG_G, RS.BG_B, RS.QT_ALPHA)
                 GetFFD(GetFFD(status).bg).owned = true
                 if not _PP then _PP = EllesmereUI and EllesmereUI.PP end
                 if _PP and _PP.CreateBorder then
                     _PP.CreateBorder(status, 1, 1, 1, RS.BRD_ALPHA, 1, "OVERLAY", 7)
                 end
             end
+            EllesmereUI._paintPopupMenuBackground(GetFFD(status).bg)
+            SkinHideButton(_G.LFGDungeonReadyStatusCloseButton)
         end
 
         -- Hook OnShow so the skin applies the moment the acceptance panel appears, before any specific event fires.
@@ -2380,7 +2472,8 @@ local FFD, GetFFD = I.FFD, I.GetFFD
 
         -- Accept/Decline both inherit stock UIPanelButtonTemplate and were never
         -- touched, same treatment as SkinQueuePopup's enterButton/leaveButton.
-        local function SkinRoleCheckButton(btn)
+        -- The PvP queue popup's buttons take it too.
+        local function SkinPopupButton(btn)
             if not btn then return end
             local regions = { btn:GetRegions() }
             for j = 1, #regions do
@@ -2427,6 +2520,8 @@ local FFD, GetFFD = I.FFD, I.GetFFD
             end
         end
 
+        ns.SkinPopupButton = SkinPopupButton
+
         -- The "Confirm your role" popup shown to the whole party when ANYONE queues
         -- (leader or otherwise) and roles aren't already locked in. LFG_PROPOSAL_SHOW
         -- only fires for the later group-found step, so this frame is hooked directly.
@@ -2449,15 +2544,15 @@ local FFD, GetFFD = I.FFD, I.GetFFD
                 local RS = EllesmereUI.RESKIN
                 GetFFD(popup).bg = popup:CreateTexture(nil, "BACKGROUND", nil, -8)
                 GetFFD(popup).bg:SetAllPoints()
-                GetFFD(popup).bg:SetColorTexture(RS.BG_R, RS.BG_G, RS.BG_B, RS.QT_ALPHA)
                 GetFFD(GetFFD(popup).bg).owned = true
                 if not _PP then _PP = EllesmereUI and EllesmereUI.PP end
                 if _PP and _PP.CreateBorder then
                     _PP.CreateBorder(popup, 1, 1, 1, RS.BRD_ALPHA, 1, "OVERLAY", 7)
                 end
             end
-            SkinRoleCheckButton(_G.LFDRoleCheckPopupAcceptButton)
-            SkinRoleCheckButton(_G.LFDRoleCheckPopupDeclineButton)
+            EllesmereUI._paintPopupMenuBackground(GetFFD(popup).bg)
+            SkinPopupButton(_G.LFDRoleCheckPopupAcceptButton)
+            SkinPopupButton(_G.LFDRoleCheckPopupDeclineButton)
         end
 
         -- Not gated behind any LFG event: unlike the proposal/status popups above,

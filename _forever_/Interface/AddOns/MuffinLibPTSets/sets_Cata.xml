@@ -1,0 +1,15 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+
+	<Script file="cata\LibPT-Muffin.Elixirs.lua"/>
+	<Script file="cata\LibPT-Muffin.Explosives.lua"/>
+	<Script file="cata\LibPT-Muffin.Flasks.lua"/>
+	<Script file="cata\LibPT-Muffin.Food.lua"/>
+	<Script file="cata\LibPT-Muffin.Gear.lua"/>
+	<Script file="cata\LibPT-Muffin.Herbs.lua"/>
+	<Script file="cata\LibPT-Muffin.Misc.lua"/>
+	<Script file="cata\LibPT-Muffin.Poison.lua"/>
+	<Script file="cata\LibPT-Muffin.Potions.lua"/>
+	<Script file="cata\LibPT-Muffin.Skill.Fishing.lua"/>
+	<Script file="cata\LibPT-Muffin.Stones.lua"/>
+
+</Ui>

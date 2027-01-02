@@ -83,6 +83,9 @@ local CLASS_BAR_MAP = {
 	WARRIOR = "AutoBarClassBarWarrior",
 }
 
+-- Forever has a single kind of elixir, so it gets a single button
+local SPLIT_ELIXIR_PROJECTS = code.make_set{PROJECT.MAINLINE, PROJECT.VANILLA, PROJECT.BCC, PROJECT.WRATH, PROJECT.CATA, PROJECT.MOP}
+
 local BASIC_BUTTON_DATA = {
 	{button_name = "AutoBarButtonHearth", barKey = "AutoBarClassBarBasic", additional_args = {
 		hearth_include_ancient_dalaran = false,
@@ -105,8 +108,9 @@ local BASIC_BUTTON_DATA = {
 	{button_name = "AutoBarButtonWaterBuff", barKey = "AutoBarClassBarBasic"},
 	{button_name = "AutoBarButtonBuff", barKey = "AutoBarClassBarBasic"},
 	{button_name = "AutoBarButtonBuffWeapon1", buttonClass = "AutoBarButtonBuffWeapon", barKey = "AutoBarClassBarBasic"},
-	{button_name = "AutoBarButtonElixirBattle", barKey = "AutoBarClassBarBasic"},
-	{button_name = "AutoBarButtonElixirGuardian", barKey = "AutoBarClassBarBasic"},
+	{button_name = "AutoBarButtonElixir", barKey = "AutoBarClassBarBasic", project_ids = code.make_set{PROJECT.FOREVER}},
+	{button_name = "AutoBarButtonElixirBattle", barKey = "AutoBarClassBarBasic", project_ids = SPLIT_ELIXIR_PROJECTS},
+	{button_name = "AutoBarButtonElixirGuardian", barKey = "AutoBarClassBarBasic", project_ids = SPLIT_ELIXIR_PROJECTS},
 	{button_name = "AutoBarButtonElixirBoth", barKey = "AutoBarClassBarBasic"},
 	{button_name = "AutoBarButtonCrafting", barKey = "AutoBarClassBarBasic"},
 	{button_name = "AutoBarButtonQuest", barKey = "AutoBarClassBarBasic"},
@@ -182,6 +186,7 @@ local CLASS_BUTTON_MAP = {
 		{button_name = "AutoBarButtonInterrupt", },
 		{button_name = "AutoBarButtonER", },
 		{button_name = "AutoBarButtonClassBuff", },
+		{button_name = "AutoBarButtonDecipher", project_ids = code.make_set{PROJECT.FOREVER}},
 	},
 	MONK =
 	{
@@ -564,6 +569,59 @@ local function get_class_bar_default_settings(p_class_name)
 
 end
 
+-- Forever used to have the Battle and Guardian elixir buttons. Turn the Battle one into the Elixir button, so it keeps its
+-- place and settings, and drop the other. Leaving them to the general cleanup below would put gaps in the bar until then.
+local function merge_elixir_buttons()
+	local OLD_KEY, NEW_KEY, UNUSED_KEY = "AutoBarButtonElixirBattle", "AutoBarButtonElixir", "AutoBarButtonElixirGuardian"
+
+	local account = AutoBarDB2.account
+	if (not (account.buttonList[OLD_KEY] or account.buttonList[UNUSED_KEY])) then
+		return
+	end
+
+	local function rename(p_level)
+		AutoBar.Class.Button:RenameKey(p_level.buttonList, OLD_KEY, NEW_KEY)
+		if (p_level.buttonList[NEW_KEY]) then
+			p_level.buttonList[NEW_KEY].buttonClass = NEW_KEY
+		end
+		AB.bar:RenameButtonKey(p_level.barList, OLD_KEY, NEW_KEY)
+	end
+
+	AutoBar.Class.Button:Delete(UNUSED_KEY)
+	rename(account)
+	for _, class_db in pairs(AutoBarDB2.classes) do
+		rename(class_db)
+	end
+	for _, char_db in pairs(AutoBarDB2.chars) do
+		rename(char_db)
+	end
+
+	AutoBar.Class.Button:RenameCategory("Muffin.Elixir.Battle", "Muffin.Elixir")
+	AutoBar.Class.Button:RenameCategory("Muffin.Elixir.Guardian", "Muffin.Elixir")
+end
+
+-- Take a category that no longer exists off every button where the player picked the categories
+local function remove_category(p_category_key)
+	local function remove(p_button_list)
+		for _, button_db in pairs(p_button_list) do
+			for i = # button_db, 1, -1 do
+				if (button_db[i] == p_category_key) then
+					table.remove(button_db, i)
+				end
+			end
+		end
+	end
+
+	remove(AutoBarDB2.account.buttonList)
+	for _, class_db in pairs(AutoBarDB2.classes) do
+		remove(class_db.buttonList)
+	end
+	for _, char_db in pairs(AutoBarDB2.chars) do
+		remove(char_db.buttonList)
+	end
+end
+
+
 function AutoBar:InitializeDefaults()
 
 	AB.bar:OptionsInitialize()
@@ -571,6 +629,12 @@ function AutoBar:InitializeDefaults()
 
 	AutoBar.Class.Button:OptionsInitialize()
 	AutoBar.Class.Button:OptionsUpgrade()
+
+	if (ABGData.is_forever_wow) then
+		merge_elixir_buttons()
+		remove_category("Muffin.Skill.Fishing.Bait")
+		remove_category("Muffin.Skill.Fishing.Rare Fish")
+	end
 
 	AutoBarDB2.stupidlog = ""
 

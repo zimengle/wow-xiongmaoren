@@ -8,11 +8,12 @@
 local _, ns = ...; ns = _G.GearInsightForever or ns
 do local GAI = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
     if GAI then local ok, _, _, _, _, why = pcall(GAI, "GearInsight_Forever_PvPBG"); if ok and why == "MISSING" then return end end end
+ns._pvpbgFull = true
 local function L(cn, en) return ns.L and ns.L(cn, en) or cn end
 -- 默认值：实用的默认开，吵的（音效 / 到时中央提示 / 自动释放）与易挡屏的（40人敌方框体）默认关
 local DEF = { on = true, enemy = false, enemyNear = true, enemyTgt = true, flag = true, flagCenter = true, flagSound = false,
     timer = true, timerAll = true, timerHot = false, timerWarn = false, timerSound = false,
-    callout = true, eventLog = true, resTimer = true, autoRelease = false, safeQueue = true, queueSound = true, abPredict = true, stats = true,
+    callout = true, eventLog = true, resTimer = true, autoRelease = false, safeQueue = true, queueSound = true, abPredict = true, stats = true, statsCard = true,
     av = true, avMap = true, avInsignia = true, avTurnIn = true, avReinf = true, avBoss = true, avCaptain = true, avSummon = true, avItems = true, avMine = true, avAir = true, avStart = true, avSound = false,
     lock = false }
 ns.PvPBGDefaults = DEF
@@ -42,9 +43,9 @@ local function changed()
     if ns.PvPBG then ns.PvPBG.Changed() else check() end
 end
 if ns.RegisterSettings then
-    local KEYS = "战场 PvP pvp 敌方 敌人 框体 扛旗 夺旗 旗帜 战歌 阿拉希 奥特兰克 奥山 据点 烧塔 碉堡 墓地 计时 battleground enemy flag carrier wsg ab av tower graveyard timer"
+    local KEYS = "战场 PvP battleground"
     local function c(k, cn, en, indent, keys)
-        return { type = "check", id = "pvpbg." .. k, indent = indent, keys = KEYS .. " " .. (keys or ""), text = function() return L(cn, en) end,
+        return { type = "check", id = "pvpbg." .. k, indent = indent, keys = keys and (KEYS .. " " .. keys) or KEYS, text = function() return L(cn, en) end,
             get = function() return get(k) and true or false end,
             set = function(v) opt()[k] = (v and true or false); changed() end }
     end
@@ -72,7 +73,8 @@ if ns.RegisterSettings then
             c("safeQueue", "排场防误点守护条（进场剩余秒数 + 提示音）", "Queue ready countdown bar (SafeQueue style)", nil, "排队 进场 倒计时"),
             c("queueSound", "排进战场提示音", "Sound when BG queue pops", 18, "排队 音效"),
             c("abPredict", "阿拉希盆地资源胜负预测与翻盘所需点数", "Arathi Basin win ETA & bases needed", nil, "阿拉希 预测 胜负"),
-            c("stats", "荣誉/声望效率统计 + 战后总结卡", "Honor / rep efficiency & match summary", nil, "荣誉 声望 效率 统计"),
+            c("stats", "荣誉 / 声望效率统计（战场面板显示今日胜率与每小时荣誉）", "Honor / rep efficiency stats in BG panel", nil, "荣誉 声望 效率 统计 复盘 赛后 战后 总结"),
+            c("statsCard", "战后总结卡：战场结束时自动弹出本场与今日战绩总结（取消勾选 = 永久关闭）", "Post-match summary card: auto-show after each BG (uncheck to disable permanently)", 18, "复盘 赛后 战后 总结 弹窗 永久关闭 recap"),
             { type = "head", id = "pvpbg.avHead", text = function() return L("奥特兰克山谷（只在奥山加载）", "Alterac Valley (loaded only in AV)") end },
             c("av", "奥山提醒总开关", "Alterac Valley alerts", nil, "奥山 奥特兰克"),
             c("avMap", "奥山纵版战术拓扑图（17 据点状态 + 40 人我方兵力分布；左键报点 / 右键地图导航）", "AV tactical map (17 nodes + ally counts; left callout / right pin)", 18, "地图 拓扑 兵力 分布"),
@@ -99,24 +101,52 @@ if ns.RegisterSettings then
             c("lock", "锁定框体位置（不锁时拖标题移动；战斗中不能挪）", "Lock frame positions (unlocked: drag the title; not in combat)", nil, "锁定 移动 拖动"),
             { type = "button", id = "pvpbg.reset", w = 120, keys = KEYS, text = function() return L("重置位置", "Reset positions") end,
               click = function() opt().pos = nil; if ns.PvPBG then ns.PvPBG.Changed() end end },
-            { type = "button", id = "pvpbg.preview", inline = true, w = 200, keys = KEYS, text = function() return L("预览 / 摆位置（20 秒）", "Preview / place (20 s)") end,
+            { type = "button", id = "pvpbg.preview", inline = true, w = 160, keys = KEYS, text = function() return L("预览 / 摆位置（20 秒）", "Preview / place (20 s)") end,
               click = function() local M = load(); if M then M.Preview() end end },
+            { type = "button", id = "pvpbg.apply", inline = true, w = 120, keys = KEYS .. " 求职 集合石 组队", text = function() return L("战场快速求职", "BG Quick Apply") end,
+              click = function() pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_BGApply"); if ns.BGApply then ns.BGApply.Toggle() end end },
             { type = "note", id = "pvpbg.note", text = function() return L("只在战场里加载和显示，不往任何频道发言。战斗中暴雪不让插件改点击按钮：新来的敌人、换了的持旗人要脱战后才能点选（框体里会标出来）。框体标题右键 = 打开这里。/gipvp 预览，/gipvp poi 打印地图据点图标（校准用）",
                 "Loads and shows only in battlegrounds; never posts to chat. Right-click a frame title to open these settings. In combat the game locks click buttons: new enemies / a new flag carrier become clickable after combat. /gipvp previews") end },
         } })
 end
 SLASH_GIFVPVPBG1 = "/gipvp"
 SlashCmdList["GIFVPVPBG"] = function(msg)
+    local s = tostring(msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if s == "apply" or s == "求职" or s == "战场求职" then
+        pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_BGApply")
+        if ns.BGApply then ns.BGApply.Toggle() end
+        return
+    end
     local M = load()
     if not M then if ns.Print then ns.Print(L("没找到战场助手子插件 GearInsight_Forever_PvPBG（插件列表里要勾上，新装的要完全重启游戏）", "GearInsight_Forever_PvPBG is missing or disabled")) end; return end
-    M.Slash(tostring(msg or ""))
+    M.Slash(s)
+end
+local lfgBtn
+local function dockBGApply()
+    if lfgBtn then return end
+    local host = _G.LFGParentFrame or _G.LFGBrowseFrame
+    if not host then return end
+    local b = CreateFrame("Button", "GIFLFGBGApplyBtn", host)
+    b:SetSize(74, 20); b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -32, -4)
+    if b.SetFrameLevel and host.GetFrameLevel then b:SetFrameLevel((host:GetFrameLevel() or 1) + 10) end
+    local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.24, 0.16, 0.04, 0.96)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(0.98, 0.80, 0.28, 0.18)
+    local tx = b:CreateFontString(nil, "OVERLAY"); tx:SetFont(STANDARD_TEXT_FONT or "Fonts\\ARKai_T.ttf", 10, "OUTLINE")
+    tx:SetPoint("CENTER"); tx:SetText(L("战场求职", "BG Apply")); tx:SetTextColor(1.00, 0.88, 0.36)
+    b:SetScript("OnClick", function()
+        pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_BGApply")
+        if ns.BGApply then ns.BGApply.Toggle(host) end
+    end)
+    lfgBtn = b
 end
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 f:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
+f:RegisterEvent("ADDON_LOADED")
 f:SetScript("OnEvent", function(_, ev)
     if not ns.db then return end
+    if ev == "ADDON_LOADED" then pcall(dockBGApply); return end
     if ev == "UPDATE_BATTLEFIELD_STATUS" then
         if get("safeQueue") and GetBattlefieldStatus then
             for i = 1, 3 do
@@ -127,5 +157,6 @@ f:SetScript("OnEvent", function(_, ev)
         if ns.PvPBG and ns.PvPBG.Util then pcall(ns.PvPBG.Util.CheckQueue) end
         return
     end
+    pcall(dockBGApply)
     pcall(check)
 end)

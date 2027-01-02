@@ -1576,6 +1576,7 @@ function PREP.BuildRight()
     hookWheel(ch.jumpBtn)
     ch.jumpBtn:Hide()
 
+    if coroutine.running and coroutine.running() then coroutine.yield() end
     ch.steps = {}
     for i = 1, 40 do
         local f = CreateFrame("Frame", nil, ch)
@@ -1620,6 +1621,7 @@ function PREP.BuildRight()
             f.rw[k] = b
         end
         ch.steps[i] = f
+        if coroutine.running and coroutine.running() then coroutine.yield() end
     end
 
     ch.note = MakeFS(ch, 14, C_DIM, "LEFT")
@@ -1807,7 +1809,7 @@ function PREP.PaintRight()
     for i = 1, 40 do
         local f = ch.steps[i]
         local s = flow[i]
-        if s then
+        if s and f then
             local ist = istates[i] or PrepQuestState(s.id)
             local mk = PREP_MARK[ist] and ist or "todo"
             local fill = PREP_FILL[mk] or PREP_FILL.todo
@@ -1890,9 +1892,10 @@ function PREP.PaintRight()
             f:Show()
             SetStepGlow(f, i == curIdx)
             y = y - h - 8
-        else
+        elseif f then
             f:Hide()
         end
+        if s and (i % 4 == 0) and coroutine.running and coroutine.running() then coroutine.yield() end
     end
 
     ch.note:ClearAllPoints()
@@ -1918,10 +1921,9 @@ function PREP.ResolveSide()
 end
 
 local prepWatch = CreateFrame("Frame")
-prepWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 prepWatch:RegisterEvent("QUEST_TURNED_IN")
 prepWatch:RegisterEvent("QUEST_LOG_UPDATE")
-prepWatch:SetScript("OnEvent", function()
+local function schedulePrepRepaint()
     if not PREP.shown or PREP.__repaint then return end
     PREP.__repaint = true
     if C_Timer and C_Timer.After then
@@ -1934,7 +1936,13 @@ prepWatch:SetScript("OnEvent", function()
             end
         end)
     end
-end)
+end
+prepWatch:SetScript("OnEvent", function() schedulePrepRepaint() end)
+if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+    ns.BagBus.OnItemData("TierUI.itemdata", schedulePrepRepaint)
+else
+    prepWatch:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+end
 
 function PREP.JumpToCurrent()
     local idx = PREP.curStep
@@ -3824,9 +3832,9 @@ ns.ClassLegendary = {
         [266147] = "逐月者之镜",
         [266149] = "荣耀之鼓",
         [266150] = "星辰之幕",
-        [266151] = "泰达希尔，低语的森林",
+        [266151] = "扭曲的世界之树的嫩枝",
         [266152] = "泰达希尔，低语的森林",
-        [266153] = "泰达希尔，低语的森林",
+        [266153] = "塔德拉米尔，低语森林",
         [266217] = "世界之树的种子",
         [267246] = "仪式之瓶",
         [267247] = "火焰之心",
@@ -4109,7 +4117,7 @@ local function ItemTip(btn, id)
     btn:SetScript("OnEnter", function(self)
         if DG.ShowItemTip then DG.ShowItemTip(self, { id }) end
     end)
-    btn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    btn:SetScript("OnLeave", function(self) if ns.Tip then ns.Tip.Hide(self) elseif GameTooltip then GameTooltip:Hide() end end)
     btn:SetScript("OnClick", function(self, button)
         if DG.ItemShiftClick then
             self.__it = { id }

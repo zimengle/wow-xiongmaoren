@@ -417,6 +417,10 @@ F({ key = "pvpshout", cat = "social", zh = "野外 PvP 通报", en = "World PvP 
     get = function() return ns.PvPShout.On("kill") or ns.PvPShout.On("death") end,
     set = function(v) ns.PvPShout.Set("kill", v); ns.PvPShout.Set("death", v) end,
     dzh = "野外荣誉击杀 / 被玩家击杀时弹框，点了才发到公会 / 队伍", den = "Offers to announce world kills / deaths to guild or group" })
+F({ key = "pvpbg", cat = "social", zh = "战场助手", en = "Battleground helper", sw = "pvpbg.on", def = true,
+    avail = function() return (ns._SettingsItems or {})["pvpbg.on"] ~= nil end,
+    dzh = "战场里的敌方框体 / 扛旗提示 / 据点烧塔计时 / 奥山战术图与自动交物资（只在战场加载，不自动发言；/gipvp 预览）",
+    den = "Enemy frames, flag carriers, base/tower timers and AV tools (loads only in BGs; /gipvp)" })
 F({ key = "tentshout", cat = "social", zh = "帐篷通报", en = "Tent announce", cfg = "guild.pvp.tent", def = true, files = { "PvPShout.lua" },
     avail = function() return ns.PvPShout ~= nil and ns.PvPShout.OfferTent ~= nil end,
     get = function() return ns.PvPShout.On("tent") end,

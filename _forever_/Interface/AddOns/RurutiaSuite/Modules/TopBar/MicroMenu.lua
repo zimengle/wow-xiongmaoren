@@ -197,7 +197,7 @@ function MicroMenu:BuildTimeTooltip(owner)
             end
             Call(tooltip, "AddDoubleLine", entry.name, entry.detail or "", 1, 1, 1, 1, 1, 1)
         end
-        if #(data.entries or {}) == 0 then
+        if #(data.entries or {}) == 0 and data.entriesAvailable ~= false then
             Call(tooltip, "AddLine", " ")
             Call(tooltip, "AddLine", "本周暂无已保存副本", 0.6, 0.6, 0.6)
         end
@@ -207,7 +207,9 @@ function MicroMenu:BuildTimeTooltip(owner)
     end
     Call(tooltip, "AddLine", " ")
     Call(tooltip, "AddDoubleLine", "左键", "打开日历", 1, 1, 1, r, g, b)
-    Call(tooltip, "AddDoubleLine", "中键", "打开宏伟宝库", 1, 1, 1, r, g, b)
+    if data.showVaultAction then
+        Call(tooltip, "AddDoubleLine", "中键", "打开宏伟宝库", 1, 1, 1, r, g, b)
+    end
     Call(tooltip, "AddDoubleLine", "右键", "打开闹钟", 1, 1, 1, r, g, b)
     Call(tooltip, "Show")
     return true

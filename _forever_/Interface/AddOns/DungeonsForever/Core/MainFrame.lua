@@ -4,6 +4,7 @@ if not ns.IsTitan then return end
 
 local L = ns.L
 local skin = ns.ForeverSkin
+local BuildKeybindRow
 
 local W, H = 1000, 708
 
@@ -31,9 +32,14 @@ f:SetPoint("CENTER")
 f:Hide()
 
 f:EnableKeyboard(true)
+local propagateRestorePending = false
 local function DFResetKeyboardPropagate()
     if not f then return end
-    if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        propagateRestorePending = true
+        return
+    end
+    propagateRestorePending = false
     if type(f.SetPropagateKeyboardInput) == "function" then
         pcall(f.SetPropagateKeyboardInput, f, true)
     end
@@ -43,6 +49,7 @@ f:SetScript("OnKeyDown", function(self, key)
     local isCombat = type(InCombatLockdown) == "function" and InCombatLockdown()
     if key == "ESCAPE" and self:IsShown() then
         if not isCombat then
+            propagateRestorePending = true
             self:SetPropagateKeyboardInput(false)
             if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
                 C_Timer.After(0, DFResetKeyboardPropagate)
@@ -68,10 +75,17 @@ f:SetScript("OnKeyDown", function(self, key)
         return
     end
     if not isCombat then
+        propagateRestorePending = false
         self:SetPropagateKeyboardInput(true)
     end
 end)
 f:HookScript("OnShow", DFResetKeyboardPropagate)
+f:RegisterEvent("PLAYER_REGEN_ENABLED")
+f:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_ENABLED" and propagateRestorePending then
+        DFResetKeyboardPropagate()
+    end
+end)
 
 ns.MainFrame = f
 ns.TalentSimFrame = f
@@ -1600,7 +1614,8 @@ function BuildAppearanceCard()
     end
     local card = CreateFrame("Frame", nil, settingsPop, "BackdropTemplate")
     if ns.hui.BuildRoundedBG then
-        ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        if skin then skin.Card(card, base, border, nil, true) end
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
@@ -1853,7 +1868,8 @@ function BuildEnhCard()
     end
     local card = CreateFrame("Frame", nil, settingsPop, "BackdropTemplate")
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        if skin then skin.Card(card, base, border, nil, true) end
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))
@@ -1951,7 +1967,7 @@ ns.SyncZoneHintCard = SyncEnhCard
 
 local keybindBtn
 local keybindReopen
-local keybindHooked
+local keybindWatchGen = 0
 
 local function AnchorKeybindRow()
     if not keybindBtn then return end
@@ -1969,6 +1985,7 @@ end
 local function JumpKeybinds()
     local cat = BINDING_HEADER_DUNGEONSFOREVER
     if not (cat and Settings and Settings.KEYBINDINGS_CATEGORY_ID and Settings.OpenToCategory) then
+        if type(InCombatLockdown) == "function" and InCombatLockdown() then return end
         if KeyBindingFrame_LoadUI then KeyBindingFrame_LoadUI() end
         if KeyBindingFrame then ShowUIPanel(KeyBindingFrame) end
         return
@@ -1997,23 +2014,36 @@ local function JumpKeybinds()
         end)
     end
     local win = SettingsPanel or KeyBindingFrame
-    if wasShown and win and win:IsShown() then
+    if wasShown and win and win:IsShown() and C_Timer and C_Timer.After then
+        keybindWatchGen = (keybindWatchGen or 0) + 1
+        local gen = keybindWatchGen
         keybindReopen = true
-        if not keybindHooked then
-            keybindHooked = true
-            win:HookScript("OnHide", function()
-                if keybindReopen and f then ns.Open() end
+        local elapsed = 0
+        local function pollClose()
+            if gen ~= keybindWatchGen or not keybindReopen then return end
+            local ok, shown = pcall(win.IsShown, win)
+            if not ok or shown ~= true then
                 keybindReopen = false
-            end)
+                if f then ns.Open() end
+                return
+            end
+            elapsed = elapsed + 0.2
+            if elapsed >= 30 then
+                keybindReopen = false
+                return
+            end
+            C_Timer.After(0.2, pollClose)
         end
+        C_Timer.After(0.2, pollClose)
     elseif wasShown then
+        keybindReopen = false
         f:Show()
     end
 end
 
 ns.OpenKeybindSettings = JumpKeybinds
 
-function BuildKeybindRow()
+BuildKeybindRow = function()
     if keybindBtn then
         AnchorKeybindRow()
         return
@@ -2068,7 +2098,8 @@ function BuildTipCard()
     if not ns.TipLines then return end
     local card = CreateFrame("Frame", nil, settingsPop, "BackdropTemplate")
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(card, 8, ns.hui.layer.L2, "both", true, 1)
+        if skin then skin.Card(card, base, border, nil, true) end
     else
         card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         card:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0x16 / 255, 0x1A / 255, 0x22 / 255, 1))

@@ -10,7 +10,7 @@ local SOURCE_IDS = {
 local Changelog = {}
 Changelog.__index = Changelog
 
-local function ResolveWindowSize(desiredWidth, desiredHeight)
+local function ResolveWindowScale(desiredWidth, desiredHeight)
     local parentWidth = UIParent and UIParent.GetWidth and tonumber(UIParent:GetWidth()) or nil
     local parentHeight = UIParent and UIParent.GetHeight and tonumber(UIParent:GetHeight()) or nil
     local scale = 1
@@ -20,8 +20,7 @@ local function ResolveWindowSize(desiredWidth, desiredHeight)
     if parentHeight and parentHeight > 60 then
         scale = math.min(scale, (parentHeight - 60) / desiredHeight)
     end
-    scale = math.max(0.5, math.min(1, scale))
-    return math.floor(desiredWidth * scale + 0.5), math.floor(desiredHeight * scale + 0.5)
+    return math.max(0.5, scale)
 end
 
 local function GetBuildData(provider, family)
@@ -34,11 +33,11 @@ local function GetBuildData(provider, family)
     return nil
 end
 
-local function GetText(entry, classColor)
+local function GetText(entry, classColor, page)
     if type(entry) ~= "table" then
         return "未找到更新日志数据。"
     end
-    local value = entry.content
+    local value = page and page > 1 and entry.more[page - 1] or entry.content
     if type(value) == "function" then
         value = value(classColor)
     end
@@ -109,13 +108,13 @@ function Changelog:GetEntry()
     return data and data.latest or nil
 end
 
-function Changelog:RenderText(currentVersion)
+function Changelog:RenderText(currentVersion, page)
     local data = GetBuildData(self.dataProvider, self.family)
     local entry = data and data.latest or nil
-    local body = GetText(entry, self.getClassColor())
+    local body = GetText(entry, self.getClassColor(), page)
     -- The build-owned provider carries this legacy rendering difference:
     -- Classic warned when Version advanced before its text data was updated.
-    if data and data.showMissingVersionWarning and entry and entry.version ~= currentVersion then
+    if (not page or page == 1) and data and data.showMissingVersionWarning and entry and entry.version ~= currentVersion then
         body = string.format("%sv%s|r\n待补充。\n\n", self.getClassColor(), currentVersion) .. body
     end
     return body
@@ -130,10 +129,8 @@ function Changelog:_EnsureWindow()
         return nil, "RS.UI system is required"
     end
 
-    -- Keep the changelog at the familiar legacy RS footprint.  The resolver
-    -- still scales it down on unusually small screens so the close controls
-    -- cannot be pushed off-screen.
-    local width, height = ResolveWindowSize(600, 650)
+    -- Scale the whole dialog so the title and footer always fit.
+    local width, height, bottom = 600, 650, 68
     local contentWidth = math.max(1, width - 80)
     self.bodyWidth = contentWidth
     self.window = assert(components:Create("frame", UIParent, {
@@ -173,11 +170,11 @@ function Changelog:_EnsureWindow()
         frameLevel = 111,
     }))
     self.contentBackdrop.frame:SetPoint("TOPLEFT", self.window.frame, "TOPLEFT", 24, -62)
-    self.contentBackdrop.frame:SetPoint("BOTTOMRIGHT", self.window.frame, "BOTTOMRIGHT", -24, 68)
+    self.contentBackdrop.frame:SetPoint("BOTTOMRIGHT", self.window.frame, "BOTTOMRIGHT", -24, bottom)
 
     self.scroll = assert(components:Create("scroll", self.window, {
         width = width - 48,
-        height = height - 130,
+        height = height - 62 - bottom,
         contentWidth = contentWidth,
         contentHeight = 1,
         backgroundToken = "color.transparent",
@@ -186,7 +183,7 @@ function Changelog:_EnsureWindow()
         frameLevel = 112,
     }))
     self.scroll.frame:SetPoint("TOPLEFT", self.window.frame, "TOPLEFT", 24, -62)
-    self.scroll.frame:SetPoint("BOTTOMRIGHT", self.window.frame, "BOTTOMRIGHT", -24, 68)
+    self.scroll.frame:SetPoint("BOTTOMRIGHT", self.window.frame, "BOTTOMRIGHT", -24, bottom)
 
     self.body = assert(components:Create("label", self.scroll:GetContent(), {
         text = "",
@@ -212,29 +209,43 @@ function Changelog:_EnsureWindow()
     if self.body.label.SetShadowColor then self.body.label:SetShadowColor(0, 0, 0, 1) end
     if self.body.label.SetShadowOffset then self.body.label:SetShadowOffset(1, -1) end
 
-    local buttonWidth = (width - 56) / 2
-    self.openMainButton = assert(components:Create("button", self.window, {
-        text = "打开主界面",
-        width = buttonWidth,
-        height = 36,
-        onAction = function()
-            self:Close()
-            if self.showMain then self.showMain() end
-        end,
-    }))
-    self.openMainButton.frame:SetPoint("BOTTOMLEFT", self.window.frame, "BOTTOMLEFT", 24, 18)
-    self.closeButton = assert(components:Create("button", self.window, {
-        text = "关闭",
-        width = buttonWidth,
-        height = 36,
-        onAction = function() self:Close() end,
-    }))
-    self.closeButton.frame:SetPoint("BOTTOMRIGHT", self.window.frame, "BOTTOMRIGHT", -24, 18)
+    local gap = 8
+    local buttonWidth = (width - 48 - 3 * gap) / 4
+    local function Button(slot, text, action)
+        local button = assert(components:Create("button", self.window, {
+            text = "|cffffffff" .. text .. "|r", width = buttonWidth, height = 36, onAction = action,
+        }))
+        button.frame:SetPoint("BOTTOMLEFT", self.window.frame, "BOTTOMLEFT", 24 + slot * (buttonWidth + gap), 18)
+        return button
+    end
+    self.openMainButton = Button(0, "主界面", function()
+        self:Close()
+        if self.showMain then self.showMain() end
+    end)
+    self.previousButton = Button(1, "上一页", function() self:ShowPage(self.page - 1) end)
+    self.nextButton = Button(2, "下一页", function() self:ShowPage(self.page + 1) end)
+    self.closeButton = Button(3, "关闭", function() self:Close() end)
     return self.window
 end
 
+function Changelog:ShowPage(index)
+    local entry = self:GetEntry()
+    local count = 1 + (entry and entry.more and #entry.more or 0)
+    if index < 1 or index > count then return end
+    self.page = index
+    self.previousButton:SetEnabled(index > 1)
+    self.nextButton:SetEnabled(index < count)
+    self.previousButton.frame:SetAlpha(index > 1 and 1 or 0.45)
+    self.nextButton.frame:SetAlpha(index < count and 1 or 0.45)
+    self.body:SetText(self:RenderText(self.getVersion(), index))
+    local bodyHeight = self.body:FitTextHeight(1, 8) or 1
+    self.scroll:SetContentSize(self.bodyWidth or 1, bodyHeight)
+    if self.scroll.frame.SetVerticalScroll then self.scroll.frame:SetVerticalScroll(0) end
+    local bar = self.scroll.scrollBar
+    if bar and bar.SetValue then bar:SetValue(0) end
+end
+
 function Changelog:Open()
-    local currentVersion = self.getVersion()
     local window, reason = self:_EnsureWindow()
     if not window then return false, reason end
     if self.uiSystem and type(self.uiSystem.CloseMain) == "function" then
@@ -244,12 +255,11 @@ function Changelog:Open()
     -- changelog surfaces on every open so a reused window follows the latest
     -- main-window and container opacity without coupling presentation code to
     -- the profile shape.
+    window.frame:SetScale(ResolveWindowScale(window.frame:GetWidth(), window.frame:GetHeight()))
     window:RefreshTheme()
     self.contentBackdrop:RefreshTheme()
     self.title:SetText(string.format("%s露露的工具箱 更新日志|r", self.getClassColor()))
-    self.body:SetText(self:RenderText(currentVersion))
-    local bodyHeight = self.body:FitTextHeight(1, 8) or 1
-    self.scroll:SetContentSize(self.bodyWidth or 1, bodyHeight)
+    self:ShowPage(1)
     window:SetVisible(true)
     self.opens = self.opens + 1
     return true

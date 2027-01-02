@@ -29,22 +29,18 @@ end
 local function inCombat() return ask(InCombatLockdown) and true or false end
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
-local NO_MANA = { WARRIOR = true, ROGUE = true, DEATHKNIGHT = true }
-local SECRET_CLS_PRI = { PRIEST = 2, SHAMAN = 3, PALADIN = 3, DRUID = 3, MAGE = 4, WARLOCK = 5, HUNTER = 6 }
+local NO_MANA = (ns.BuffCheck and ns.BuffCheck.NO_MANA) or { WARRIOR = true, ROGUE = true, DEATHKNIGHT = true }
+local SECRET_CLS_PRI = "PRIEST2 SHAMAN3 PALADIN3 DRUID3 MAGE4 WARLOCK5 HUNTER6"
 local MAX_SECRET_BARS = 8
 local SECRET_ROW_H = 16
 local SECRET_ROW_GAP = 1
-local CLASS_RGB = {
-    WARRIOR = { 0.78, 0.61, 0.43 }, PALADIN = { 0.96, 0.55, 0.73 }, HUNTER = { 0.67, 0.83, 0.45 },
-    ROGUE = { 1, 0.96, 0.41 }, PRIEST = { 1, 1, 1 }, SHAMAN = { 0, 0.44, 0.87 },
-    MAGE = { 0.25, 0.78, 0.92 }, WARLOCK = { 0.53, 0.53, 0.93 }, DRUID = { 1, 0.49, 0.04 },
-    DEATHKNIGHT = { 0.77, 0.12, 0.23 },
-}
+local CLASS_HEX = "WARRIORc79c6e PALADINf58cba HUNTERabd473 ROGUEfff569 PRIESTffffff SHAMAN0070de MAGE40c7eb WARLOCK8788ee DRUIDff7d0a DEATHKNIGHTc41e3a"
 local function clsRGB(cls)
     local c = cls and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls]
     if type(c) == "table" and c.r then return c.r, c.g, c.b end
-    c = CLASS_RGB[cls or ""] or { 0.82, 0.85, 0.90 }
-    return c[1], c[2], c[3]
+    local h = cls and CLASS_HEX:match(cls .. "(%x%x%x%x%x%x)")
+    if h then return tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 end
+    return 0.82, 0.85, 0.90
 end
 local function pctRGB(pct)
     if pct >= 70 then return 0.28, 0.95, 0.50 end
@@ -62,29 +58,18 @@ function TM.On() return ns.db ~= nil and TM.DB().off ~= true end
 
 -- ---------- 坦克与副本判定 ----------
 local function hasPlayerBuff(ids, keys)
-    if C_UnitAuras and C_UnitAuras.GetBuffDataByIndex then
-        for i = 1, 40 do
-            local ok, a = pcall(C_UnitAuras.GetBuffDataByIndex, "player", i)
-            if not ok or type(a) ~= "table" then break end
-            local sid = num(a.spellId)
-            if sid and ids[sid] then return true end
-            local nm = clean(a.name)
-            if type(nm) == "string" and keys then
-                local low = nm:lower()
-                for _, k in ipairs(keys) do if low:find(k, 1, true) then return true end end
-            end
-        end
-    elseif UnitBuff then
-        for i = 1, 40 do
-            local ok, nm, _, _, _, _, _, _, _, _, sid = pcall(UnitBuff, "player", i)
-            if not ok or nm == nil then break end
-            sid = num(sid)
-            if sid and ids[sid] then return true end
-            nm = clean(nm)
-            if type(nm) == "string" and keys then
-                local low = nm:lower()
-                for _, k in ipairs(keys) do if low:find(k, 1, true) then return true end end
-            end
+    local fn = (C_UnitAuras and C_UnitAuras.GetBuffDataByIndex) or UnitBuff
+    if not fn then return false end
+    for i = 1, 40 do
+        local ok, a, _, _, _, _, _, _, _, _, sid = pcall(fn, "player", i)
+        if not ok or a == nil then break end
+        local isT = type(a) == "table"
+        local id = num(isT and a.spellId or sid)
+        if id and ids[id] then return true end
+        local nm = clean(isT and a.name or a)
+        if type(nm) == "string" and keys then
+            local low = nm:lower()
+            for _, k in ipairs(keys) do if low:find(k, 1, true) then return true end end
         end
     end
     return false
@@ -251,8 +236,8 @@ function TM.Scan()
         return (a.name or "") < (b.name or "")
     end)
     table.sort(secretUnits, function(a, b)
-        local pa = (a.role == "HEALER") and 1 or (SECRET_CLS_PRI[a.cls or ""] or 7)
-        local pb = (b.role == "HEALER") and 1 or (SECRET_CLS_PRI[b.cls or ""] or 7)
+        local pa = (a.role == "HEALER") and 1 or (tonumber(a.cls and SECRET_CLS_PRI:match(a.cls .. "(%d)")) or 7)
+        local pb = (b.role == "HEALER") and 1 or (tonumber(b.cls and SECRET_CLS_PRI:match(b.cls .. "(%d)")) or 7)
         if pa ~= pb then return pa < pb end
         return (a.name or "") < (b.name or "")
     end)
@@ -708,35 +693,19 @@ end
 do
     local g, all = ns.SettingsGroup and ns.SettingsGroup("buffask"), ns._SettingsItems
     if g and all then
+        local same = { __index = { type = "check", group = g, keys = "团队 蓝量 坦克 T 非坦克 所有职业 法力 治疗 喝水 副本 tank mana healer" } }
         if not all["buffcheck.tankMana"] then
-            local it1 = {
-                type = "check", id = "buffcheck.tankMana", indent = 18, group = g,
-                keys = "团队 蓝量 坦克 T 法力 治疗 喝水 副本 tank mana healer",
+            local it1 = setmetatable({ id = "buffcheck.tankMana", indent = 18,
                 text = L("坦克副本团队蓝量条（自动显示有蓝职业总蓝量% / 治疗蓝量% / 喝水人数，/gi mana）", "Tank instance team mana bar (total mana% / healer% / drinking, /gi mana)"),
-                get = function() return TM.On() end,
-                set = function(v)
-                    TM.DB().off = (not v) or nil
-                    TM.manual = nil
-                    TM.Update()
-                end,
-            }
-            g.items[#g.items + 1] = it1
-            all[it1.id] = it1
+                get = TM.On, set = function(v) TM.DB().off = (not v) or nil; TM.manual = nil; TM.Update() end }, same)
+            g.items[#g.items + 1] = it1; all[it1.id] = it1
         end
         if not all["buffcheck.tankManaAll"] then
-            local it2 = {
-                type = "check", id = "buffcheck.tankManaAll", indent = 36, group = g,
-                keys = "团队 蓝量 非坦克 所有职业 法力 副本 tank mana",
+            local it2 = setmetatable({ id = "buffcheck.tankManaAll", indent = 36,
                 text = L("非坦克职业在副本中也显示团队蓝量条", "Show team mana bar for non-tank roles too"),
                 get = function() return TM.DB().allRole == true end,
-                set = function(v)
-                    TM.DB().allRole = (v and true) or nil
-                    TM.manual = nil
-                    TM.Update()
-                end,
-            }
-            g.items[#g.items + 1] = it2
-            all[it2.id] = it2
+                set = function(v) TM.DB().allRole = (v and true) or nil; TM.manual = nil; TM.Update() end }, same)
+            g.items[#g.items + 1] = it2; all[it2.id] = it2
         end
     end
 end

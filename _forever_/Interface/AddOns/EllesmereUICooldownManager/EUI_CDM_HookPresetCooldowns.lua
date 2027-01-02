@@ -693,6 +693,15 @@ local function ProcessPresetCooldowns()
                     end
                     if getContainerCD then start, dur = getContainerCD(probeID) end
                     if not (start and dur and dur > 1.5) then start, dur = C_Item.GetItemCooldown(probeID) end
+                    -- WoW Forever's bandages: the wait is a debuff on the player, and
+                    -- its answer stands alone (EUI_CDM_ForeverBandage.lua).
+                    if ns.CdmItemWait then
+                        local ws, wd = ns.CdmItemWait(f._presetItemID)
+                        if ws then
+                            start, dur = ws, wd
+                            f._cdStart, f._cdDur, f._cdSeeded = nil, nil, true
+                        end
+                    end
                     -- One-time seed per frame object: post-/reload a residual
                     -- cd can live on an id we have no memory of (used before
                     -- the reload, nothing owned now) -- find and remember it.
@@ -1051,16 +1060,26 @@ _racialCdListener:SetScript("OnEvent", function(_, event, a1, a2, a3, a4)
     end
     if event == "SPELL_UPDATE_USABLE" then
         -- Resource-tint edge: arm a READ of the custom-spell frames so the usability
-        -- tint reacts without keeping ready frames in the poll. Same settled gate as
-        -- the catch-all (today's contract: no drain work while settled), plus a 0.2s
-        -- arm cap so usability churn can never re-arm passes beyond ~5/s.
-        if not _pcAllSettled then
-            local nowU = GetTime()
-            if nowU >= (ns._pcUsableNext or 0) then
-                ns._pcUsableNext = nowU + 0.2
-                for f in pairs(_pcActive) do
-                    if f._isCustomSpellFrame then f._cdEvalArm = true end
+        -- tint reacts without keeping ready frames in the poll. A 0.2s cap, so
+        -- usability churn can never re-arm passes beyond ~5/s. While settled every
+        -- shown custom spell is in full color (a dimmed one is unsettled): only one
+        -- the tint would dim now wakes the drain (PaintTint's own rule).
+        local nowU = GetTime()
+        if nowU >= (ns._pcUsableNext or 0) then
+            ns._pcUsableNext = nowU + 0.2
+            local wake = not _pcAllSettled
+            for f in pairs(_pcActive) do
+                if f._isCustomSpellFrame then
+                    local arm = not _pcAllSettled
+                    local sid = f._cachedPresetSID
+                    if not arm and sid and not f._rangeOut and not f._isCustomBuffFrame then
+                        local usable, noPower = ns.CdmIsSpellUsable(sid)
+                        arm = not usable and not (noPower and ns.PresetIgnoresResourceTint(f))
+                    end
+                    if arm then f._cdEvalArm = true; wake = true end
                 end
+            end
+            if wake then
                 _presetCdDirty = true
                 if ns.ArmBuffTicker then ns.ArmBuffTicker() end
             end

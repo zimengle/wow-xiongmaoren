@@ -490,7 +490,7 @@ function Popover:EnsureCreated()
             prepared.fullRow = nil
             prepared.text = row.text or row.label or ""
             prepared.width = row.fullRow and width - sidePadding * 2 or widths[1]
-            prepared.height = tonumber(row.height) or rowHeight
+            prepared.height = tonumber(row.height) or (row.compact and self.options.compactHeight) or rowHeight
             prepared.point = "TOPLEFT"
             prepared.relativeTo = popup
             prepared.relativePoint = "TOPLEFT"
@@ -667,7 +667,7 @@ function Popover:ApplyPreparedRefresh(prepared)
             if frame:GetWidth() ~= width then frame:SetWidth(width) end
             frame:ClearAllPoints()
             frame:SetPoint("TOPLEFT", self.popup.frame, "TOPLEFT", offsets[column], -cursor)
-            lineHeight = math.max(lineHeight, tonumber(entry.row.height) or tonumber(self.options.rowHeight) or 38)
+            lineHeight = math.max(lineHeight, tonumber(entry.row.height) or (entry.row.compact and self.options.compactHeight) or tonumber(self.options.rowHeight) or 38)
             column = fullRow and #widths + 1 or column + 1
         end
     end

@@ -28,6 +28,7 @@ end
 
 atl("Delete", KEY_DELETE)
 atl("Key Bindings", KEY_BINDINGS)
+atl("AutoBarButtonDecipher", "Decipher Scrolls")
 
 
 L["AutoBarClassBarDeathKnight"] = get_class_name(6)
@@ -55,6 +56,8 @@ atl("Muffin.Potion.Buff","Muffin.Potion.Buff");
 atl("Muffin.Potion.Rage","Muffin.Potion.Rage");
 atl("Muffin.Potion.Water Breathing","Muffin.Potion.Water Breathing");
 atl("Muffin.Potion.Health", "Muffin.Potion.Health");
+atl("AutoBarButtonElixir", "Elixirs");
+atl("Muffin.Elixir", "Muffin.Elixir");
 atl("Muffin.Elixir.Battle", "Muffin.Elixir.Battle");
 atl("Muffin.Elixir.Guardian", "Muffin.Elixir.Guardian");
 atl("Muffin.Flask", "Muffin.Flask");
@@ -76,6 +79,7 @@ atl("MountShowNonFavourites", "Show Non-Favourites");
 atl("MountShowClass", "Show Class");
 atl("MountReverseSort", "Reverse the Sorting Order");
 atl("MountShowSummonRandom", "Summon a Random Favourite Mount");
+atl("MountFallbackTooltip", "You have no favourite mounts you can use, so some of your other mounts are shown. Right-click a mount in the mount journal to make it a favourite.");
 atl("ToyBoxOnlyFavourites", "Only Show Favourites");
 atl("Muffin.Toys.Pet Battle_ShowOrnamental", "Show Ornamental" );
 atl("ArchBtnShowSpells", "Show Spells")
@@ -202,6 +206,9 @@ local quick_sets =
 	"Muffin.Food.Feast",
 	"Muffin.Garrison",
 	"Muffin.Misc.Openable",
+	"Muffin.Misc.Decipherable",
+	"Muffin.Misc.MageScroll.General",
+	"Muffin.Misc.MageScroll.Weapon",
 	"Muffin.Order Hall.Ancient Mana",
 	"Muffin.Order Hall.Artifact Power",
 	"Muffin.Order Hall.Buff",
@@ -223,6 +230,7 @@ local quick_sets =
 	"Spell.Charge",
 	"Spell.ER",
 	"Spell.Interrupt",
+	"Spell.Mage.Comprehend Scroll",
 	"Spell.Mage.Conjure Food",
 	"Spell.Mage.Conjure Water",
 	"Spell.Pet Battle",

@@ -7,7 +7,7 @@
 --   ⛔ 驱散职业专属：只有 牧师 / 骑士 / 萨满 / 德鲁伊 / 法师 且 _Dispel 不是 MISSING（网易DD 包不带）才登记、才加载；其它职业设置里没有这一项、零加载
 --   ⛔ 排在主插件 toc 最后（Settings.lua 之后；设置 →「界面」组里排在内核自带项后面，同原来在信标里的位置）；功能中心的两条在 Features.lua（sw = dispel.on / wheel.on）
 local _, ns = ...
-ns._dispelStub, ns._wheelStub, ns._trinketWinStub = true, true, true
+ns._dispelStub, ns._wheelStub, ns._trinketWinStub, ns._pvpbgStub = true, true, true, true
 local function L(cn, en) return ns.L and ns.L(cn, en) or cn end
 local loadAddOn = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
 local items = {}
@@ -92,16 +92,73 @@ end
 
 if ns.AddSettingItem then for _, it in ipairs(items) do ns.AddSettingItem("ui", it) end end
 
+-- ---------- 战场助手（GI-539：内核兜底桩，组队未加载时开关 / 功能中心 / /gipvp / 进战场触发仍可用）----------
+local pvpbgOk = true
+do
+    local GAI = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
+    if GAI then local ok, _, _, _, _, why = pcall(GAI, "GearInsight_Forever_PvPBG"); if ok and why == "MISSING" then pvpbgOk = false end end
+end
+local function bgLoad()
+    if ns.PvPBG == nil then ns.PvPBG = false; if loadAddOn then pcall(loadAddOn, "GearInsight_Forever_PvPBG") end end
+    return ns.PvPBG
+end
+local function bgIn() local ok, a, t = pcall(IsInInstance); return ok and a and t == "pvp" or false end
+local function bgCheck()
+    local t = ns.db and ns.db.pvpbg
+    if bgIn() and not (t and t.on == false) then local M = bgLoad(); if M then M.Enter() end
+    elseif ns.PvPBG then ns.PvPBG.Leave() end
+end
+if pvpbgOk then
+    ns.PvPBGInBG = ns.PvPBGInBG or bgIn
+    ns.PvPBGLoad = ns.PvPBGLoad or bgLoad
+    if ns.AddSettingItem then
+        ns.AddSettingItem("ui", { type = "check", id = "pvpbg.on",
+            avail = function() return not ns._pvpbgFull end,
+            keys = "战场 PvP battleground 总开关 奥山 阿拉希 战歌 扛旗 烧塔 求职",
+            text = function() return L("启用战场助手（/gipvp 预览；关掉后隐藏全部战场面板）", "Enable Battleground Assistant (/gipvp)") end,
+            get = function() local t = ns.db and ns.db.pvpbg; return not (t and t.on == false) end,
+            set = function(v) if not ns.db then return end; ns.db.pvpbg = ns.db.pvpbg or {}; ns.db.pvpbg.on = (v and true or false); if ns.PvPBG then ns.PvPBG.Changed() else bgCheck() end end })
+    end
+    if SlashCmdList and not SlashCmdList["GIFVPVPBG"] then
+        SLASH_GIFVPVPBG1 = "/gipvp"
+        SlashCmdList["GIFVPVPBG"] = function(msg)
+            local s = tostring(msg or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            if s == "apply" or s == "求职" or s == "战场求职" then
+                if loadAddOn then pcall(loadAddOn, "GearInsight_Forever_BGApply") end
+                if ns.BGApply then ns.BGApply.Toggle() end; return
+            end
+            local M = bgLoad()
+            if M then M.Slash(s) end
+        end
+    end
+end
+
 -- 登录：开关开着就拉起（不管 _Group 有没有登录加载）；饰品小窗口关着也加载以便设置/窗口与提醒常驻找回
 local function login()
     trinketLoad()
+    if loadAddOn and not (ns.db and type(ns.db.biome) == "table" and ns.db.biome.off == true) then pcall(loadAddOn, "GearInsight_Forever_Biome") end
     if wheelOn() then wheelLoad() end
     if dispelOk and dispelOn() then dispelLoad() end
 end
-if ns.db and IsLoggedIn and IsLoggedIn() then
-    login()
-else
-    local f = CreateFrame("Frame")
-    f:RegisterEvent("PLAYER_LOGIN")
-    f:SetScript("OnEvent", function(self) self:UnregisterAllEvents(); login() end)
+local f = CreateFrame("Frame")
+if ns.db and IsLoggedIn and IsLoggedIn() then login() else f:RegisterEvent("PLAYER_LOGIN") end
+if pvpbgOk then
+    f:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    f:RegisterEvent("UPDATE_BATTLEFIELD_STATUS")
 end
+f:SetScript("OnEvent", function(self, ev)
+    if ev == "PLAYER_LOGIN" then self:UnregisterEvent("PLAYER_LOGIN"); login(); return end
+    if ns._pvpbgFull or not ns.db then return end
+    if ev == "UPDATE_BATTLEFIELD_STATUS" then
+        local t = ns.db.pvpbg
+        if (not t or t.safeQueue ~= false) and GetBattlefieldStatus then
+            for i = 1, 3 do
+                local ok, st = pcall(GetBattlefieldStatus, i)
+                if ok and st == "confirm" then local M = bgLoad(); if M and M.Util then pcall(M.Util.CheckQueue) end; return end
+            end
+        end
+        if ns.PvPBG and ns.PvPBG.Util then pcall(ns.PvPBG.Util.CheckQueue) end; return
+    end
+    pcall(bgCheck)
+end)

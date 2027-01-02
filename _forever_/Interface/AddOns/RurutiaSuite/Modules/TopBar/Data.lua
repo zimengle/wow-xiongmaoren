@@ -209,6 +209,7 @@ function Data:GetDefaults(family, buildId)
         profile.hearthstone.position.x = -272
         profile.hearthstone.position.y = centerY + profile.hearthstone.height / 2
         profile.rolemarker.hearthstoneGap = 8
+        profile.lockout = { showPanel = true, showBadge = true, showHistory = true, textSize = 17, opacity = 80 }
     end
     return defaults
 end

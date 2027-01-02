@@ -486,7 +486,10 @@ function Definition:LOADING_SCREEN_DISABLED()
     self:StartTimeDrivers()
 end
 function Definition:ADDON_LOADED(_, name)
-    if QUEST_GUIDE and name == QUEST_GUIDE.addonName then
+    local launcher = self.fastFocusHub.launcher
+    if launcher and launcher:HandlesAddon(name) then
+        self:RequestStateRefresh(0.05)
+    elseif QUEST_GUIDE and name == QUEST_GUIDE.addonName then
         self:RequestStateRefresh(0.05)
     elseif Providers:ShouldRefreshForAddon(name) then
         if self:HasWholeFeatureConflict() then return self:ReconcileRuntime() end

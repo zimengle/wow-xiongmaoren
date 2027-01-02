@@ -1,0 +1,16 @@
+## Interface: 120107, 16001, 16002, 11509, 20506, 38002, 40402, 50504
+## Title: Muffin|cFF00FF00LibPTSets
+## Notes: Adds a number of great new item sets to LibPeriodicTable
+## Author: MuffinManKen
+## Version: 2.0.2
+## DefaultState: enabled
+## X-Website: http://www.MuffinManGames.com
+## X-Category: Library
+## OptionalDeps: LibPeriodicTable-3.1
+## X-Embeds: LibPeriodicTable-3.1, LibStub
+
+libs\LibStub\LibStub.lua
+libs\LibPeriodicTable-3.1\LibPeriodicTable-3.1.lua
+
+# [Game] is filled in by the client: Standard, Camelot, Vanilla, TBC, Wrath, Cata or Mists
+sets_[Game].xml

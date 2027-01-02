@@ -872,14 +872,6 @@ local function SkinInspectSheet()
         frame.TopTileStreaks:SetAlpha(0)
     end
 
-    -- Hide InspectModelScene ControlFrame (similar to CharacterModelScene in CharacterSheet)
-    if InspectModelScene then
-        if InspectModelScene.ControlFrame then
-            InspectModelScene.ControlFrame:SetAlpha(0)
-            InspectModelScene.ControlFrame:EnableMouse(false)
-        end
-    end
-
     -- Hide individual control buttons and textures
     local controlButtons = {
         "InspectModelFrameControlFrameZoomInButton",
@@ -1193,7 +1185,11 @@ local function SkinInspectSheet()
         local eyeTex = eyeBtn:CreateTexture(nil, "OVERLAY")
         eyeTex:SetAllPoints()
         eyeTex:SetTexture(GetFFD(frame).textHidden and EYE_INVISIBLE or EYE_VISIBLE)
-        eyeBtn:SetScript("OnClick", function()
+        local function OnEnter(self)
+            self:SetAlpha(0.8)
+            EllesmereUI.ShowWidgetTooltip(self, GetFFD(frame).textHidden and "Show Item Text" or "Hide Item Text", { width = 135 })
+        end
+        eyeBtn:SetScript("OnClick", function(self)
             local hidden = not GetFFD(frame).textHidden
             GetFFD(frame).textHidden = hidden
             eyeTex:SetTexture(hidden and EYE_INVISIBLE or EYE_VISIBLE)
@@ -1203,11 +1199,9 @@ local function SkinInspectSheet()
             if GetFFD(frame).ilvlOverlay then
                 GetFFD(frame).ilvlOverlay:SetAlpha(hidden and 0 or 1)
             end
+            if self:IsMouseOver() then OnEnter(self) end
         end)
-        eyeBtn:SetScript("OnEnter", function(self)
-            self:SetAlpha(0.8)
-            EllesmereUI.ShowWidgetTooltip(self, GetFFD(frame).textHidden and "Show Item Text" or "Hide Item Text", { width = 135 })
-        end)
+        eyeBtn:SetScript("OnEnter", OnEnter)
         eyeBtn:SetScript("OnLeave", function(self)
             self:SetAlpha(0.4)
             EllesmereUI.HideWidgetTooltip()
@@ -1871,7 +1865,7 @@ function EllesmereUI._refreshInspectItemLevelVisibility()
     if not InspectFrame or not InspectPaperDollItemsFrame then return end
 
     local showItemLevel = (not EllesmereUIDB) or (EllesmereUIDB.inspectShowItemLevel ~= false)
-    local isTab1 = InspectPaperDollItemsFrame and InspectPaperDollItemsFrame:IsShown()
+    local isTab1 = (InspectFrame.selectedTab or 1) == 1
 
     for slotName, _ in pairs(slotGridMap) do
         local slot = _G[slotName]
@@ -1888,7 +1882,7 @@ function EllesmereUI._refreshInspectUpgradeTrackVisibility()
 
     local showUpgradeTrack = ns.ForeverStatText ~= nil
         or (not EllesmereUIDB) or (EllesmereUIDB.inspectShowUpgradeTrack ~= false)
-    local isTab1 = InspectPaperDollItemsFrame and InspectPaperDollItemsFrame:IsShown()
+    local isTab1 = (InspectFrame.selectedTab or 1) == 1
 
     for slotName, _ in pairs(slotGridMap) do
         local slot = _G[slotName]
@@ -1907,7 +1901,7 @@ function EllesmereUI._refreshInspectEnchantsVisibility()
     if not InspectFrame or not InspectPaperDollItemsFrame then return end
 
     local showEnchants = (not EllesmereUIDB) or (EllesmereUIDB.inspectShowEnchants ~= false)
-    local isTab1 = InspectPaperDollItemsFrame and InspectPaperDollItemsFrame:IsShown()
+    local isTab1 = (InspectFrame.selectedTab or 1) == 1
 
     for slotName, _ in pairs(slotGridMap) do
         local slot = _G[slotName]

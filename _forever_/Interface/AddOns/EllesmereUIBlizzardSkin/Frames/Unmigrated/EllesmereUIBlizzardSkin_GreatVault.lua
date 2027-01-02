@@ -299,12 +299,7 @@ local function ResolveItemBorderColor(itemLink)
     end
 
     if quality then
-        local r, g, b
-        if C_Item and C_Item.GetItemQualityColor then
-            r, g, b = C_Item.GetItemQualityColor(quality)
-        elseif GetItemQualityColor then
-            r, g, b = GetItemQualityColor(quality)
-        end
+        local r, g, b = C_Item.GetItemQualityColor(quality)
         if r and g and b then
             return { r = r, g = g, b = b, a = 1 }
         end
@@ -711,11 +706,15 @@ local function RefreshConcessionVisualState(frame, selectedActivity, theme)
     })
 
     if frame.RewardsFrame then
+        -- Grey until the row is unlocked, as Blizzard draws it.
+        local locked = not frame.unlocked and STYLE.colors.progressInactive
         if frame.RewardsFrame.Label then
-            ApplyFont(frame.RewardsFrame.Label, theme, STYLE.sizes.itemName, 1, 1, 1, STYLE.alpha.rewardsLabel)
+            local c = locked or STYLE.colors.white
+            ApplyFont(frame.RewardsFrame.Label, theme, STYLE.sizes.itemName, c.r, c.g, c.b, STYLE.alpha.rewardsLabel)
         end
         if frame.RewardsFrame.Text then
-            ApplyFont(frame.RewardsFrame.Text, theme, STYLE.sizes.itemName, theme.accent.r, theme.accent.g, theme.accent.b, 1)
+            local c = locked or theme.accent
+            ApplyFont(frame.RewardsFrame.Text, theme, STYLE.sizes.itemName, c.r, c.g, c.b, 1)
         end
     end
 end

@@ -36,7 +36,7 @@ local function BuildPage(context, module)
         })
 
 
-    local currencies = page:Section("显示纹章")
+    local currencies = page:Section(Data.settingsSection)
     local row = currencies:QuadRow()
     local index
     for index = 1, #Data.currencies do
@@ -45,7 +45,7 @@ local function BuildPage(context, module)
         local currencyID = definition.currencyID
         row:Checkbox("currency" .. tostring(currencyID), {
             text = definition.label,
-            tooltip = "在货币条中显示" .. definition.label .. "迷雾纹章。",
+            tooltip = "在货币条中显示" .. definition.label .. (Data.showNames and "迷雾纹章。" or "。"),
             value = module:IsCurrencyEnabled(currencyID),
             getValue = function() return module:IsCurrencyEnabled(currencyID) end,
             onChange = function(_, value) module:SetCurrencyEnabled(currencyID, value) end,
@@ -89,7 +89,7 @@ function Settings:Register(module)
     if self.registered then return true end
     local definition = {
         title = "货币条",
-        description = "配置大地图底部的当前赛季升级纹章。",
+        description = Data.settingsDescription,
         group = "interface",
         navigationOrder = 20,
         searchKeywords = { "界面增强", "货币", "纹章", "大地图", "Currency", "WorldMap" },

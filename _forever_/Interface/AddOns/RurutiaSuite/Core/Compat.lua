@@ -167,6 +167,67 @@ function Compat.GetAddOnMetadata(addonName, field)
     return nil
 end
 
+-- Load-on-demand providers must distinguish loading from fully loaded.
+function Compat.IsAddOnFullyLoaded(name)
+    local api = _G.C_AddOns
+    if api and type(api.IsAddOnLoaded) == "function" then
+        local loadingOrLoaded, loaded = api.IsAddOnLoaded(name)
+        if loaded ~= nil then return loaded end
+        return loadingOrLoaded
+    end
+    return Compat.IsAddOnLoaded(name)
+end
+
+function Compat.DoesAddOnExist(name)
+    local api = _G.C_AddOns
+    local info = api and (api.DoesAddOnExist or api.GetAddOnInfo) or _G.GetAddOnInfo
+    if type(info) ~= "function" then return false end
+    local ok, found = pcall(info, name)
+    return ok and (found == true or found == name)
+end
+
+function Compat.GetAddOnLoadState(name)
+    local api = _G.C_AddOns
+    if not (api and api.GetAddOnEnableState and api.IsAddOnLoadOnDemand) then return end
+    local character = _G.UnitGUID and _G.UnitGUID("player")
+    return api.IsAddOnLoadOnDemand(name) == true, api.GetAddOnEnableState(name, character) > 0
+end
+
+function Compat.SetCharacterAddOnEnabled(name, enabled)
+    local api = _G.C_AddOns
+    local character = _G.UnitGUID and _G.UnitGUID("player")
+    local set = api and api[enabled and "EnableAddOn" or "DisableAddOn"]
+    if not (character and character ~= "" and type(set) == "function"
+        and type(api.GetAddOnEnableState) == "function") then return nil end
+    return pcall(set, name, character) and (api.GetAddOnEnableState(name, character) > 0) == enabled
+end
+
+local function UnloadedDependency(api, optional, ...)
+    for i = 1, select("#", ...) do
+        local name = select(i, ...)
+        if name and not Compat.IsAddOnFullyLoaded(name)
+            and (not optional or Compat.DoesAddOnExist(name) and api.GetAddOnEnableState(name) > 0) then
+            return name
+        end
+    end
+end
+
+function Compat.CheckAddOnDependencies(name, extraOptional)
+    local api = _G.C_AddOns
+    if not (api and api.LoadAddOn and api.GetAddOnEnableState
+        and api.GetAddOnDependencies and api.GetAddOnOptionalDependencies) then return false end
+    return true, UnloadedDependency(api, false, api.GetAddOnDependencies(name))
+        or UnloadedDependency(api, true, api.GetAddOnOptionalDependencies(name))
+        or UnloadedDependency(api, true, extraOptional)
+end
+
+function Compat.LoadAddOnForCharacter(name, rollback)
+    local ok, loaded, reason = pcall(_G.C_AddOns.LoadAddOn, name)
+    if ok and loaded then return true end
+    if rollback then Compat.SetCharacterAddOnEnabled(name, false) end
+    return false, ok and type(reason) == "string" and (_G["ADDON_" .. reason] or reason)
+end
+
 function Compat.IsAddOnLoaded(addonName)
     local addons = _G.C_AddOns
     if addons and type(addons.IsAddOnLoaded) == "function" then

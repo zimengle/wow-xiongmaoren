@@ -1,22 +1,29 @@
 # DBM - Vanilla and Forever
 
-## [r844](https://github.com/DeadlyBossMods/DBM-Vanilla/tree/r844) (2026-12-13)
-[Full Changelog](https://github.com/DeadlyBossMods/DBM-Vanilla/compare/r843...r844) [Previous Releases](https://github.com/DeadlyBossMods/DBM-Vanilla/releases)
+## [r847](https://github.com/DeadlyBossMods/DBM-Vanilla/tree/r847) (2026-12-23)
+[Full Changelog](https://github.com/DeadlyBossMods/DBM-Vanilla/compare/r846...r847) [Previous Releases](https://github.com/DeadlyBossMods/DBM-Vanilla/releases)
 
-- Forever: Chillhowl: show the captured Snowlder Toss target again  
-    Reverts 63d84bb6 and b9a1cd2d. Snowlder Toss has no target in the combat log and the boss's spell target exists before he turns to the victim, so SecretShowByUnit on the boss isn't shown to name the victim; the target he turns to is.  
-    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>  
-- Forever: Well of Sorrow: find Merciless Flood in the raid's health updates  
-    Flood intervals vary (23-31.7 s); it's found afterwards as the frame with the most raid members updating, with frost damage. Power Overwhelming and Summon Tears wait for a Flood cast.  
-    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>  
-- Forever: Khalith the Dreadspinner: Fixate, Coiled Gallows, Dreadful Pierce, Ruinous Blight  
-    Tells Khalith and Broodweaver Arrax apart by unit token; Ruinous Blight is timed from Arrax's Pierces.  
-    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>  
-- Forever: Amethrax: casts from the 60.7 s cycle  
-    Names each cast by its place in the cycle and checks it by cast length; the yell and a timed fallback keep the cycle going while the boss isn't visible.  
-    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>  
-- Forever: Elder Tangleclaw: totems, Fire/Water Totem, Crushing Waters (#612)  
-    Totem summons from their nameplates, Fire Totem from its Flame Nova and Water Totem from Crushing Waters (the raid's only fire and frost damage), Wind Totem from its channel. Separate totem warnings: all totems for non-healers, Fire and Water for healers.  
-    Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>  
-- Fix target correctly, problem wasn't object just arg passed to object. I still stand by avoiding needless code duplication when core already has correct handling  
-- Revert "Forever: Chillhowl: show the captured Snowlder Toss target again"  
+- Forever: Council of Thorns: Tiger's Fury tranquilize warning  
+    Baelin's Tiger's Fury is an Enrage; it's instant, so the warning and timer run on his fixed 70.3 s cycle from the pull (5 casts in 2 pulls).  
+- Forever: Tracker Stillwind: Multi-Shot pre-warning, Howling Wind  
+    Multi-Shot is recognized by its 0.5 s cast during which she drops her target and gets a 3 s "frontal" pre-warning from its fixed pair cycle; Howling Wind, the only cast still running 1.2 s in, gets "watch your step". Timings from 2 pulls.  
+- Forever: Priestess of the Eclipse: Starfall plays "scatter"  
+    Stars land on random players' spots and hit everyone within 3 yd (spell data), so the action is spreading, not running out.  
+- Forever: Hyjal Summit trash: huge flight bar, new flight  
+    The flight bar starts huge like DBM-FlightTimers' bars; adds the 30.75 s flight from gossip 138833.  
+- Forever: Old Gloomlurker: start the next Beseech the Mists bar at the spawn  
+    The bar ends when the Horror spawns, 3 s after the cast start; the next one now starts then instead of at the cast start.  
+- Forever: Hyjal Summit: Bandalar and Time-Lost Battalion sounds  
+    Bandalar: Heaven's Wrath plays "bomb on you" from the aura and shows a silent warning when its 2 s cast finishes, instead of the timed special warning. Time-Lost Battalion: "bomb on you" for Arcane Bloom, "watch your step" for the Arcane Bloom and Fel Fire ground effects.  
+- Forever: Onyxia: Onyxian Lair Guard cast warnings  
+    Warns when your target, a level 61 elite, casts, also on trash. A guard cast still running after 2.1 s is Blast Nova (Ignite Weapon ends by 2.02 s in the combat logs); special warning, on for melee.  
+- Future guard chillhowl  
+- Forever: Del'lynar Songwood: use movesoon for Inexorable Advance  
+- Remove AI translation markers from Forever locales  
+- Use Bichos for esES trash labels  
+- Shorten Forever trash localization names  
+- Add Forever Umbrinoth localizations  
+- Update Forever Torment of the Sayaad localizations  
+- Update RU locale (#627)  
+- Forever: raids: translate new strings  
+    Barrow Deeps trash, Del'lynar's Orb groups and Hyjal Summit trash in all locales. AI translated and marked as such; spell and zone names are the game's.  

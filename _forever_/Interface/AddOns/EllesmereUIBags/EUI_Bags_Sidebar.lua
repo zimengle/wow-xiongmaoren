@@ -660,11 +660,12 @@ local function ApplyDrop()
 
 end
 
-local function StopSidebarDrag()
+-- cancelled: end the drag with nothing dropped
+local function StopSidebarDrag(cancelled)
     if not _dragFromCatIdx then return end
 
     if _dragSourceBtn then _dragSourceBtn:SetAlpha(1) end
-    ns.KeepSelections(ApplyDrop)
+    if not cancelled then ns.KeepSelections(ApplyDrop) end
 
     _dragFromCatIdx = nil
     _dragSourceBtn = nil
@@ -787,6 +788,11 @@ local function CreateSidebar(win)
         local cur = self:GetVerticalScroll()
         local newVal = math.max(0, math.min(maxScroll, cur - delta * SIDEBAR_SCROLL_STEP))
         self:SetVerticalScroll(newVal)
+    end)
+    -- A list that now fits (Auto-Size, a taller window, fewer categories) goes back up:
+    -- the wheel does nothing then, so the rows above the view could not be reached.
+    sidebarSF:SetScript("OnScrollRangeChanged", function(self, _, range)
+        if self:GetVerticalScroll() > range then self:SetVerticalScroll(range) end
     end)
 
     win._sidebar = sidebar
@@ -2550,7 +2556,11 @@ local function BuildSidebarButtons(win, categoryCounts, totalCount)
                 _sidebarDragDetect:Hide()
                 if self._didDrag then StopSidebarDrag() end
             end)
-
+            -- Window closed mid-press: a hidden row gets no OnMouseUp
+            btn:SetScript("OnHide", function(self)
+                self._dragPending = false
+                if _dragSourceBtn == self then StopSidebarDrag(true) end
+            end)
 
             sidebarBtns[i] = btn
         end

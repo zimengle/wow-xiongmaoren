@@ -11,7 +11,7 @@ local ViewClass = ns.CurrencyBarViewClass
 local Settings = ns.CurrencyBarSettings
 if type(Data) ~= "table" or type(Adapter) ~= "table" or type(ViewClass) ~= "table"
     or type(Settings) ~= "table" then
-    error("CurrencyBar requires Data, Retail Adapter, View, and Settings before Core.lua", 2)
+    error("CurrencyBar requires Data, Adapter, View, and Settings before Core.lua", 2)
 end
 
 local PROFILE_KEYS = {
@@ -164,9 +164,20 @@ function Definition:CollectItems()
         local definition = Data.currencies[index]
         if self:IsCurrencyEnabled(definition.currencyID) then
             local snapshot = self.adapter:GetCurrencyInfo(definition.currencyID)
-            if snapshot then
+            if snapshot and (not definition.hideAtZero or snapshot.quantity ~= 0) then
                 snapshot.label = definition.label
                 snapshot.displayTier = definition.displayTier
+                if Data.capColor then
+                    local max = snapshot.maxQuantity or 0
+                    local counted = snapshot.useTotalEarnedForMaxQty and snapshot.totalEarned or snapshot.quantity
+                    snapshot.atCap = max > 0 and counted >= max
+                    if max > 0 and not definition.hideMax then
+                        snapshot.quantityText = snapshot.quantityText .. "/" .. tostring(max)
+                    end
+                    if not snapshot.iconFileID or snapshot.iconFileID == 0 then
+                        snapshot.iconFileID = definition.iconFallback
+                    end
+                end
                 items[#items + 1] = snapshot
             end
         end

@@ -323,6 +323,31 @@ local function BuildCDMLivePreview(parent, yOff)
     insertLine:SetWidth(2)
     insertLine:Hide()
 
+    -- The round outline of a masked icon shape while it is drawn; nil where the
+    -- square strips mark an icon (square shapes, no border).
+    local function MaskedOutline(s)
+        local fc = ns._ecmeFC[s]
+        local shape = fc and fc.shapeApplied and fc.shapeName
+        if shape and shape ~= "square" and shape ~= "csquare" and fc.shapeBorder:IsShown() then
+            return fc.shapeBorder
+        end
+    end
+
+    -- The accent mark of an icon (hovered, or the target of a swap): a masked
+    -- shape's outline takes the color and gets its own one back after it.
+    local function MarkSlot(s, on)
+        local outline = MaskedOutline(s)
+        if not outline then
+            if s._hlBrd then s._hlBrd:SetShown(on) end
+        elseif on and not s._outlineR then
+            s._outlineR, s._outlineG, s._outlineB, s._outlineA = outline:GetVertexColor()
+            outline:SetVertexColor(eg.r, eg.g, eg.b, 1)
+        elseif not on and s._outlineR then
+            outline:SetVertexColor(s._outlineR, s._outlineG, s._outlineB, s._outlineA)
+            s._outlineR = nil
+        end
+    end
+
     -- Two preview slots stacked in one column (a vertical bar: same X, one per row)
     local function StackedSlots(a, b)
         return a and b and a._baseX and b._baseX and a._baseY and b._baseY
@@ -380,9 +405,7 @@ local function BuildCDMLivePreview(parent, yOff)
         -- Clear swap highlight
         if swapTargetIdx then
             local s = previewSlots[swapTargetIdx]
-            if s and s._hlBrd then
-                s._hlBrd:Hide()
-            end
+            if s then MarkSlot(s, false) end
             swapTargetIdx = nil
         end
         dragMode = nil
@@ -567,7 +590,7 @@ local function BuildCDMLivePreview(parent, yOff)
             insertLine:Hide()
             if swapTargetIdx and swapTargetIdx ~= targetIdx then
                 local s = previewSlots[swapTargetIdx]
-                if s and s._hlBrd then s._hlBrd:Hide() end
+                if s then MarkSlot(s, false) end
             end
             if lastInsertIdx then
                 for i = 1, slotCount do
@@ -584,14 +607,14 @@ local function BuildCDMLivePreview(parent, yOff)
             end
             swapTargetIdx = targetIdx
             local s = previewSlots[targetIdx]
-            if s and s._hlBrd then s._hlBrd:Show() end
+            if s then MarkSlot(s, true) end
             return
         end
 
         -- Insert mode: clear swap highlight first
         if swapTargetIdx then
             local s = previewSlots[swapTargetIdx]
-            if s and s._hlBrd then s._hlBrd:Hide() end
+            if s then MarkSlot(s, false) end
             swapTargetIdx = nil
         end
 
@@ -895,41 +918,13 @@ local function BuildCDMLivePreview(parent, yOff)
 
         slot:SetScript("OnEnter", function()
             if dragSlot then return end
-            local bdHov = SelectedCDMBar()
-            -- Custom shapes: tint the shape border instead of square edges
-            if slot._shapeBorder and slot._shapeBorder:IsShown() then
-                slot._shapeBorder:SetVertexColor(eg.r, eg.g, eg.b, 1)
-            else
-                if slotBrd then slotBrd:Show() end
-            end
+            MarkSlot(slot, true)
             ShowSlotTip(slot)
         end)
         slot:SetScript("OnLeave", function()
             EllesmereUI.HideWidgetTooltip()
             if dragSlot then return end
-            local bdHov = SelectedCDMBar()
-            if slot._shapeBorder and slot._shapeBorder:IsShown() then
-                if slot._previewHostedBuff then
-                    -- Hosted buff: restore the persistent gold tint, not
-                    -- the bar border color.
-                    slot._shapeBorder:SetVertexColor(1, 0.82, 0.25, 1)
-                else
-                    local bR, bG, bB = 0, 0, 0
-                    if bdHov then
-                        bR, bG, bB = bdHov.borderR or 0, bdHov.borderG or 0, bdHov.borderB or 0
-                        if bdHov.borderClassColor then
-                            local _, ct = UnitClass("player")
-                            if ct then
-                                local cc = EllesmereUI.GetOwnClassColor(ct)
-                                if cc then bR, bG, bB = cc.r, cc.g, cc.b end
-                            end
-                        end
-                    end
-                    slot._shapeBorder:SetVertexColor(bR, bG, bB, 1)
-                end
-            else
-                if slotBrd then slotBrd:Hide() end
-            end
+            MarkSlot(slot, false)
         end)
 
         slot._slotIdx = idx
@@ -1026,37 +1021,9 @@ local function BuildCDMLivePreview(parent, yOff)
 
         -- After a drag ends, refresh hover highlights based on current cursor position
         local function RefreshHoverHighlight()
-            local bd = SelectedCDMBar()
-            local bR, bG, bB = 0, 0, 0
-            if bd then
-                bR, bG, bB = bd.borderR or 0, bd.borderG or 0, bd.borderB or 0
-                if bd.borderClassColor then
-                    local _, ct = UnitClass("player")
-                    if ct then
-                        local cc = EllesmereUI.GetOwnClassColor(ct)
-                        if cc then bR, bG, bB = cc.r, cc.g, cc.b end
-                    end
-                end
-            end
             for i = 1, MAX_PREVIEW_ICONS do
                 local s = previewSlots[i]
-                if s then
-                    local hovered = s:IsShown() and s:IsMouseOver()
-                    local hasShape = s._shapeBorder and s._shapeBorder:IsShown()
-                    if hasShape then
-                        if hovered then
-                            s._shapeBorder:SetVertexColor(eg.r, eg.g, eg.b, 1)
-                        else
-                            s._shapeBorder:SetVertexColor(bR, bG, bB, 1)
-                        end
-                    elseif s._hlBrd then
-                        if hovered then
-                            s._hlBrd:Show()
-                        else
-                            s._hlBrd:Hide()
-                        end
-                    end
-                end
+                if s then MarkSlot(s, s:IsVisible() and s:IsMouseOver()) end
             end
         end
 
@@ -1080,18 +1047,10 @@ local function BuildCDMLivePreview(parent, yOff)
                 end
 
                 -- Default buffs bar reorders a dedicated display-order array (canon ids)
-                -- instead of assignedSpells, which it shares with routing/custom injection. Seed it from the rendered order on the first drag so index-based moves line up with the preview.
+                -- instead of assignedSpells, which it shares with routing/custom injection. The rendered order goes in first where a slot is missing from it, so the moves line up with the preview.
                 local isDefBuffs = (bd.key == "buffs")
                 if isDefBuffs then
-                    local sdBuf = ns.GetBarSpellData("buffs")
-                    if sdBuf and not (sdBuf.buffDisplayOrder and #sdBuf.buffDisplayOrder > 0) then
-                        local snap = pf._buffTrackedOrder
-                        if snap and #snap > 0 then
-                            local copy = {}
-                            for i = 1, #snap do copy[i] = snap[i] end
-                            sdBuf.buffDisplayOrder = copy
-                        end
-                    end
+                    ns.CDMO_KeepShownBuffOrder(ns.GetBarSpellData("buffs"), pf._buffTrackedOrder, pf._buffSlotKeys)
                 end
                 -- Resolved index refuses the commit when out of range (drag snaps back, no
                 -- write). Cd-claimed collided-buff slots carry a real assignedSpells index (a cd-claim marker, see ns.CdClaimMarker) same as any other entry, so no special-casing needed here.
@@ -1162,7 +1121,7 @@ local function BuildCDMLivePreview(parent, yOff)
                     insertLine:Hide()
                     if swapTargetIdx then
                         local sw = previewSlots[swapTargetIdx]
-                        if sw and sw._hlBrd then sw._hlBrd:Hide() end
+                        if sw then MarkSlot(sw, false) end
                         swapTargetIdx = nil
                     end
 
@@ -1242,23 +1201,7 @@ local function BuildCDMLivePreview(parent, yOff)
             dragSlot = self; dragIdx = si
             EllesmereUI.HideWidgetTooltip()
             -- Clear hover highlight on the dragged slot
-            if self._shapeBorder and self._shapeBorder:IsShown() then
-                local bd2 = SelectedCDMBar()
-                local bR2, bG2, bB2 = 0, 0, 0
-                if bd2 then
-                    bR2, bG2, bB2 = bd2.borderR or 0, bd2.borderG or 0, bd2.borderB or 0
-                    if bd2.borderClassColor then
-                        local _, ct = UnitClass("player")
-                        if ct then
-                            local cc = EllesmereUI.GetOwnClassColor(ct)
-                            if cc then bR2, bG2, bB2 = cc.r, cc.g, cc.b end
-                        end
-                    end
-                end
-                self._shapeBorder:SetVertexColor(bR2, bG2, bB2, 1)
-            elseif self._hlBrd then
-                self._hlBrd:Hide()
-            end
+            MarkSlot(self, false)
             local ghost = EnsureDragGhost()
             local iSz = bd.iconSize or 36
             ghost:SetSize(iSz, iSz)
@@ -1269,6 +1212,12 @@ local function BuildCDMLivePreview(parent, yOff)
             ghost:Show()
             self:SetAlpha(0.3)
             self:SetFrameLevel(pf:GetFrameLevel())
+            -- The settings can close during a drag (combat, Escape): a hidden frame
+            -- gets no OnUpdate, so the drag ends here, without a drop.
+            pf:SetScript("OnHide", function()
+                insertIdx = nil
+                FinishDrag()
+            end)
             -- Start cursor tracking + mouse-up detection
             pf:SetScript("OnUpdate", function(_, dt)
                 -- Detect mouse release
@@ -1550,13 +1499,14 @@ local function BuildCDMLivePreview(parent, yOff)
         local isFocusKick = (bd.key == "focuskick")
 
         -- All bars read from assignedSpells (user intent). The DEFAULT buff bar enumerates
-        -- the viewer pool directly so the preview shows every tracked buff regardless of active state, minus spells diverted to other buff-family bars.
+        -- the viewer pool directly so the preview shows every tracked buff regardless of active state, minus spells diverted to other buff-family bars, and adds the ones not learned yet (dimmed).
         local tracked
         -- Parallel to `tracked` for the default buffs bar: the stable viewer cooldownID for
         -- each Blizzard-tracked buff (nil for custom/injected entries). Per-icon buff settings MUST key off the cooldownID-derived stable spellID, never the live aura GetSpellID (secret/variant-drift).
         local trackedCd
         pf._buffDispGroups = nil
         pf._buffSlotKeys = nil
+        pf._buffUnlearned = nil
         if bd.key == "buffs" then
             if ns.ReconcileBuffDisplayOrder then ns.ReconcileBuffDisplayOrder() end
             local entries = ns.CollectDefaultBuffTrackEntries
@@ -1573,6 +1523,7 @@ local function BuildCDMLivePreview(parent, yOff)
             else
                 for _, e in ipairs(entries) do finalKeys[#finalKeys + 1] = e.key end
             end
+            pf._buffUnlearned = ns.CDMO_AddUnlearnedBuffs(finalKeys, byKey, entries, MAX_PREVIEW_ICONS - #entries)
             -- Rendered slot i <-> stable key map for the drag/reorder code: absent
             -- (talent-gapped) keys stay in buffDisplayOrder but render no slot, so slot indices cannot address the array directly.
             local slotKeys = {}
@@ -1635,10 +1586,10 @@ local function BuildCDMLivePreview(parent, yOff)
         end
         -- Tracked-but-unlearned spells (assigned or materialized) render
         -- desaturated so it's obvious they aren't currently talented.
-        -- CD/utility bars only: buff-family lists come from live pools
-        -- (always learned), and custom-buff / focuskick ids are arbitrary
+        -- The default Buffs bar brings its own set (above); the test below is
+        -- for CD/utility bars only: custom-buff / focuskick ids are arbitrary
         -- spell ids IsSpellKnown can't vouch for.
-        local unlearnedSet
+        local unlearnedSet = pf._buffUnlearned
         -- Talent Conditions (same CD/utility gate): assigned id -> "on" (conditions
         -- hold) / "off" (not met: renders dimmed like an unlearned spell, so it can
         -- still be right-clicked). nil for non-users. A Dual Spec choice (WoW Forever)
@@ -1732,7 +1683,13 @@ local function BuildCDMLivePreview(parent, yOff)
             end
             if keptFv then tracked, pf._buffDispGroups = keptFv, dispFv end
         end
-        local count = #tracked
+        -- Compare Profiles: places kept after the last icon for the spells only
+        -- the other profile has on this bar (it draws them there); 0 otherwise.
+        -- count is the layout's, spells the slots that hold one.
+        local spells = #tracked
+        local extra = EllesmereUI.CompareExtraIcons and EllesmereUI.CompareExtraIcons(bd.key) or 0
+        self._spellCount, self._extraAsked = spells, extra
+        local count = spells + math.max(0, math.min(extra, MAX_PREVIEW_ICONS - spells))
 
         -- Use the same stride logic as the runtime (ComputeTopRowStride).
         -- Top and Bottom custom-row overrides are mutually exclusive; the
@@ -1791,6 +1748,8 @@ local function BuildCDMLivePreview(parent, yOff)
         -- The runtime's axis rule: a Centered bar follows its Vertical Orientation.
         local isVert = not (grow == "RIGHT" or grow == "LEFT" or (grow == "CENTER" and not bd.verticalOrientation))
         local totalW, totalH
+        -- Compare Profiles' preview of the other profile's bar is read only: grey "+"
+        local readOnly = EllesmereUI.ComparePreviewShows and EllesmereUI.ComparePreviewShows() or false
         if isVert then
             local totalCols = numRows + addCols
             totalW = (totalCols * iconSize) + ((totalCols - 1) * spacing)
@@ -1881,7 +1840,7 @@ local function BuildCDMLivePreview(parent, yOff)
             end
             PosAtGrid(slot, col, row)
 
-            if i <= count then
+            if i <= spells then
                 -- Spell slot
                 local id = tracked[i]
                 slot._previewSpellID = nil  -- reset each update
@@ -2050,7 +2009,7 @@ local function BuildCDMLivePreview(parent, yOff)
             -- Talent Conditions corner mark (built on first use; slots are shared across bars, so always
             -- repainted once it exists). After the style pass: it sits just under the text overlay's level.
             if tcSet or slot._tcMark then
-                ns.PaintTalentCondMark(slot, tcSet and i <= count and tcSet[tracked[i]] or nil)
+                ns.PaintTalentCondMark(slot, tcSet and i <= spells and tcSet[tracked[i]] or nil)
             end
             -- For custom shapes, ensure the square highlight border stays hidden
             -- (ApplyShapeToCDMIcon hides the slot's own PP border but not _hlBrd)
@@ -2063,21 +2022,22 @@ local function BuildCDMLivePreview(parent, yOff)
             -- this CD/utility bar. Square-family shapes use the dedicated
             -- gold strips; masked shapes tint the shape border instead
             -- (their square strips are hidden, like the hover highlight).
+            slot._outlineR = nil   -- painted anew above: no hover color to take back
+            local outline = MaskedOutline(slot)
             if slot._hostBrd then
-                if slot._previewHostedBuff
-                   and not (slot._shapeBorder and slot._shapeBorder:IsShown()) then
+                if slot._previewHostedBuff and not outline then
                     slot._hostBrd:Show()
                 else
                     slot._hostBrd:Hide()
                 end
             end
-            if slot._previewHostedBuff and slot._shapeBorder and slot._shapeBorder:IsShown() then
-                slot._shapeBorder:SetVertexColor(1, 0.82, 0.25, 1)
+            if slot._previewHostedBuff and outline then
+                outline:SetVertexColor(1, 0.82, 0.25, 1)
             end
 
             -- Stack count preview text
             if slot._stackText then
-                if i <= count then
+                if i <= spells then
                     -- Show charge count for charge-based spells (default: on)
                     -- Match real bar styling exactly (RefreshCDMIconAppearance)
                     local scFont = ns.GetCDMFont and ns.GetCDMFont() or FONT_PATH
@@ -2143,7 +2103,7 @@ local function BuildCDMLivePreview(parent, yOff)
                 ns.ShowCDMKeybindBadge(slot._keybindText, bd)
             end
 
-            if i <= count then
+            if i <= spells then
                 slot:Show()
             else
                 slot:Hide()
@@ -2174,7 +2134,8 @@ local function BuildCDMLivePreview(parent, yOff)
         if PP.GetBorders(addBtn) then PP.SetBorderSize(addBtn, 1) end
         local ar, ag, ab = EllesmereUI.GetAccentColor()
 
-        addLbl:SetTextColor(ar, ag, ab, 0.6)
+        if readOnly then addLbl:SetTextColor(0.6, 0.6, 0.6, 0.6) else addLbl:SetTextColor(ar, ag, ab, 0.6) end
+        addBtn:SetAlpha(readOnly and 0.45 or 1)
         addBtn:Show()
 
         -- Second "+" (buff) button sits one slot right of the standard "+", on CD/utility bars only (buff-family/custom_buff/focuskick bars track buffs their own way).
@@ -2182,6 +2143,8 @@ local function BuildCDMLivePreview(parent, yOff)
             PP.Size(buffAddBtn, iconSize, iconH); buffAddBtn:ClearAllPoints()
             PP.Point(buffAddBtn, "TOPLEFT", self._gridOrigin, "TOPLEFT", addPx + iconSize + spacing, addPy)
             if PP.GetBorders(buffAddBtn) then PP.SetBorderSize(buffAddBtn, 1) end
+            if readOnly then buffAddLbl:SetTextColor(0.6, 0.6, 0.6, 0.6) else buffAddLbl:SetTextColor(BUFF_ADD_R, BUFF_ADD_G, BUFF_ADD_B, 0.7) end
+            buffAddBtn:SetAlpha(readOnly and 0.45 or 1)
             buffAddBtn:Show()
         else
             buffAddBtn:Hide()
@@ -2240,6 +2203,11 @@ local function BuildCDMLivePreview(parent, yOff)
                 text = "Drag to Reorder. Click to remove spells. Per-spell settings are not part of the override system."
             end
             local rh = self._reorderHintText
+            if readOnly then
+                rh:Hide()
+                self:SetHeight(totalH + 20)
+                return
+            end
             rh:SetText(EllesmereUI.L(text))
             rh:ClearAllPoints()
             rh:SetPoint("TOP", self, "TOPLEFT", self:GetWidth() / 2, -(totalH + 14))

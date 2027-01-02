@@ -343,6 +343,10 @@ function Base:HideTooltip()
     if tooltip then tooltip:Hide() end
 end
 
+function Base:SetItemLink(tooltip, itemID)
+    tooltip:SetHyperlink("item:" .. itemID)
+end
+
 function Base:ShowItemTooltip(owner, info, itemID)
     if not (info and info.slot) and not itemID then
         self:HideTooltip()
@@ -356,7 +360,7 @@ function Base:ShowItemTooltip(owner, info, itemID)
     if info and info.slot and type(tooltip.SetInventoryItem) == "function" then
         tooltip:SetInventoryItem("player", info.slot)
     elseif itemID and type(tooltip.SetHyperlink) == "function" then
-        tooltip:SetHyperlink("item:" .. itemID)
+        self:SetItemLink(tooltip, itemID)
     else
         return false
     end

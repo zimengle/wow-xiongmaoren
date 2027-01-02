@@ -35,6 +35,10 @@ local providers = {
     { name = "CelestialBar", isMovable = function(module) return module.runtimeActive end },
 }
 
+if RS.Build.HasModule and RS.Build.HasModule("CurrencyBar") then
+    providers[#providers + 1] = { name = "CurrencyBar", reset = "ResetPosition", isMovable = ProfileEnabled }
+end
+
 local index = 1
 while index <= #providers do
     RS:RegisterMoveProvider(providers[index])

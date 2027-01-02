@@ -197,14 +197,21 @@ function H.setTab(key, v)
     H.applyQuick()
 end
 
+local function settleRowTag(r)
+    if r.__tagPending and r.__labelFS then
+        r.__tagPending:SetPoint("LEFT", r.__labelFS, "RIGHT", 8, 0)
+        r.__tagPending = nil
+    end
+end
+
 local function enhRowTag(r, spec, inset)
     if Skin then r.__reserve = inset end
     if not spec.tag then return nil end
     local t = H.fs(r, 12, C.dim)
-    t:SetPoint("TOPRIGHT", r, "TOPRIGHT", -(inset or 0), -5)
-    t:SetJustifyH("RIGHT")
+    t:SetJustifyH("LEFT")
     if t.SetWordWrap then t:SetWordWrap(false) end
     t:SetText(spec.tag)
+    r.__tagPending = t
     if Skin then r.__tag = t end
     return t
 end
@@ -230,7 +237,17 @@ function H.toggle(card, spec, w)
     end)
     r.__cb = cb
     if spec.onCheckButton then spec.onCheckButton(cb) end
-    enhRowTag(r, spec, spec.countKey and 106 or 48)
+    local sideBt, sideW = nil, 0
+    local extraReserve = tonumber(spec.reserveExtra) or 0
+    if spec.sideButton then
+        sideBt = spec.sideButton(r, cb)
+        if sideBt then
+            sideW = tonumber(spec.sideWidth) or 80
+            r.__sideButton = sideBt
+            r.__sideWidth = sideW
+        end
+    end
+    enhRowTag(r, spec, (spec.countKey and 106 or 48) + (sideBt and (sideW + 6) or 0) + extraReserve)
     if spec.countKey then
         local bt = ns.CreateButton(r)
         bt:SetSize(52, 22)
@@ -255,7 +272,8 @@ function H.toggle(card, spec, w)
     l:SetText(spec.label)
     if spec.help then
         local hl = H.fs(r, 12, C.dim)
-        local reserve = spec.countKey and 108 or 52
+        local reserve = (spec.countKey and 108 or 52) + extraReserve
+        if sideBt then reserve = reserve + sideW + 6 end
         if spec.inlineHelp then
             if Skin then r.__inlineHelp = true end
             hl:SetPoint("LEFT", l, "RIGHT", 8, 0)
@@ -285,6 +303,7 @@ function H.toggle(card, spec, w)
         end
     end
     r.__labelFS = l
+    settleRowTag(r)
     return r
 end
 
@@ -358,6 +377,7 @@ function H.select(card, spec, w)
         if Skin then r.__help = hl end
     end
     r.__labelFS = l
+    settleRowTag(r)
     return r
 end
 
@@ -481,6 +501,7 @@ function H.stepper(card, spec, w)
         if Skin then r.__help = hl end
     end
     r.__labelFS = l
+    settleRowTag(r)
     return r
 end
 
@@ -579,6 +600,7 @@ function H.swatch(card, spec, w)
         x = x + 24
     end
     r.__labelFS = l
+    settleRowTag(r)
     return r
 end
 
@@ -1471,7 +1493,7 @@ local function fitSetting(r, native)
     if label and r.__reserve and not r.__inlineHelp then
         if native then
             local avail = r:GetWidth() - r.__reserve - 8
-            if r.__tag then avail = avail - r.__tag:GetStringWidth() - 6 end
+            if r.__tag then avail = avail - r.__tag:GetStringWidth() - 8 end
             Skin.FitLabel(label, avail, 14, 11)
         else
             label:SetWidth(0)
@@ -1770,6 +1792,7 @@ local function ensureDFScan()
     if not DFScan then
         DFScan = CreateFrame("GameTooltip", "DFScanTip", WorldFrame, "GameTooltipTemplate")
         DFScan:SetOwner(WorldFrame, "ANCHOR_NONE")
+        if ns.TipLines and ns.TipLines.ExcludeTip then pcall(ns.TipLines.ExcludeTip, DFScan) end
     end
     return DFScan
 end
@@ -1880,7 +1903,6 @@ function H.previewTip(pf, y, w)
             tt:SetAlpha(0)
             tt:ClearAllPoints()
             tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
-            if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
             if not tt.__reg then
                 tt.__reg = true
                 pf.__tips[#pf.__tips + 1] = tt
@@ -1994,7 +2016,6 @@ function H.previewSample(body, x, y, w, itemOrKind, pageFrame)
     tt:SetAlpha(0)
     tt:ClearAllPoints()
     tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
-    if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
     if not tt.__reg then
         tt.__reg = true
         pageFrame.__tips[#pageFrame.__tips + 1] = tt
@@ -2044,7 +2065,6 @@ function H.previewArea(body, x, y, w, ids, pageFrame, cardH)
         tt:SetAlpha(0)
         tt:ClearAllPoints()
         tt:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -6000, -6000)
-        if ns.TipLines and ns.TipLines.HookTip then pcall(ns.TipLines.HookTip, tt) end
         if not tt.__reg then
             tt.__reg = true
             pageFrame.__tips[#pageFrame.__tips + 1] = tt
@@ -2555,11 +2575,14 @@ function H.resetTab(pageKey, ti)
         elseif ti == 4 then
             local gdb = ns.GearDB and ns.GearDB()
             local arr = gdb and gdb.gear and gdb.gear.arrow
-            if type(arr) == "table" then arr.on = nil; arr.scope = nil; arr.yui = nil; arr.coin = nil end
+            if type(arr) == "table" then arr.on = nil; arr.scope = nil; arr.yui = nil; arr.coin = nil; arr.scrollTag = nil end
+            if type(arr) == "table" then arr.scrollTagText = nil; arr.scrollTagCustom = nil; arr.scrollTagColor = nil; arr.scrollTagRemoved = nil; arr.scrollTagDisabled = nil; arr.coinTypes = nil end
             if ns.BagArrow then
                 if ns.BagArrow.SetYui then pcall(ns.BagArrow.SetYui, false) end
                 if ns.BagArrow.SetOn then pcall(ns.BagArrow.SetOn, true) end
                 if ns.BagArrow.SetCoin then pcall(ns.BagArrow.SetCoin, true) end
+                if ns.BagArrow.SetScrollTag then pcall(ns.BagArrow.SetScrollTag, false) end
+                if ns.BagArrow.ResetScrollTags then pcall(ns.BagArrow.ResetScrollTags) end
                 if ns.BagArrow.Refresh then pcall(ns.BagArrow.Refresh) end
             end
         end
@@ -5524,9 +5547,10 @@ function H.enhBagPreview(body, x, y, w)
     end
     local eqItem = demoItem(11122, 134010)
     local sellItem = demoItem(7972, 134437)
+    local scrollItem = demoItem(213548, 4549171)
     local tileW, tileH, gap = 46, 46, 44
-    local startX = math.max(8, math.floor((cw - (tileW * 2 + gap)) / 2))
-    local function tile(parent, sx, sy, it, badgeTex, badgeAnchor, badgeDX, badgeDY, caption, getOn)
+    local startX = math.max(8, math.floor((cw - (tileW * 3 + gap * 2)) / 2))
+    local function tile(parent, sx, sy, it, badgeTex, badgeAnchor, badgeDX, badgeDY, caption, getOn, tagText, tagColor)
         local cell = CreateFrame("Frame", nil, parent, "BackdropTemplate")
         cell:SetSize(tileW, tileH)
         cell:SetPoint("TOPLEFT", parent, "TOPLEFT", sx, sy)
@@ -5554,6 +5578,32 @@ function H.enhBagPreview(body, x, y, w)
         badge:SetPoint(badgeAnchor, cell, badgeAnchor, badgeDX, badgeDY)
         badge:SetTexture(badgeTex)
         badge:Hide()
+        local tag = nil
+        local tagOutlines = {}
+        if tagText then
+            local tcol = tagColor or { 1, 1, 1 }
+            local offs = ns.BagArrow and ns.BagArrow.SCROLL_OUTLINE_OFFSETS or {}
+            for i = 1, #offs do
+                local g = cell:CreateFontString(nil, "OVERLAY")
+                g:SetFont(ns.FONT, 12, "")
+                g:SetPoint("TOP", cell, "TOP", offs[i][1], -3 + offs[i][2])
+                g:SetJustifyH("CENTER")
+                g:SetWordWrap(false)
+                g:SetDrawLayer("ARTWORK")
+                g:SetText(tagText)
+                g:SetTextColor(_G.DF_NS.VisualComp.RGB(tcol[1], tcol[2], tcol[3]))
+                g:SetShown(false)
+                tagOutlines[#tagOutlines + 1] = g
+            end
+            tag = cell:CreateFontString(nil, "OVERLAY")
+            tag:SetFont(ns.FONT, 12, "")
+            tag:SetPoint("TOP", cell, "TOP", 0, -3)
+            tag:SetJustifyH("CENTER")
+            tag:SetWordWrap(false)
+            tag:SetText(tagText)
+            tag:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 1, 1))
+            tag:SetShown(false)
+        end
         local cap = H.fs(cell, 11, C.hdr)
         cap:SetPoint("TOP", cell, "BOTTOM", 0, -6)
         cap:SetJustifyH("CENTER")
@@ -5572,7 +5622,7 @@ function H.enhBagPreview(body, x, y, w)
         cell:SetScript("OnEnter", tipShow)
         cell:SetScript("OnLeave", tipHide)
         cell:SetScript("OnHide", tipHide)
-        return { cell = cell, icon = ic, qbg = qbg, badge = badge, cap = cap, it = it, getOn = getOn }
+        return { cell = cell, icon = ic, qbg = qbg, badge = badge, tag = tag, tagOutlines = tagOutlines, cap = cap, it = it, getOn = getOn }
     end
     local eqTile = tile(win1, startX, -32, eqItem, "Interface\\AddOns\\DungeonsForever\\Media\\Common\\ArrowUp", "TOPRIGHT", -3, -3, "装备提升", function()
         return (ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On()) and true or false
@@ -5580,6 +5630,11 @@ function H.enhBagPreview(body, x, y, w)
     local sellTile = tile(win1, startX + tileW + gap, -32, sellItem, "Interface\\MoneyFrame\\UI-GoldIcon", "TOPLEFT", 3, -3, "直接卖店", function()
         return (ns.BagArrow and ns.BagArrow.CoinOn and ns.BagArrow.CoinOn()) and true or false
     end)
+    local scrollTag = ns.BagArrow and ns.BagArrow.SCROLL_TAG and ns.BagArrow.SCROLL_TAG[213548]
+    local scrollColor = scrollTag and ns.BagArrow.SCROLL_TAG_COLOR and ns.BagArrow.SCROLL_TAG_COLOR[scrollTag[2]]
+    local scrollTile = tile(win1, startX + (tileW + gap) * 2, -32, scrollItem, nil, "TOPRIGHT", -3, -3, "法师卷轴", function()
+        return (ns.BagArrow and ns.BagArrow.ScrollTagOn and ns.BagArrow.ScrollTagOn()) and true or false
+    end, scrollTag and scrollTag[1] or "传送", scrollColor or { 0.64, 0.21, 0.93 })
     local foot = H.fs(card, 11, C.note)
     foot:SetPoint("TOPLEFT", card, "TOPLEFT", 12, y1 - h1 - 8)
     foot:SetWidth(cw)
@@ -5599,6 +5654,8 @@ function H.enhBagPreview(body, x, y, w)
         t.qbg:SetAlpha(on and 1 or 0.35)
         pcall(t.qbg.SetDesaturated, t.qbg, not on)
         t.badge:SetShown(on)
+        if t.tag then t.tag:SetShown(on) end
+        if t.tagOutlines then for i = 1, #t.tagOutlines do t.tagOutlines[i]:SetShown(on) end end
         local col = on and C.hdr or C.dim
         t.cap:SetTextColor(_G.DF_NS.VisualComp.RGB(col[1], col[2], col[3]))
     end
@@ -5606,12 +5663,1226 @@ function H.enhBagPreview(body, x, y, w)
         scopeTxt:SetText("作用范围：" .. scopeName())
         apply(eqTile)
         apply(sellTile)
+        apply(scrollTile)
     end
-    ns.BagPreview = { equip = eqTile, sell = sellTile, paint = paint }
+    ns.BagPreview = { equip = eqTile, sell = sellTile, scroll = scrollTile, paint = paint }
+    ns.BagPreview.setScrollTagText = function(id, text)
+        if id ~= 213548 then return end
+        text = text or ""
+        if scrollTile.tag then scrollTile.tag:SetText(text) end
+        for i = 1, #scrollTile.tagOutlines do scrollTile.tagOutlines[i]:SetText(text) end
+    end
+    ns.BagPreview.setScrollTagColor = function(id, name)
+        if id ~= 213548 then return end
+        local c = ns.BagArrow and ns.BagArrow.SCROLL_TAG_COLOR and ns.BagArrow.SCROLL_TAG_COLOR[name]
+        if not c then return end
+        for i = 1, #scrollTile.tagOutlines do scrollTile.tagOutlines[i]:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3])) end
+    end
     paint()
     card:SetHeight(196)
     return (y or 0) - 196, paint
 end
+
+local scrollAbbrWin
+local SCROLL_ABBR_COLOR_NAMES = { "黑色", "橙色", "绿色", "蓝色", "紫色" }
+local SCROLL_ABBR_NAME_CACHE = {}
+local SCROLL_ABBR_ICON_CACHE = {}
+local SCROLL_ABBR_FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+local function ScrollAbbrName(id)
+    local cached = SCROLL_ABBR_NAME_CACHE[id]
+    if cached then return cached end
+    local CI = _G.C_Item
+    local nm
+    if type(CI) == "table" then
+        if type(CI.GetItemInfo) == "function" then
+            local ok, v = pcall(CI.GetItemInfo, id)
+            if ok then
+                if type(v) == "string" and v ~= "" then nm = v
+                elseif type(v) == "table" then nm = v.itemName or v.name end
+            end
+        end
+        if not nm and type(CI.GetItemNameByID) == "function" then
+            local ok, v = pcall(CI.GetItemNameByID, id)
+            if ok and type(v) == "string" and v ~= "" then nm = v end
+        end
+    end
+    if not nm and type(_G.GetItemInfo) == "function" then
+        local ok, v = pcall(_G.GetItemInfo, id)
+        if ok and type(v) == "string" and v ~= "" then nm = v end
+    end
+    if nm then
+        SCROLL_ABBR_NAME_CACHE[id] = nm
+        return nm
+    end
+    return "物品 #" .. tostring(id)
+end
+
+local function ScrollAbbrIcon(id)
+    local cached = SCROLL_ABBR_ICON_CACHE[id]
+    if cached ~= nil then return cached end
+    local CI = _G.C_Item
+    if type(CI) == "table" and type(CI.GetItemIconByID) == "function" then
+        local ok, v = pcall(CI.GetItemIconByID, id)
+        if ok and (type(v) == "number" or type(v) == "string") then
+            SCROLL_ABBR_ICON_CACHE[id] = v
+            return v
+        end
+    end
+    return SCROLL_ABBR_FALLBACK_ICON
+end
+
+local function ScrollAbbrTip(owner, id)
+    if type(GameTooltip) ~= "table" then return end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    local ok = false
+    if GameTooltip.SetItemByID then ok = pcall(GameTooltip.SetItemByID, GameTooltip, id) end
+    if not ok and GameTooltip.SetHyperlink then pcall(GameTooltip.SetHyperlink, GameTooltip, "item:" .. tostring(id)) end
+    if GameTooltip.Show then pcall(GameTooltip.Show, GameTooltip) end
+end
+
+function H.BuildScrollAbbr()
+    local A = ns.BagArrow or {}
+    local ww, wh = 460, 758
+    local ROW_H = 46
+    local TAB_LAYOUT = {
+        scroll = { header = 84, top = 106, h = 644, wh = 786 },
+        potion = { header = 132, top = 154, h = 598, wh = 788 },
+        custom = { header = 56, top = 78, h = 644, wh = 758 },
+    }
+    local listH = TAB_LAYOUT.custom.h
+    local f = CreateFrame("Frame", "DungeonsForeverScrollAbbrFrame", UIParent, "BackdropTemplate")
+    f:SetSize(ww, wh)
+    f:SetFrameStrata("FULLSCREEN_DIALOG")
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    if ns.hui and ns.hui.SkinPopup and ns.hui.layer and ns.hui.layer.L0 then
+        ns.hui.SkinPopup(f, 8, nil, ns.hui.layer.L0)
+    else
+        f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        f:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.039, 0.047, 0.063, 1))
+        f:SetBackdropBorderColor(1, 1, 1, 0.12)
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.Register then pcall(ns.ForeverSkin.Register, f, "window") end
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+
+    local logo = f:CreateTexture(nil, "ARTWORK")
+    logo:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Brand\\DungeonsForever.blp")
+    logo:SetSize(30, 30)
+    logo:SetPoint("LEFT", f, "TOPLEFT", 12, -20)
+    local title = H.fs(f, 16, C.txt)
+    title:SetPoint("LEFT", f, "TOPLEFT", 50, -20)
+    title:SetJustifyH("LEFT")
+    title:SetText("物品缩写")
+    local close = CreateFrame("Button", nil, f, "BackdropTemplate")
+    close:SetSize(32, 32)
+    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+    close:SetHitRectInsets(-3, -3, -3, -3)
+    if ns.hui and ns.hui.SkinButton then pcall(ns.hui.SkinButton, close, { noFrame = true }) end
+    local gray = 0xa0 / 255
+    local closeTex = close:CreateTexture(nil, "ARTWORK")
+    closeTex:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
+    closeTex:SetSize(20, 20)
+    closeTex:SetPoint("CENTER", close, "CENTER", 0, 0)
+    closeTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray))
+    close:HookScript("OnEnter", function() closeTex:SetVertexColor(1, 1, 1) end)
+    close:HookScript("OnLeave", function() closeTex:SetVertexColor(_G.DF_NS.VisualComp.RGB(gray, gray, gray)) end)
+    close:SetScript("OnClick", function() f:Hide() end)
+    close.tex = closeTex
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(title, "title", { size = 14 })
+        ns.ForeverSkin.Register(close, "close")
+        ns.ForeverSkin.Suppress(close, closeTex)
+        local function PaintScrollAbbrHeader()
+            local native = ns.ForeverSkin.IsActive()
+            logo:SetShown(not native)
+            title:ClearAllPoints()
+            close:ClearAllPoints()
+            title:SetDrawLayer("OVERLAY", native and 4 or 0)
+            if native then
+                title:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -5)
+                close:SetSize(28, 28)
+                close:SetHitRectInsets(0, 0, 0, 0)
+                close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 3)
+            else
+                title:SetPoint("LEFT", f, "TOPLEFT", 50, -20)
+                close:SetSize(32, 32)
+                close:SetHitRectInsets(-3, -3, -3, -3)
+                close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
+            end
+        end
+        ns.ForeverSkin.OnChange(PaintScrollAbbrHeader)
+        if ns.ForeverSkin.IsActive() then PaintScrollAbbrHeader() end
+    end
+
+    local addBox = CreateFrame("EditBox", nil, f)
+    addBox:SetSize(200, 24)
+    addBox:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    addBox:SetAutoFocus(false)
+    addBox:SetNumeric(true)
+    addBox:SetMaxLetters(12)
+    addBox:SetFont(FONT, 14, "")
+    addBox:SetTextInsets(8, 8, 0, 0)
+    addBox:SetJustifyH("LEFT")
+    addBox:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
+    addBox:EnableMouse(true)
+    if ns.hui and ns.hui.BuildRoundedBG then
+        local _, addBoxBorder = ns.hui.BuildRoundedBG(addBox, 6, (ns.hui.layer and ns.hui.layer.L2) or { 0.10, 0.12, 0.15, 0.95 }, "both", true, 1)
+        if addBoxBorder then
+            for i = 1, #addBoxBorder do
+                addBoxBorder[i]:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x4A / 255, 0x52 / 255, 0x63 / 255))
+                addBoxBorder[i]:SetAlpha(1)
+            end
+        end
+    end
+    local addHint = H.fs(addBox, 12, C.note)
+    addHint:SetPoint("LEFT", addBox, "LEFT", 8, 0)
+    addHint:SetJustifyH("LEFT")
+    addHint:SetText("添加物品：输入物品ID后回车")
+    local addMsg = addHint
+    if ns.ForeverSkin and ns.ForeverSkin.Register then
+        ns.ForeverSkin.Register(addBox, "search", { edit = addBox })
+    end
+
+    local tabState = "scroll"
+    local tabRow = CreateFrame("Frame", nil, f)
+    tabRow:SetSize(ww - 24, 24)
+    tabRow:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -28)
+    local tabBtns = {}
+    local tabDefs = { { "scroll", "卷轴" }, { "potion", "药剂" }, { "custom", "自定义" } }
+    for i = 1, #tabDefs do
+        local def = tabDefs[i]
+        local bt = ns.CreateButton(tabRow)
+        bt:SetSize(76, 24)
+        bt:SetPoint("LEFT", tabRow, "LEFT", (i - 1) * 82, 0)
+        bt:SetText(def[2])
+        local bf = bt:GetFontString()
+        if bf then bf:SetFont(FONT, 14, "") end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(bt, "tab", { size = 14 }) end
+        bt:SetScript("OnClick", function()
+            tabState = def[1]
+            f.tabState = tabState
+            f:Refresh()
+        end)
+        tabBtns[def[1]] = bt
+    end
+    local function paintTabs()
+        for key, bt in pairs(tabBtns) do
+            local on = tabState == key
+            local fs = bt:GetFontString()
+            if fs and not (ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()) then
+                local c = on and C.hdr or C.dim
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+            end
+            if ns.ForeverSkin and ns.ForeverSkin.Select then ns.ForeverSkin.Select(bt, on) end
+        end
+    end
+    f.tabRow = tabRow
+    f.tabBtns = tabBtns
+    f.tabState = tabState
+    f.SetTab = function(key)
+        if key ~= "scroll" and key ~= "potion" and key ~= "custom" then return end
+        tabState = key
+        f.tabState = tabState
+        f:Refresh()
+    end
+
+    local scrollCat = "mage"
+    local scrollRow = CreateFrame("Frame", nil, f)
+    scrollRow:SetSize(ww - 24, 24)
+    scrollRow:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -56)
+    local scrollBtns = {}
+    local scrollDefs = A.SCROLL_CATEGORIES or { { "mage", "法师" }, { "normal", "普通" } }
+    for i = 1, #scrollDefs do
+        local def = scrollDefs[i]
+        local key = def[1]
+        local bt = ns.CreateButton(scrollRow)
+        bt:SetSize(76, 24)
+        bt:SetPoint("LEFT", scrollRow, "LEFT", (i - 1) * 82, 0)
+        bt:SetText(def[2])
+        local bf = bt:GetFontString()
+        if bf then bf:SetFont(FONT, 12, "") end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(bt, "tab", { size = 12 }) end
+        bt:SetScript("OnClick", function()
+            scrollCat = key
+            f.scrollCat = scrollCat
+            f:Refresh()
+        end)
+        scrollBtns[key] = bt
+    end
+    local function paintScrollCats()
+        for key, bt in pairs(scrollBtns) do
+            local on = scrollCat == key
+            local fs = bt:GetFontString()
+            if fs and not (ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()) then
+                local c = on and C.hdr or C.dim
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+            end
+            if ns.ForeverSkin and ns.ForeverSkin.Select then ns.ForeverSkin.Select(bt, on) end
+        end
+    end
+    scrollRow:Hide()
+    f.scrollRow = scrollRow
+    f.scrollBtns = scrollBtns
+    f.scrollCat = scrollCat
+
+    local potionCat = "all"
+    local catRow = CreateFrame("Frame", nil, f)
+    catRow:SetSize(ww - 24, 72)
+    catRow:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -56)
+    local catBtns = {}
+    local catLabel = {}
+    local catDefs = A.POTION_CATEGORIES or { { "all", "全部" } }
+    for i = 1, #catDefs do
+        local def = catDefs[i]
+        local key = def[1]
+        catLabel[key] = def[2]
+        local bt = ns.CreateButton(catRow)
+        bt:SetSize(58, 22)
+        bt:SetPoint("TOPLEFT", catRow, "TOPLEFT", ((i - 1) % 7) * 62, -math.floor((i - 1) / 7) * 25)
+        bt:SetText(def[2])
+        local bf = bt:GetFontString()
+        if bf then bf:SetFont(FONT, 12, "") end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(bt, "tab", { size = 12 }) end
+        bt:SetScript("OnClick", function()
+            potionCat = key
+            f.potionCat = potionCat
+            f:Refresh()
+        end)
+        catBtns[key] = bt
+    end
+    local function paintCats()
+        for key, bt in pairs(catBtns) do
+            local on = potionCat == key
+            local fs = bt:GetFontString()
+            if fs and not (ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()) then
+                local c = on and C.hdr or C.dim
+                fs:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+            end
+            if ns.ForeverSkin and ns.ForeverSkin.Select then ns.ForeverSkin.Select(bt, on) end
+        end
+    end
+    catRow:Hide()
+    f.catRow = catRow
+    f.catBtns = catBtns
+    f.potionCat = potionCat
+
+    local function categoryArg()
+        if tabState == "potion" then return potionCat end
+        if tabState == "scroll" then return scrollCat end
+        return nil
+    end
+
+    local bulkRow = CreateFrame("Frame", nil, f)
+    bulkRow:SetSize(ww - 24, 22)
+    bulkRow:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 8)
+    local msg
+    local goPage
+    local function pageButton(text, x)
+        local bt = ns.CreateButton(bulkRow)
+        bt:SetSize(64, 22)
+        bt:SetPoint("LEFT", bulkRow, "LEFT", x, 0)
+        bt:SetText(text)
+        local bf = bt:GetFontString()
+        if bf then bf:SetFont(FONT, 12, "") end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(bt, "action", { size = 12 }) end
+        return bt
+    end
+    local prevPage = pageButton("上一页", 0)
+    local pageText = H.fs(bulkRow, 12, C.dim)
+    pageText:SetPoint("LEFT", bulkRow, "LEFT", 68, 0)
+    pageText:SetWidth(84)
+    pageText:SetJustifyH("CENTER")
+    pageText:SetText("第 1 / 1 页")
+    local nextPage = pageButton("下一页", 152)
+    prevPage:SetScript("OnClick", function()
+        ping()
+        if goPage then goPage(-1) end
+    end)
+    nextPage:SetScript("OnClick", function()
+        ping()
+        if goPage then goPage(1) end
+    end)
+    local function bulkButton(text, on, x)
+        local bt = ns.CreateButton(bulkRow)
+        bt:SetSize(78, 22)
+        bt:SetPoint("TOPRIGHT", bulkRow, "TOPRIGHT", x, 0)
+        bt:SetText(text)
+        local bf = bt:GetFontString()
+        if bf then bf:SetFont(FONT, 12, "") end
+        bt:SetScript("OnClick", function()
+            ping()
+            local list = A.ScrollTagList and A.ScrollTagList(tabState, categoryArg()) or {}
+            local ids = {}
+            for i = 1, #list do ids[i] = list[i].id end
+            if #ids == 0 then return end
+            if A.SetScrollTagsEnabled then A.SetScrollTagsEnabled(ids, on) end
+            msg(on and "已全部启用" or "已全部关闭", false)
+            f:Refresh()
+        end)
+        return bt
+    end
+    local enableAll = bulkButton("全部启用", true, -94)
+    local disableAll = bulkButton("全部关闭", false, -10)
+    f.bulkRow = bulkRow
+    f.bulkEnable = enableAll
+    f.bulkDisable = disableAll
+    f.pagePrev = prevPage
+    f.pageNext = nextPage
+    f.pageLabel = pageText
+
+    local header = CreateFrame("Frame", nil, f)
+    header:SetSize(ww - 24, 20)
+    header:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -80)
+    local function headLabel(text, x, width, just)
+        local h = H.fs(header, 12, C.dim)
+        h:SetPoint("LEFT", header, "LEFT", x, 0)
+        h:SetWidth(width)
+        h:SetJustifyH(just)
+        h:SetText(text)
+        return h
+    end
+    headLabel("物品名称", 52, 152, "LEFT")
+    headLabel("缩写", 210, 54, "CENTER")
+    headLabel("描边颜色", 270, 64, "CENTER")
+    headLabel("启用", 340, 36, "CENTER")
+    headLabel("操作", 382, 44, "CENTER")
+    local hline = header:CreateTexture(nil, "BACKGROUND")
+    hline:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
+    hline:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
+    hline:SetHeight(1)
+    hline:SetColorTexture(1, 1, 1, 0.12)
+
+    local holder = CreateFrame("Frame", nil, f)
+    holder:SetSize(ww - 24, listH)
+    holder:SetPoint("TOPLEFT", f, "TOPLEFT", 12, listTop)
+    local empty = H.fs(holder, 14, C.dim)
+    empty:SetPoint("TOP", holder, "TOP", 0, -120)
+    empty:SetWidth(ww - 60)
+    empty:SetJustifyH("CENTER")
+    empty:SetText("")
+    empty:Hide()
+    local sf = CreateFrame("ScrollFrame", nil, holder)
+    sf:SetSize(ww - 24, listH)
+    sf:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
+    local child = CreateFrame("Frame", nil, sf)
+    child:SetWidth(ww - 24)
+    child:SetHeight(10)
+    sf:SetScrollChild(child)
+    local currentList = {}
+    local pageIndex = 1
+    local pageSize = 12
+    local totalPages = 1
+    local pendingLayout = false
+    local paintedTab, paintedPotionCat, paintedScrollCat
+    local function targetLayout()
+        return TAB_LAYOUT[tabState] or TAB_LAYOUT.scroll
+    end
+    local function applyTabLayout()
+        local conf = targetLayout()
+        local potion = tabState == "potion"
+        local scroll = tabState == "scroll"
+        catRow:SetShown(potion)
+        scrollRow:SetShown(scroll)
+        header:ClearAllPoints()
+        holder:ClearAllPoints()
+        listH = conf.h
+        f:SetSize(ww, conf.wh)
+        header:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -conf.header)
+        holder:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -conf.top)
+        holder:SetSize(ww - 24, listH)
+        sf:SetSize(ww - 24, listH)
+        child:SetHeight(listH)
+        sf:SetVerticalScroll(0)
+    end
+    local lastPageText, lastPrevOn, lastNextOn
+    local function updatePager()
+        local txt = string.format("第 %d / %d 页", pageIndex, totalPages)
+        if txt ~= lastPageText then
+            lastPageText = txt
+            pageText:SetText(txt)
+        end
+        local prevOn = pageIndex > 1
+        local nextOn = pageIndex < totalPages
+        if prevOn ~= lastPrevOn then
+            lastPrevOn = prevOn
+            prevPage:SetEnabled(prevOn)
+        end
+        if nextOn ~= lastNextOn then
+            lastNextOn = nextOn
+            nextPage:SetEnabled(nextOn)
+        end
+    end
+
+    local rows = {}
+    msg = function(text, bad)
+        addMsg:SetText(text or "")
+        if bad then addMsg:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.45, 0.4)) else addMsg:SetTextColor(_G.DF_NS.VisualComp.RGB(C.note[1], C.note[2], C.note[3])) end
+    end
+    local colorPop, colorRows, colorTarget
+    local colorAcc = (ns.hui and ns.hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
+    local function EnsureColorPop()
+        if colorPop then return colorPop end
+        local pop = CreateFrame("Frame", "DungeonsForeverScrollAbbrColorPop", f, "BackdropTemplate")
+        pop:SetSize(170, 32 + #SCROLL_ABBR_COLOR_NAMES * 26 + 15)
+        pop:SetFrameLevel(f:GetFrameLevel() + 20)
+        pop:EnableMouse(true)
+        pop:Hide()
+        local fill, border, covers
+        if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+            fill, border, covers = ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+        else
+            pop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+            pop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.04, 0.04, 0.04, 0.98))
+            pop:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.40, 0.31, 0.17, 1))
+        end
+        if fill and ns.ForeverSkin and ns.ForeverSkin.Menu then ns.ForeverSkin.Menu(pop, { fill, border, covers }) end
+        local ptitle = pop:CreateFontString(nil, "OVERLAY")
+        ptitle:SetFont(FONT, 14, "")
+        ptitle:SetPoint("TOPLEFT", pop, "TOPLEFT", 10, -8)
+        ptitle:SetText("描边颜色")
+        ptitle:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 0.82, 0))
+        colorRows = {}
+        for i = 1, #SCROLL_ABBR_COLOR_NAMES do
+            local nm = SCROLL_ABBR_COLOR_NAMES[i]
+            local bt = CreateFrame("Button", nil, pop)
+            bt:SetSize(156, 26)
+            bt:SetPoint("TOPLEFT", pop, "TOPLEFT", 7, -32 - (i - 1) * 26)
+            bt.__colorName = nm
+            bt.hl = bt:CreateTexture(nil, "BACKGROUND")
+            bt.hl:SetAllPoints()
+            bt.hl:SetColorTexture(0, 0, 0, 0)
+            bt.gold = bt:CreateTexture(nil, "BACKGROUND", nil, 7)
+            bt.gold:SetAllPoints()
+            bt.gold:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            bt.gold:SetBlendMode("ADD")
+            bt.gold:Hide()
+            local box = CreateFrame("Frame", nil, bt)
+            box:SetSize(18, 18)
+            box:SetPoint("LEFT", bt, "LEFT", 4, 0)
+            bt.ring = box:CreateTexture(nil, "ARTWORK")
+            bt.ring:SetAllPoints()
+            bt.ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckRing")
+            bt.disc = box:CreateTexture(nil, "ARTWORK")
+            bt.disc:SetAllPoints()
+            bt.disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+            bt.tick = box:CreateTexture(nil, "OVERLAY")
+            bt.tick:SetAllPoints()
+            bt.tick:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+            bt.label = bt:CreateFontString(nil, "OVERLAY")
+            bt.label:SetFont(FONT, 14, "")
+            bt.label:SetPoint("LEFT", box, "RIGHT", 7, 0)
+            bt.label:SetJustifyH("LEFT")
+            bt:SetScript("OnEnter", function()
+                if not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then
+                    bt.hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(colorAcc[1], colorAcc[2], colorAcc[3], 0.16))
+                end
+            end)
+            bt:SetScript("OnLeave", function()
+                bt.gold:Hide()
+                bt.hl:SetColorTexture(0, 0, 0, 0)
+            end)
+            bt:SetScript("OnHide", function()
+                bt.gold:Hide()
+                bt.hl:SetColorTexture(0, 0, 0, 0)
+            end)
+            if ns.ForeverSkin and ns.ForeverSkin.MenuRow then ns.ForeverSkin.MenuRow(bt, bt.hl, bt.label) end
+            bt:HookScript("OnEnter", function()
+                if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+                    local look = bt.__dfLook
+                    if look then
+                        look.over = false
+                        if look.art and look.art.hot then look.art.hot:Hide() end
+                    end
+                    bt.gold:Show()
+                end
+            end)
+            bt:SetScript("OnClick", function()
+                local t = colorTarget
+                local row = t and t.row
+                local name = bt.__colorName
+                if row and A.SetScrollTagColor(row.id, name) then
+                    row.setColor(name)
+                    row.__sig = nil
+                    row.SetPreview(row.enabledOn and (A.ScrollTagText(row.id) or "") or "", name)
+                    if ns.BagPreview then
+                        if ns.BagPreview.setScrollTagColor then pcall(ns.BagPreview.setScrollTagColor, row.id, name) end
+                        if ns.BagPreview.paint then pcall(ns.BagPreview.paint) end
+                    end
+                    msg("已保存", false)
+                end
+                pop:Hide()
+            end)
+            colorRows[i] = bt
+        end
+        pop:SetScript("OnHide", function()
+            if colorTarget and colorTarget.btn and ns.ForeverSkin and ns.ForeverSkin.MenuOpen then ns.ForeverSkin.MenuOpen(colorTarget.btn, false) end
+            for i = 1, #colorRows do
+                colorRows[i].gold:Hide()
+                colorRows[i].hl:SetColorTexture(0, 0, 0, 0)
+            end
+        end)
+        ns.RegisterSpecialFrame("DungeonsForeverScrollAbbrColorPop")
+        colorPop = pop
+        f.colorPop = pop
+        f.colorRows = colorRows
+        return pop
+    end
+    local function ShowColorPop(btn, row)
+        local pop = EnsureColorPop()
+        colorTarget = { btn = btn, row = row }
+        local cur = row.colorName or "黑色"
+        for i = 1, #SCROLL_ABBR_COLOR_NAMES do
+            local bt = colorRows[i]
+            local nm = SCROLL_ABBR_COLOR_NAMES[i]
+            local on = nm == cur
+            bt.label:SetText(nm)
+            if bt.__dfLook then
+                bt.__dfLook.checked = on
+                if ns.ForeverSkin and ns.ForeverSkin.Refresh then ns.ForeverSkin.Refresh(bt) end
+            end
+            bt.ring:SetShown(not on)
+            bt.disc:SetShown(on)
+            bt.tick:SetShown(on)
+            if on then
+                bt.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(colorAcc[1], colorAcc[2], colorAcc[3], 1))
+                bt.tick:SetVertexColor(1, 1, 1, 1)
+            else
+                bt.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            end
+            bt.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+        end
+        pop:ClearAllPoints()
+        pop:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -4)
+        pop:Show()
+        if ns.ForeverSkin and ns.ForeverSkin.MenuOpen then ns.ForeverSkin.MenuOpen(btn, true) end
+    end
+    local colorEvent = CreateFrame("Frame")
+    colorEvent:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    colorEvent:SetScript("OnEvent", function()
+        if not (colorPop and colorPop:IsShown()) then return end
+        if colorPop:IsMouseOver() then return end
+        if colorTarget and colorTarget.btn and colorTarget.btn:IsMouseOver() then return end
+        colorPop:Hide()
+    end)
+    local function submitAdd()
+        local raw = addBox:GetText() or ""
+        local id = tonumber(raw)
+        if not id or id <= 0 or id ~= math.floor(id) then
+            msg("请输入有效的物品 ID", true)
+            return
+        end
+        local ok, why = A.AddScrollTagID(id)
+        if not ok then
+            if why == "exists" then msg("该物品已在列表中", true) else msg("无法添加这个物品 ID", true) end
+            return
+        end
+        addBox:SetText("")
+        addBox:ClearFocus()
+        msg("已添加：" .. ScrollAbbrName(id) .. "（" .. tostring(id) .. "）")
+        tabState = "custom"
+        f:Refresh()
+    end
+    addBox:SetScript("OnTextChanged", function(self) addHint:SetShown((self:GetText() or "") == "") end)
+    addBox:SetScript("OnEnterPressed", function() submitAdd() end)
+    addBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    addBox:SetScript("OnEditFocusGained", function() addHint:Hide() end)
+    addBox:SetScript("OnEditFocusLost", function(self) addHint:SetShown((self:GetText() or "") == "") end)
+
+    local function MakeRow()
+        local r = CreateFrame("Button", nil, child)
+        local nativeSkin = ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()
+        r:SetSize(ww - 24, 44)
+        r:RegisterForClicks("LeftButtonUp")
+        if ns.hui and ns.hui.HuiCardFX then ns.hui.HuiCardFX(r, 6, 2) end
+        r.iconBox = CreateFrame("Frame", nil, r)
+        r.iconBox:SetSize(32, 32)
+        r.iconBox:SetPoint("LEFT", r, "LEFT", 12, 0)
+        r.icon = r.iconBox:CreateTexture(nil, "ARTWORK")
+        r.icon:SetAllPoints()
+        r.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(r.icon) end
+        local offs = (ns.BagArrow and ns.BagArrow.SCROLL_OUTLINE_OFFSETS) or {}
+        local tagOutlines = {}
+        for i = 1, #offs do
+            local g = r.iconBox:CreateFontString(nil, "OVERLAY")
+            g:SetFont(FONT, 12, "")
+            g:SetPoint("TOP", r.iconBox, "TOP", offs[i][1], -3 + offs[i][2])
+            g:SetJustifyH("CENTER")
+            g:SetWordWrap(false)
+            g:SetDrawLayer("ARTWORK")
+            g:SetText("")
+            g:SetShown(false)
+            tagOutlines[#tagOutlines + 1] = g
+        end
+        r.tag = r.iconBox:CreateFontString(nil, "OVERLAY")
+        r.tag:SetFont(FONT, 12, "")
+        r.tag:SetPoint("TOP", r.iconBox, "TOP", 0, -3)
+        r.tag:SetJustifyH("CENTER")
+        r.tag:SetWordWrap(false)
+        r.tag:SetText("")
+        r.tag:SetTextColor(_G.DF_NS.VisualComp.RGB(1, 1, 1))
+        r.tag:SetShown(false)
+        r.tagOutlines = tagOutlines
+        r.SetPreview = function(text, colorName)
+            text = text or ""
+            colorName = colorName or "黑色"
+            local c = (ns.BagArrow and ns.BagArrow.SCROLL_TAG_COLOR and ns.BagArrow.SCROLL_TAG_COLOR[colorName]) or { 1, 1, 1 }
+            local on = text ~= ""
+            if r.__pvText ~= text then
+                r.__pvText = text
+                r.tag:SetText(text)
+                for i = 1, #tagOutlines do tagOutlines[i]:SetText(text) end
+            end
+            local colorKey = colorName .. ":" .. tostring(c[1]) .. "," .. tostring(c[2]) .. "," .. tostring(c[3])
+            if r.__pvColor ~= colorKey then
+                r.__pvColor = colorKey
+                for i = 1, #tagOutlines do
+                    tagOutlines[i]:SetTextColor(_G.DF_NS.VisualComp.RGB(c[1], c[2], c[3]))
+                end
+            end
+            if r.__pvOn ~= on then
+                r.__pvOn = on
+                r.tag:SetShown(on)
+                for i = 1, #tagOutlines do tagOutlines[i]:SetShown(on) end
+            end
+        end
+        r.name = H.fs(r, 14, C.txt)
+        r.name:SetPoint("TOPLEFT", r, "TOPLEFT", 52, -5)
+        r.name:SetWidth(152)
+        r.name:SetWordWrap(false)
+        r.name:SetJustifyH("LEFT")
+        r.sub = H.fs(r, 12, C.dim)
+        r.sub:SetPoint("TOPLEFT", r, "TOPLEFT", 52, -25)
+        r.sub:SetWidth(152)
+        r.sub:SetWordWrap(false)
+        r.sub:SetJustifyH("LEFT")
+        r.delBtn = ns.CreateButton(r)
+        r.delBtn:SetSize(44, nativeSkin and 28.7 or 27.3)
+        r.delBtn:SetPoint("RIGHT", r, "RIGHT", -10, nativeSkin and -1.4 or 0)
+        r.delBtn:SetText("删除")
+        local delFont = r.delBtn:GetFontString()
+        if delFont then delFont:SetFont(FONT, 12, "") end
+        r.edit = CreateFrame("EditBox", nil, r)
+        r.edit:SetSize(54, nativeSkin and 21.5 or 26.5)
+        r.edit:SetPoint("RIGHT", r.delBtn, "LEFT", -6, 0)
+        r.edit:SetFont(FONT, 14, "")
+        r.edit:SetAutoFocus(false)
+        r.edit:SetMaxLetters(3)
+        r.edit:SetTextInsets(4, 4, 0, 0)
+        r.edit:SetJustifyH("CENTER")
+        r.edit:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3]))
+        r.edit:EnableMouse(true)
+        if ns.hui and ns.hui.BuildRoundedBG then
+            local _, editBorder = ns.hui.BuildRoundedBG(r.edit, 6, (ns.hui.layer and ns.hui.layer.L2) or { 0.10, 0.12, 0.15, 0.95 }, "both", true, 1)
+            if editBorder then
+                for i = 1, #editBorder do
+                    editBorder[i]:SetVertexColor(_G.DF_NS.VisualComp.RGB(0x4A / 255, 0x52 / 255, 0x63 / 255))
+                    editBorder[i]:SetAlpha(1)
+                end
+            end
+        end
+        if ns.ForeverSkin and ns.ForeverSkin.Register then ns.ForeverSkin.Register(r.edit, "search", { edit = r.edit }) end
+        r.colorBtn = ns.CreateButton(r)
+        r.colorBtn.__huiKeepTextColor = true
+        r.colorBtn:SetSize(64, 26.5)
+        r.colorBtn:SetPoint("RIGHT", r, "RIGHT", -102, 0)
+        r.edit:ClearAllPoints()
+        r.edit:SetPoint("RIGHT", r.colorBtn, "LEFT", -6, 0)
+        local colorFont = r.colorBtn:GetFontString()
+        if colorFont then colorFont:SetFont(FONT, 12, "") end
+        if ns.ForeverSkin and ns.ForeverSkin.Dropdown then ns.ForeverSkin.Dropdown(r.colorBtn) end
+        r.setColor = function(name)
+            name = name or "黑色"
+            local native = ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()
+            local colorKey = tostring(name) .. (native and "|n" or "|s")
+            if r.__colorKey == colorKey then return end
+            r.__colorKey = colorKey
+            r.colorName = name
+            r.colorBtn:SetText(tostring(name) .. (native and "" or " ▽"))
+            local fs = r.colorBtn:GetFontString()
+            if fs and not native then fs:SetTextColor(_G.DF_NS.VisualComp.RGB(C.txt[1], C.txt[2], C.txt[3])) end
+        end
+        r.colorBtn:SetScript("OnClick", function()
+            ping()
+            ShowColorPop(r.colorBtn, r)
+        end)
+        r.enabled = CreateFrame("CheckButton", nil, r)
+        r.enabled:SetSize(36, 20)
+        if ns.hui and ns.hui.ReskinToggle then ns.hui.ReskinToggle(r.enabled, 36, 20) end
+        r.enabled:SetPoint("RIGHT", r, "RIGHT", -60, 0)
+        r.enabled:SetScript("OnClick", function(self)
+            ping()
+            local id = r.id
+            if not id then return end
+            local on = self:GetChecked() and true or false
+            if A.SetScrollTagEnabled(id, on) then
+                r.enabledOn = on
+                r.__sig = nil
+                if r.SetPreview then r.SetPreview(on and (A.ScrollTagText(id) or "") or "", r.colorName or "黑色") end
+                msg(on and "已启用" or "已关闭", false)
+            else
+                self:SetChecked(not on)
+            end
+        end)
+        r.delBtn:SetScript("OnClick", function()
+            ping()
+            if A.RemoveScrollTagID(r.id) then
+                msg("已删除：" .. ScrollAbbrName(r.id), false)
+                f:Refresh()
+            end
+        end)
+        r.edit:SetScript("OnTextChanged", function(eb)
+            if eb.__sync then return end
+            local id = eb.__rowID
+            local txt = eb:GetText() or ""
+            if not id then return end
+            if txt == (A.ScrollTagText(id) or "") then eb.__last = txt; return end
+            local ok = A.SetScrollTagText(id, txt)
+            if ok then
+                eb.__last = txt
+                r.__sig = nil
+                if r.SetPreview then r.SetPreview(r.enabledOn and txt or "", r.colorName or "黑色") end
+                msg("已保存", false)
+                if ns.BagPreview then
+                    if ns.BagPreview.setScrollTagText then pcall(ns.BagPreview.setScrollTagText, id, txt) end
+                    if ns.BagPreview.paint then pcall(ns.BagPreview.paint) end
+                end
+            else
+                eb.__sync = true
+                eb:SetText(eb.__last or "")
+                eb.__sync = false
+                msg("缩写只能输入 1-2 个字", true)
+            end
+        end)
+        r.edit:SetScript("OnEscapePressed", function(eb)
+            eb.__sync = true
+            eb:SetText(eb.__last or "")
+            eb.__sync = false
+            eb:ClearFocus()
+        end)
+        r.edit:SetScript("OnEnterPressed", function(eb) eb:ClearFocus() end)
+        r:SetScript("OnEnter", function(self)
+            if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "hover") end
+            if self.id then ScrollAbbrTip(self, self.id) end
+        end)
+        r:SetScript("OnLeave", function(self)
+            if ns.hui and ns.hui.HuiCardState then ns.hui.HuiCardState(self, "norm") end
+            if type(GameTooltip) == "table" and GameTooltip.Hide then pcall(GameTooltip.Hide, GameTooltip) end
+        end)
+        r:Hide()
+        return r
+    end
+
+    local POOL_SIZE = 14
+    local FRAME_BUDGET_MS = 0.35
+    local jobs = {}
+    local jobCursor = 1
+    local pumpScriptInstalled = false
+    local stats = { frames = 0, binds = 0, creates = 0, maxJobs = 0, lastRefreshMs = 0, maxRefreshMs = 0, lastPumpMs = 0, maxPumpMs = 0, lastCreateMs = 0, maxCreateMs = 0, lastBindMs = 0, maxBindMs = 0 }
+    local function nowMs()
+        if type(debugprofilestop) == "function" then return debugprofilestop() end
+        if type(GetTime) == "function" then return (GetTime() or 0) * 1000 end
+        return 0
+    end
+    local function rowSub(it)
+        local sub = "物品 ID " .. tostring(it.id)
+        if it.custom then sub = sub .. " · 自定义" end
+        return sub
+    end
+    local function itemSig(it)
+        return tostring(it.id) .. "\0" .. ScrollAbbrName(it.id) .. "\0" .. tostring(ScrollAbbrIcon(it.id)) .. "\0"
+            .. rowSub(it) .. "\0" .. tostring(it.text or "") .. "\0" .. tostring(it.color or "黑色") .. "\0"
+            .. (it.enabled ~= false and "1" or "0")
+    end
+    local function bindRow(r, idx, it, sig, slot)
+        r.__idx = idx
+        r.__sig = sig
+        r.id = it.id
+        r.name:SetText(ScrollAbbrName(it.id))
+        r.icon:SetTexture(ScrollAbbrIcon(it.id))
+        r.sub:SetText(rowSub(it))
+        r.setColor(it.color or "黑色")
+        r.enabledOn = it.enabled ~= false
+        r.enabled:SetChecked(r.enabledOn)
+        r.SetPreview(r.enabledOn and (it.text or "") or "", it.color or "黑色")
+        r.edit.__rowID = it.id
+        r.edit.__sync = true
+        r.edit:SetText(it.text or "")
+        r.edit.__sync = false
+        r.edit.__last = it.text or ""
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(slot - 1) * ROW_H)
+        stats.binds = stats.binds + 1
+    end
+    local function collectJobs()
+        local list = currentList
+        local total = #list
+        local base = (pageIndex - 1) * pageSize
+        local first = base + 1
+        if first < 1 then first = 1 end
+        local last = 0
+        if total > 0 then
+            last = base + pageSize
+            if last > total then last = total end
+            if first > total then first = total end
+        end
+        jobs = {}
+        jobCursor = 1
+        local keep = {}
+        for idx = first, last do
+            local slot = idx - base
+            keep[slot] = true
+            local it = list[idx]
+            local sig = itemSig(it)
+            local r = rows[slot]
+            if not r or r.__idx ~= idx or r.__sig ~= sig then
+                jobs[#jobs + 1] = { slot = slot, idx = idx, item = it, sig = sig }
+            elseif not r.__shown then
+                r:Show()
+            end
+        end
+        for slot = 1, POOL_SIZE do
+            local r = rows[slot]
+            if r and not keep[slot] then r:Hide() end
+        end
+        for slot = 1, POOL_SIZE do
+            if not rows[slot] then jobs[#jobs + 1] = { slot = slot, warm = true } end
+        end
+    end
+    local function Pump(budget)
+        local active = jobs
+        local total = #active
+        local started = nowMs()
+        local didWork = false
+        if pendingLayout then
+            pendingLayout = false
+            applyTabLayout()
+            didWork = true
+        end
+        local done = 0
+        local function overBudget()
+            return budget and budget > 0 and (nowMs() - started) >= budget
+        end
+        if not (didWork and overBudget()) then
+            while jobCursor <= total do
+                if jobs ~= active then break end
+                local job = active[jobCursor]
+                jobCursor = jobCursor + 1
+                local r = rows[job.slot]
+                if job.warm then
+                    if not r then
+                        local createStarted = nowMs()
+                        r = MakeRow()
+                        local createSpent = nowMs() - createStarted
+                        stats.lastCreateMs = createSpent
+                        if createSpent > stats.maxCreateMs then stats.maxCreateMs = createSpent end
+                        rows[job.slot] = r
+                        stats.creates = stats.creates + 1
+                    end
+                else
+                    if not r then
+                        local createStarted = nowMs()
+                        r = MakeRow()
+                        local createSpent = nowMs() - createStarted
+                        stats.lastCreateMs = createSpent
+                        if createSpent > stats.maxCreateMs then stats.maxCreateMs = createSpent end
+                        rows[job.slot] = r
+                        stats.creates = stats.creates + 1
+                    end
+                    local bindStarted = nowMs()
+                    bindRow(r, job.idx, job.item, job.sig, job.slot)
+                    local bindSpent = nowMs() - bindStarted
+                    stats.lastBindMs = bindSpent
+                    if bindSpent > stats.maxBindMs then stats.maxBindMs = bindSpent end
+                    r:Show()
+                end
+                done = done + 1
+                if overBudget() then break end
+            end
+        end
+        if didWork or done > 0 then
+            stats.frames = stats.frames + 1
+            if done > stats.maxJobs then stats.maxJobs = done end
+        end
+        local pumpSpent = nowMs() - started
+        stats.lastPumpMs = pumpSpent
+        if pumpSpent > stats.maxPumpMs then stats.maxPumpMs = pumpSpent end
+        if jobs ~= active then return #jobs > 0 or pendingLayout end
+        local more = jobCursor <= total or pendingLayout
+        if not more then
+            jobs = {}
+            jobCursor = 1
+        end
+        return more
+    end
+    local function OnPumpUpdate()
+        if not Pump(FRAME_BUDGET_MS) then
+            pumpScriptInstalled = false
+            f:SetScript("OnUpdate", nil)
+        end
+    end
+    local function FlushPump()
+        Pump(0)
+        if pumpScriptInstalled then
+            pumpScriptInstalled = false
+            f:SetScript("OnUpdate", nil)
+        end
+    end
+    local function KickPump()
+        if type(debugprofilestop) ~= "function" then
+            FlushPump()
+            return
+        end
+        if not pumpScriptInstalled then
+            pumpScriptInstalled = true
+            f:SetScript("OnUpdate", OnPumpUpdate)
+        end
+    end
+    local function RefreshVisible()
+        if f then f.__dirty = false end
+        collectJobs()
+        KickPump()
+    end
+    local function goPageTo(n)
+        n = tonumber(n) or pageIndex
+        if n < 1 then n = 1 end
+        if n > totalPages then n = totalPages end
+        if n == pageIndex then return false end
+        pageIndex = n
+        f.page = pageIndex
+        updatePager()
+        collectJobs()
+        KickPump()
+        return true
+    end
+    goPage = function(delta)
+        return goPageTo(pageIndex + delta)
+    end
+    local function ScrollToIndex(_, idx)
+        idx = tonumber(idx) or 1
+        if idx < 1 then idx = 1 end
+        local total = #currentList
+        if total > 0 and idx > total then idx = total end
+        return goPageTo(math.floor((idx - 1) / pageSize) + 1)
+    end
+    local function RowAt(_, idx)
+        idx = tonumber(idx)
+        if not idx or idx < 1 then return nil end
+        local base = (pageIndex - 1) * pageSize
+        local slot = idx - base
+        if slot < 1 or slot > POOL_SIZE then return nil end
+        local r = rows[slot]
+        if r and r.__shown and r.__idx == idx then return r end
+        return nil
+    end
+    local function RefreshRows()
+        local refreshStarted = nowMs()
+        if f.__layoutKey ~= tabState then
+            f.__layoutKey = tabState
+            listH = targetLayout().h
+            pendingLayout = true
+        end
+        local viewKey = tabState .. "|" .. tostring(categoryArg())
+        if f.__viewKey ~= viewKey then
+            f.__viewKey = viewKey
+            pageIndex = 1
+        end
+        currentList = A.ScrollTagList and A.ScrollTagList(tabState, categoryArg()) or {}
+        f.items = currentList
+        f.total = #currentList
+        pageSize = math.max(1, math.floor(listH / ROW_H))
+        totalPages = math.max(1, math.ceil(f.total / pageSize))
+        if pageIndex < 1 then pageIndex = 1 elseif pageIndex > totalPages then pageIndex = totalPages end
+        f.page = pageIndex
+        f.pages = totalPages
+        f.pageSize = pageSize
+        child:SetHeight(listH)
+        f.tabState = tabState
+        if paintedTab ~= tabState then
+            paintedTab = tabState
+            paintTabs()
+        end
+        if paintedPotionCat ~= potionCat then
+            paintedPotionCat = potionCat
+            paintCats()
+        end
+        if paintedScrollCat ~= scrollCat then
+            paintedScrollCat = scrollCat
+            paintScrollCats()
+        end
+        if tabState == "custom" then
+            empty:SetText("还没有自定义缩写，在上方输入物品 ID 回车添加")
+        elseif tabState == "potion" then
+            empty:SetText("这个分类下暂无药剂")
+        else
+            empty:SetText("暂无")
+        end
+        empty:SetShown(#currentList == 0)
+        updatePager()
+        collectJobs()
+        KickPump()
+        local refreshSpent = nowMs() - refreshStarted
+        stats.lastRefreshMs = refreshSpent
+        if refreshSpent > stats.maxRefreshMs then stats.maxRefreshMs = refreshSpent end
+        f.__dirty = false
+        f.__primed = true
+    end
+    if ns.ForeverSkin and ns.ForeverSkin.OnChange then
+        ns.ForeverSkin.OnChange(function()
+            paintTabs()
+            paintCats()
+            paintScrollCats()
+            for i = 1, #rows do
+                local rr = rows[i]
+                if rr.setColor then rr.setColor(rr.colorName or "黑色") end
+                if rr.edit then rr.edit:SetSize(54, (ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()) and 21.5 or 26.5) end
+                if rr.delBtn then
+                    local nn = ns.ForeverSkin and ns.ForeverSkin.IsActive and ns.ForeverSkin.IsActive()
+                    rr.delBtn:SetSize(44, nn and 28.7 or 27.3)
+                    rr.delBtn:SetPoint("RIGHT", rr, "RIGHT", -10, nn and -1.4 or 0)
+                end
+            end
+        end)
+    end
+    local bagBus = _G.DF_NS and _G.DF_NS.BagBus
+    local itemDataScheduled = false
+    local function OnItemData()
+        if f then f.__dirty = true end
+        if itemDataScheduled then return end
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            itemDataScheduled = true
+            C_Timer.After(0.05, function()
+                itemDataScheduled = false
+                if f and f:IsShown() then RefreshVisible() end
+            end)
+        elseif f and f:IsShown() then
+            RefreshVisible()
+        end
+    end
+    if bagBus and type(bagBus.OnItemData) == "function" then
+        bagBus.OnItemData("SettingsUI.scrollAbbr", function() if f and f.OnItemData then f:OnItemData() end end)
+    else
+        f:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+        f:SetScript("OnEvent", function(self) if self:IsShown() and self.OnItemData then self:OnItemData() end end)
+    end
+    f:SetScript("OnShow", function(self)
+        if self.__skipOnShow then
+            self.__skipOnShow = false
+            return
+        end
+        self:Refresh()
+    end)
+    f.Refresh = RefreshRows
+    f.RefreshView = RefreshVisible
+    f.OnItemData = OnItemData
+    f.ScrollToIndex = ScrollToIndex
+    f.RowAt = RowAt
+    f.SetPage = goPageTo
+    f.GetPage = function() return pageIndex end
+    f.GetPages = function() return totalPages end
+    f.GetScroll = function() return 0 end
+    f.Flush = FlushPump
+    f.rows = rows
+    f.stats = stats
+    f.items = currentList
+    f.total = 0
+    f.__dirty = true
+    f.__primed = false
+    f.page = pageIndex
+    f.pages = totalPages
+    f.pageSize = pageSize
+    f.addBox = addBox
+    f.addHint = addHint
+    f.title = title
+    f.logo = logo
+    f.close = close
+    f.header = header
+    f.list = rows
+    f.scroll = sf
+    f.child = child
+    f.addMsg = addMsg
+    f.empty = empty
+    ns.RegisterSpecialFrame("DungeonsForeverScrollAbbrFrame")
+    f:Hide()
+    return f
+end
+
+function H.OpenScrollAbbr()
+    if not (ns.BagArrow and ns.BagArrow.ScrollTagList) then return end
+    if not scrollAbbrWin then scrollAbbrWin = H.BuildScrollAbbr() end
+    if scrollAbbrWin:IsShown() then
+        scrollAbbrWin:Refresh()
+    else
+        scrollAbbrWin.__skipOnShow = true
+        scrollAbbrWin:Show()
+        scrollAbbrWin.__skipOnShow = false
+        if not scrollAbbrWin.__primed then
+            scrollAbbrWin:Refresh()
+        elseif scrollAbbrWin.__dirty then
+            if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+                C_Timer.After(0, function()
+                    if scrollAbbrWin and scrollAbbrWin:IsShown() and scrollAbbrWin.__dirty then
+                        scrollAbbrWin:RefreshView()
+                    end
+                end)
+            else
+                scrollAbbrWin:RefreshView()
+            end
+        end
+    end
+end
+
+local function PrewarmScrollAbbr()
+    if scrollAbbrWin then return end
+    if not (ns.BagArrow and ns.BagArrow.ScrollTagList) then return end
+    local ok, f = pcall(H.BuildScrollAbbr)
+    if not ok or not f then return end
+    scrollAbbrWin = f
+    pcall(function()
+        f:Refresh()
+        f:Flush()
+        for k in pairs(f.stats) do f.stats[k] = 0 end
+    end)
+end
+
+local function WarmScrollAbbr()
+    if not scrollAbbrWin or scrollAbbrWin:IsShown() then return end
+    pcall(function()
+        scrollAbbrWin.__skipOnShow = true
+        scrollAbbrWin:Show()
+        scrollAbbrWin.__skipOnShow = false
+        scrollAbbrWin:Hide()
+    end)
+    if scrollAbbrWin:IsShown() then scrollAbbrWin:Hide() end
+end
+
+local prewarmFrame = CreateFrame("Frame")
+prewarmFrame:RegisterEvent("PLAYER_LOGIN")
+prewarmFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+prewarmFrame:SetScript("OnEvent", function(self, event)
+    if event == "PLAYER_LOGIN" then
+        self:UnregisterEvent("PLAYER_LOGIN")
+        PrewarmScrollAbbr()
+        return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then
+        self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            C_Timer.After(0.5, WarmScrollAbbr)
+        else
+            WarmScrollAbbr()
+        end
+    end
+end)
+
+SW.PrewarmScrollAbbr = PrewarmScrollAbbr
+SW.OpenScrollAbbr = H.OpenScrollAbbr
+ns.ScrollAbbrUI = { Open = function() return H.OpenScrollAbbr() end, Frame = function() return scrollAbbrWin end }
 
 P.enhanceBook = function(body, w)
     local pageFrame = body.__page or body
@@ -5799,7 +7070,7 @@ end
 
 P.enhanceBag = function(body, w)
     local pageFrame = body.__page or body
-    local leftW = math.floor(w * 0.52)
+    local leftW = math.floor(w * 0.46)
     local rightW = w - leftW - 8
     local xr = leftW + 8
     local yL, paint
@@ -5822,9 +7093,199 @@ P.enhanceBag = function(body, w)
         local ok, v = pcall(A.On)
         return ok and v == true and yuiBagOn()
     end
+    local function coinTypeText()
+        local A = ns.BagArrow
+        local total = A and type(A.COIN_TYPES) == "table" and #A.COIN_TYPES or 0
+        local n = A and A.CoinTypeCount and A.CoinTypeCount() or 0
+        if n <= 0 then return "未选择" end
+        if total > 0 and n >= total then return "全部类型" end
+        return "已选 " .. tostring(n) .. " 类"
+    end
+    local SCOPE_OPTIONS = {
+        { "spec", "当前天赋" },
+        { "all", "任一专精" },
+        { "manual", "跟随选择" },
+    }
+    local function scopeText()
+        local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "spec"
+        for i = 1, #SCOPE_OPTIONS do
+            if SCOPE_OPTIONS[i][1] == s then return SCOPE_OPTIONS[i][2] end
+        end
+        return SCOPE_OPTIONS[1][2]
+    end
+    local choiceAcc = (ns.hui and ns.hui.ACCENT) or { 0x46 / 255, 0xbf / 255, 0x72 / 255 }
+    local function paintChoiceRows(rows, options, conf)
+        for i = 1, #rows do
+            local row, key = rows[i], options[i][1]
+            local on = (conf.isChecked and conf.isChecked(key)) and true or false
+            if row.__dfLook then
+                row.__dfLook.checked = on
+                if ns.ForeverSkin and ns.ForeverSkin.Refresh then ns.ForeverSkin.Refresh(row) end
+            end
+            row.ring:SetShown(not on)
+            row.disc:SetShown(on)
+            row.tick:SetShown(on)
+            if on then
+                row.disc:SetVertexColor(_G.DF_NS.VisualComp.RGB(choiceAcc[1], choiceAcc[2], choiceAcc[3], 1))
+                row.tick:SetVertexColor(1, 1, 1, 1)
+            else
+                row.ring:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.42, 0.41, 0.38, 0.9))
+            end
+            row.label:SetTextColor(_G.DF_NS.VisualComp.RGB(0.95, 0.96, 0.98))
+        end
+    end
+    local function buildNativeChoicePop(owner, options, conf)
+        local popW = tonumber(conf.width) or 132
+        local pop = CreateFrame("Frame", nil, pageFrame, "BackdropTemplate")
+        pop:SetSize(popW, 8 + #options * 26 + 15)
+        pop:SetFrameStrata(pageFrame:GetFrameStrata())
+        pop:SetFrameLevel(pageFrame:GetFrameLevel() + 40)
+        pop:EnableMouse(true)
+        pop:Hide()
+        local fill, border, covers
+        if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+            fill, border, covers = ns.hui.BuildRoundedBG(pop, 6, ns.hui.layer.L3, "both", true, 1)
+        else
+            pop:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+            pop:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.04, 0.04, 0.04, 0.98))
+            pop:SetBackdropBorderColor(_G.DF_NS.VisualComp.RGB(0.40, 0.31, 0.17, 1))
+        end
+        if fill and ns.ForeverSkin and ns.ForeverSkin.Menu then ns.ForeverSkin.Menu(pop, { fill, border, covers }) end
+        local rows = {}
+        for i = 1, #options do
+            local def = options[i]
+            local key, label = def[1], def[2]
+            local row = CreateFrame("Button", nil, pop)
+            row:SetSize(popW - 14, 26)
+            row:SetPoint("TOPLEFT", pop, "TOPLEFT", 7, -8 - (i - 1) * 26)
+            row.__choiceKey = key
+            row.hl = row:CreateTexture(nil, "BACKGROUND")
+            row.hl:SetAllPoints()
+            row.hl:SetColorTexture(0, 0, 0, 0)
+            row.gold = row:CreateTexture(nil, "BACKGROUND", nil, 7)
+            row.gold:SetAllPoints()
+            row.gold:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            row.gold:SetBlendMode("ADD")
+            row.gold:Hide()
+            local box = CreateFrame("Frame", nil, row)
+            box:SetSize(18, 18)
+            box:SetPoint("LEFT", row, "LEFT", 4, 0)
+            row.ring = box:CreateTexture(nil, "ARTWORK")
+            row.ring:SetAllPoints()
+            row.ring:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckRing")
+            row.disc = box:CreateTexture(nil, "ARTWORK")
+            row.disc:SetAllPoints()
+            row.disc:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckDisc")
+            row.tick = box:CreateTexture(nil, "OVERLAY")
+            row.tick:SetAllPoints()
+            row.tick:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\Common\\CheckMark")
+            row.label = row:CreateFontString(nil, "OVERLAY")
+            row.label:SetFont(FONT, 14, "")
+            row.label:SetPoint("LEFT", box, "RIGHT", 7, 0)
+            row.label:SetJustifyH("LEFT")
+            row.label:SetText(label)
+            row:SetScript("OnEnter", function()
+                if not (ns.ForeverSkin and ns.ForeverSkin.IsActive()) then
+                    row.hl:SetColorTexture(_G.DF_NS.VisualComp.RGB(choiceAcc[1], choiceAcc[2], choiceAcc[3], 0.16))
+                end
+            end)
+            row:SetScript("OnLeave", function()
+                row.gold:Hide()
+                row.hl:SetColorTexture(0, 0, 0, 0)
+            end)
+            row:SetScript("OnHide", function()
+                row.gold:Hide()
+                row.hl:SetColorTexture(0, 0, 0, 0)
+            end)
+            if ns.ForeverSkin and ns.ForeverSkin.MenuRow then ns.ForeverSkin.MenuRow(row, row.hl, row.label) end
+            row:HookScript("OnEnter", function()
+                if ns.ForeverSkin and ns.ForeverSkin.IsActive() then
+                    local look = row.__dfLook
+                    if look then
+                        look.over = false
+                        if look.art and look.art.hot then look.art.hot:Hide() end
+                    end
+                    row.gold:Show()
+                end
+            end)
+            row:SetScript("OnClick", function()
+                if conf.multi then
+                    local on = not ((conf.isChecked and conf.isChecked(key)) and true or false)
+                    if conf.onToggle then conf.onToggle(key, on) end
+                    paintChoiceRows(rows, options, conf)
+                else
+                    if conf.onPick then conf.onPick(key) end
+                    pop:Hide()
+                end
+            end)
+            rows[i] = row
+        end
+        pop:SetScript("OnHide", function()
+            if ns.ForeverSkin and ns.ForeverSkin.MenuOpen then ns.ForeverSkin.MenuOpen(owner, false) end
+            for i = 1, #rows do
+                rows[i].gold:Hide()
+                rows[i].hl:SetColorTexture(0, 0, 0, 0)
+            end
+        end)
+        local ev = CreateFrame("Frame")
+        ev:RegisterEvent("GLOBAL_MOUSE_DOWN")
+        ev:SetScript("OnEvent", function()
+            if not pop:IsShown() then return end
+            if pop:IsMouseOver() then return end
+            if owner:IsMouseOver() then return end
+            pop:Hide()
+        end)
+        owner.__choicePop = pop
+        owner.__choiceRows = rows
+        return pop, rows
+    end
+    local function openChoicePop(owner, options, conf)
+        local pop, rows = owner.__choicePop, owner.__choiceRows
+        if not pop then pop, rows = buildNativeChoicePop(owner, options, conf) end
+        if pop:IsShown() then pop:Hide(); return end
+        paintChoiceRows(rows, options, conf)
+        pop:ClearAllPoints()
+        pop:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -4)
+        pop:Show()
+        if ns.ForeverSkin and ns.ForeverSkin.MenuOpen then ns.ForeverSkin.MenuOpen(owner, true) end
+    end
     local yuiRow = yuiRowOn()
     local rows = {
         { kind = "toggle", label = "背包提升箭头", help = "背包 / 银行物品图标显示提升箭头", tag = ENH_NOW,
+          sideWidth = 98,
+          sideButton = function(r, cb)
+              local bt = ns.CreateButton(r)
+              bt:SetSize(98, 22)
+              bt:SetPoint("RIGHT", cb, "LEFT", -6, 0)
+              local bfs = bt:GetFontString()
+              if bfs then bfs:SetFont(FONT, 12, "") end
+              if ns.ForeverSkin and ns.ForeverSkin.Dropdown and not (H.building and H.building.capture) then ns.ForeverSkin.Dropdown(bt) end
+              local function paintScope()
+                  local fs = bt:GetFontString()
+                  if fs then fs:SetText(scopeText()) end
+              end
+              paintScope()
+              local scopeConf = {
+                  width = 132,
+                  multi = false,
+                  isChecked = function(key)
+                      local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "spec"
+                      return s == key
+                  end,
+                  onPick = function(key)
+                      local A = ns.BagArrow
+                      if A and A.SetScope then A.SetScope(key) end
+                      paintScope()
+                      paint()
+                  end,
+              }
+              bt:SetScript("OnClick", function()
+                  ping()
+                  openChoicePop(bt, SCOPE_OPTIONS, scopeConf)
+              end)
+              r.__scopeButton = bt
+              return bt
+          end,
           get = function() return ns.BagArrow and ns.BagArrow.On and ns.BagArrow.On() end,
           set = function(v)
               if ns.BagArrow and ns.BagArrow.SetOn then ns.BagArrow.SetOn(v) end
@@ -5842,15 +7303,67 @@ P.enhanceBag = function(body, w)
     }
     if yuiRow then
         rows[#rows + 1] = { kind = "toggle", label = "YUI 背包升级箭头", help = "开启后 YUI 背包的升级箭头改用本插件的提升判定显示", tag = ENH_NOW,
+          reserveExtra = 104,
           get = function() return ns.BagArrow and ns.BagArrow.YuiOn and ns.BagArrow.YuiOn() end,
           set = function(v) if ns.BagArrow and ns.BagArrow.SetYui then ns.BagArrow.SetYui(v) end; paint() end }
     end
-    rows[#rows + 1] = { kind = "button", label = "箭头作用范围", help = "切换判定范围", tag = ENH_NOW,
-      text = function() local s = (ns.BagArrow and ns.BagArrow.Scope and ns.BagArrow.Scope()) or "cur"; if s == "all" then return "任一专精" elseif s == "manual" then return "跟随选择" end return "当前天赋" end,
-      onClick = function() if ns.BagArrow and ns.BagArrow.CycleScope then ns.BagArrow.CycleScope() end; paint() end, repaint = true }
     rows[#rows + 1] = { kind = "toggle", label = "推荐卖商人金币图标", help = "提示框提示「推荐直接卖商人」时，在背包物品图标左上角显示金币", tag = ENH_NOW,
+      sideWidth = 98,
+      sideButton = function(r, cb)
+          local bt = ns.CreateButton(r)
+          bt:SetSize(98, 22)
+          bt:SetPoint("RIGHT", cb, "LEFT", -6, 0)
+          local bfs = bt:GetFontString()
+          if bfs then bfs:SetFont(FONT, 12, "") end
+          if ns.ForeverSkin and ns.ForeverSkin.Dropdown and not (H.building and H.building.capture) then ns.ForeverSkin.Dropdown(bt) end
+          local function paintLook()
+              local fs = bt:GetFontString()
+              if fs then fs:SetText(coinTypeText()) end
+          end
+          paintLook()
+          local coinConf = {
+              width = 132,
+              multi = true,
+              isChecked = function(key)
+                  local A = ns.BagArrow
+                  return (A and A.CoinTypeOn and A.CoinTypeOn(key)) and true or false
+              end,
+              onToggle = function(key, on)
+                  local A = ns.BagArrow
+                  if A and A.SetCoinType then A.SetCoinType(key, on) end
+                  paintLook()
+              end,
+          }
+          bt:SetScript("OnClick", function()
+              ping()
+              local A = ns.BagArrow
+              if not (A and type(A.COIN_TYPES) == "table") then return end
+              openChoicePop(bt, A.COIN_TYPES, coinConf)
+          end)
+          r.__coinTypeButton = bt
+          return bt
+      end,
       get = function() return ns.BagArrow and ns.BagArrow.CoinOn and ns.BagArrow.CoinOn() end,
       set = function(v) if ns.BagArrow and ns.BagArrow.SetCoin then ns.BagArrow.SetCoin(v) end; paint() end }
+    rows[#rows + 1] = { kind = "toggle", label = "物品缩写", help = "在背包的物品图标内上方居中显示缩写文字", tag = ENH_NOW,
+      sideWidth = 98,
+      sideButton = function(r, cb)
+          local bt = ns.CreateButton(r)
+          bt:SetSize(98, 22)
+          bt:SetPoint("RIGHT", cb, "LEFT", -6, 0)
+          bt:SetText("自定义缩写")
+          local bfs = bt:GetFontString()
+          if bfs then bfs:SetFont(FONT, 12, "") end
+          if Skin and not (H.building and H.building.capture) then Skin.Register(bt, "action", { size = 12 }) end
+          bt:SetScript("OnClick", function()
+              ping()
+              if H.OpenScrollAbbr then H.OpenScrollAbbr() end
+          end)
+          r.__customAbbrButton = bt
+          return bt
+      end,
+      get = function() return ns.BagArrow and ns.BagArrow.ScrollTagOn and ns.BagArrow.ScrollTagOn() end,
+      set = function(v) if ns.BagArrow and ns.BagArrow.SetScrollTag then ns.BagArrow.SetScrollTag(v) end; paint() end }
     local y = H.section(body, -2, rightW, { title = "背包界面", single = true, rows = rows }, xr)
     if not H.indexing and pageFrame and type(pageFrame.SetScript) == "function" then
         local shownRow = yuiRow
@@ -6516,7 +8029,8 @@ function H.remCard(parent, it, w, y, x)
     c:SetSize(w, 56)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 8, ns.hui.layer.L1, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 8, ns.hui.layer.L1, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 1))
@@ -6692,7 +8206,8 @@ function H.remItemInline(parent, it, w, y)
     c:SetSize(w, rowH)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
@@ -6776,7 +8291,8 @@ function H.instCard(parent, w, y, withBoss)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
@@ -6871,7 +8387,8 @@ function H.targetCard(parent, w, y)
     c:SetSize(w, 78)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, y)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(c, 6, ns.hui.layer.L2, "both", true, 1)
+        if Skin then Skin.Card(c, base, border, nil, true) end
     else
         c:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         c:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.11, 0.12, 0.14, 1))
@@ -6904,7 +8421,8 @@ function H.targetCard(parent, w, y)
     box:SetSize(w - 60, 22)
     box:SetPoint("TOPLEFT", c, "TOPLEFT", 50, -30)
     if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
-        ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
+        local base, border = ns.hui.BuildRoundedBG(box, 6, ns.hui.layer.L3, "both", true, 1)
+        if Skin then Skin.Card(box, base, border, nil, true) end
     else
         box:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         box:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.06, 0.07, 0.09, 1))
@@ -6924,11 +8442,13 @@ function H.newInstBox(parent, x, y, w)
     b:SetSize(w, 56)
     b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        local fill = ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        if fill then b.__dfWindowFill = fill end
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
+    if Skin and Skin.Register then Skin.Register(b, "hudWindow") end
     local zone = (GetRealZoneText and GetRealZoneText()) or "当前副本"
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
@@ -6957,11 +8477,13 @@ function H.realBox(parent, x, y, w)
     b:SetSize(w, 56)
     b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        local fill = ns.hui.SkinPopup(b, 8, "both", ns.hui.layer.L1)
+        if fill then b.__dfWindowFill = fill end
     else
         b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8" })
         b:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.10, 0.11, 0.13, 0.98))
     end
+    if Skin and Skin.Register then Skin.Register(b, "hudWindow") end
     local icon = b:CreateTexture(nil, "ARTWORK")
     icon:SetSize(36, 36)
     icon:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -10)
@@ -7146,7 +8668,10 @@ function H.bossEmbed(host, w, icon, yBase)
     local btn = CreateFrame("Frame", nil, host, "BackdropTemplate")
     btn:SetSize(40, 30)
     if icon then btn:SetPoint("TOP", icon, "BOTTOM", 0, -2) else btn:SetPoint("TOPLEFT", host, "TOPLEFT", 10, yBase) end
-    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then ns.hui.BuildRoundedBG(btn, 5, ns.hui.layer.L1, "both", true, 1) end
+    if ns.hui and ns.hui.BuildRoundedBG and ns.hui.layer then
+        local base, border = ns.hui.BuildRoundedBG(btn, 5, ns.hui.layer.L1, "both", true, 1)
+        if Skin then Skin.Card(btn, base, border, nil, true) end
+    end
     local b1 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
     b1:SetPoint("TOP", btn, "TOP", 0, -4); b1:SetText("Boss")
     local b2 = H.fs(btn, 12, { 0x46 / 255, 0xbf / 255, 0x72 / 255 })
@@ -7256,33 +8781,110 @@ function H.remDrawer(pf, x, y, w, items, cards)
     panel:SetSize(panelW, total)
     panel:SetPoint("TOPLEFT", pf, "TOPLEFT", panelX, y)
     if ns.hui and ns.hui.SkinPopup and ns.hui.layer then
-        ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
+        local fill = ns.hui.SkinPopup(panel, 8, "both", ns.hui.layer.L1)
+        if fill then panel.__dfWindowFill = fill end
     else
         panel:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
         panel:SetBackdropColor(_G.DF_NS.VisualComp.RGB(0.08, 0.09, 0.11, 0.98))
         panel:SetBackdropBorderColor(1, 1, 1, 0.1)
+    end
+    if Skin and Skin.Register then
+        Skin.Register(panel, "window")
     end
     local zone = (GetZoneText and GetZoneText()) or ""
     if zone == "" then zone = "当前地图" end
     local title = H.fs(panel, 14, { 0.95, 0.96, 0.98 })
     title:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -9)
     title:SetText(zone .. "   本图待办 " .. onCount)
-    local function hdrTex(path, xoff, sz)
-        local tx = panel:CreateTexture(nil, "ARTWORK")
-        tx:SetTexture(path)
-        tx:SetSize(sz, sz)
-        tx:SetPoint("TOPRIGHT", panel, "TOPRIGHT", xoff, -8)
-        tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78))
+    H.__remHdrTitle = title
+    local hdrBtns = {}
+    H.__remHdr = hdrBtns
+    local function pvBtn(role, xoff, yoff, size)
+        local bt = CreateFrame("Button", nil, panel, "BackdropTemplate")
+        bt:SetSize(size, size)
+        bt:SetPoint("TOPRIGHT", panel, "TOPRIGHT", xoff, yoff)
+        bt:EnableMouse(false)
+        if ns.hui and ns.hui.SkinButton then ns.hui.SkinButton(bt, { noFrame = true }) end
+        if role == "close" then
+            local old = bt:CreateTexture(nil, "ARTWORK")
+            old:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close")
+            old:SetSize(18, 18)
+            old:SetPoint("CENTER")
+            old:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78))
+            if Skin and Skin.Register then
+                Skin.Register(bt, "close")
+                if Skin.Suppress then Skin.Suppress(bt, old) end
+            end
+        elseif Skin and Skin.Register then
+            Skin.Register(bt, role)
+        end
+        hdrBtns[#hdrBtns + 1] = bt
+        return bt
     end
-    hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\YY_close", -10, 18)
-    hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings", -48, 16)
-    hdrTex("Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga", -66, 16)
+    pvBtn("close", 0, 3, 28)
+    local manageHdr = pvBtn("icon", -30, -1, 20)
+    manageHdr.tex = {}
+    manageHdr.solid = true
     for i = 1, 3 do
-        local bar = panel:CreateTexture(nil, "ARTWORK")
-        bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.72, 0.74, 0.78, 1))
-        bar:SetSize(11, 1.6)
-        bar:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -28, -7 - (i - 1) * 4)
+        local yy = 4.5 - (i - 1) * 4.5
+        local dot = manageHdr:CreateTexture(nil, "ARTWORK")
+        dot:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        dot:SetSize(2.2, 2.2)
+        dot:SetPoint("CENTER", manageHdr, "CENTER", -4.2, yy)
+        manageHdr.tex[#manageHdr.tex + 1] = dot
+        local bar = manageHdr:CreateTexture(nil, "ARTWORK")
+        bar:SetColorTexture(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        bar:SetSize(7.2, 1.5)
+        bar:SetPoint("CENTER", manageHdr, "CENTER", 0.8, yy)
+        manageHdr.tex[#manageHdr.tex + 1] = bar
     end
+    local function pvGlyph(bt, path)
+        local tx = bt:CreateTexture(nil, "ARTWORK")
+        tx:SetTexture(path)
+        tx:SetSize(14, 14)
+        tx:SetPoint("CENTER")
+        tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.80, 0.69, 0.51, 1))
+        bt.tex = { tx }
+    end
+    pvGlyph(pvBtn("icon", -60, -1, 20), "Interface\\AddOns\\DungeonsForever\\Media\\textures\\DF_Settings")
+    local voiceOn = false
+    if ns.ZoneHint and ns.ZoneHint.CFG then voiceOn = ns.ZoneHint.CFG().voice == true end
+    local voiceHdr = pvBtn("icon", -90, -1, 20)
+    pvGlyph(voiceHdr, voiceOn and "Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_voice_on.tga" or "Interface\\AddOns\\DungeonsForever\\Media\\Prof\\prof_mute.tga")
+    voiceHdr.muted = not voiceOn
+    if not H.remPaintHeader then
+        H.remPaintHeader = function()
+            local native = Skin and Skin.IsActive()
+            local r = native and 0.80 or 0.72
+            local g = native and 0.69 or 0.74
+            local b = native and 0.51 or 0.78
+            for _, bt in ipairs(H.__remHdr or {}) do
+                if bt.tex then
+                    for _, tx in ipairs(bt.tex) do
+                        if bt.solid then
+                            tx:SetColorTexture(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
+                        else
+                            if bt.muted then
+                                tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(0.95, 0.32, 0.32, 0.98))
+                            else
+                                tx:SetVertexColor(_G.DF_NS.VisualComp.RGB(r, g, b, 1))
+                            end
+                            tx:SetSize(native and 14 or 16, native and 14 or 16)
+                        end
+                    end
+                end
+            end
+            local t = H.__remHdrTitle
+            if t then
+                local host = t:GetParent()
+                t:SetFont(ns.FONT, native and 15 or 14, "")
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", host, "TOPLEFT", 12, native and -5 or -9)
+            end
+        end
+        if Skin and Skin.OnChange then Skin.OnChange(function() if H.remPaintHeader then H.remPaintHeader() end end) end
+    end
+    H.remPaintHeader()
     local line = panel:CreateTexture(nil, "ARTWORK")
     H.divc(line)
     line:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -31)

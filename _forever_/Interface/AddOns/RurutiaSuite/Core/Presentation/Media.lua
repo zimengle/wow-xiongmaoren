@@ -140,6 +140,52 @@ function Media:GetFontNames(reusableResult)
     return result
 end
 
+function Media:FetchSound(name)
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
+
+    local provider = self.provider
+    if provider == nil and self.providerResolver then
+        self:RefreshProvider()
+        provider = self.provider
+    end
+    if provider and type(provider.Fetch) == "function" then
+        local ok, result = pcall(provider.Fetch, provider, "sound", name, true)
+        if ok and type(result) == "string" and result ~= "" then
+            return result
+        end
+    end
+    return nil
+end
+
+function Media:GetSoundNames(reusableResult)
+    local provider = self.provider
+    if provider == nil and self.providerResolver then
+        self:RefreshProvider()
+        provider = self.provider
+    end
+
+    local result = reusableResult or {}
+    local count = 0
+    if provider and type(provider.HashTable) == "function" then
+        local ok, registered = pcall(provider.HashTable, provider, "sound")
+        if ok and type(registered) == "table" then
+            for name, path in pairs(registered) do
+                if type(name) == "string" and name ~= "" and type(path) == "string" and path ~= "" then
+                    count = count + 1
+                    result[count] = name
+                end
+            end
+        end
+    end
+    for index = #result, count + 1, -1 do
+        result[index] = nil
+    end
+    table.sort(result)
+    return result
+end
+
 function Media:WarmFont(fontPath, size, flags, text)
     local createFrame = self.createFrame or _G.CreateFrame
     local parent = self.parent or _G.UIParent

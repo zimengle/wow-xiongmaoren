@@ -21,10 +21,12 @@ LFGForeverCharDB = {
 ["searchSelection"] = {
 ["activities"] = {
 828,
+827,
+829,
 },
 ["category"] = 2,
 },
-["askToJoinMessage"] = "嗨！我是 %talents% %class%，等级 %level%。求组 %dungeon%，请邀请！",
+["askToJoinMessage"] = "嗨！我是 %talents_client% %class_client%，等级 %level%。求组 %dungeon%，请邀请！",
 ["raidListingSize"] = 5,
 ["filters"] = {
 ["playerRoles"] = {
@@ -56,10 +58,10 @@ LFGForeverCharDB = {
 },
 ["dungeonDistance"] = "anywhere",
 ["playstyles"] = {
-["FunRelaxed"] = true,
 ["Expert"] = true,
-["FunSerious"] = true,
 ["Learning"] = true,
+["FunSerious"] = true,
+["FunRelaxed"] = true,
 },
 ["playerFilters"] = {
 ["noBossesDefeated"] = false,

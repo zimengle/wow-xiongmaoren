@@ -1,0 +1,15 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+
+	<Script file="camelot\LibPT-Muffin.Elixirs.lua"/>
+	<Script file="camelot\LibPT-Muffin.Explosives.lua"/>
+	<Script file="camelot\LibPT-Muffin.Flasks.lua"/>
+	<Script file="camelot\LibPT-Muffin.Food.lua"/>
+	<Script file="camelot\LibPT-Muffin.Gear.lua"/>
+	<Script file="camelot\LibPT-Muffin.Misc.lua"/>
+	<Script file="camelot\LibPT-Muffin.Mounts.lua"/>
+	<Script file="camelot\LibPT-Muffin.Poison.lua"/>
+	<Script file="camelot\LibPT-Muffin.Potions.lua"/>
+	<Script file="camelot\LibPT-Muffin.Skill.Fishing.lua"/>
+	<Script file="camelot\LibPT-Muffin.Stones.lua"/>
+
+</Ui>

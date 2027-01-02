@@ -15,17 +15,18 @@ local function AddTrackingSettings(page, module)
     local function Merged() return Enabled() and not Profile().detached end
     local function Detached() return Enabled() and Profile().detached end
     local function CustomStyle() return Detached() and not Profile().useAspectStyle end
-    local function Add(row, kind, key, options)
+    local layout = ns.UI.SettingsBuilder.Layout
+    local function TrackingOptions(key, options)
         options.getValue = function() return Profile()[key] end
         options.getEnabled = Editable
         options.onChange = function(control, value)
             if not Tracking.SetSetting(module, key, value) then control:SetValue(Profile()[key], true) end
         end
-        row[kind](row, "tracking_" .. key, options)
+        return "tracking_" .. key, options
     end
     local switches = section:ToggleRow()
-    Add(switches, "Checkbox", "enabled", {text = "显示追踪"})
-    Add(switches, "Checkbox", "detached", {text = "独立追踪条", getVisible = Enabled})
+    switches:Checkbox(TrackingOptions("enabled", {text = "显示追踪"}))
+    switches:Checkbox(TrackingOptions("detached", {text = "独立追踪条", getVisible = Enabled}))
 
     local catalog
     local function GetCatalog()
@@ -77,13 +78,13 @@ local function AddTrackingSettings(page, module)
     }
     section:ActionRow():Popover("manageTracking", {
         button = {text = "管理追踪", getEnabled = Editable, getVisible = Enabled},
-        columns = 3, columnWidths = {0, 52, 52}, width = 440, rowHeight = 30, rowGap = 4,
+        preset = "orderedChoices", columns = 3, columnWidths = {0, layout.orderActionWidth, layout.orderActionWidth},
         title = "管理追踪",
         getTitle = function() return ("管理追踪（已勾选 %d/8）"):format(Counts()) end,
         beforeRefresh = function() catalog = nil end,
         rows = rows,
     })
-    section:Row({rowHeight = 24, gapBefore = 2}):Label("trackingCount", {
+    section:Row({rowHeight = layout.captionHeight, gapBefore = 2}):Label("trackingCount", {
         textToken = "color.text.muted", getVisible = Enabled,
         labelFill = true, justifyH = "LEFT", noBackdrop = true, noBorder = true,
         getText = function()
@@ -98,37 +99,37 @@ local function AddTrackingSettings(page, module)
     end})
 
     local merge = section:FieldRow()
-    Add(merge, "Dropdown", "slot", {text = "追踪格位置", getVisible = Merged,
-        options = {LAST = "最后一格", FIRST = "第一格"}, order = {"LAST", "FIRST"}})
-    Add(merge, "Dropdown", "menuDirection", {text = "展开方向", getVisible = Merged,
+    merge:Dropdown(TrackingOptions("slot", {text = "追踪格位置", getVisible = Merged,
+        options = {LAST = "最后一格", FIRST = "第一格"}, order = {"LAST", "FIRST"}}))
+    merge:Dropdown(TrackingOptions("menuDirection", {text = "展开方向", getVisible = Merged,
         options = {AUTO = "自动", UP = "向上", DOWN = "向下", LEFT = "向左", RIGHT = "向右"},
-        order = {"AUTO", "UP", "DOWN", "LEFT", "RIGHT"}})
-    Add(section:Row(), "Slider", "menuPerLine", {text = "弹出每列图标", min = 1, max = 9, step = 1, getVisible = Merged,
+        order = {"AUTO", "UP", "DOWN", "LEFT", "RIGHT"}}))
+    section:Row():Slider(TrackingOptions("menuPerLine", {text = "弹出每列图标", min = 1, max = 9, step = 1, getVisible = Merged,
         getText = function()
             local direction = Tracking.GetMenuDirection(module.db.profile)
             return (direction == "UP" or direction == "DOWN") and "弹出每列图标" or "弹出每行图标"
-        end})
+        end}))
 
     local growth = section:FieldRow()
-    Add(growth, "Dropdown", "direction", {text = "生长方向", getVisible = Detached,
-        options = DIRECTIONS, order = DIRECTION_ORDER})
-    Add(section:Row(), "Slider", "perLine", {text = "每行图标", min = 1, max = 9, step = 1, getVisible = Detached,
+    growth:Dropdown(TrackingOptions("direction", {text = "生长方向", getVisible = Detached,
+        options = DIRECTIONS, order = DIRECTION_ORDER}))
+    section:Row():Slider(TrackingOptions("perLine", {text = "每行图标", min = 1, max = 9, step = 1, getVisible = Detached,
         getText = function()
             local direction = Profile().direction
             return (direction == "UP" or direction == "DOWN") and "每列图标" or "每行图标"
-        end})
+        end}))
     local style = section:FieldRow()
-    Add(style, "Dropdown", "alignment", {text = "对齐方式", getVisible = Detached,
-        options = ALIGNMENTS, order = ALIGNMENT_ORDER})
-    Add(style, "Dropdown", "useAspectStyle", {text = "图标样式", getVisible = Detached,
-        options = {[true] = "沿用守护", [false] = "自定义"}, order = {true, false}})
-    local dimensions = section:Row({minimumColumnWidth = 360})
-    Add(dimensions, "Slider", "iconWidth", {text = "追踪图标宽度", min = 16, max = 80, step = 1,
-        getVisible = CustomStyle})
-    Add(dimensions, "Slider", "iconHeight", {text = "追踪图标高度", min = 16, max = 80, step = 1,
-        getVisible = CustomStyle})
-    Add(dimensions, "Slider", "spacing", {text = "追踪图标间距", min = 0, max = 20, step = 1,
-        getVisible = CustomStyle})
+    style:Dropdown(TrackingOptions("alignment", {text = "对齐方式", getVisible = Detached,
+        options = ALIGNMENTS, order = ALIGNMENT_ORDER}))
+    style:Dropdown(TrackingOptions("useAspectStyle", {text = "图标样式", getVisible = Detached,
+        options = {[true] = "沿用守护", [false] = "自定义"}, order = {true, false}}))
+    local dimensions = section:Row({minimumColumnWidth = layout.wideSliderMinimum})
+    dimensions:Slider(TrackingOptions("iconWidth", {text = "追踪图标宽度", min = 16, max = 80, step = 1,
+        getVisible = CustomStyle}))
+    dimensions:Slider(TrackingOptions("iconHeight", {text = "追踪图标高度", min = 16, max = 80, step = 1,
+        getVisible = CustomStyle}))
+    dimensions:Slider(TrackingOptions("spacing", {text = "追踪图标间距", min = 0, max = 20, step = 1,
+        getVisible = CustomStyle}))
 end
 
 local function BuildPage(context, module)

@@ -287,9 +287,61 @@ local function BuildProviderBagSort(row, page, module, label)
     end
 end
 
-local function BuildPluginsEllesmere(page, module)
-    local profile = module:GetProfile()
-    local ellesmere = page:Section("EllesmereUI")
+local function BuildPartyPets(page, module, row)
+    local petText, petWidth = ns.EllesmerePartyPetText, ns.EllesmerePartyPetWidth
+    if not petText and not petWidth then return end
+    local rows = {}
+    local function PetTextEnabled()
+        return module:GetProfile().ellesmerePartyPetText ~= false
+    end
+    if petText then
+        row:Checkbox("ellesmerePartyPetText", {
+            text = "队伍宠物文字",
+            tooltip = "居中显示小队和团队宠物姓名，隐藏血量数字，保留血条。关闭后跟随 Elles。",
+            getValue = PetTextEnabled,
+            onChange = function(_, value)
+                module:GetProfile().ellesmerePartyPetText = value == true
+                petText:Sync(module)
+                page:Refresh("party-pet-text")
+            end,
+        })
+        local function AddOffset(key, label, tooltip)
+            rows[#rows + 1] = {
+                kind = "slider", key = key, text = label, min = petText.minOffset, max = petText.maxOffset, step = 1,
+                tooltip = tooltip,
+                getValue = function() return petText:GetOffset(module, key) end,
+                getEnabled = function() return module.runtimeActive and PetTextEnabled() end,
+                onChange = function(_, value)
+                    module:GetProfile()[key] = value
+                    petText:Sync(module)
+                end,
+            }
+        end
+        AddOffset("ellesmerePartyPetNameX", "宠物姓名 X", "向右为正，0 为水平居中。")
+        AddOffset("ellesmerePartyPetNameY", "宠物姓名 Y", "向上为正，0 为垂直居中。")
+    end
+
+    if petWidth then
+        rows[#rows + 1] = {
+            kind = "slider", key = "ellesmerePartyPetWidth", text = "宠物额外宽度",
+            min = petWidth.minOffset, max = petWidth.maxOffset, step = 1,
+            tooltip = "调整小队宠物框宽度：负数缩窄，0 与队员框同宽。",
+            getValue = function() return petWidth:GetValue() end,
+            getEnabled = function() return module.runtimeActive and petWidth:IsAvailable() end,
+            onChange = function(control, value)
+                if not module.runtimeActive or not petWidth:SetValue(value) then
+                    control:SetValue(petWidth:GetValue(), true)
+                end
+            end,
+        }
+    end
+    row:Popover("ellesmerePetDetails", {
+        title = "队伍宠物", attachTo = petText and "ellesmerePartyPetText" or nil,
+        button = not petText and { text = "队伍宠物" } or nil, rows = rows,
+    })
+end
+
+local function BuildStatFont(module, section, actions)
     local fonts = ns.EllesmereStatFonts
     if fonts then
         local options, order = { follow = "跟随 Elles" }, { "follow" }
@@ -298,7 +350,7 @@ local function BuildPluginsEllesmere(page, module)
             options[key] = key
             order[#order + 1] = key
         end
-        ellesmere:FieldRow():Dropdown("ellesmereStatFont", {
+        local control = {
             text = "角色属性字号", options = options, order = order,
             tooltip = "人物和宠物共用正文字号，分组标题大一号。选择「跟随 Elles」恢复原字号。",
             getValue = function() return fonts:GetChoice(module) end,
@@ -311,10 +363,20 @@ local function BuildPluginsEllesmere(page, module)
                 module:GetProfile().ellesmereStatFont = value
                 fonts:Sync(module)
             end,
-        })
+        }
+        if actions then
+            control.kind, control.key = "dropdown", "ellesmereStatFont"
+            actions:Popover("ellesmereFontDetails", {
+                title = "角色属性", button = { text = "角色属性字号" }, rows = { control },
+            })
+        else
+            section:FieldRow():Dropdown("ellesmereStatFont", control)
+        end
     end
+end
 
-    local ellesmereOptions = ellesmere:QuadRow()
+local function BuildEllesmereOptions(ellesmereOptions, module)
+    local profile = module:GetProfile()
     ellesmereOptions:Checkbox("ellesmereMinimapVolume", {
         text = "小地图音量",
         tooltip = "EllesmereUI 小地图已加载时，按住 Ctrl + 鼠标滚轮以 10% 为一档调节系统主音量；普通滚轮仍缩放小地图。",
@@ -334,53 +396,6 @@ local function BuildPluginsEllesmere(page, module)
             end,
             getEnabled = function() return module.runtimeActive and keyring:IsAvailable() and not module.adapter:IsInCombat() end,
             onChange = function(_, value) keyring:Set(module, value) end,
-        })
-    end
-
-    local petText = ns.EllesmerePartyPetText
-    if petText then
-        local function PetTextEnabled()
-            return module:GetProfile().ellesmerePartyPetText ~= false
-        end
-
-        ellesmereOptions:Checkbox("ellesmerePartyPetText", {
-            text = "队伍宠物文字",
-            tooltip = "居中显示小队和团队宠物姓名，隐藏血量数字，保留血条。关闭后跟随 Elles。",
-            getValue = PetTextEnabled,
-            onChange = function(_, value)
-                module:GetProfile().ellesmerePartyPetText = value == true
-                petText:Sync(module)
-                page:Refresh("party-pet-text")
-            end,
-        })
-        local function AddOffset(key, label, tooltip)
-            ellesmere:Row():Slider(key, {
-                text = label, min = petText.minOffset, max = petText.maxOffset, step = 1,
-                tooltip = tooltip,
-                getValue = function() return petText:GetOffset(module, key) end,
-                getEnabled = function() return module.runtimeActive and PetTextEnabled() end,
-                onChange = function(_, value)
-                    module:GetProfile()[key] = value
-                    petText:Sync(module)
-                end,
-            })
-        end
-        AddOffset("ellesmerePartyPetNameX", "宠物姓名 X", "向右为正，0 为水平居中。")
-        AddOffset("ellesmerePartyPetNameY", "宠物姓名 Y", "向上为正，0 为垂直居中。")
-    end
-
-    local petWidth = ns.EllesmerePartyPetWidth
-    if petWidth then
-        ellesmere:Row():Slider("ellesmerePartyPetWidth", {
-            text = "宠物额外宽度", min = petWidth.minOffset, max = petWidth.maxOffset, step = 1,
-            tooltip = "调整小队宠物框宽度：负数缩窄，0 与队员框同宽。",
-            getValue = function() return petWidth:GetValue() end,
-            getEnabled = function() return module.runtimeActive and petWidth:IsAvailable() end,
-            onChange = function(control, value)
-                if not module.runtimeActive or not petWidth:SetValue(value) then
-                    control:SetValue(petWidth:GetValue(), true)
-                end
-            end,
         })
     end
 
@@ -405,15 +420,52 @@ local function BuildPluginsEllesmere(page, module)
             onChange = function(_, value) runes:SetFeatureEnabled(value) end,
         })
     end
+end
 
+local function BuildPanelCleanup(page, actions)
     if ns.EUIPanelCleanup then
-        ellesmere:Row():Button("euiPanelCleanup", {
+        actions:Button("euiPanelCleanup", {
             text = "面板位置清理", matchToggleColumn = true,
             tooltip = "选择要保留的面板，再点击「一键清理」清除其他面板的位置和缩放。",
             onAction = function() ns.EUIPanelCleanup:ShowSettings(page) end,
         })
     end
+end
 
+local function BuildEllesmereTab(page, module, tab)
+    local row = tab:Section("功能增强"):QuadRow()
+    if ns.EllesmereDualSpec then
+        row:Checkbox("ellesmereDualSpec", {
+            text = "双天赋信息条",
+            tooltip = "显示天赋图标和名称，悬停查看三系点数。学会双天赋后左键切换主副天赋，右键打开天赋面板，中键打开法术书。未加点时显示职业图标和当前天赋组。",
+            getValue = function() return module:GetProfile().ellesmereDualSpec ~= false end,
+            getEnabled = function() return not module.adapter:IsInCombat() end,
+            onChange = function(_, value) SetRootBoolean(module, "ellesmereDualSpec", value) end,
+        })
+        row:Popover("ellesmereSpecDetails", {
+            attachTo = "ellesmereDualSpec", title = "双天赋信息条",
+            rows = { {
+                kind = "slider", key = "ellesmereDualSpecIconScale",
+                text = "双天赋图标缩放", min = 50, max = 100, step = 5,
+                tooltip = "天赋和职业图标会跟随 Elles 的文字缩放。这里可单独微调图标大小，文字位置不变。",
+                getValue = function() return ns.EllesmereDualSpec:GetScale(module) end,
+                getEnabled = function() return module.runtimeActive and module:GetProfile().ellesmereDualSpec ~= false and not module.adapter:IsInCombat() end,
+                onChange = function(_, value)
+                    if module.adapter:IsInCombat() then return end
+                    module:GetProfile().ellesmereDualSpecIconScale = value
+                    ns.EllesmereDualSpec:RefreshAppearance()
+                end,
+            } },
+        })
+    end
+    BuildPartyPets(page, module, row)
+    BuildEllesmereOptions(row, module)
+    if ns.EllesmereTargetType then ns.EllesmereTargetType:Settings(tab, module) end
+    if ns.EllesmereStatFonts or ns.EUIPanelCleanup then
+        local actions = tab:Section("其他设置"):ActionRow()
+        BuildStatFont(module, nil, actions)
+        BuildPanelCleanup(page, actions)
+    end
 end
 
 local function BuildPluginsRetail(page, module)
@@ -450,8 +502,10 @@ local function BuildPluginsRetail(page, module)
         })
     end
 
-    BuildPluginsEllesmere(page, module)
-
+    local ellesmere = page:Section("EllesmereUI")
+    BuildStatFont(module, ellesmere)
+    BuildEllesmereOptions(ellesmere:QuadRow(), module)
+    if ns.EUIPanelCleanup then BuildPanelCleanup(page, ellesmere:Row()) end
 end
 
 local function BuildCelestial(page, module, tab, actions, visible)
@@ -558,8 +612,44 @@ local function BuildBags(page, module)
     BuildProviderBagSort(row, page, module, "Elles反向整理")
 end
 
+local function BuildBlizzardActions(page, module, terrain)
+    local actions = page:FooterActions({ columns = 2 })
+    local function editable() return not ns.TerrainIndicatorAdapter:InCombat() end
+    actions:Button("blizzardResetPosition", { action = "resetPosition",
+        text = "重置位置", tooltip = "将区域类型移回小地图底部。", getEnabled = editable,
+        onAction = function() return terrain:ResetPosition() end,
+    })
+    actions:Button("blizzardResetDefaults", { action = "restoreDefaults",
+        text = "恢复默认", tooltip = "恢复本页的 RS 设置和区域类型位置。", getEnabled = editable,
+        onAction = function()
+            if not editable() then return false end
+            page:ClosePopovers()
+            page:ShowTextDialog({
+                title = "恢复暴雪界面增强默认设置", confirmLabel = "恢复默认", mode = "view",
+                description = "恢复本页的 RS 设置？",
+                value = "包括区域类型的样式、大小和位置，以及当前角色的平砍计时。保留原生和 Elles 背包整理设置。",
+                onConfirm = function()
+                    if not editable() then return false, "战斗结束后再恢复默认设置。" end
+                    if not terrain:ResetDefaults() then return false, "区域类型恢复失败，请重试。" end
+                    if ns.SwingTimerPolicy then
+                        ns.SwingTimerPolicy:SetMode("auto")
+                        ns.SwingTimerPolicy:SetManaged(true)
+                    end
+                    local ok, reason = module:ResetBlizzardDefaults()
+                    page:Refresh("reset-blizzard-defaults")
+                    return ok, reason
+                end,
+            })
+        end,
+    })
+end
+
 local function BuildBlizzard(page, module, features)
     AddModuleStatus(page, module)
+    if ns.TerrainIndicator then
+        ns.TerrainIndicator:BuildSettings(page)
+        BuildBlizzardActions(page, module, ns.TerrainIndicator)
+    end
     if features.backpack then BuildBags(page, module) end
     if features.guildInviteMenu then
         page:Section("玩家右键菜单"):QuadRow():Checkbox("guildInviteMenu", {
@@ -825,8 +915,7 @@ local function BuildLFG(page, module)
     })
 end
 
-local function BuildPluginsClassic(page, module)
-    AddModuleStatus(page, module)
+local function BuildOtherPlugins(page, module)
     local mh = ns.MeetingHornIntegration
     if mh and type(mh.SupportsFloatingFrameHide) == "function" and mh:SupportsFloatingFrameHide() then
         page:Section("集结号"):QuadRow():Checkbox("meetingHornHideFloating", {
@@ -840,6 +929,21 @@ local function BuildPluginsClassic(page, module)
             end,
         })
     end
+    local blocker = module:GetUpdateBlockerDB()
+    page:Section(module.adapter.buildId == "classic-infinite" and "ElvUI" or "ElvUI 更新屏蔽"):QuadRow():Checkbox("elvuiUpdateBlocker", {
+        text = "屏蔽 ElvUI 更新提醒", value = blocker.enabled,
+        getValue = function() return module:GetUpdateBlockerDB().enabled end,
+        tooltip = "阻止 ElvUI 显示版本更新提醒。",
+        onChange = function(_, value) SetSectionBoolean(module, "elvuiUpdateBlocker", "enabled", value) end,
+    })
+    if ns.CompactBisTooltip then
+        page:Section("Forever Leveling BiS"):QuadRow():Checkbox("compactBisTooltip", {
+            text = "精简装备提示", value = module:GetProfile().compactBisTooltip,
+            getValue = function() return module:GetProfile().compactBisTooltip end,
+            tooltip = "隐藏进度条、分区底色和边框，简体中文下显示专精简称。保留原有排名和百分比。",
+            onChange = function(_, value) SetRootBoolean(module, "compactBisTooltip", value) end,
+        })
+    end
     if ns.EnableMailLoggerWhisper then
         page:Section("MailLogger"):QuadRow():Checkbox("mailLoggerLoginWhisper", {
             text = "登录开启交易密语", value = module:GetProfile().mailLoggerLoginWhisper,
@@ -848,8 +952,6 @@ local function BuildPluginsClassic(page, module)
             onChange = function(_, value) SetRootBoolean(module, "mailLoggerLoginWhisper", value) end,
         })
     end
-    if module.adapter.features.minimapVolume then BuildPluginsEllesmere(page, module) end
-    if ns.EllesmereTargetType then ns.EllesmereTargetType:Settings(page, module) end
     if ns.QuestieUpdateBlocker then
         page:Section("Questie"):QuadRow():Checkbox("questieUpdateBlocker", {
             text = "屏蔽普通更新提醒", value = module:GetProfile().questieUpdateBlocker,
@@ -858,16 +960,25 @@ local function BuildPluginsClassic(page, module)
             onChange = function(_, value) SetRootBoolean(module, "questieUpdateBlocker", value) end,
         })
     end
-    local blocker = module:GetUpdateBlockerDB()
-    page:Section(module.adapter.buildId == "classic-infinite" and "ElvUI" or "ElvUI 更新屏蔽"):QuadRow():Checkbox("elvuiUpdateBlocker", {
-        text = "屏蔽 ElvUI 更新提醒", value = blocker.enabled,
-        getValue = function() return module:GetUpdateBlockerDB().enabled end,
-        tooltip = "阻止 ElvUI 显示版本更新提醒。",
-        onChange = function(_, value) SetSectionBoolean(module, "elvuiUpdateBlocker", "enabled", value) end,
-    })
     if not module.adapter.features.minimapVolume then
         page:Section("说明"):Description("其他第三方插件专属增强仅在正式服或无限服提供。")
     end
+end
+
+local function BuildPluginsClassic(page, module)
+    AddModuleStatus(page, module)
+    if module.adapter.buildId == "classic-infinite" then
+        local tabs = page:Tabs("pluginTabs", {
+            default = "ellesmere",
+            onChange = function(_, key)
+                page:ClosePopovers()
+                if key ~= "ellesmere" and ns.EUIPanelCleanup then ns.EUIPanelCleanup:HideSettings(page) end
+            end,
+        })
+        BuildEllesmereTab(page, module, tabs:Tab("ellesmere", { title = "EllesmereUI" }))
+        return BuildOtherPlugins(tabs:Tab("other", { title = "其他插件" }), module)
+    end
+    BuildOtherPlugins(page, module)
 end
 
 local function BuildPage(context, module, features, pageId, builder)
@@ -1047,8 +1158,9 @@ function Settings:Register(module, features)
                 "小地图音量", "角色属性字号", "面板位置清理", "更新屏蔽", "钥匙扣",
                 ns.MeetingHornIntegration and type(ns.MeetingHornIntegration.SupportsFloatingFrameHide) == "function"
                     and ns.MeetingHornIntegration:SupportsFloatingFrameHide() and "集结号 悬浮窗" or nil,
+                ns.CompactBisTooltip and "Forever Leveling BiS 精简装备提示 专精简称" or nil,
                 ns.QuestieUpdateBlocker and "Questie" or nil,
-                ns.EllesmereTargetType and "目标类型 亡灵 精英" or nil,
+                ns.EllesmereTargetType and "目标类型 亡灵 敌对" or nil,
             },
             builder = BuildPlugins,
             onHide = function(context)

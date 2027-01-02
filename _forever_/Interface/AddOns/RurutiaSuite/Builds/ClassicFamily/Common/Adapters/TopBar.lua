@@ -257,7 +257,7 @@ function Adapter:SupportsStoreVisibility()
         or self.buildId == "classic-anniversary"
 end
 function Adapter:RunTimeAction(mouseButton)
-    if self.buildId ~= "classic-titan" then return false end
+    if not (ns.Build.GetCapability and ns.Build.GetCapability("topBarTimeActions", false)) then return false end
     local callback, addon
     if mouseButton == "LeftButton" then callback, addon = "ToggleCalendar", "Blizzard_Calendar"
     elseif mouseButton == "RightButton" then callback, addon = "ToggleTimeManager", "Blizzard_TimeManager"
@@ -326,7 +326,7 @@ function Adapter:RunMenuAction(item, mouseButton)
     return false
 end
 function Adapter:GetMenuTooltip(item)
-    if item.isTime and self.buildId == "classic-titan" then
+    if item.isTime and ns.Build.GetCapability and ns.Build.GetCapability("topBarTimeActions", false) then
         return "左键：日历\n右键：闹钟（客户端支持时）"
     end
     if item.tooltip == "character" then return _G.CHARACTER_BUTTON or "角色信息" end

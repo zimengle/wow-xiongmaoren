@@ -31,8 +31,11 @@ end
 if Adapter.buildId == "classic-infinite" then
     defaults.profile.autoConfirmOwnEnchant = false
     defaults.profile.ellesmereStatFont = "14"
+    defaults.profile.ellesmereDualSpec = true
+    if ns.EllesmereDualSpec then
+        defaults.profile.ellesmereDualSpecIconScale = ns.EllesmereDualSpec.DEFAULT_ICON_SCALE
+    end
     defaults.profile.ellesmereTypeMode = "all"
-    defaults.profile.ellesmereTypeElite = true
     defaults.profile.ellesmereTypeCorner = "TOPRIGHT"
     defaults.profile.ellesmereTypeSize = 17
     defaults.profile.ellesmereTypeX = -34
@@ -42,6 +45,7 @@ if Adapter.buildId == "classic-infinite" then
     defaults.profile.ellesmerePartyPetNameY = 0
     defaults.profile.mailLoggerLoginWhisper = true
     defaults.profile.questieUpdateBlocker = true
+    defaults.profile.compactBisTooltip = true
 end
 if Adapter.family == "classic" then
     local p, features = defaults.profile, Adapter.features

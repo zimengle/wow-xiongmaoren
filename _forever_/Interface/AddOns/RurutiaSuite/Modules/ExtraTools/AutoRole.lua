@@ -86,7 +86,7 @@ end
 local function WatchRoleRequests(self)
     -- BigWigs captures UnitSetRole locally when it loads. Only attach after
     -- that capture, so a later direct call has priority over its delayed echo.
-    if not self.roleHook and Adapter.ExternalLoaded() and UnitSetRole and hooksecurefunc then
+    if not self.roleHook and Adapter.ExternalLoaded() and UnitSetRole and ns.Runtime:CanHookSecureFunction() then
         self.roleHook = self:HookSecureFunction("UnitSetRole", OnRoleRequest)
     end
 end

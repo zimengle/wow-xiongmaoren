@@ -119,10 +119,10 @@ ns._LayoutPartyFrames = function()
         if not live then
             -- Hidden set: the native path below.
         elseif ns._PartyInRaid() then
-            -- Party-in-raid runs on raid units, where Prioritize Class cannot
-            -- work (it iterates party1-4) and neither the self button nor
+            -- Party-in-raid runs on raid units, where neither the self button nor
             -- showPlayer can order or hide the player. A raid-token nameList
-            -- does both: it honors Show Self First / Self Last / Hide Self and
+            -- does both, in the raid's own Prioritize Class order when the party
+            -- has that on: it honors Show Self First / Self Last / Hide Self and
             -- still shows every teammate -- the whole team in arena, group 1
             -- only in Small Raid mode (bailing to native order until names
             -- resolve; the fallback groupFilter below keeps the group limit).
@@ -134,7 +134,12 @@ ns._LayoutPartyFrames = function()
                 if pSelfFirst == nil then pSelfFirst = s.showSelfFirst end
                 local pSelfLast = s.partySelfLast
                 if pSelfLast == nil then pSelfLast = s.showSelfLast end
-                wantNameList = ns._BuildArenaNameList(hideSelf, pSelfFirst, pSelfLast, sortByRole, roleOrder, smallRaidGroup)
+                if s.partyPrioritizeClass then
+                    wantNameList = ns._BuildRaidClassLists(true, nil, sortByRole, roleOrder, s.partyClassOrder,
+                        pSelfFirst, pSelfLast, smallRaidGroup, hideSelf)
+                end
+                wantNameList = wantNameList
+                    or ns._BuildArenaNameList(hideSelf, pSelfFirst, pSelfLast, sortByRole, roleOrder, smallRaidGroup)
             end
         elseif fsRank then
             wantNameList = ns._BuildFrameSortPartyNameList(fsRank, wantShowPlayer)
@@ -819,6 +824,22 @@ end
 -- the options file cannot reach): setting changes that flip an element's
 -- isHidden verdict re-register so an open unlock session updates live.
 ns._RFRegisterUnlock = RegisterWithUnlockMode
+
+-- Compare Profiles (EUI_Profiles_Compare.lua): the raid and party boxes' sizes
+-- by the settings of the profile in use, read only (the containers keep the
+-- active profile's). Raid: the 20-man box, without the size tiers.
+EllesmereUI._compareUnlockElements = EllesmereUI._compareUnlockElements or {}
+EllesmereUI._compareUnlockElements.EllesmereUIRaidFrames = function()
+    local s = db and db.profile
+    if not s then return {} end
+    local _, _, rw, rh = ns._RFBaseTopLeft({ point = "CENTER", relPoint = "CENTER", x = 0, y = 0 })
+    local w, h, gap = ns.RF_PartyDims(s)
+    local across = s.partyHorizontal
+    return {
+        { key = "RF_RaidFrames", w = rw, h = rh, est = true },
+        { key = "RF_PartyFrames", w = across and 5 * w + 4 * gap or w, h = across and h or 5 * h + 4 * gap, est = true },
+    }
+end
 
 I.RegisterWithUnlockMode = RegisterWithUnlockMode
 I.broken = false

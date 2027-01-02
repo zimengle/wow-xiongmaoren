@@ -69,7 +69,8 @@ function View:ApplyFont(fontString)
     local fallback = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
     local service = ns.Font
     if service and type(service.ApplyFontString) == "function" then
-        local ok = service:ApplyFontString(fontString, nil, self.data.layout.fontSize, "OUTLINE", fallback)
+        local path = service.GetDefaultFontPath and service:GetDefaultFontPath()
+        local ok = service:ApplyFontString(fontString, path, self.data.layout.fontSize, "OUTLINE", fallback)
         if ok then return true end
     end
     return Call(fontString, "SetFont", fallback, self.data.layout.fontSize, "OUTLINE") ~= false
@@ -131,20 +132,24 @@ function View:CreateEntry(index)
         Call(button, "SetHeight", layout.height)
         Call(button, "EnableMouse", true)
         local icon = Call(button, "CreateTexture", nil, "ARTWORK")
-        local nameText = Call(button, "CreateFontString", nil, "OVERLAY")
+        local nameText = self.data.showNames ~= false and Call(button, "CreateFontString", nil, "OVERLAY") or nil
         local quantityText = Call(button, "CreateFontString", nil, "OVERLAY")
-        if not (icon and nameText and quantityText) then
+        if not (icon and quantityText) or (self.data.showNames ~= false and not nameText) then
             error("CurrencyBar entry visual is unavailable", 0)
         end
         Call(icon, "SetSize", layout.iconSize, layout.iconSize)
         Call(icon, "SetPoint", "LEFT", button, "LEFT", 0, 0)
         Call(icon, "SetTexCoord", layout.iconCrop, 1 - layout.iconCrop, layout.iconCrop, 1 - layout.iconCrop)
-        Call(nameText, "SetPoint", "LEFT", icon, "RIGHT", layout.iconTextPadding, 0)
-        Call(nameText, "SetJustifyH", "LEFT")
-        Call(nameText, "SetWordWrap", false)
-        if type(nameText.SetMaxLines) == "function" then nameText:SetMaxLines(1) end
-        if not self:ApplyFont(nameText) then error("CurrencyBar name font is unavailable", 0) end
-        Call(quantityText, "SetPoint", "LEFT", nameText, "RIGHT", layout.nameQuantityPadding, 0)
+        if nameText then
+            Call(nameText, "SetPoint", "LEFT", icon, "RIGHT", layout.iconTextPadding, 0)
+            Call(nameText, "SetJustifyH", "LEFT")
+            Call(nameText, "SetWordWrap", false)
+            if type(nameText.SetMaxLines) == "function" then nameText:SetMaxLines(1) end
+            if not self:ApplyFont(nameText) then error("CurrencyBar name font is unavailable", 0) end
+            Call(quantityText, "SetPoint", "LEFT", nameText, "RIGHT", layout.nameQuantityPadding, 0)
+        else
+            Call(quantityText, "SetPoint", "LEFT", icon, "RIGHT", layout.iconTextPadding, 0)
+        end
         Call(quantityText, "SetJustifyH", "LEFT")
         Call(quantityText, "SetWordWrap", false)
         if type(quantityText.SetMaxLines) == "function" then quantityText:SetMaxLines(1) end
@@ -176,10 +181,11 @@ function View:EnsureEntry(index)
     return self:CreateEntry(index)
 end
 
-function View:ApplyTierColor(record, displayTier)
+function View:ApplyTierColor(record, displayTier, atCap)
     local color = self.data.displayTierColors[displayTier] or { 1, 1, 1, 1 }
     Call(record.nameText, "SetTextColor", color[1], color[2], color[3], color[4])
-    Call(record.quantityText, "SetTextColor", color[1], color[2], color[3], color[4])
+    local quantityColor = atCap and self.data.capColor or color
+    Call(record.quantityText, "SetTextColor", quantityColor[1], quantityColor[2], quantityColor[3], quantityColor[4])
 end
 
 function View:Layout(count)
@@ -191,8 +197,8 @@ function View:Layout(count)
         local record = self.entries[index]
         local nameWidth = tonumber(Call(record.nameText, "GetStringWidth")) or 0
         local quantityWidth = tonumber(Call(record.quantityText, "GetStringWidth")) or 0
-        local width = math.ceil(layout.iconSize + layout.iconTextPadding + nameWidth
-            + layout.nameQuantityPadding + quantityWidth)
+        local nameSpace = record.nameText and nameWidth + layout.nameQuantityPadding or 0
+        local width = math.ceil(layout.iconSize + layout.iconTextPadding + nameSpace + quantityWidth)
         Call(record.frame, "SetWidth", width)
         Call(record.frame, "ClearAllPoints")
         if previous then
@@ -237,13 +243,14 @@ function View:Render(items, profile)
                 record.label = nil
                 record.iconFileID = nil
                 record.displayTier = nil
+                record.atCap = nil
                 layoutDirty = true
             end
             if record.iconFileID ~= item.iconFileID then
                 Call(record.icon, "SetTexture", item.iconFileID)
                 record.iconFileID = item.iconFileID
             end
-            if record.label ~= item.label then
+            if record.nameText and record.label ~= item.label then
                 Call(record.nameText, "SetText", item.label)
                 record.label = item.label
                 layoutDirty = true
@@ -254,9 +261,10 @@ function View:Render(items, profile)
                 self.quantityWrites = self.quantityWrites + 1
                 layoutDirty = true
             end
-            if record.displayTier ~= item.displayTier then
-                self:ApplyTierColor(record, item.displayTier)
+            if record.displayTier ~= item.displayTier or record.atCap ~= item.atCap then
+                self:ApplyTierColor(record, item.displayTier, item.atCap)
                 record.displayTier = item.displayTier
+                record.atCap = item.atCap
             end
             Call(record.frame, "Show")
         end

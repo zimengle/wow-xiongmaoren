@@ -6,6 +6,7 @@ ns.ClassicBuildCommon.Register({
     minInterface = 38000,
     maxInterface = 39999,
     capabilities = {
+        topBarTimeActions = true,
         expansion = "titan",
         consumableData = "titan",
         autoMark = true,

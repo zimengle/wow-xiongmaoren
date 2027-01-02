@@ -27,7 +27,7 @@ function ns.CDM_RotationKeybindText() return keybind end   -- read only: Click t
 local CB_SPELL = "AssistedCombatManager.OnAssistedHighlightSpellChange"
 local CB_ROTATION = "AssistedCombatManager.RotationSpellsUpdated"
 local CB_STATE = "AssistedCombatManager.OnSetUseAssistedHighlight"
-local edgeEvents = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }
+local edgeEvents = { "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_DEAD" }
 local watchEvents = {
     "UPDATE_SHAPESHIFT_FORM", "UPDATE_OVERRIDE_ACTIONBAR", "UPDATE_VEHICLE_ACTIONBAR",
     "PET_BATTLE_OPENING_START", "PET_BATTLE_CLOSE",
@@ -170,7 +170,8 @@ local function OnEvent(self, event)
     -- reads false inside the PLAYER_REGEN_DISABLED dispatch.
     if event == "PLAYER_REGEN_DISABLED" then
         inCombat = true
-    elseif event == "PLAYER_REGEN_ENABLED" then
+    elseif event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_DEAD" then
+        -- A death in a boss fight that goes on may bring no PLAYER_REGEN_ENABLED.
         inCombat = false
     elseif event == "PLAYER_ENTERING_WORLD" then
         inCombat = (InCombatLockdown() or UnitAffectingCombat("player")) and true or false
@@ -216,6 +217,17 @@ local function RegisterMover()
         applyPos = ApplyPosition,
     }) }, "EllesmereUICooldownManager")
     EllesmereUI:RegisterUnlockModeListener(frame, OnUnlock)
+end
+
+-- Compare Profiles (EUI_Profiles_Compare.lua): the icon of the profile in use,
+-- read only. Its mover exists only while the icon is live.
+EllesmereUI._compareUnlockElements = EllesmereUI._compareUnlockElements or {}
+EllesmereUI._compareUnlockElements.RotationAssistIcon = function()
+    local cfg = Settings()
+    if not (cfg and cfg.enabled and ns.RotationAssistAvailable()) then return { { key = moverKey, off = true } } end
+    local size, at = cfg.iconSize or 48, cfg.position or DEFAULT_POS
+    return { { key = moverKey, label = "Rotation Assist Icon", w = size, h = size, own = true,
+        point = at.point or "CENTER", relPoint = at.relPoint or "CENTER", x = at.x, y = at.y } }
 end
 
 -- Live = enabled with Blizzard's Assisted Highlight on. Off it, nothing but

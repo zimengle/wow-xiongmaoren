@@ -114,6 +114,10 @@ function Build.GetFamily()
     return Build.GetActive().family
 end
 
+function Build.IsCamelot()
+    return _G.WOW_PROJECT_CAMELOT ~= nil and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_CAMELOT
+end
+
 function Build.Is(id)
     return Build.GetID() == id
 end

@@ -304,8 +304,8 @@ local C_RW_HI = { 0.87, 0.65, 0.98 }
 
 EG.FILTERS = {
     { key = "all",       text = L["全部"] },
-    { key = "ally",      text = L["联盟领地"], icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance" },
-    { key = "horde",     text = L["部落领地"], icon = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde" },
+    { key = "ally",      text = L["联盟领地"], icon = "Interface\\FriendsFrame\\PlusManz-Alliance" },
+    { key = "horde",     text = L["部落领地"], icon = "Interface\\FriendsFrame\\PlusManz-Horde" },
     { key = "contested", text = L["争夺中的领地"] },
     { key = "todo",      text = L["只看没找到"] },
 }
@@ -526,6 +526,9 @@ end
 local QUESTS = ns.ExploreBookQuests or {}
 
 function EG.CountInBags(id)
+    if ns.BagCache and type(ns.BagCache.Count) == "function" then
+        return ns.BagCache.Count(id, "bankR")
+    end
     local checked = false
     if type(_G.GetItemCount) == "function" then
         local ok, c = pcall(_G.GetItemCount, id)
@@ -583,7 +586,21 @@ function EG.ScanAuto(force)
         EG.__scanAt = nil
         EG.__scanCache = false
     else
-        if (EG.__scanCache and EG.__scanDirty ~= true) or (EG.__scanAt and (now - EG.__scanAt) < 1.0) then return end
+        if EG.__scanCache and EG.__scanDirty ~= true then return end
+        if EG.__scanAt and (now - EG.__scanAt) < 1.0 then
+            if type(C_Timer) == "table" and type(C_Timer.After) == "function" and not EG.__scanRetryPend then
+                local wait = math.max(0.05, 1.0 - (now - EG.__scanAt))
+                EG.__scanRetryPend = true
+                C_Timer.After(wait, function()
+                    EG.__scanRetryPend = false
+                    local t2 = GetTime and GetTime() or 0
+                    if EG.__scanDirty and EG.__scanAt and (t2 - EG.__scanAt) >= 0.95 then
+                        EG.ScanAuto(true)
+                    end
+                end)
+            end
+            return
+        end
     end
     EG.__scanDirty = false
     EG.__scanAt = now
@@ -693,18 +710,14 @@ function EG.MarkPoint(areaID, x, y)
         return
     end
     if type(x) == "number" and type(y) == "number"
-       and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
+        and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
         local pt = { uiMapID = mapID, position = _G.CreateVector2D(x / 100, y / 100) }
         pcall(C_Map.SetUserWaypoint, pt)
         if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
 end
 
 function EG.ZoneName(areaID, fallback)
@@ -1287,7 +1300,7 @@ end
 function EG.OnItemData(itemID)
     if not EG.built or not itemID then return end
     if not ns.PageVisible(EG.page) then return end
-    EG._sweepFails = 0
+    if EG.needNames then EG._sweepFails = 0 end
     if EG.sgRefreshNames then pcall(EG.sgRefreshNames) end
     if not EG.needNames or EG._itemRepaint then return end
     EG._itemRepaint = true
@@ -1570,8 +1583,8 @@ end
 
 local BAG_FAC_COL = { A = { 0.45, 0.68, 0.98 }, H = { 0.95, 0.5, 0.45 } }
 local BAG_FAC_ICON = {
-    A = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Alliance",
-    H = "Interface\\AddOns\\DungeonsForever\\Media\\icon\\FACTION\\FactionIcon_Horde",
+    A = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    H = "Interface\\FriendsFrame\\PlusManz-Horde",
 }
 
 local function BagRowTint(r)
@@ -2335,18 +2348,14 @@ end
 
 function RtGo(mapID, x, y)
     if type(x) == "number" and type(y) == "number"
-       and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
+        and C_Map and C_Map.SetUserWaypoint and _G.CreateVector2D then
         local pt = { uiMapID = mapID, position = _G.CreateVector2D(x / 100, y / 100) }
         pcall(C_Map.SetUserWaypoint, pt)
         if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
             pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, false)
         end
     end
-    if C_Map and C_Map.OpenWorldMap then
-        pcall(C_Map.OpenWorldMap, mapID)
-    elseif OpenWorldMap then
-        pcall(OpenWorldMap, mapID)
-    end
+    ns.OpenWorldMapSafe(mapID)
     ns.PlaySound(1)
 end
 EG.RtGo = RtGo
@@ -5906,8 +5915,8 @@ Y()
 
         EG.rtFacBtns = {}
         local FAC_BG = {
-            h = "icon\\FACTION\\FactionIcon_Horde",
-            a = "icon\\FACTION\\FactionIcon_Alliance",
+            h = "Interface\\FriendsFrame\\PlusManz-Horde",
+            a = "Interface\\FriendsFrame\\PlusManz-Alliance",
         }
         for ki, fk in ipairs({ "h", "a" }) do
             local bt = NewButton(root, fk == "h" and L["部落"] or L["联盟"], 76, 24, 14)
@@ -5915,7 +5924,7 @@ Y()
             local icon = bt:CreateTexture(nil, "OVERLAY")
             icon:SetSize(16, 16)
             icon:SetPoint("LEFT", bt, "LEFT", 7, 0)
-            icon:SetTexture("Interface\\AddOns\\DungeonsForever\\Media\\" .. FAC_BG[fk])
+            icon:SetTexture(FAC_BG[fk])
             if ns.hui and ns.hui.RoundIcon then ns.hui.RoundIcon(icon) end
             local bfs = bt:GetFontString()
             bfs:ClearAllPoints()
@@ -6449,21 +6458,22 @@ Y()
 
     EG.built = true
     EG.building = false
-    ns.EvtPool = ns.EvtPool or {}
-    if not ns.EvtPool.exploreBag then
-        local ev = CreateFrame("Frame")
-        ns.EvtPool.exploreBag = ev
-        if ev.RegisterEvent then
-            pcall(ev.RegisterEvent, ev, "BAG_UPDATE_DELAYED")
-            pcall(ev.RegisterEvent, ev, "QUEST_LOG_UPDATE")
-            ev:SetScript("OnEvent", function(_, event)
-                if event == "BAG_UPDATE_DELAYED" then EG.__scanDirty = true end
-                C_Timer.After(0, function()
-                    if not EG.built or not ns.PageVisible(EG.page) then return end
-                    EG.ScanAuto()
-                    EG.RequestRender()
-                end)
+    if not EG.__bagBusBound then
+        EG.__bagBusBound = true
+        if ns.BagBus and type(ns.BagBus.OnChanged) == "function" then
+            ns.BagBus.OnChanged("ExploreUI.bag", function()
+                EG.__scanDirty = true
+                if not EG.built or not ns.PageVisible(EG.page) then return end
+                EG.ScanAuto()
+                EG.RequestRender()
             end)
+        end
+        if ns.EvtBus and type(ns.EvtBus.Register) == "function" then
+            ns.EvtBus.Register("QUEST_LOG_UPDATE", "ExploreUI.bagQuest", function()
+                if not EG.built or not ns.PageVisible(EG.page) then return end
+                EG.ScanAuto()
+                EG.RequestRender()
+            end, { mode = "now" })
         end
     end
     EG.Render()

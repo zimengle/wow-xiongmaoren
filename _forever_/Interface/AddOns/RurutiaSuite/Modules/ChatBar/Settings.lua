@@ -60,7 +60,7 @@ local function AddChannelGear(row, module, data, anchor, field, title)
         }
     end
     row:Popover(field, {attachTo = anchor, title = title, tooltip = title, rows = rows,
-        width = 360, columns = 2, rowHeight = 23, rowGap = 2, sidePadding = 8, topPadding = 6,
+        preset = "compactChoices", columns = 2,
         beforeRefresh = function() choices = module.adapter:GetInputChannels(module, tab) end})
 
 end

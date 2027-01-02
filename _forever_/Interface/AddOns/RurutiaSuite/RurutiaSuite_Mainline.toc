@@ -4,7 +4,7 @@
 ## Notes: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Notes-zhCN: RurutiaSuite 露露的工具箱。一站式轻量工具箱，适配多种主流界面，提供很多便捷功能和额外增强。
 ## Author: Rurutia
-## Version: 5.3.0
+## Version: 5.3.3
 ## X-ModUs-UID: 88
 ## X-License: All Rights Reserved
 ## SavedVariables: RurutiaSuiteDB
@@ -163,6 +163,7 @@ Builds\ClassicFamily\Common\Integrations\LeatrixPlus\ExtraTools.lua
 Builds\ClassicFamily\Common\Integrations\Pig\ExtraTools.lua
 Builds\ClassicFamily\Infinite\Integrations\AlreadyKnown\ExtraTools.lua
 Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\StatFonts.lua
+Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\DualSpec.lua
 Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\PartyPetText.lua
 Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\TargetType.lua
 Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\PartyPetWidth.lua
@@ -170,6 +171,7 @@ Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\TrainAll.lua
 Builds\ClassicFamily\Infinite\Integrations\EllesmereUI\QuestControls.lua
 Builds\ClassicFamily\Infinite\Integrations\MailLogger\TradeWhisper.lua
 Builds\ClassicFamily\Infinite\Integrations\Questie\UpdateBlocker.lua
+Builds\ClassicFamily\Infinite\Integrations\ForeverLevelingBiS\Tooltip.lua
 Modules\ExtraTools\View.lua
 Modules\ExtraTools\Core.lua
 Modules\ExtraTools\Features.lua
@@ -192,8 +194,8 @@ Builds\Retail\Adapters\MacroUI.lua
 Modules\MacroUI\Settings.lua
 Modules\MacroUI\Core.lua
 Modules\CurrencyBar\Data.lua
-Builds\Retail\Adapters\WorldMap.lua
-Builds\Retail\Adapters\CurrencyBar.lua
+Builds\Common\Adapters\WorldMap.lua
+Builds\Common\Adapters\CurrencyBar.lua
 Modules\CurrencyBar\View.lua
 Modules\CurrencyBar\Settings.lua
 Modules\CurrencyBar\Core.lua
@@ -205,6 +207,7 @@ Modules\CursedTide\Core.lua
 Modules\TopBar\Data.lua
 Builds\Retail\Adapters\TopBar.lua
 Builds\ClassicFamily\Common\Adapters\TopBar.lua
+Builds\Common\Adapters\TopBarTime.lua
 Modules\TopBar\Providers.lua
 Builds\Retail\Integrations\NDui\TopBar.lua
 Builds\Retail\Integrations\ElvUI\TopBar.lua
@@ -212,6 +215,7 @@ Builds\ClassicFamily\Common\Integrations\NDui\TopBar.lua
 Modules\TopBar\MicroMenu.lua
 Modules\TopBar\Movement.lua
 Modules\TopBar\FastFocusHub.lua
+Builds\ClassicFamily\Infinite\Integrations\Lychee\TopBar.lua
 Modules\TopBar\View.lua
 Modules\TopBar\Settings.lua
 Modules\TopBar\Core.lua
@@ -284,6 +288,8 @@ Modules\HunterAspects\Settings.lua
 Modules\HunterAspects\Tracking.lua
 Modules\HunterAspects\Core.lua
 Builds\Retail\Adapters\FastFocus\Core.lua
+Builds\Retail\Adapters\FastFocus\CastSound.lua
+Builds\ClassicFamily\Infinite\Adapters\FastFocusCastSound.lua
 Builds\Retail\Adapters\FastFocus\Blizzard.lua
 Builds\Retail\Adapters\FastFocus\NephUI.lua
 Builds\Retail\Adapters\FastFocus\UUF.lua
@@ -295,6 +301,7 @@ Builds\Retail\Integrations\EllesmereUI\FastFocus.lua
 Modules\FastFocus\Data.lua
 Modules\FastFocus\Macro.lua
 Modules\FastFocus\Reminder.lua
+Modules\FastFocus\CastSound.lua
 Modules\FastFocus\Core.lua
 Modules\FastFocus\Settings.lua
 Builds\Retail\Integrations\EllesmereUI\Compat.lua
@@ -318,6 +325,9 @@ Modules\MapEnhancement\Settings.lua
 Modules\MapEnhancement\Reveal.lua
 Modules\MapEnhancement\ZoneLevels.lua
 Modules\MapEnhancement\Core.lua
+Builds\ClassicFamily\Infinite\Data\TerrainAreas.lua
+Builds\ClassicFamily\Infinite\Adapters\TerrainIndicator.lua
+Modules\TerrainIndicator\Core.lua
 Builds\ClassicFamily\Infinite\Adapters\SwingTimerPolicy.lua
 Modules\SwingTimerPolicy\Section.lua
 Modules\SwingTimerPolicy\Core.lua

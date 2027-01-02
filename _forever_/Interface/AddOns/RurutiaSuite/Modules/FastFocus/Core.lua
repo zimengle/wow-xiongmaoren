@@ -9,6 +9,7 @@ local Adapter = ns.FastFocusAdapter
 local Data = ns.FastFocusData
 local Macro = ns.FastFocusMacro
 local Reminder = ns.FastFocusReminder
+local CastSound = ns.FastFocusCastSound
 if type(Adapter) ~= "table" or type(Data) ~= "table"
     or type(Macro) ~= "table" or type(Reminder) ~= "table" then
     error("FastFocus adapter, data, macro and reminder must load before Core.lua", 2)
@@ -44,6 +45,7 @@ local function CleanupSecureButton(button)
 end
 
 local function CleanupMarkerButton(button)
+    Adapter:ClearBindings(button)
     Adapter:ConfigureMarkerButton(button, nil, false)
 end
 
@@ -88,6 +90,7 @@ function Definition:Initialize()
     self.providerRefreshHandle = nil
     self.retryHandles = {}
     self.lastApplyStats = nil
+    if CastSound then CastSound:Initialize(self) end
     Data.NormalizeProfile(self.db.profile)
     local position = self.db.profile.reminderPosition
     if tonumber(position.x) == 0 and tonumber(position.y) == 0 then position.y = 190 end
@@ -103,6 +106,10 @@ function Definition:ProfileChanged()
     Data.NormalizeProfile(self.db.profile)
     Reminder:Cancel(self, "profile-changed")
     Reminder:Refresh(self)
+    if CastSound then
+        CastSound:StopPreview(self)
+        CastSound:SyncEvents(self)
+    end
     if self.runtimeActive then self:RequestSettingsUpdate() end
 end
 
@@ -132,6 +139,7 @@ function Definition:ActivateRuntime()
     if self.runtimeActive or not (profile and profile.enabled) then return false end
     self.runtimeActive = true
     self:RegisterRuntimeEvents()
+    if CastSound then CastSound:SyncEvents(self) end
     self:ScheduleProviderPasses()
     self:RequestConflictCleanup()
     self:RequestSettingsUpdate()
@@ -152,6 +160,7 @@ function Definition:Disable()
     self:UnregisterAllEvents()
     self:CancelRefresh(REFRESH_KEY)
     Reminder:Release(self, "module-disabled")
+    if CastSound then CastSound:Release(self) end
     Adapter:RestoreFrameAttributes(self)
     self:ClearBindings()
     if self.secureButton then self:ReleaseFrame(self.secureButton) end
@@ -231,7 +240,26 @@ end
 
 function Definition:OnPlayerEnteringWorld(event, isInitialLogin, isReloadingUi)
     self:OnFrameProviderEvent(event)
+    if CastSound then
+        CastSound:ResetDedup(self)
+        CastSound:InvalidateInterruptCache(self)
+    end
     Reminder:OnPlayerEnteringWorld(self, isInitialLogin, isReloadingUi)
+end
+
+function Definition:OnFocusCastStart(event, unit, castGUID, spellID, castBarID)
+    if not CastSound then return false end
+    return CastSound:OnFocusCastStart(self, event, unit, castGUID, spellID, castBarID)
+end
+
+function Definition:OnInterruptSpellCacheEvent(event, unit)
+    if not CastSound then return false end
+    return CastSound:OnInterruptSpellCacheEvent(self, event, unit)
+end
+
+function Definition:OnInterruptCooldownEvent(event)
+    if not CastSound then return false end
+    return CastSound:OnInterruptCooldownEvent(self, event)
 end
 
 function Definition:OnChallengeModeStart()
@@ -315,8 +343,13 @@ function Definition:ApplyGlobalFocus()
     local profile = self:GetProfile()
     if not (self.runtimeActive and profile and profile.enabled) then return false end
 
+    if self.pendingBindingCleanup then
+        if not Adapter:ClearBindings(self.pendingBindingCleanup) then
+            return false, "按键清理失败，请重新加载界面。"
+        end
+        self.pendingBindingCleanup = nil
+    end
     local button = self:EnsureSecureButton()
-    Adapter:ClearBindings(button)
     local macro = self:GetResolvedMacroText()
     if not SetButtonAttribute(button, "type", "macro")
         or not SetButtonAttribute(button, "macrotext", macro) then
@@ -324,32 +357,54 @@ function Definition:ApplyGlobalFocus()
     end
 
     local binding = Data.GetBinding(profile)
-    if binding == "" then self.activeBinding = nil; return true end
-    local success = Adapter:SetBinding(
-        button,
-        binding,
-        SECURE_BUTTON_NAME,
-        CLICK_BUTTONS[select(2, Data.GetMouseBinding(profile))] or "LeftButton"
-    )
-    if success then self.activeBinding = binding end
-    return success
+    if binding == "" then return self:ClearBindings() end
+
+    -- Stage a replacement on the other owned frame. Both overrides click
+    -- the same focus button; the marker action and its attributes never change.
+    local old = self.bindingOwner
+    local owner = old or button
+    if old and binding ~= self.activeBinding then
+        owner = old == button and self:EnsureMarkerButton() or button
+        if not Adapter:ClearBindings(owner) then return false end
+    end
+    if not Adapter:SetBinding(owner, binding, SECURE_BUTTON_NAME,
+        CLICK_BUTTONS[select(2, Data.GetMouseBinding(profile))] or "LeftButton") then
+        return false
+    end
+    if old and old ~= owner and not Adapter:ClearBindings(old) then
+        if not Adapter:ClearBindings(owner) then
+            self.pendingBindingCleanup = owner
+            return false, "按键清理失败，请重新加载界面。"
+        end
+        return false
+    end
+    self.bindingOwner, self.activeBinding = owner, binding
+    return true
 end
 
 function Definition:ClearBindings()
-    self.activeBinding = nil
-    if self.secureButton == nil then return true end
-    return Adapter:ClearBindings(self.secureButton)
+    if self.pendingBindingCleanup then
+        if not Adapter:ClearBindings(self.pendingBindingCleanup) then return false end
+        self.pendingBindingCleanup = nil
+    end
+    if self.bindingOwner and not Adapter:ClearBindings(self.bindingOwner) then return false end
+    self.bindingOwner, self.activeBinding = nil, nil
+    return true
 end
 
 function Definition:UpdateSettings()
     if Adapter:IsInCombat() then return self:QueueSettingsUpdate(false) end
-    self:ClearBindings()
-    Adapter:RestoreFrameAttributes(self)
     local profile = self:GetProfile()
-    if not (self.runtimeActive and profile and profile.enabled) then return true end
+    if not (self.runtimeActive and profile and profile.enabled) then
+        Adapter:RestoreFrameAttributes(self)
+        return self:ClearBindings()
+    end
     if not self:ConfigureMarkerButton() then return false end
+    local ok, reason = self:ApplyGlobalFocus()
+    if not ok then return false, reason end
+    Adapter:RestoreFrameAttributes(self)
     self:ApplyToFrames()
-    return self:ApplyGlobalFocus()
+    return true
 end
 
 function Definition:CommitEnabledState(enabled)
@@ -387,8 +442,14 @@ function Definition:SetBinding(value)
     if Adapter:IsInCombat() then return false, "战斗中无法修改按键。" end
     local binding = Data.NormalizeBinding(value)
     if binding == nil then return false, "不支持此按键。" end
-    self.db.profile.binding = binding
-    self:RequestSettingsUpdate()
+    local profile = self.db.profile
+    local previous = profile.binding
+    profile.binding = binding
+    local ok, reason = self:RequestSettingsUpdate()
+    if not ok then
+        profile.binding = previous
+        return false, reason or "改键失败，已保留原按键。"
+    end
     return true
 end
 
@@ -425,8 +486,7 @@ function Definition:GetResolvedMacroText()
     return self.lastValidMacroText or Macro.BuildFocusOnly(self.db.profile)
 end
 
-function Definition:NotifyHubChanged()
-    Reminder:Refresh(self)
+local function RefreshFocusHub()
     local topBar = ns.TopBar
     if type(topBar) == "table" then
         if type(topBar.RequestFastFocusHubUpdate) == "function" then
@@ -435,6 +495,11 @@ function Definition:NotifyHubChanged()
             topBar:RefreshRoleMarker()
         end
     end
+end
+
+function Definition:NotifyHubChanged()
+    Reminder:Refresh(self)
+    RefreshFocusHub()
 end
 
 function Definition:HideHub(reason)
@@ -489,13 +554,24 @@ function Definition:TryCommitMacroChanges(changes, options)
         { inRaid = Adapter:IsRaidInstance() }
     )
     if not candidate then return false, reason end
-    local key, value
-    for key, value in pairs(changes) do self.db.profile[key] = Data.Copy(value) end
-    Data.NormalizeProfile(self.db.profile)
+    local profile, previous = self.db.profile, {}
+    local oldMacro, oldError = self.lastValidMacroText, self.lastMacroError
+    for key, value in pairs(changes) do
+        previous[key] = profile[key]
+        profile[key] = Data.Copy(value)
+    end
+    Data.NormalizeProfile(profile)
     self.lastValidMacroText = macro
     self.lastMacroError = nil
+    local applied, failure = self:RequestSettingsUpdate()
+    if not applied then
+        for key in pairs(changes) do profile[key] = previous[key] end
+        self.lastValidMacroText, self.lastMacroError = oldMacro, oldError
+        -- The secure macro and marker are written before the override is attempted.
+        self:RequestSettingsUpdate()
+        return false, failure or "设置未生效，已保留原设置。"
+    end
     if options and options.cancelReminder then Reminder:Cancel(self, "marker-enabled") end
-    self:RequestSettingsUpdate()
     self:NotifyHubChanged()
     return true
 end
@@ -515,9 +591,107 @@ function Definition:RestorePageSettings()
     local changes = Data.Copy(Data.defaults.profile)
     -- The navigation switch owns module enable/disable and its secure lifecycle.
     changes.enabled = nil
+    -- A nil field is absent from pairs(). Apply the default key before dropping the explicit override.
+    changes.binding = Data.GetBinding(changes)
     local ok, reason = self:TryCommitMacroChanges(changes)
-    if ok then self.db.profile.binding = nil; return true end
+    if ok then
+        self.db.profile.binding = nil
+        if CastSound then
+            CastSound:StopPreview(self)
+            CastSound:SyncEvents(self)
+        end
+        return true
+    end
     return false, reason
+end
+
+function Definition:IsCastSoundEnabled()
+    return self.db and self.db.profile and self.db.profile.castSoundEnabled == true or false
+end
+
+function Definition:SetCastSoundEnabled(value)
+    self.db.profile.castSoundEnabled = value == true
+    if CastSound then CastSound:SyncEvents(self) end
+    RefreshFocusHub()
+    return true
+end
+
+function Definition:IsCastSoundHostileOnly()
+    return self.db and self.db.profile and self.db.profile.castSoundHostileOnly ~= false or false
+end
+
+function Definition:SetCastSoundHostileOnly(value)
+    self.db.profile.castSoundHostileOnly = value == true
+    return true
+end
+
+function Definition:IsCastSoundMuteOnInterruptCD()
+    return self.db and self.db.profile and self.db.profile.castSoundMuteOnInterruptCD ~= false or false
+end
+
+function Definition:SetCastSoundMuteOnInterruptCD(value)
+    self.db.profile.castSoundMuteOnInterruptCD = value == true
+    if CastSound then CastSound:SyncEvents(self) end
+    RefreshFocusHub()
+    return true
+end
+
+function Definition:SetCastSoundFilter(key, value)
+    if key == "castSoundScope" or key == "castSoundTypes" or key == "castSoundClasses" or key == "castSoundRoles" then
+        if type(value) ~= "table" then return false end
+        self.db.profile[key] = Data.NormalizeCastSoundSelection(key, value)
+    else
+        return false
+    end
+    return true
+end
+
+function Definition:GetCastSoundClassCatalog()
+    local options, order = {}, {}
+    for _, class in ipairs(Data.castSoundClassOrder) do
+        if self.adapter:SupportsCastSoundClass(class) then
+            options[class] = Data.castSoundClassOptions[class]
+            order[#order + 1] = class
+        end
+    end
+    return options, order
+end
+
+function Definition:GetCastSound()
+    local value = self.db and self.db.profile and self.db.profile.castSound
+    if type(value) ~= "string" or value == "" then
+        return Data.DEFAULT_CAST_SOUND
+    end
+    return value
+end
+
+function Definition:SetCastSound(value)
+    if type(value) ~= "string" or value == "" then
+        return false, "invalid-sound"
+    end
+    self.db.profile.castSound = value
+    if CastSound then CastSound:StopPreview(self) end
+    return true
+end
+
+function Definition:GetCastSoundCatalog()
+    if CastSound then
+        return CastSound:BuildSoundCatalog(self)
+    end
+    return {}, {}
+end
+
+function Definition:CanPreviewCastSound(value)
+    return type(value) == "string" and value ~= ""
+end
+
+function Definition:PlayCastSoundPreview(selection)
+    if not CastSound then return false end
+    return CastSound:PlayPreview(self, selection)
+end
+
+function Definition:StopCastSoundPreview()
+    if CastSound then CastSound:StopPreview(self) end
 end
 
 function Definition:IsMarkerEnabled() return self.db.profile.markEnabled == true end

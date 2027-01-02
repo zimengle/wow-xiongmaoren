@@ -86,6 +86,17 @@ Register("BlizzardEnhancements", {
     "OnImportDialogShown", "ApplyEditModeState",
     "ApplyLootSparkles", "RestoreLootSparkles", "OnLootSparkleCVar",
 }, {
+    ResetBlizzardDefaults = function(self)
+        if Combat() then return false, "combat" end
+        -- Only the Forever page exposes this action. Leave CVar restore data,
+        -- migration flags and other ExtraTools pages intact.
+        local db = self:GetBlizzardUIDB()
+        db.guildInviteMenu, db.lootSparkles, db.unlockWindowDrag = true, true, true
+        db.merchantExpansion, db.merchantSearch, db.knownRecipeTint = true, true, true
+        db.hideBackpackButton, db.hideGryphons, db.hideMinimapEventButton = true, true, true
+        if ns.ExtraToolsPTRFeedback and ns.ExtraToolsPTRFeedback.IsAvailable() then db.hidePTRFeedback = true end
+        return self:Reconfigure()
+    end,
     Apply = function(self, event, addonName)
         if not self.runtimeActive then return false end
         self:ApplyBlizzardMicroMenuVisibility()
@@ -246,9 +257,16 @@ Register("PluginEnhancements", {
             if self._meetingStonePending then self:ApplyMeetingStoneChoice() end
         else self:ApplyExternalUpdateBlockers() end
         if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Sync(self) end
+        if ns.CompactBisTooltip and (event ~= "ADDON_LOADED" or addonName == ns.CompactBisTooltip.addonName) then
+            ns.CompactBisTooltip:Sync(self)
+        end
         if Adapter.features.minimapVolume then self:ApplyMinimapVolumeState() end
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
         if ns.EllesmereStatFonts then ns.EllesmereStatFonts:Sync(self) end
+        if ns.EllesmereDualSpec and (event ~= "ADDON_LOADED" or addonName == "EllesmereUIDataBars") then
+            if event == "PLAYER_ENTERING_WORLD" then ns.EllesmereDualSpec:Invalidate() end
+            ns.EllesmereDualSpec:Sync(self)
+        end
         if ns.EllesmerePartyPetText then ns.EllesmerePartyPetText:Sync(self) end
         if ns.EllesmereTargetType and (event ~= "ADDON_LOADED" or addonName == "EllesmereUIUnitFrames") then
             ns.EllesmereTargetType:Sync(self)
@@ -257,6 +275,7 @@ Register("PluginEnhancements", {
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Apply(self) end
     end,
     PLAYER_LOGOUT = function(self)
+        if ns.CompactBisTooltip then ns.CompactBisTooltip:Restore() end
         if ns.EllesmereTimerIntegration then ns.EllesmereTimerIntegration:Detach(self, false) end
     end,
     PLAYER_REGEN_ENABLED = function(self)
@@ -267,6 +286,7 @@ Register("PluginEnhancements", {
             end
         end
         if ns.EllesmereTargetType then ns.EllesmereTargetType:Sync(self) end
+        if ns.EllesmereDualSpec then ns.EllesmereDualSpec:Sync(self) end
         if ns.QuestieUpdateBlocker then ns.QuestieUpdateBlocker:Sync(self) end
         if ns.EllesmereKeyringOption then ns.EllesmereKeyringOption:Sync(self) end
         return self:ApplyMeetingStoneChoice()
@@ -298,16 +318,19 @@ Register("PluginEnhancements", {
         if ns.EllesmereTrainAll then
             self:RegisterEvent("TRAINER_SHOW", function(owner) ns.EllesmereTrainAll:Sync(owner) end)
         end
-        if ns.EllesmereTimerIntegration and p.ellesmereTimerCompact ~= false then self:RegisterEvent("PLAYER_LOGOUT", self.PLAYER_LOGOUT) end
+        local compactBis = ns.CompactBisTooltip and p.compactBisTooltip
+        if compactBis or (ns.EllesmereTimerIntegration and p.ellesmereTimerCompact ~= false) then
+            self:RegisterEvent("PLAYER_LOGOUT", self.PLAYER_LOGOUT)
+        end
         local wanted = Adapter.family == "retail" and
             (p.tinyInspectYellowSpamFix or p.detailsNumberFix or p.bwHideDungeonNames or p.ellesmereMinimapVolume or p.ellesmereTimerCompact)
             or Adapter.family ~= "retail" and self:GetUpdateBlockerDB().enabled
-            or ns.QuestieUpdateBlocker and p.questieUpdateBlocker
+            or compactBis or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker)
             or Adapter.features.minimapVolume and p.ellesmereMinimapVolume
-        if ns.EllesmereTargetType or ns.EllesmereKeyringOption or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker) then
+        if ns.EllesmereTargetType or ns.EllesmereDualSpec or ns.EllesmereKeyringOption or (ns.QuestieUpdateBlocker and p.questieUpdateBlocker) then
             self:RegisterEvent("PLAYER_REGEN_ENABLED", self.PLAYER_REGEN_ENABLED)
         end
-        self._watchAddon = wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText or ns.EllesmereTargetType
+        self._watchAddon = wanted or ns.EllesmereKeyringOption or ns.EllesmerePartyPetText or ns.EllesmereTargetType or ns.EllesmereDualSpec
         self._watchWorld = self._watchAddon or (ns.EllesmereStatFonts and p.ellesmereStatFont ~= "follow")
         if self._watchAddon then self:RegisterEvent("ADDON_LOADED", self.Apply) end
         if self._watchWorld then self:RegisterEvent("PLAYER_ENTERING_WORLD", self.Apply) end
@@ -324,12 +347,14 @@ Register("PluginEnhancements", {
         end
     end,
     Disable = function(self)
+        if ns.CompactBisTooltip then ns.CompactBisTooltip:Restore() end
         self._meetingHornResume = self._meetingHornWaiting or self._meetingHornHidePending
         self.runtimeActive, self._meetingStonePending, self._bagSortPending, self._meetingHornHidePending = false, nil, nil, nil
         self._meetingHornWaiting, self._meetingHornOwnLoad, self._meetingHornOwnWorld = nil, nil, nil
         self._watchAddon, self._watchWorld = nil, nil
         self:CancelMinimapVolumeRetry()
         if ns.EllesmereStatFonts then ns.EllesmereStatFonts:Detach(self) end
+        if ns.EllesmereDualSpec then ns.EllesmereDualSpec:Detach() end
         if ns.EllesmerePartyPetText then ns.EllesmerePartyPetText:Detach(self) end
         if ns.EllesmereTargetType then ns.EllesmereTargetType:Detach(self) end
         if ns.EllesmereTrainAll then ns.EllesmereTrainAll:Detach(self) end

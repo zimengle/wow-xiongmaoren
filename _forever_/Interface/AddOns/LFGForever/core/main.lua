@@ -1250,6 +1250,26 @@ function LFGF.ReadableNumbers(...)
 	return ...
 end
 
+--- Whether Blizzard's Gamepad UI (Beta) is on now, true or false. Read at
+--- every open of a menu or a popup, which opens as our own then
+--- (core/dropdown.lua, core/popup.lua): Blizzard's, opened from addon code,
+--- taints its gamepad manager. The rest of Gamepad UI is core/gamepadui.lua's;
+--- this is here because core/popup.lua, which loads first, asks it.
+--- .claude/rules/gamepad-ui.md
+function LFGF.GamepadUIOn()
+	return InputUtil.IsGamepadUIEnabled() == true
+end
+
+--- Whether Blizzard's D-pad navigation takes our links and marks now
+--- (SmartNavigation_*, Blizzard_GamepadSmartNavigation/Utility.lua): its
+--- setters are loaded, Gamepad UI is on, and we are out of combat, where
+--- SecureHelper refuses every write with "Interface action blocked".
+--- .claude/rules/gamepad-navigation.md
+function LFGF.CanWriteGamepadNavigation()
+	return type(SmartNavigation_AddJumpNavigationOverride) == "function" and LFGF.GamepadUIOn()
+		and not C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType.Combat)
+end
+
 -------------------------------------------------------
 ---------- Player keys
 -------------------------------------------------------

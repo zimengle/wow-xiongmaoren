@@ -329,7 +329,7 @@ function Adapter:ClearBindings(owner)
     if self:IsInCombat() then return false, "combat" end
     if type(_G.ClearOverrideBindings) ~= "function" then return false, "unavailable" end
     local ok, reason = SafeCall(_G.ClearOverrideBindings, owner)
-    return ok, reason
+    return ok and reason ~= false, reason
 end
 
 function Adapter:SetBinding(owner, binding, buttonName, clickButton)
@@ -343,7 +343,7 @@ function Adapter:SetBinding(owner, binding, buttonName, clickButton)
         buttonName,
         clickButton
     )
-    return ok, reason
+    return ok and reason ~= false, reason
 end
 
 function Adapter:ClearConflictBindings()

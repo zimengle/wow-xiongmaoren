@@ -131,8 +131,8 @@ local function BuildSrc()
     return srcIdx
 end
 
-local function getProfAPI()
-    if type(ns.EnsureProfAPI) == "function" then return ns.EnsureProfAPI() end
+local function getProfAPI(noLoad)
+    if type(ns.EnsureProfAPI) == "function" then return ns.EnsureProfAPI(noLoad) end
     return type(ns.ProfAPI) == "table" and ns.ProfAPI or nil
 end
 
@@ -613,8 +613,6 @@ local function Vols()
 end
 
 local function ClassSlug()
-    local BG = ns.BisModule
-    if BG and type(BG.cls) == "string" and BG.cls ~= "" then return BG.cls end
     if type(UnitClass) ~= "function" then return nil end
     local ok, _, file = pcall(UnitClass, "player")
     if ok and type(file) == "string" then return CLASS_FILE[file] end
@@ -638,10 +636,13 @@ local bisIdx, bisIdxVer
 
 local function BisIndex()
     local BG = ns.BisModule
-    local wantSpec = BG and BG.skey or nil
-    local wantId = BG and BG.spec or nil
-    local wantT = BG and BG.tspec or nil
-    local ver = tostring(ns.BisRank and "1" or "0") .. "|" .. tostring(wantSpec) .. "|" .. tostring(wantId) .. "|" .. tostring(wantT)
+    local myCls = ClassSlug()
+    local curKey = nil
+    if BG and type(BG.DetectSpec) == "function" then
+        local okD, k = pcall(BG.DetectSpec)
+        if okD and type(k) == "string" and k ~= "" then curKey = k end
+    end
+    local ver = tostring(ns.BisRank and "1" or "0") .. "|" .. tostring(myCls) .. "|" .. tostring(curKey)
     if bisIdx and bisIdxVer == ver then return bisIdx end
     local idx = {}
     local rank = ns.BisRank
@@ -652,12 +653,8 @@ local function BisIndex()
                 for specKey, slots in pairs(cls) do
                     if type(specKey) == "string" and type(slots) == "table" then
                         local primary = false
-                        if slug == KnownSlug(ClassSlug()) then
-                            if wantSpec ~= nil then
-                                primary = (specKey == wantSpec) or (alias and alias[wantSpec] == specKey)
-                            else
-                                primary = (wantId ~= nil and wantId == specKey) or (wantT ~= nil and wantT == specKey)
-                            end
+                        if myCls and slug == myCls and curKey then
+                            primary = (specKey == curKey) or ((alias and alias[curKey] == specKey) and true or false)
                         end
                         local seen = {}
                         for _, rows in pairs(slots) do
@@ -931,7 +928,7 @@ local function ScoreRows(id, link)
     if not (BG and BG.ScoreVsBisAll) then return nil end
     local cfg = Cfg()
     if cfg.bisScoreUsable and BG.CanEquip and not BG.CanEquip(id) then return nil end
-    local all = BG.ScoreVsBisAll(id, link)
+    local all = BG.ScoreVsBisAll(id, link, ClassSlug())
     if type(all) ~= "table" or #all == 0 then return nil end
     local onlyCur = false
     if cfg.bisScoreCurSpec then
@@ -940,7 +937,6 @@ local function ScoreRows(id, link)
             local ok, k = pcall(BG.DetectSpec)
             if ok and type(k) == "string" and k ~= "" then cur = k end
         end
-        if not cur and type(BG.tspec) == "string" and BG.tspec ~= "" then cur = BG.tspec end
         if cur then
             local only = {}
             for i = 1, #all do
@@ -1126,8 +1122,8 @@ end
 
 local C_VENDOR_REC = { 1, 0.82, 0 }
 
-local function VendorRecWanted(id)
-    local api = getProfAPI()
+local function VendorRecWanted(id, noLoad)
+    local api = getProfAPI(noLoad)
     if not api or not api.AHPriceOf or not api.NPCSellPriceOf then return false end
     local oka, ah = pcall(api.AHPriceOf, id)
     if not oka then return false end
@@ -1145,10 +1141,10 @@ local function VendorRecRows(id)
     return { { ">>" .. L["推荐直接卖商人"] .. "<<", C_VENDOR_REC[1], C_VENDOR_REC[2], C_VENDOR_REC[3] } }
 end
 
-function TL.VendorRec(id)
+function TL.VendorRec(id, noLoad)
     local cfg = Cfg()
     if not cfg.global or not cfg.vendorRec then return false end
-    return VendorRecWanted(id)
+    return VendorRecWanted(id, noLoad)
 end
 
 local function PatternRows(id, title)
@@ -1901,17 +1897,75 @@ end
 
 local EXCLUDE = {
     TFItemScanTip = true,
+    DFScanTip = true,
+    DFBisDpsTip = true,
 }
-local COMPARE_TIPS = {
-    "ShoppingTooltip1", "ShoppingTooltip2",
-    "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2",
-}
-local augStamp = {}
+local tipState = setmetatable({}, { __mode = "k" })
+local previewTip
+TL.__tipState = tipState
+
+local function HasDfTipLines(tt)
+    local ok, found = pcall(function()
+        local nm = tt.GetName and tt:GetName()
+        if type(nm) ~= "string" or nm == "" then return false end
+        if type(tt.NumLines) ~= "function" then return false end
+        local n = tt:NumLines()
+        if type(n) ~= "number" or IsSecret(n) then return false end
+        local logoLen = #LOGO
+        for i = 1, n do
+            local fs = _G[nm .. "TextLeft" .. i]
+            if fs and type(fs.GetText) == "function" then
+                local txt = fs:GetText()
+                if type(txt) == "string" and not IsSecret(txt) and txt:sub(1, logoLen) == LOGO then
+                    return true
+                end
+            end
+        end
+        return false
+    end)
+    return ok and found == true
+end
+
+local function TipUsable(tt)
+    if type(tt) ~= "table" and type(tt) ~= "userdata" then return false end
+    local ok, okAll = pcall(function()
+        if type(tt.IsForbidden) == "function" then
+            local fb = tt:IsForbidden()
+            if not IsSecret(fb) and fb == true then return false end
+        end
+        if type(tt.GetWidth) ~= "function" then return false end
+        local w = tt:GetWidth()
+        if w == nil or IsSecret(w) then return false end
+        return true
+    end)
+    return ok and okAll == true
+end
+
+local function TipIsItem(tt)
+    if type(tt.IsTooltipType) ~= "function" then return true end
+    local T = Enum and Enum.TooltipDataType
+    if not (T and T.Item ~= nil) then return true end
+    local ok, v = pcall(tt.IsTooltipType, tt, T.Item)
+    if not ok or IsSecret(v) then return false end
+    return v == true
+end
 
 local function TipItemID(tt)
-    if type(tt.GetItem) ~= "function" then return nil end
-    local ok, _, link = pcall(tt.GetItem, tt)
-    if ok and type(link) == "string" and not IsSecret(link) then return tonumber(link:match("item:(%d+)")), link end
+    if type(tt.GetItem) == "function" then
+        local ok, _, link = pcall(tt.GetItem, tt)
+        if ok and type(link) == "string" and not IsSecret(link) then
+            local id = tonumber(link:match("item:(%d+)"))
+            if id then return id, link end
+        end
+    end
+    local TU = _G.TooltipUtil
+    if TU and type(TU.GetDisplayedItem) == "function" then
+        local ok, _, link = pcall(TU.GetDisplayedItem, tt)
+        if ok and type(link) == "string" and not IsSecret(link) then
+            local id = tonumber(link:match("item:(%d+)"))
+            if id then return id, link end
+        end
+    end
     return nil
 end
 
@@ -1984,23 +2038,54 @@ TL.StackCountOf = function(tt)
     return nil
 end
 
-local function Augment(tt, data)
-    if not tt then return end
-    if tt.__dfOwn then return end
-    local DG = ns.DungeonModule
-    if DG and DG.__tipBusy then return end
-    local nm = tt.GetName and tt:GetName()
-    if nm and EXCLUDE[nm] then return end
-    local cfg = Cfg()
-    if not cfg.global then return end
-    local id, link = TipItemID(tt)
-    if type(data) == "table" and type(data.id) == "number" then id = data.id; if type(data.hyperlink) == "string" then link = data.hyperlink end end
-    if not id then return end
-    if augStamp[tt] == id then
-        return
+local function ScheduleRetry(tt, st, id, link)
+    local myGen = st.gen
+    st.tries = 1
+    local function Tick()
+        local cur = tipState[tt]
+        if not cur or cur.gen ~= myGen or cur.processing or cur.retrying then return end
+        local DG = ns.DungeonModule
+        if DG and DG.__tipBusy then return end
+        if not TipUsable(tt) then return end
+        if type(tt.IsShown) ~= "function" then return end
+        local okS, sh = pcall(tt.IsShown, tt)
+        if not okS or IsSecret(sh) or sh ~= true then return end
+        if not TipIsItem(tt) then return end
+        local curId = TipItemID(tt)
+        if curId and curId ~= id then return end
+        local rows = ScoreRows(id, link)
+        if type(rows) == "table" and #rows > 0 then
+            if type(tt.RefreshData) == "function" then
+                cur.retrying = true
+                pcall(tt.RefreshData, tt)
+                cur.retrying = nil
+            else
+                local added = 0
+                for i = 1, #rows do
+                    local r = rows[i]
+                    _G.DF_NS.VisualComp.AddLine(tt, LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
+                    added = added + 1
+                end
+                cur.scoreShown = added > 0
+            end
+        elseif (tonumber(cur.tries) or 1) < 3 then
+            cur.tries = (tonumber(cur.tries) or 1) + 1
+            C_Timer.After(0.6, Tick)
+        end
     end
-    augStamp[tt] = id
-    tt.__dfAugId = id
+    C_Timer.After(0.6, Tick)
+end
+
+local function RunAugment(tt, data, st)
+    local id, link = TipItemID(tt)
+    if type(data) == "table" and type(data.id) == "number" and not IsSecret(data.id) then
+        id = data.id
+        if type(data.hyperlink) == "string" and not IsSecret(data.hyperlink) then link = data.hyperlink end
+    end
+    if not id then st.scoreShown = false return false end
+    st.id = id
+    st.link = link
+    local cfg = Cfg()
     local shiftOn = type(IsShiftKeyDown) == "function" and IsShiftKeyDown() and true or false
     local stackN = 1
     if cfg.vendorPrice or cfg.ahPrice then
@@ -2009,12 +2094,11 @@ local function Augment(tt, data)
     end
     local tipOpts = (shiftOn and stackN > 1) and { stack = stackN } or nil
     local lines, scoreN = TL.TipLines(id, link, TipTitle(tt), tipOpts)
-    local written, appended = Append(tt, lines, 0, scoreN)
-    if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
+    local _, appended = Append(tt, lines, 0, scoreN)
     local n = type(lines) == "table" and #lines or 0
-    tt.__dfAugN = n
-    tt.__dfScoreN = tonumber(appended) or 0
-    tt.__dfScoreShown = tt.__dfScoreN > 0
+    st.n = n
+    st.scoreN = tonumber(appended) or 0
+    st.scoreShown = st.scoreN > 0
     local priceHit = false
     if type(lines) == "table" then
         local sellLbl = L["卖商人价格"]
@@ -2031,65 +2115,59 @@ local function Augment(tt, data)
             end
         end
     end
-    tt.__dfStack = priceHit and stackN or nil
-    tt.__dfShift = shiftOn
-    if cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not tt.__dfScoreShown then
-        tt.__dfAugTries = 3
-        local function Retry()
-            local DG2 = ns.DungeonModule
-            if tt.__dfOwn or augStamp[tt] ~= id then return end
-            if DG2 and DG2.__tipBusy then return end
-            if tt.__dfAugId ~= id then return end
-            if tt.__dfScoreShown then return end
-            local rows = ScoreRows(id, link)
-            if rows then
-                if (tt.__dfAugN or 0) == 0 then
-                    local ls, sN = TL.TipLines(id, link, TipTitle(tt), tipOpts)
-                    local _, got = Append(tt, ls, 0, sN)
-                    tt.__dfAugN = type(ls) == "table" and #ls or 0
-                    tt.__dfScoreN = (tt.__dfScoreN or 0) + (tonumber(got) or 0)
-                else
-                    local addedN = 0
-                    for i = 1, #rows do
-                        local r = rows[i]
-                        _G.DF_NS.VisualComp.AddLine(tt, LOGO_GAP .. r[1], r[2][1], r[2][2], r[2][3], true)
-                        tt.__dfAugN = (tt.__dfAugN or 0) + 1
-                        addedN = addedN + 1
-                    end
-                    tt.__dfScoreN = (tt.__dfScoreN or 0) + addedN
-                end
-                tt.__dfScoreShown = (tt.__dfScoreN or 0) > 0
-                if tt.IsShown and tt:IsShown() and tt.Show then pcall(tt.Show, tt) end
-            elseif tt.__dfAugTries > 0 then
-                tt.__dfAugTries = tt.__dfAugTries - 1
-                C_Timer.After(0.6, Retry)
-            end
+    st.stack = priceHit and stackN or nil
+    st.shift = shiftOn
+    return st.scoreShown
+end
+
+local function Augment(tt, data)
+    if not TipUsable(tt) then return end
+    local st = tipState[tt]
+    if st and st.processing then return end
+    if previewTip and tt == previewTip then return end
+    local DG = ns.DungeonModule
+    if DG and DG.__tipBusy then return end
+    local nm = tt.GetName and tt:GetName()
+    if nm and EXCLUDE[nm] then return end
+    local cfg = Cfg()
+    if not cfg.global then return end
+    if not TipIsItem(tt) then return end
+    if HasDfTipLines(tt) then return end
+    local wasRetrying = (st and st.retrying) and true or false
+    st = st or {}
+    tipState[tt] = st
+    if not wasRetrying then
+        TL.__retrySeq = (TL.__retrySeq or 0) + 1
+        st.gen = TL.__retrySeq
+        st.tries = 0
+    end
+    st.processing = true
+    st.scoreShown = false
+    local ok, err = pcall(RunAugment, tt, data, st)
+    st.processing = nil
+    if not ok then
+        if not TL.__augErrReported then
+            TL.__augErrReported = true
+            local h = _G.geterrorhandler and _G.geterrorhandler()
+            if type(h) == "function" then pcall(h, err) end
         end
-        C_Timer.After(0.6, Retry)
+        return
+    end
+    if not wasRetrying and cfg.global and cfg.bisScore and C_Timer and C_Timer.After and not st.scoreShown and st.id then
+        ScheduleRetry(tt, st, st.id, st.link)
     end
 end
 
-local function HookTip(tt, withSetItem)
-    if not tt or tt.__dfAugHooked then return end
-    if not tt.HookScript then return end
-    tt.__dfAugHooked = true
-    pcall(tt.HookScript, tt, "OnTooltipCleared", function(self)
-        augStamp[self] = nil
-        self.__dfAugId = nil
-        self.__dfAugN = nil
-        self.__dfScoreN = nil
-        self.__dfAugTries = nil
-        self.__dfScoreShown = nil
-        self.__dfStack = nil
-        self.__dfShift = nil
-    end)
-    if withSetItem ~= false then
-        pcall(tt.HookScript, tt, "OnTooltipSetItem", function() Augment(tt) end)
-    end
-end
-
-TL.HookTip = HookTip
 TL.Augment = Augment
+function TL.ExcludeTip(tipOrName)
+    local nm = tipOrName
+    if type(tipOrName) == "table" or type(tipOrName) == "userdata" then
+        nm = type(tipOrName.GetName) == "function" and tipOrName:GetName() or nil
+    end
+    if type(nm) ~= "string" or nm == "" then return false end
+    EXCLUDE[nm] = true
+    return true
+end
 
 local SAMPLE_CAP_WISH = 64
 local SAMPLE_CAP_CUR = 64
@@ -2186,16 +2264,15 @@ svbFrame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 svbFrame:SetScript("OnEvent", function()
     svbHit = {}
     svbN = 0
-    augStamp = {}
     lineCache = {}
     lineCacheTick = 0
     local tt = _G.GameTooltip
-    if tt and tt.ClearLines then
-        local haveO = type(tt.GetOwner) == "function"
-        local okO, owner = true, nil
-        if haveO then okO, owner = pcall(tt.GetOwner, tt) end
-        if not haveO or not okO or owner ~= nil then pcall(tt.ClearLines, tt) end
-    end
+    if not TipUsable(tt) then return end
+    if type(tt.IsShown) ~= "function" or type(tt.RefreshData) ~= "function" then return end
+    local okS, sh = pcall(tt.IsShown, tt)
+    if not okS or IsSecret(sh) or sh ~= true then return end
+    if not TipIsItem(tt) then return end
+    pcall(tt.RefreshData, tt)
 end)
 
 local function SvbVersion(BG)
@@ -2348,10 +2425,8 @@ end
 TL.EnsureTierFs = EnsureMidDrop
 
 local PREVIEW_W = 340
-local previewTip
 local previewCard
 local previewOn = false
-local previewId
 
 function TL.EnsurePreview(card)
     if previewTip then return previewTip end
@@ -2360,34 +2435,11 @@ function TL.EnsurePreview(card)
     if not ok or not tip then return nil end
     previewTip = tip
     previewCard = card
-    tip.__dfOwn = true
     tip:EnableMouse(true)
     if card.GetFrameStrata and tip.SetFrameStrata then
         pcall(tip.SetFrameStrata, tip, card:GetFrameStrata())
     end
     tip:SetFrameLevel(card:GetFrameLevel() + 20)
-    pcall(tip.HookScript, tip, "OnTooltipCleared", function(self)
-        augStamp[self] = nil
-    end)
-    pcall(tip.HookScript, tip, "OnTooltipSetItem", function(self)
-        if not previewOn then return end
-        if augStamp[self] == previewId then
-            return
-        end
-        local id = previewId
-        local link
-        if type(self.GetItem) == "function" then
-            local ok2, _, l = pcall(self.GetItem, self)
-            if ok2 and type(l) == "string" and not IsSecret(l) then
-                link = l
-                if not id then id = tonumber(l:match("item:(%d+)")) end
-            end
-        end
-        if not id then return end
-        augStamp[self] = id
-        local ls, sN = TL.TipLines(id, link)
-        Append(self, ls, 0, sN)
-    end)
     tip:Hide()
     return tip
 end
@@ -2410,9 +2462,7 @@ function TL.RefreshPreview()
     tip:ClearAllPoints()
     tip:SetPoint("TOPRIGHT", card, "TOPLEFT", -8, 40)
     local id = TL.SampleItem()
-    previewId = id
     if not id then
-        augStamp[tip] = nil
         tip:ClearLines()
         _G.DF_NS.VisualComp.AddLine(tip, L["没有可预览的物品"], 0.6, 0.6, 0.6, true)
         tip:Show()
@@ -2428,7 +2478,6 @@ function TL.RefreshPreview()
         if ok and type(v) == "number" then n = v end
     end
     if not okh or n <= 1 then
-        augStamp[tip] = nil
         tip:ClearLines()
         local DG = ns.DungeonModule
         local nm, has
@@ -2440,11 +2489,8 @@ function TL.RefreshPreview()
             _G.DF_NS.VisualComp.AddLine(tip, format(L["物品 #%d"], id), 0.6, 0.6, 0.6, true)
         end
     end
-    if augStamp[tip] ~= id then
-        augStamp[tip] = id
-        local ls, sN = TL.TipLines(id)
-        Append(tip, ls, 0, sN)
-    end
+    local ls, sN = TL.TipLines(id)
+    Append(tip, ls, 0, sN)
     tip:Show()
     local w = PlainWidth(tip) or 0
     if w > PREVIEW_W then tip:SetScale(PREVIEW_W / w) end
@@ -2460,15 +2506,11 @@ function TL.PreviewShown()
 end
 
 do
-    HookTip(_G.GameTooltip)
-    HookTip(_G.ItemRefTooltip)
-    for i = 1, #COMPARE_TIPS do
-        HookTip(_G[COMPARE_TIPS[i]], false)
-    end
-    if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
+    if not TL.__postCallReg and TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
         local td = Enum and Enum.TooltipDataType
         if td and td.Item ~= nil then
-            pcall(TooltipDataProcessor.AddTooltipPostCall, td.Item, function(tt, data) Augment(tt, data) end)
+            local okReg = pcall(TooltipDataProcessor.AddTooltipPostCall, td.Item, function(tt, data) Augment(tt, data) end)
+            if okReg then TL.__postCallReg = true end
         end
     end
     pcall(EnsureMidDrop)
@@ -2481,17 +2523,289 @@ do
         ev:SetScript("OnEvent", function(_, event, key)
             if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
             local tt = _G.GameTooltip
-            if not (tt and type(tt.IsShown) == "function" and tt:IsShown()) then return end
+            if not TipUsable(tt) then return end
+            if type(tt.IsShown) ~= "function" then return end
+            local okS, sh = pcall(tt.IsShown, tt)
+            if not okS or IsSecret(sh) or sh ~= true then return end
+            local st = tipState[tt]
+            if not st or st.processing then return end
             local down = type(IsShiftKeyDown) == "function" and IsShiftKeyDown() and true or false
-            if (tt.__dfShift and true or false) == down then return end
-            local n = tonumber(tt.__dfStack) or 1
+            if (st.shift and true or false) == down then return end
+            local n = tonumber(st.stack) or 1
             if n <= 1 then return end
             if type(tt.RefreshData) ~= "function" then return end
-            if tt.__dfRefreshing then return end
-            tt.__dfRefreshing = true
             pcall(tt.RefreshData, tt)
-            tt.__dfRefreshing = nil
         end)
         TL.__stackEvt = ev
     end
 end
+
+(function()
+    local ns = _G.DF_NS
+    if type(ns) ~= "table" or type(ns.Tip) == "table" then return end
+    local T = {}
+    ns.Tip = T
+
+    local function AddLine(tt, text, r, g, b, wrap)
+        if _G.DF_NS and _G.DF_NS.VisualComp and _G.DF_NS.VisualComp.AddLine then
+            return _G.DF_NS.VisualComp.AddLine(tt, text, r, g, b, wrap)
+        end
+    end
+
+    local function AddDoubleLine(tt, left, right, r1, g1, b1, r2, g2, b2)
+        if _G.DF_NS and _G.DF_NS.VisualComp and _G.DF_NS.VisualComp.AddDoubleLine then
+            return _G.DF_NS.VisualComp.AddDoubleLine(tt, left, right, r1, g1, b1, r2, g2, b2)
+        end
+    end
+
+    local function TitleOk(v)
+        if type(v) ~= "string" then return false end
+        if type(issecretvalue) == "function" and issecretvalue(v) then return false end
+        if type(canaccessvalue) == "function" and not canaccessvalue(v) then return false end
+        return v ~= ""
+    end
+
+    local function SetOwner(tt, owner, anchor)
+        if type(tt.SetOwner) == "function" then
+            pcall(tt.SetOwner, tt, owner, anchor or "ANCHOR_RIGHT")
+        end
+    end
+
+    local function ClearLines(tt)
+        if type(tt.ClearLines) == "function" then pcall(tt.ClearLines, tt) end
+    end
+
+    local function ShowTip(tt)
+        if type(tt.Show) == "function" then pcall(tt.Show, tt) end
+    end
+
+    local function NumLinesOk(tt)
+        if type(tt.NumLines) ~= "function" then return true end
+        local ok, n = pcall(tt.NumLines, tt)
+        return ok and type(n) == "number" and n > 0
+    end
+
+    local function FlipLeft(tt, owner)
+        if type(tt.GetRight) ~= "function" then return end
+        local ok, r = pcall(tt.GetRight, tt)
+        if not ok or type(r) ~= "number" then return end
+        local sw = type(GetScreenWidth) == "function" and GetScreenWidth() or nil
+        if type(sw) ~= "number" or sw <= 0 or r <= sw - 4 then return end
+        if type(tt.ClearAllPoints) ~= "function" or type(tt.SetPoint) ~= "function" then return end
+        pcall(tt.ClearAllPoints, tt)
+        pcall(tt.SetPoint, tt, "TOPRIGHT", owner, "TOPLEFT", 0, 0)
+    end
+
+    local function RGBOf(c, dr, dg, db)
+        if type(c) == "table" then
+            local r = type(c[1]) == "number" and c[1] or dr
+            local g = type(c[2]) == "number" and c[2] or dg
+            local b = type(c[3]) == "number" and c[3] or db
+            return r, g, b
+        end
+        return dr, dg, db
+    end
+
+    local function FillExtra(tt, opts)
+        if type(opts.extraLines) ~= "table" then return end
+        if opts.extraSpacer and #opts.extraLines > 0 then
+            if type(tt.AddLine) == "function" then tt:AddLine(" ") end
+        end
+        local er, eg, eb = RGBOf(opts.extraColor, 0.55, 0.75, 0.55)
+        for _, ln in ipairs(opts.extraLines) do
+            if type(ln) == "string" then
+                AddLine(tt, ln, er, eg, eb, true)
+            elseif type(ln) == "table" then
+                local text = ln.text or ln[1]
+                if text ~= nil then
+                    local lr = ln.r
+                    if lr == nil then lr = ln[2] end
+                    if type(lr) ~= "number" then lr = er end
+                    local lg = ln.g
+                    if lg == nil then lg = ln[3] end
+                    if type(lg) ~= "number" then lg = eg end
+                    local lb = ln.b
+                    if lb == nil then lb = ln[4] end
+                    if type(lb) ~= "number" then lb = eb end
+                    local wrap = ln.wrap
+                    if wrap == nil then wrap = ln[5] end
+                    if wrap == nil then wrap = true end
+                    if type(ln.right) == "string" then
+                        AddDoubleLine(tt, text, ln.right, lr, lg, lb, ln.rr or 1, ln.rg or 1, ln.rb or 1)
+                    else
+                        AddLine(tt, text, lr, lg, lb, wrap)
+                    end
+                end
+            end
+        end
+    end
+
+    function T.ShowItem(owner, id, opts)
+        local gt = _G.GameTooltip
+        if not gt or not owner then return false end
+        opts = opts or {}
+        SetOwner(gt, owner, opts.anchor or "ANCHOR_RIGHT")
+        local ok = false
+        if type(opts.fill) == "function" then
+            local fok, res = pcall(opts.fill, gt, id)
+            ok = fok and res == true
+        elseif opts.useHyperlink then
+            local link = opts.link
+            if link == nil and type(opts.linkFn) == "function" then
+                local lok, l = pcall(opts.linkFn, id)
+                if lok then link = l end
+            end
+            if link and type(gt.SetHyperlink) == "function" then
+                ok = pcall(gt.SetHyperlink, gt, link) and NumLinesOk(gt)
+            end
+        elseif id ~= nil and type(gt.SetItemByID) == "function" then
+            if opts.fillMode == "pcallOnly" then
+                ok = pcall(gt.SetItemByID, gt, id)
+            else
+                ok = pcall(gt.SetItemByID, gt, id) and NumLinesOk(gt)
+            end
+        end
+        if not ok then
+            if type(opts.fallback) == "function" then
+                opts.fallback(gt, id)
+            elseif type(opts.fill) ~= "function" then
+                ClearLines(gt)
+                local cr, cg, cb = RGBOf(opts.fallbackColor, 1, 1, 1)
+                local fw = true
+                if opts.fallbackWrap ~= nil then fw = opts.fallbackWrap end
+                local name = opts.name
+                if name == nil then name = id ~= nil and ("#" .. tostring(id)) or "" end
+                AddLine(gt, name, cr, cg, cb, fw)
+            end
+        end
+        FillExtra(gt, opts)
+        if type(opts.afterFill) == "function" then
+            opts.afterFill(gt, ok)
+        end
+        ShowTip(gt)
+        if opts.flip then FlipLeft(gt, owner) end
+        return true
+    end
+
+    function T.ShowSpell(owner, id, opts)
+        local gt = _G.GameTooltip
+        if not gt or not owner then return false end
+        opts = opts or {}
+        SetOwner(gt, owner, opts.anchor or "ANCHOR_RIGHT")
+        local ok = false
+        if type(opts.fill) == "function" then
+            local fok, res = pcall(opts.fill, gt, id)
+            ok = fok and res == true
+        elseif id ~= nil and type(gt.SetSpellByID) == "function" then
+            if opts.fillMode == "pcallOnly" then
+                ok = pcall(gt.SetSpellByID, gt, id)
+            else
+                ok = pcall(gt.SetSpellByID, gt, id) and NumLinesOk(gt)
+            end
+        end
+        if not ok then
+            if type(opts.fallback) == "function" then
+                opts.fallback(gt, id)
+            elseif type(opts.fill) ~= "function" then
+                ClearLines(gt)
+                local cr, cg, cb = RGBOf(opts.fallbackColor, 1, 1, 1)
+                local fw = true
+                if opts.fallbackWrap ~= nil then fw = opts.fallbackWrap end
+                local name = opts.name
+                if name == nil then
+                    local fmt = ns.L and ns.L["法术 #%d"]
+                    if tonumber(id) and type(fmt) == "string" then
+                        name = string.format(fmt, id)
+                    else
+                        name = id ~= nil and ("#" .. tostring(id)) or "?"
+                    end
+                end
+                AddLine(gt, name, cr, cg, cb, fw)
+            end
+        end
+        FillExtra(gt, opts)
+        if type(opts.afterFill) == "function" then
+            opts.afterFill(gt, ok)
+        end
+        ShowTip(gt)
+        if opts.flip then FlipLeft(gt, owner) end
+        return true
+    end
+
+    function T.ShowText(owner, title, lines, opts)
+        local gt = _G.GameTooltip
+        if not gt or not owner then return false end
+        opts = opts or {}
+        SetOwner(gt, owner, opts.anchor or "ANCHOR_RIGHT")
+        ClearLines(gt)
+        if type(opts.render) == "function" then
+            opts.render(gt)
+        else
+            local wrapDefault = opts.wrap ~= false
+            if TitleOk(title) then
+                local tr, tg, tb = RGBOf(opts.titleColor, 1, 0.82, 0)
+                AddLine(gt, title, tr, tg, tb, wrapDefault)
+            end
+            if type(lines) == "table" then
+                for _, l in ipairs(lines) do
+                    if type(l) == "string" then
+                        local cr, cg, cb = RGBOf(opts.color, 1, 1, 1)
+                        AddLine(gt, l, cr, cg, cb, wrapDefault)
+                    elseif type(l) == "table" then
+                        local text = l.text or l[1]
+                        if text ~= nil then
+                            local lr = l.r
+                            if lr == nil then lr = l[2] end
+                            if type(lr) ~= "number" then lr = 1 end
+                            local lg = l.g
+                            if lg == nil then lg = l[3] end
+                            if type(lg) ~= "number" then lg = 1 end
+                            local lb = l.b
+                            if lb == nil then lb = l[4] end
+                            if type(lb) ~= "number" then lb = 1 end
+                            local w = l.wrap
+                            if w == nil then w = l[5] end
+                            if w == nil then w = wrapDefault end
+                            if type(l.right) == "string" then
+                                AddDoubleLine(gt, text, l.right, lr, lg, lb, l.rr or lr, l.rg or lg, l.rb or lb)
+                            else
+                                AddLine(gt, text, lr, lg, lb, w)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        ShowTip(gt)
+        if opts.flip then FlipLeft(gt, owner) end
+        return true
+    end
+
+    function T.Hide(owner)
+        local gt = _G.GameTooltip
+        if not gt then return end
+        if owner == nil then
+            if type(gt.Hide) == "function" then pcall(gt.Hide, gt) end
+            return
+        end
+        if type(gt.GetOwner) ~= "function" or type(gt.Hide) ~= "function" then return end
+        local ok, cur = pcall(gt.GetOwner, gt)
+        if ok and cur == owner then pcall(gt.Hide, gt) end
+    end
+
+    function T.BindText(frame, tip, opts)
+        if frame == nil or type(frame.SetScript) ~= "function" then return false end
+        opts = opts or {}
+        frame:SetScript("OnEnter", function(self)
+            T.ShowText(self, nil, { tip }, {
+                anchor = opts.anchor or "ANCHOR_TOP",
+                color = opts.color or { 1, 1, 1 },
+                wrap = true,
+            })
+        end)
+        frame:SetScript("OnLeave", function(self)
+            T.Hide(self)
+        end)
+        return true
+    end
+end)()

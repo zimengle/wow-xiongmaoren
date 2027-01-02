@@ -185,6 +185,18 @@ local function CountKeys(source)
     return count
 end
 
+-- Reuse these sizes across settings pages, including dry-run search.
+local POPOVER_PRESETS = {
+    compactChoices = { width = 360, rowHeight = 23, rowGap = 2, sidePadding = 8, topPadding = 6 },
+    iconChoices = { compactHeight = DEFAULTS.fieldControlHeight, rowGap = DEFAULTS.rowGap },
+    orderedChoices = { width = 440, rowHeight = 30, rowGap = DEFAULTS.rowGap },
+}
+SettingsBuilder.Layout = {
+    orderActionWidth = 52,
+    captionHeight = 24,
+    wideSliderMinimum = 360,
+}
+
 local function BuildMetrics(system, options)
     local theme = system.theme
     local themePadding = theme and theme:Get("layout.padding") or nil
@@ -1956,6 +1968,12 @@ function Row:Popover(key, options)
     options = CopyTable(options)
     if type(options.rows) ~= "table" or #options.rows == 0 then
         return self, nil, "settings popover requires at least one row"
+    end
+    local preset = POPOVER_PRESETS[options.preset]
+    if preset then
+        for metric, value in pairs(preset) do
+            if options[metric] == nil then options[metric] = value end
+        end
     end
     if self.page.popovers[key] or self.page.controlEntries[key] then
         local existing = self.page.popovers[key]

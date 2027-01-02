@@ -2,9 +2,9 @@
 LFGEnhancedCharacterDB = {
 ["tutorial"] = {
 ["status"] = "skipped",
+["step"] = 2,
 ["stepID"] = "listingCategory",
 ["version"] = 2,
-["step"] = 2,
 },
 ["playerRoles"] = {
 },
@@ -18,56 +18,97 @@ LFGEnhancedCharacterDB = {
 ["whispers"] = {
 },
 },
-["autoMatch"] = false,
 ["searchLanguages"] = {
 ["zhCN"] = true,
 },
-["maxLevel"] = 60,
 ["playstyles"] = {
 true,
 true,
 true,
 true,
 },
+["maxLevel"] = 60,
+["classFilters"] = {
+["WARLOCK"] = true,
+},
 ["roles"] = {
 },
 ["openings"] = {
-},
-["classFilters"] = {
+["DAMAGER"] = true,
 },
 ["minLevel"] = 60,
+["autoMatch"] = false,
 }
 LFGEnhancedWhisperDB = {
 ["pendingContacts"] = {
 {
-["id"] = "whisper:大自然守护者 埃米",
-["name"] = "大自然守护者 埃米",
+["id"] = "whisper:穿拖鞋 拿锤子",
 ["messages"] = {
 {
-["text"] = "爪子",
+["text"] = "打绕下义父，劳驾加个王者祝福",
+["outgoing"] = true,
+},
+{
+["text"] = "谢谢义父的王者祝福~",
+["outgoing"] = true,
+},
+{
+["text"] = "多谢老哥，配合太顺了，祝你早日60、天天出紫！",
 ["outgoing"] = true,
 },
 },
+["name"] = "穿拖鞋 拿锤子",
+},
+{
+["id"] = "whisper:惊悚 小丑",
+["messages"] = {
+{
+["text"] = "老哥辛苦啦，跟你组队真舒服，下次接着组~",
+["outgoing"] = true,
+},
+},
+["name"] = "惊悚 小丑",
+},
+{
+["id"] = "whisper:學 习",
+["messages"] = {
+{
+["text"] = "學 的灵魂石没了，麻烦补一个~",
+["outgoing"] = true,
+},
+{
+["text"] = "谢啦老哥，「视灵药剂」一起搞定了！下次再组~",
+["outgoing"] = true,
+},
+},
+["name"] = "學 习",
 },
 },
 ["contacts"] = {
 {
-["isLFG"] = false,
-["comment"] = "与<重庆 智能体>的交易成功了。收到 6金。",
-["id"] = "whisper:铭梦 附魔",
-["class"] = "MAGE",
-["waitingUnread"] = true,
-["name"] = "铭梦 附魔",
-["className"] = "法师",
-["level"] = 58,
-["unread"] = 0,
 ["messages"] = {
 {
-["text"] = "胸",
+["text"] = "披风",
 ["outgoing"] = true,
 },
 {
-["text"] = "胸甲=> 10智力12g 10耐力6g  3属性6g 8智力5g 吸收14g {rt2}发大财{rt2}  打1进组 附魔交易  铭梦",
+["text"] = "披风：5敏18G{rt1}3敏5G{rt1}G70甲6G{rt1}5全抗8G{rt1}12火炕9G{rt1}",
+["outgoing"] = false,
+},
+{
+["text"] = "<大脚团队提示>附魔交易大饼团长  放好装备 输入金额 我才知道你要附魔啥 ~",
+["outgoing"] = false,
+},
+{
+["text"] = "披风3敏捷",
+["outgoing"] = true,
+},
+{
+["text"] = "衣服：4属性48G{rt1}3属性9G{rt1}10耐7G{rt1}10智16G{rt1}8智8G{rt1}吸收25G{rt1}2属性4G{rt1}8耐3G{rt1}",
+["outgoing"] = false,
+},
+{
+["text"] = "披风：5敏18G{rt1}3敏5G{rt1}G70甲6G{rt1}5全抗8G{rt1}12火炕9G{rt1}",
 ["outgoing"] = false,
 },
 {
@@ -75,323 +116,82 @@ LFGEnhancedWhisperDB = {
 ["outgoing"] = true,
 },
 {
-["text"] = "与<重庆 智能体>的交易成功了。收到 6金。",
-["outgoing"] = false,
-},
-},
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "招募tank or dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "老哥在吗，蹭个力量祝福，辛苦啦",
-["outgoing"] = true,
-},
-{
-["text"] = "收到力量祝福啦，谢谢老哥！",
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:fxxking dd",
-["class"] = "PALADIN",
-["waitingUnread"] = false,
-["name"] = "Fxxking Dd",
-["className"] = "圣骑士",
-["unread"] = 0,
-["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "Scholo招募dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "方便加个智力吗？谢谢哈",
-["outgoing"] = true,
-},
-{
-["text"] = "感谢老哥的智力！",
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:你看你 的马呢",
-["class"] = "MAGE",
-["waitingUnread"] = false,
-["name"] = "你看你 的马呢",
-["className"] = "法师",
-["unread"] = 0,
-["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "Scholo招募dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "全需？",
+["text"] = "[!Pig]",
 ["outgoing"] = false,
 },
 {
-["text"] = "正常拾取",
-["fromFinder"] = true,
+["text"] = "衣服：4属性48G{rt1}3属性9G{rt1}10耐7G{rt1}10智16G{rt1}8智8G{rt1}吸收25G{rt1}2属性4G{rt1}8耐3G{rt1}",
+["outgoing"] = false,
+},
+{
+["text"] = "<大脚团队提示>附魔交易大饼团长  放好装备 输入金额 我才知道你要附魔啥 ~",
+["outgoing"] = false,
+},
+{
+["text"] = "头",
 ["outgoing"] = true,
 },
 {
-["text"] = "我只打全需",
+["text"] = "输入“关键词”查看价格，武器，双手，副手，胸甲，手套，护腕，鞋子，盾牌，项链，披风，打1进组，附魔找团长，交易放入装备和输入对应金额即可",
+["outgoing"] = false,
+},
+{
+["text"] = "戒指",
+["outgoing"] = true,
+},
+{
+["text"] = "输入“关键词”查看价格，武器，双手，副手，胸甲，手套，护腕，鞋子，盾牌，项链，披风，打1进组，附魔找团长，交易放入装备和输入对应金额即可",
 ["outgoing"] = false,
 },
 },
-["id"] = "whisper:糙内 四切",
-["class"] = "MAGE",
-["waitingUnread"] = false,
-["unread"] = 2,
-["name"] = "糙内 四切",
-["className"] = "法师",
-["lastActivity"] = "通灵学院",
-["level"] = 60,
-["comment"] = "我只打全需",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "Scholo招募dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "Scholo招募dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:糙老 头子",
-["class"] = "MAGE",
-["waitingUnread"] = false,
-["name"] = "糙老 头子",
-["className"] = "法师",
-["unread"] = 0,
-["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "招募heals or dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-{
-["text"] = "不好意思 按错了",
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:鑫辉 牧师",
-["class"] = "PRIEST",
-["waitingUnread"] = false,
-["name"] = "鑫辉 牧师",
-["className"] = "牧师",
-["unread"] = 0,
-["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "招募tank or dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:刀刀 秒杀",
-["class"] = "WARRIOR",
-["waitingUnread"] = false,
-["name"] = "刀刀 秒杀",
-["className"] = "战士",
-["unread"] = 0,
-["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "招募heals",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:灬 来杯美年达",
-["class"] = "PRIEST",
-["waitingUnread"] = false,
-["name"] = "灬 来杯美年达",
-["className"] = "牧师",
-["unread"] = 0,
-["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
-},
-{
-["isLFG"] = true,
-["messages"] = {
-{
-["text"] = "Scholo招募dps",
-["fromFinder"] = true,
-["outgoing"] = true,
-},
-},
-["id"] = "whisper:啦啦术 啦啦术",
+["id"] = "whisper:附魔很便宜 附魔很便宜",
 ["class"] = "WARLOCK",
-["waitingUnread"] = false,
-["name"] = "啦啦术 啦啦术",
+["waitingUnread"] = true,
+["name"] = "附魔很便宜 附魔很便宜",
 ["className"] = "术士",
-["unread"] = 0,
 ["level"] = 60,
-["lastActivity"] = "通灵学院",
-["hasLFGOutgoing"] = true,
+["unread"] = 0,
+["comment"] = "输入“关键词”查看价格，武器，双手，副手，胸甲，手套，护腕，鞋子，盾牌，项链，披风，打1进组，附魔找团长，交易放入装备和输入对应金额即可",
 },
 {
-["isLFG"] = false,
-["comment"] = "与<重庆-智能体>的交易成功了。付出75金。",
-["id"] = "whisper:老登 童哥",
+["messages"] = {
+{
+["text"] = "披风",
+["outgoing"] = true,
+},
+{
+["text"] = "披风：5敏18G{rt1}3敏5G{rt1}G70甲6G{rt1}5全抗8G{rt1}12火炕9G{rt1}",
+["outgoing"] = false,
+},
+},
+["id"] = "whisper:附魔找团长 真的赚不多",
 ["class"] = "PALADIN",
 ["waitingUnread"] = true,
-["name"] = "老登 童哥",
+["name"] = "附魔找团长 真的赚不多",
 ["className"] = "圣骑士",
-["level"] = 60,
+["level"] = 1,
 ["unread"] = 0,
+["comment"] = "披风：5敏18G{rt1}3敏5G{rt1}G70甲6G{rt1}5全抗8G{rt1}12火炕9G{rt1}",
+},
+{
 ["messages"] = {
 {
-["text"] = "智慧换王者",
+["text"] = "谢啦老哥，这趟多亏你了，下回有任务还喊你！",
 ["outgoing"] = true,
 },
 {
-["text"] = "与<重庆-智能体>的交易成功了。付出75金。",
+["text"] = "客气",
 ["outgoing"] = false,
 },
 },
-},
-{
-["isLFG"] = false,
-["comment"] = "?",
-["id"] = "whisper:醉酒饱德 酒肆",
-["class"] = "DRUID",
+["id"] = "whisper:银时 赴远",
+["class"] = "MAGE",
 ["waitingUnread"] = true,
-["name"] = "醉酒饱德 酒肆",
-["className"] = "德鲁伊",
+["name"] = "银时 赴远",
+["className"] = "法师",
 ["level"] = 60,
 ["unread"] = 0,
-["messages"] = {
-{
-["text"] = "。",
-["outgoing"] = true,
-},
-{
-["text"] = "?",
-["outgoing"] = false,
-},
-},
-},
-{
-["isLFG"] = false,
-["comment"] = "与<重庆-智能体>的交易成功了。物品||cnIQ2:[钢质宝箱]获得了附魔<开锁>。",
-["id"] = "whisper:瀚海 砂鱼",
-["class"] = "ROGUE",
-["waitingUnread"] = true,
-["name"] = "瀚海 砂鱼",
-["className"] = "潜行者",
-["level"] = 60,
-["unread"] = 0,
-["messages"] = {
-{
-["text"] = "与<重庆-智能体>的交易成功了。物品||cnIQ2:[秘银宝箱]获得了附魔<开锁>。",
-["outgoing"] = false,
-},
-{
-["text"] = "与<重庆-智能体>的交易成功了。物品||cnIQ2:[钢质宝箱]获得了附魔<开锁>。",
-["outgoing"] = false,
-},
-},
-},
-{
-["isLFG"] = false,
-["comment"] = "与<重庆-智能体>的交易失败了，因为<交易取消。>。",
-["id"] = "whisper:露西娜 库希纳达",
-["class"] = "PRIEST",
-["waitingUnread"] = true,
-["name"] = "露西娜 库希纳达",
-["className"] = "牧师",
-["level"] = 60,
-["unread"] = 0,
-["messages"] = {
-{
-["text"] = "与<重庆-智能体>的交易失败了，因为<交易取消。>。",
-["outgoing"] = false,
-},
-},
-},
-{
-["isLFG"] = false,
-["comment"] = "TT插中场谢谢",
-["id"] = "whisper:彭 小咪",
-["class"] = "WARRIOR",
-["waitingUnread"] = true,
-["name"] = "彭 小咪",
-["className"] = "战士",
-["level"] = 60,
-["unread"] = 0,
-["messages"] = {
-{
-["text"] = "TT插中场谢谢",
-["outgoing"] = false,
-},
-},
-},
-{
-["isLFG"] = false,
-["comment"] = "与<重庆-智能体>的交易成功了。收入100金。给予||cnIQ4:[野性饥渴之戒](1)等1件物品。",
-["id"] = "whisper:保护 小白",
-["class"] = "SHAMAN",
-["waitingUnread"] = true,
-["name"] = "保护 小白",
-["className"] = "萨满祭司",
-["level"] = 60,
-["unread"] = 0,
-["messages"] = {
-{
-["text"] = "与<重庆-智能体>的交易成功了。给予||cnIQ3:[无暇的猫头鹰雕像](1)等1件物品。",
-["outgoing"] = false,
-},
-{
-["text"] = "与<重庆-智能体>的交易成功了。收入100金。给予||cnIQ4:[溺月胸甲](1)等1件物品。",
-["outgoing"] = false,
-},
-{
-["text"] = "与<重庆-智能体>的交易成功了。收入100金。给予||cnIQ4:[野性饥渴之戒](1)等1件物品。",
-["outgoing"] = false,
-},
-},
+["comment"] = "客气",
 },
 },
 }

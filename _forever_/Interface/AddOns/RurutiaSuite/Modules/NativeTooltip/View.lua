@@ -191,6 +191,22 @@ function View:StartFollowing()
     self:UpdateCursor()
 end
 
+-- The tooltip owner can restrict anchoring between OnShow and Disable.
+-- Only undo a clamp applied by this skin through the same setter.
+local function SetSkinClamp(tooltip, skin, enable)
+    local setter = tooltip.SetClampedToScreen
+    if type(setter) ~= "function" or type(tooltip.IsClampedToScreen) ~= "function" then return end
+    if skin.clampSetter and setter ~= skin.clampSetter then return end
+    if not enable and not skin.clampSetter then return end
+    if tooltip.IsAnchoringRestricted then
+        local ok, restricted = pcall(tooltip.IsAnchoringRestricted, tooltip)
+        if not ok or not Adapter:Accessible(restricted) or restricted ~= false then return end
+    end
+    local ok, current = pcall(tooltip.IsClampedToScreen, tooltip)
+    if not ok or not Adapter:Accessible(current) or type(current) ~= "boolean" or current == enable then return end
+    if pcall(setter, tooltip, enable) and enable then skin.clampSetter = setter end
+end
+
 function View:Style(tooltip)
     if not Adapter:IsUsable(tooltip) then return end
     local profile = self.module:GetProfile()
@@ -218,12 +234,11 @@ function View:Style(tooltip)
                 tooltip:SetBackdrop(nil)
             end
         end
-        if tooltip.IsClampedToScreen then skin.clamped = tooltip:IsClampedToScreen() end
     end
     if skin.original then skin.original:SetAlpha(0) end
     skin.bg:SetBackdropColor(0.025, 0.035, 0.03, profile.opacity)
     skin.bg:Show()
-    tooltip:SetClampedToScreen(true)
+    SetSkinClamp(tooltip, skin, true)
     local name = tooltip:GetName()
     local count = Adapter:Safe(tooltip:NumLines())
     if not name or type(count) ~= "number" then return end
@@ -397,11 +412,11 @@ function View:Restore()
                 tooltip:SetBackdropColor(unpack(skin.backdropColor))
                 tooltip:SetBackdropBorderColor(unpack(skin.borderColor))
             end
-            if skin.clamped ~= nil then tooltip:SetClampedToScreen(skin.clamped) end
+            SetSkinClamp(tooltip, skin, false)
             -- Text is rebuilt by the next native owner; never retain colored unit lines.
             tooltip:Hide()
         end
-        skin.owned = false
+        skin.owned, skin.clampSetter = false, nil
     end
     for line, saved in pairs(self.fonts) do
         local path, size, flags = line:GetFont()

@@ -367,6 +367,7 @@ function Definition:Enable()
 end
 
 function Definition:Disable()
+    if Adapter.DisableNativeAuraTexts then Adapter:DisableNativeAuraTexts(self) end
     CloseOpenCategoryMenus(self)
     self.overlayWindows = nil
     self:PruneSavedDefaults()
@@ -694,6 +695,7 @@ function Definition:UpdateBar()
     if not self:CanRun() then
         CloseOpenCategoryMenus(self)
         for _, frame in pairs(self.groupFrames or {}) do HideFrame(frame) end
+        if Adapter.DisableNativeAuraTexts then Adapter:DisableNativeAuraTexts(self) end
         self:StopVisualDriver()
         return false
     end
@@ -726,6 +728,7 @@ function Definition:UpdateBar()
         end
     end
     self.categoryPreviewTransition = nil
+    if Adapter.SyncNativeAuraTexts then Adapter:SyncNativeAuraTexts(self, self:ResolveFontPath()) end
     self:RefreshVisuals()
     if self.isUnlocked then
         for _, group in ipairs(Data.groups or {}) do
@@ -799,8 +802,11 @@ function Definition:RefreshVisuals()
                     end
                 end
                 SetFontIfChanged(button.buffText, font, dualBuff and 10 or 12, "OUTLINE")
-                SetTextIfChanged(button.buffText, buffTime)
-                Call(button.buffText, "SetShown", buffTime ~= "")
+                -- A native slot is the sole owner of its text. Preserve the
+                -- old Lua aura data for item choice, stock and secure actions.
+                local legacyBuffTime = button._rsNativeBuffText and "" or buffTime
+                SetTextIfChanged(button.buffText, legacyBuffTime)
+                Call(button.buffText, "SetShown", legacyBuffTime ~= "")
                 if button.offBuffText then
                     SetFontIfChanged(button.offBuffText, font, 10, "OUTLINE")
                     SetTextIfChanged(button.offBuffText, offBuffTime)
@@ -932,6 +938,9 @@ function Definition:ShowTooltip(button, previewContent)
             local leftHint, rightHint = WeaponHandHints("键")
             Call(tooltip, "AddLine", leftHint .. "　" .. rightHint, 1, 1, 1)
             tooltip.weaponHintLine = tooltip:NumLines()
+            Adapter:PresentTooltip(tooltip)
+        elseif displayed and info.selfUseOnRightClick and not button.isPreview and button:GetAttribute("type2") then
+            Call(tooltip, "AddLine", "右键：对自己使用", 1, 1, 1)
             Adapter:PresentTooltip(tooltip)
         elseif displayed and info.kind == "bomb" and info.groundTargeted then
             local leftHint, rightHint = BombCastHints()

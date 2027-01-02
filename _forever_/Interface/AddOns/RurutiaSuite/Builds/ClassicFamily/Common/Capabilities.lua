@@ -67,6 +67,7 @@ function Common.Register(data)
             macroTargetMarkerClear = false,
             moveAllCommandMode = "toggle",
             barModules = false,
+            fastFocusCastSound = false,
         }, data.capabilities),
     })
 end

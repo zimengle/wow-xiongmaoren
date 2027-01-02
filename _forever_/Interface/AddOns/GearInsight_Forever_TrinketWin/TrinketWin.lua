@@ -32,7 +32,7 @@ TW.HYJAL = {
     [270276] = { role = "spell", zh = "净化过的邪枝塑像", en = "Cleansed Vilebranch Icon",     bZh = "+24法伤", bEn = "+24 SP" },
     [270225] = { role = "spell", zh = "卫兵队长的项链",   en = "Jewel of the Guard Captain",   bZh = "+24法伤", bEn = "+24 SP" },
 }
-local HYJAL_SKIP = { ["海加尔火山口"] = true, ["海加爾火山口"] = true, ["Hyjal Crater"] = true, ["邪血伤痕"] = true, ["邪血傷痕"] = true, ["Felblood Scar"] = true }
+local HYJAL_SKIP = "|海加尔火山口|海加爾火山口|Hyjal Crater|邪血伤痕|邪血傷痕|Felblood Scar|"
 local WHY = { ad = { "亡灵", "Undead" }, sw = { "游泳", "Swim" } }   -- _Mount 换装记录的 z；没 z = 上马提速（胡萝卜 / 沙漠玫瑰）
 local EMPTY = "Interface\\PaperDoll\\UI-PaperDoll-Slot-Trinket"
 local GLOW = "Interface\\Buttons\\UI-ActionButton-Border"
@@ -470,7 +470,7 @@ end
 -- 返回 区域键（"raid" / "world"）, 显示地名；不在指定区域返回 nil
 function TW.InHyjal()
     local sub = GetSubZoneText and cleanStr(select(2, pcall(GetSubZoneText))) or nil
-    if sub and HYJAL_SKIP[sub] then return nil end
+    if sub and HYJAL_SKIP:find("|" .. sub .. "|", 1, true) then return nil end
     if GetInstanceInfo then
         local ok, nm, typ = pcall(GetInstanceInfo)
         if ok and typ and typ ~= "none" then
@@ -484,7 +484,7 @@ function TW.InHyjal()
         return "world", sub or L("海加尔山", "Mount Hyjal")
     end
     local zn = GetRealZoneText and cleanStr(select(2, pcall(GetRealZoneText))) or nil
-    if zn and not HYJAL_SKIP[zn] and isHyjalName(zn) then return "world", sub or zn end
+    if zn and not HYJAL_SKIP:find("|" .. zn .. "|", 1, true) and isHyjalName(zn) then return "world", sub or zn end
     return nil
 end
 local function wantRole()
@@ -509,18 +509,15 @@ function TW.HyjalPick()
     end
     return best
 end
--- 选首选换装格：空位优先 > 被动饰品格 > 14 格
-local function hyjalSlot()
-    if not inv(13) then return 13 end
-    if not inv(14) then return 14 end
-    local sp = CI("GetItemSpell")
-    local a13 = sp and select(2, pcall(sp, invLink(13) or inv(13))) ~= nil
-    local a14 = sp and select(2, pcall(sp, invLink(14) or inv(14))) ~= nil
-    if a14 and not a13 then return 13 end
-    return 14
-end
 local hyjalSrc = [=[
-local TW,L,hyjalSlot,leave=...
+local TW,L,inv,invLink,CI,leave=...
+local function hyjalSlot()
+ if not inv(13) then return 13 end;if not inv(14) then return 14 end
+ local sp=CI("GetItemSpell")
+ local a13=sp and select(2,pcall(sp,invLink(13) or inv(13)))~=nil
+ local a14=sp and select(2,pcall(sp,invLink(14) or inv(14)))~=nil
+ return (a14 and not a13) and 13 or 14
+end
 return function()
  if TW.hbar then return TW.hbar end
  local bar=CreateFrame("Button","GearInsightForeverTrinketHyjalBar",UIParent)
@@ -557,7 +554,7 @@ local function buildHyjalBar()
     if not mkHyjal then
         local fn = hyjalSrc and (loadstring or load)(hyjalSrc, "=TrinketHyjalBar")
         hyjalSrc = nil
-        if fn then mkHyjal = fn(TW, L, hyjalSlot, leave) end
+        if fn then mkHyjal = fn(TW, L, inv, invLink, CI, leave) end
     end
     return mkHyjal and mkHyjal()
 end
@@ -657,14 +654,19 @@ function TW.Init()
 end
 local ev = CreateFrame("Frame")
 TW.ev = ev   -- 测试用
-for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_COOLDOWN",
-    "BAG_UPDATE_DELAYED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "ZONE_CHANGED_INDOORS",
-    "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED" }) do
+for e in ("PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_EQUIPMENT_CHANGED BAG_UPDATE_COOLDOWN BAG_UPDATE_DELAYED ZONE_CHANGED_NEW_AREA ZONE_CHANGED ZONE_CHANGED_INDOORS PLAYER_REGEN_ENABLED PLAYER_REGEN_DISABLED PLAYER_TARGET_CHANGED"):gmatch("%S+") do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, e, slot)
     local ok, err = pcall(function()
-        if e == "PLAYER_EQUIPMENT_CHANGED" then
+        if e == "PLAYER_TARGET_CHANGED" then
+            if ns.BossGear or (ns.db and ns.db.bossGearOff) then return end
+            local c = UnitCanAttack and UnitCanAttack("player", "target") and UnitClassification and UnitClassification("target")
+            if c == "worldboss" or (c and UnitLevel and UnitLevel("target") == -1) or ((c == "elite" or c == "rareelite") and ((ns.db and ns.db.bossGear and ns.db.bossGear.elite) or (IsInInstance and IsInInstance()))) then
+                pcall((C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn, "GearInsight_Forever_BossGear")
+                if ns.BossGear then ns.BossGear.OnTarget() end
+            end
+        elseif e == "PLAYER_EQUIPMENT_CHANGED" then
             if not TW.f then return TW.Init() end
             if slot == nil or slot == 13 or slot == 14 then TW.Refresh(true) end
         elseif e == "BAG_UPDATE_COOLDOWN" then TW.Cooldown()

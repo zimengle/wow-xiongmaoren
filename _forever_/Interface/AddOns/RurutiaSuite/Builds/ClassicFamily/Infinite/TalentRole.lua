@@ -442,6 +442,35 @@ function TalentRole.CommittedSpellRank(spellID, hintNodeID, fallbackTree)
     end
 end
 
+-- Read the committed point distribution without inferring or writing a role.
+function TalentRole.ReadActivePointDistribution()
+    local spec = C_SpecializationInfo
+    if spec and spec.IsInitialized then
+        local ready = spec.IsInitialized()
+        if secret(ready) or not ready then return end
+    end
+    local group, unread = ActiveGroup(spec)
+    if not group or unread then return end
+    local config, tree, staged = CamelotConfig(spec, group)
+    if staged then return end
+    local map = {1, 2, 3}
+    local preset, left, middle, right
+    local groups = tree and CamelotGroups(tree)
+    if groups then
+        preset, left, middle, right = CurrencyPreset(map, config, groups)
+    end
+    if preset == nil then
+        local _, state
+        preset, state, left, middle, right = LegacyPreset(map, spec, group, nil, true)
+    end
+    if left == nil or middle == nil or right == nil then return end
+    local best = math.max(left, middle, right)
+    if best <= 0 then return end
+    local lead = left == best and 1 or middle == best and 2 or 3
+    local tied = (left == best and 1 or 0) + (middle == best and 1 or 0) + (right == best and 1 or 0) > 1
+    return { group=group, left=left, middle=middle, right=right, lead=lead, tied=tied }
+end
+
 function TalentRole.HasTalentTrees(class) return treePresets[class] ~= nil end
 
 local lastFeralPreset

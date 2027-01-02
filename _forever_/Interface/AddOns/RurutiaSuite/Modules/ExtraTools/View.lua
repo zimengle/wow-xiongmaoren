@@ -137,6 +137,16 @@ if Adapter.features.editMode then
     end
 end
 
+local function ApplyLFGFont(text, size)
+    local font = ns.Font
+    local path = font and font.GetDefaultFontPath and font:GetDefaultFontPath()
+    if font and font.ApplyFontString and path then
+        font:ApplyFontString(text, path, size, "OUTLINE", _G.STANDARD_TEXT_FONT)
+    else
+        text:SetFont(path or ResolveFont(), size, "OUTLINE")
+    end
+end
+
 function View:ConfigureLFGButton(module, button, info)
     ReownFrame(module, button, "ExtraTools retained LFG " .. info.key)
     button:SetSize(Data.LFG.buttonWidth, Data.LFG.buttonHeight)
@@ -145,7 +155,7 @@ function View:ConfigureLFGButton(module, button, info)
     local text = button.__rsText
     local tooltip = Adapter:GetTooltip()
     button:SetScript("OnEnter", function(owner)
-        text:SetFont(ResolveFont(), Data.LFG.buttonHoverFontSize, "OUTLINE")
+        ApplyLFGFont(text, Data.LFG.buttonHoverFontSize)
         if tooltip then
             tooltip:SetOwner(owner, "ANCHOR_RIGHT")
             tooltip:SetText("|cffffffff露露的快捷按钮|r")
@@ -154,7 +164,7 @@ function View:ConfigureLFGButton(module, button, info)
         end
     end)
     button:SetScript("OnLeave", function(owner)
-        text:SetFont(ResolveFont(), Data.LFG.buttonFontSize, "OUTLINE")
+        ApplyLFGFont(text, Data.LFG.buttonFontSize)
         owner:SetAlpha(owner.__rsBaseAlpha or 1)
         if tooltip then tooltip:Hide() end
     end)
@@ -183,7 +193,7 @@ function View:CreateLFGButtons(module)
         local button = module:CreateFrame("Button", name, root, nil, CleanupFrame, "ExtraTools LFG " .. info.key)
         local text = button:CreateFontString(nil, "ARTWORK")
         text:SetPoint("CENTER", button, "CENTER", 0, 0)
-        text:SetFont(ResolveFont(), Data.LFG.buttonFontSize, "OUTLINE")
+        ApplyLFGFont(text, Data.LFG.buttonFontSize)
         text:SetText(info.label)
         text:SetTextColor(info.color[1], info.color[2], info.color[3], 1)
         button.__rsText = text

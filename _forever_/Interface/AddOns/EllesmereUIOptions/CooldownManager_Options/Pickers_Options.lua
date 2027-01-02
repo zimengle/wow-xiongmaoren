@@ -463,6 +463,103 @@ local function EnsureAssignedSpells(barKeyE)
 end
 
 ---------------------------------------------------------------------------
+--  Default Buffs bar: the buffs this character has not learned
+--
+--  Blizzard makes no icon for a buff that is not learned, and the default Buffs
+--  bar lists Blizzard's icons (ns.CollectDefaultBuffTrackEntries), so its preview
+--  adds the unlearned Tracked Buffs of Blizzard's arrangement itself: dimmed, and
+--  sorted and set up like the others. Their key is the cooldownID the learned icon
+--  will have, so the place they are given is the one the bar draws them at later.
+---------------------------------------------------------------------------
+-- Adds them to keys (the bar's stable keys in display order) and byKey (key ->
+-- entry): one the stored order does not hold goes after its nearest neighbor in
+-- Blizzard's order. A buff another bar holds under any of its forms stays out, as
+-- does one the bar already shows. room = slots left. Returns the set of their
+-- spell IDs, nil for none.
+function ns.CDMO_AddUnlearnedBuffs(keys, byKey, entries, room)
+    local evc = Enum.CooldownViewerCategory
+    local catalog = room > 0 and evc and ns.EnumerateCDMSettingsCatalog({ [evc.TrackedBuff] = true })
+    if not catalog then return nil end
+    local gci = C_CooldownViewer.GetCooldownViewerCooldownInfo
+    local Key, Resolve = ns.BuffDisplayStableKey, ns.ResolveVariantValue
+    local shown, listed, set, Holder = {}, {}, nil, nil
+    for _, e in ipairs(entries) do ns.StoreVariantValue(shown, e.sid, true, false) end
+    for _, key in ipairs(keys) do listed[key] = true end
+    local function Held(sid, cdID)
+        local bar, _, onBuffBar = Holder(sid, cdID)
+        return bar ~= nil or onBuffBar == true
+    end
+    for ci, ce in ipairs(catalog) do
+        local key = Key(ce.sid, ce.cdID)
+        local info = not byKey[key] and gci(ce.cdID)
+        local known = true
+        if info then known = info.isKnown end
+        -- Unreadable reads as learned: only a clear false adds a slot. An item's
+        -- row is unknown while the item is not worn, which is no buff to learn.
+        if not issecretvalue(known) and known == false and not info.equipSlot
+           and not Resolve(shown, ce.sid) and C_Spell.GetSpellName(ce.sid) then
+            Holder = Holder or ns.DefaultBuffBlockerLookup()
+            local held = Held(ce.sid, ce.cdID) or Held(info.spellID) or Held(info.overrideSpellID)
+            if not held and type(info.linkedSpellIDs) == "table" then
+                for _, lid in ipairs(info.linkedSpellIDs) do
+                    if Held(lid) then held = true; break end
+                end
+            end
+            if not held then
+                byKey[key] = { key = key, sid = ce.sid, cdID = ce.cdID }
+                ns.StoreVariantValue(shown, ce.sid, true, false)
+                set = set or {}
+                set[ce.sid] = true
+                if not listed[key] then
+                    local at = 0
+                    for cj = ci - 1, 1, -1 do
+                        local prev = Key(catalog[cj].sid, catalog[cj].cdID)
+                        if listed[prev] then
+                            for i = 1, #keys do
+                                if keys[i] == prev then at = i; break end
+                            end
+                            break
+                        end
+                    end
+                    table.insert(keys, at + 1, key)
+                    listed[key] = true
+                end
+                room = room - 1
+                if room <= 0 then break end
+            end
+        end
+    end
+    return set
+end
+
+-- Before a drag on that bar is written: the stored order takes the shown order
+-- (shownOrder) once a shown slot (slotKeys) is not in it, as an unlearned buff is
+-- not until then. A key only the stored order holds goes to the end, never lost.
+function ns.CDMO_KeepShownBuffOrder(sd, shownOrder, slotKeys)
+    if not (sd and shownOrder and slotKeys) then return end
+    local stored = sd.buffDisplayOrder
+    local has = {}
+    if stored then
+        for _, key in ipairs(stored) do has[key] = true end
+    end
+    local missing = false
+    for _, key in ipairs(slotKeys) do
+        if not has[key] then missing = true; break end
+    end
+    if not missing then return end
+    local order, seen = {}, {}
+    for _, key in ipairs(shownOrder) do
+        if not seen[key] then seen[key] = true; order[#order + 1] = key end
+    end
+    if stored then
+        for _, key in ipairs(stored) do
+            if not seen[key] then seen[key] = true; order[#order + 1] = key end
+        end
+    end
+    sd.buffDisplayOrder = order
+end
+
+---------------------------------------------------------------------------
 --  Custom Spell ID popup (ShowBuffBarPicker, ShowBuffToCDPicker, ShowSpellPicker),
 --  on the shared input popup. onAdded(sid) runs after the customSpellIDs tag is
 --  stored. cooldownBar (CD/utility) rejects spells the spell list already
@@ -598,7 +695,6 @@ local function ShowCustomItemIDPopup(barKey, onAdded)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local addBtn = CreateFrame("Button", nil, popup)
         addBtn:SetSize(80, 28)
-        addBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
         local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
         addBg:SetAllPoints(); addBg:SetColorTexture(ar, ag, ab, 0.15)
         EllesmereUI.MakeRoundedBorder(addBtn, ar, ag, ab, 0.3, addBg)
@@ -612,7 +708,6 @@ local function ShowCustomItemIDPopup(barKey, onAdded)
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(80, 28)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
         local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
         cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
         EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
@@ -676,6 +771,7 @@ local function ShowCustomItemIDPopup(barKey, onAdded)
     popup._editBox:SetScript("OnEnterPressed", DoAdd)
     popup._editBox:SetText("")
     popup._status:SetText("")
+    EllesmereUI.PlacePopupButtons(popup, popup._cancelBtn, popup._addBtn, 8, 16)
     ns.PadPopupOpen(popup._dimmer, popup, popup._cancelBtn)  -- controller cursor
     popup._dimmer:Show()
     popup._editBox:SetFocus()
@@ -759,7 +855,7 @@ local function ShowEquipmentSlotPopup(barKey, onAdded)
                 nameLine:SetText(slotName .. " - " .. (itemName or EMPTY or ""))
             elseif slot then
                 nameLine:SetTextColor(1, 0.4, 0.4, 0.9)
-                nameLine:SetText("Enter a slot ID from 1 to 19")
+                nameLine:SetText(EllesmereUI.L("Enter a slot ID from 1 to 19"))
             else
                 nameLine:SetText("")
             end
@@ -776,7 +872,6 @@ local function ShowEquipmentSlotPopup(barKey, onAdded)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local addBtn = CreateFrame("Button", nil, popup)
         addBtn:SetSize(80, 28)
-        addBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
         local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
         addBg:SetAllPoints(); addBg:SetColorTexture(ar, ag, ab, 0.15)
         EllesmereUI.MakeRoundedBorder(addBtn, ar, ag, ab, 0.3, addBg)
@@ -790,7 +885,6 @@ local function ShowEquipmentSlotPopup(barKey, onAdded)
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(80, 28)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
         local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
         cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
         EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
@@ -845,6 +939,7 @@ local function ShowEquipmentSlotPopup(barKey, onAdded)
     popup._editBox:SetText("")
     popup._status:SetText("")
     popup._nameLine:SetText("")
+    EllesmereUI.PlacePopupButtons(popup, popup._cancelBtn, popup._addBtn, 8, 16)
     ns.PadPopupOpen(popup._dimmer, popup, popup._cancelBtn)  -- controller cursor
     popup._dimmer:Show()
     popup._editBox:SetFocus()
@@ -1520,7 +1615,6 @@ local function ShowDurationPopup(currentVal, onConfirm)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local okBtn = CreateFrame("Button", nil, popup)
         okBtn:SetSize(80, 28)
-        okBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
         local okBg = okBtn:CreateTexture(nil, "BACKGROUND")
         okBg:SetAllPoints(); okBg:SetColorTexture(ar, ag, ab, 0.15)
         EllesmereUI.MakeRoundedBorder(okBtn, ar, ag, ab, 0.3, okBg)
@@ -1533,7 +1627,6 @@ local function ShowDurationPopup(currentVal, onConfirm)
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(80, 28)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
         local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
         cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
         EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
@@ -1544,7 +1637,7 @@ local function ShowDurationPopup(currentVal, onConfirm)
         cancelBtn:SetScript("OnEnter", function() cLbl:SetTextColor(1, 1, 1, 1) end)
         cancelBtn:SetScript("OnLeave", function() cLbl:SetTextColor(0.7, 0.7, 0.7, 0.8) end)
         cancelBtn:SetScript("OnClick", function() dimmer:Hide() end)
-        popup._cancelBtn = cancelBtn
+        popup._cancelBtn, popup._okBtn = cancelBtn, okBtn
 
         local function Commit()
             local v = tonumber(durBox:GetText())
@@ -1559,6 +1652,7 @@ local function ShowDurationPopup(currentVal, onConfirm)
     end
     popup._onConfirm = onConfirm
     popup._durBox:SetText(currentVal and tostring(currentVal) or "")
+    EllesmereUI.PlacePopupButtons(popup, popup._cancelBtn, popup._okBtn, 8, 16)
     ns.PadPopupOpen(popup._dimmer, popup, popup._cancelBtn)  -- controller cursor
     popup._dimmer:Show()
     popup._durBox:SetFocus()
@@ -1626,7 +1720,6 @@ local function ShowAlphaPopup(currentPct, onConfirm, title, hint)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local okBtn = CreateFrame("Button", nil, popup)
         okBtn:SetSize(80, 28)
-        okBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
         local okBg = okBtn:CreateTexture(nil, "BACKGROUND")
         okBg:SetAllPoints(); okBg:SetColorTexture(ar, ag, ab, 0.15)
         EllesmereUI.MakeRoundedBorder(okBtn, ar, ag, ab, 0.3, okBg)
@@ -1639,7 +1732,6 @@ local function ShowAlphaPopup(currentPct, onConfirm, title, hint)
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(80, 28)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
         local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
         cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
         EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
@@ -1650,7 +1742,7 @@ local function ShowAlphaPopup(currentPct, onConfirm, title, hint)
         cancelBtn:SetScript("OnEnter", function() cLbl:SetTextColor(1, 1, 1, 1) end)
         cancelBtn:SetScript("OnLeave", function() cLbl:SetTextColor(0.7, 0.7, 0.7, 0.8) end)
         cancelBtn:SetScript("OnClick", function() dimmer:Hide() end)
-        popup._cancelBtn = cancelBtn
+        popup._cancelBtn, popup._okBtn = cancelBtn, okBtn
 
         local function Commit()
             local v = tonumber(box:GetText())
@@ -1667,6 +1759,7 @@ local function ShowAlphaPopup(currentPct, onConfirm, title, hint)
     popup._title:SetText(title or EllesmereUI.L("Lower Alpha"))
     popup._hint:SetText(hint or EllesmereUI.L("Icon opacity while on cooldown (1-100%)"))
     popup._box:SetText(currentPct and tostring(currentPct) or "")
+    EllesmereUI.PlacePopupButtons(popup, popup._cancelBtn, popup._okBtn, 8, 16)
     ns.PadPopupOpen(popup._dimmer, popup, popup._cancelBtn)  -- controller cursor
     popup._dimmer:Show()
     popup._box:SetFocus()
@@ -1734,7 +1827,6 @@ local function ShowThresholdSecondsPopup(currentVal, onConfirm, title, hint, max
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local okBtn = CreateFrame("Button", nil, popup)
         okBtn:SetSize(80, 28)
-        okBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
         local okBg = okBtn:CreateTexture(nil, "BACKGROUND")
         okBg:SetAllPoints(); okBg:SetColorTexture(ar, ag, ab, 0.15)
         EllesmereUI.MakeRoundedBorder(okBtn, ar, ag, ab, 0.3, okBg)
@@ -1747,7 +1839,6 @@ local function ShowThresholdSecondsPopup(currentVal, onConfirm, title, hint, max
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(80, 28)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
         local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
         cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
         EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
@@ -1758,7 +1849,7 @@ local function ShowThresholdSecondsPopup(currentVal, onConfirm, title, hint, max
         cancelBtn:SetScript("OnEnter", function() cLbl:SetTextColor(1, 1, 1, 1) end)
         cancelBtn:SetScript("OnLeave", function() cLbl:SetTextColor(0.7, 0.7, 0.7, 0.8) end)
         cancelBtn:SetScript("OnClick", function() dimmer:Hide() end)
-        popup._cancelBtn = cancelBtn
+        popup._cancelBtn, popup._okBtn = cancelBtn, okBtn
 
         local function Commit()
             local v = tonumber(box:GetText())
@@ -1777,6 +1868,7 @@ local function ShowThresholdSecondsPopup(currentVal, onConfirm, title, hint, max
     popup._title:SetText(title or EllesmereUI.L("Threshold Seconds"))
     popup._hint:SetText(hint or EllesmereUI.L("Seconds left when threshold text starts (0 = off)"))
     popup._box:SetText(currentVal and tostring(currentVal) or "")
+    EllesmereUI.PlacePopupButtons(popup, popup._cancelBtn, popup._okBtn, 8, 16)
     ns.PadPopupOpen(popup._dimmer, popup, popup._cancelBtn)  -- controller cursor
     popup._dimmer:Show()
     popup._box:SetFocus()
@@ -1858,7 +1950,6 @@ ns.ShowCDMCustomIconPopup = function(currentID, onConfirm)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local okBtn = CreateFrame("Button", nil, popup)
         okBtn:SetSize(80, 28)
-        okBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
         local okBg = okBtn:CreateTexture(nil, "BACKGROUND")
         okBg:SetAllPoints(); okBg:SetColorTexture(ar, ag, ab, 0.15)
         EllesmereUI.MakeRoundedBorder(okBtn, ar, ag, ab, 0.3, okBg)
@@ -1871,7 +1962,6 @@ ns.ShowCDMCustomIconPopup = function(currentID, onConfirm)
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(80, 28)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
         local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
         cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
         EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
@@ -1882,7 +1972,7 @@ ns.ShowCDMCustomIconPopup = function(currentID, onConfirm)
         cancelBtn:SetScript("OnEnter", function() cLbl:SetTextColor(1, 1, 1, 1) end)
         cancelBtn:SetScript("OnLeave", function() cLbl:SetTextColor(0.7, 0.7, 0.7, 0.8) end)
         cancelBtn:SetScript("OnClick", function() dimmer:Hide() end)
-        popup._cancelBtn = cancelBtn
+        popup._cancelBtn, popup._okBtn = cancelBtn, okBtn
 
         local function Commit()
             local v = tonumber(box:GetText())
@@ -1901,6 +1991,7 @@ ns.ShowCDMCustomIconPopup = function(currentID, onConfirm)
     end
     popup._onConfirm = onConfirm
     popup._box:SetText(currentID and tostring(currentID) or "")
+    EllesmereUI.PlacePopupButtons(popup, popup._cancelBtn, popup._okBtn, 8, 16)
     ns.PadPopupOpen(popup._dimmer, popup, popup._cancelBtn)  -- controller cursor
     popup._dimmer:Show()
     popup._box:SetFocus()

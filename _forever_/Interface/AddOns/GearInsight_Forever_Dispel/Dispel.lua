@@ -131,14 +131,18 @@ end
 
 -- ---------- 读减益（兼容 12.0 战斗中保密光环）----------
 -- 返回 名字、图标、层数、类型、时长、到期时间、auraInstanceID
+local SECRET_ERR = {}
 local function debuff(u, i)
     local f = G("UnitDebuff")
-    if f then local n, ic, ct, dt, du, ex = f(u, i); return n, ic, ct, dt, du, ex end
+    if f then local ok, n, ic, ct, dt, du, ex = pcall(f, u, i); if not ok then return SECRET_ERR end; return n, ic, ct, dt, du, ex end
     f = G("UnitAura")
-    if f then local n, ic, ct, dt, du, ex = f(u, i, "HARMFUL"); return n, ic, ct, dt, du, ex end
+    if f then local ok, n, ic, ct, dt, du, ex = pcall(f, u, i, "HARMFUL"); if not ok then return SECRET_ERR end; return n, ic, ct, dt, du, ex end
     local ca = G("C_UnitAuras")
-    local a = type(ca) == "table" and ca.GetAuraDataByIndex and ca.GetAuraDataByIndex(u, i, "HARMFUL")
-    if type(a) == "table" then return a.name, a.icon, a.applications, a.dispelName, a.duration, a.expirationTime, a.auraInstanceID end
+    if type(ca) == "table" and ca.GetAuraDataByIndex then
+        local ok, a = pcall(ca.GetAuraDataByIndex, u, i, "HARMFUL")
+        if not ok then return SECRET_ERR end
+        if type(a) == "table" then return a.name, a.icon, a.applications, a.dispelName, a.duration, a.expirationTime, a.auraInstanceID end
+    end
 end
 local function gone(u)
     local ue, ud, uc = G("UnitExists"), G("UnitIsDeadOrGhost"), G("UnitIsConnected")
@@ -156,6 +160,10 @@ function D.Scan(u)
     local hitSecret
     for i = 1, 40 do
         local n, ic, ct, dt, _, ex, aid = debuff(u, i)
+        if n == SECRET_ERR then
+            hitSecret = true
+            break
+        end
         if not secret(n) and not n then break end
         if secret(n) or secret(dt) then
             hitSecret = true
@@ -170,8 +178,8 @@ function D.Scan(u)
         local ca = G("C_UnitAuras")
         local get = type(ca) == "table" and ca.GetAuraDataByIndex
         if get then
-            local a = get(u, 1, "HARMFUL|RAID_PLAYER_DISPELLABLE")
-            if type(a) == "table" then
+            local ok, a = pcall(get, u, 1, "HARMFUL|RAID_PLAYER_DISPELLABLE")
+            if ok and type(a) == "table" then
                 local dt = a.dispelName
                 if not secret(dt) and dt and D.COLOR[dt] and can[dt] then
                     return dt, other, a.icon, a.applications, a.expirationTime, a.auraInstanceID
@@ -389,6 +397,14 @@ local function tip(self)
 end
 local function untip() if GameTooltip then GameTooltip:Hide() end end
 
+local function turnOff()
+    if combat() then ns.Print(L("战斗中不能关闭，请脱战后再试", "Can't close in combat")); return end
+    if ns.db and ns.db.dispel then ns.db.dispel.on = nil end
+    D.Disable()
+    if ns.RefreshSettings then pcall(ns.RefreshSettings) end
+    ns.Print(L("驱散面板已永久关闭（设置 → 界面可重开）", "Dispel panel closed (re-enable in Settings)"))
+end
+
 function D.Box()
     if D.box then return D.box end
     local f = CreateFrame("Frame", "GIFvDispelPanel", UIParent)
@@ -415,6 +431,11 @@ function D.Box()
     ht:SetJustifyH("LEFT")
     ht:SetWordWrap(false)
     D.headText = ht
+    local x = CreateFrame("Button", nil, h)
+    x:SetSize(16, 16); x:SetPoint("RIGHT", h, "RIGHT", -1, 0)
+    if x.SetNormalFontObject then x:SetNormalFontObject("GameFontNormalSmall") end
+    x:SetText("|cffff7777x|r")
+    x:SetScript("OnClick", turnOff)
     h:RegisterForDrag("LeftButton")
     h:SetScript("OnDragStart", function() D.StartMove() end)
     h:SetScript("OnDragStop", function() D.StopMove() end)
@@ -536,10 +557,10 @@ function D.ApplySpells()
         D.headSize = D.headSize or select(2, ht:GetFont()) or 10
         if font then ht:SetFont(font, D.headSize, flags) end
         local tw = ht:GetStringWidth()
-        if font and type(tw) == "number" and tw > bw - 8 and tw > 0 then
-            ht:SetFont(font, math.max(8, math.floor(D.headSize * (bw - 8) / tw)), flags)
+        if font and type(tw) == "number" and tw > bw - 24 and tw > 0 then
+            ht:SetFont(font, math.max(8, math.floor(D.headSize * (bw - 24) / tw)), flags)
         end
-        ht:SetWidth(math.max(1, bw - 8))
+        ht:SetWidth(math.max(1, bw - 24))
     end
     return true
 end
@@ -1002,6 +1023,7 @@ SlashCmdList["GIFVDISPEL"] = function(msg)
         ns.Print(string.format("dispel: on=%s class=%s L=%s R=%s can=%s want=%s n=%d lit=%s pending=%s err=%s", tostring(D.On()), tostring(D.Class()),
             tostring(l), tostring(r), table.concat(can, ","), tostring(D.Want()), D.btns and #D.btns or 0, tostring(D.lit), tostring(D.pending), tostring(D.lastErr)))
     elseif msg == "reset" then D.ResetPos()
+    elseif msg == "off" or msg == "关" then turnOff()
     else D.Preview() end
 end
 

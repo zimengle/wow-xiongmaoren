@@ -13,6 +13,34 @@ local LEGACY_CHAT_TEMPLATES_CN = {
 
 local VALID_MODIFIERS = { SHIFT = true, CTRL = true, ALT = true }
 local VALID_MOUSE_BUTTONS = { ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true, ["5"] = true }
+local SOUND_ROOT = [[Interface\AddOns\RurutiaSuite\Media\Sounds\]]
+
+Data.DEFAULT_CAST_SOUND = "!MIUI-风铃"
+Data.FALLBACK_CAST_SOUND = "rs:bingo"
+Data.builtinSoundOrder = { "rs:bingo", "rs:work", "rs:quest" }
+Data.builtinSounds = {
+    ["rs:bingo"] = { label = "内置：Bingo", path = SOUND_ROOT .. "【露露】Bingo.ogg" },
+    ["rs:work"] = { label = "内置：工作完成", path = SOUND_ROOT .. "【露露】工作完成.ogg" },
+    ["rs:quest"] = { label = "内置：任务完成", path = SOUND_ROOT .. "【露露】任务完成.ogg" },
+}
+
+Data.castSoundTypeOrder = { "cast", "channel" }
+Data.castSoundTypeOptions = { cast = "施法", channel = "引导" }
+Data.castSoundRoleOrder = { "TANK", "HEALER", "DAMAGER" }
+Data.castSoundRoleOptions = { TANK = "坦克", HEALER = "治疗", DAMAGER = "输出" }
+Data.castSoundScopeOrder = { "party", "raid", "pvp", "arena", "none" }
+Data.castSoundScopeOptions = {
+    party = "地下城", raid = "团队副本", pvp = "战场", arena = "竞技场", none = "野外",
+}
+Data.castSoundClassOrder = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT",
+    "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
+Data.castSoundClassOptions = {
+    WARRIOR = "战士", PALADIN = "圣骑士", HUNTER = "猎人", ROGUE = "潜行者", PRIEST = "牧师",
+    DEATHKNIGHT = "死亡骑士", SHAMAN = "萨满祭司", MAGE = "法师", WARLOCK = "术士",
+    MONK = "武僧", DRUID = "德鲁伊", DEMONHUNTER = "恶魔猎手", EVOKER = "唤魔师",
+}
+local defaultClasses = {}
+for _, class in ipairs(Data.castSoundClassOrder) do defaultClasses[class] = true end
 
 Data.defaults = {
     profile = {
@@ -45,6 +73,14 @@ Data.defaults = {
         useEnglishChat = false,
         chatTemplateCN = "我打断{mark} {focus}",
         chatTemplateEN = "I kick {mark} {focus}",
+        castSoundEnabled = false,
+        castSoundHostileOnly = true,
+        castSound = Data.DEFAULT_CAST_SOUND,
+        castSoundMuteOnInterruptCD = true,
+        castSoundTypes = { cast = true, channel = true },
+        castSoundClasses = defaultClasses,
+        castSoundRoles = { TANK = true, HEALER = false, DAMAGER = true },
+        castSoundScope = { party = true, raid = true, pvp = false, arena = false, none = false },
     },
     global = {
         lastMythicReminderDay = nil,
@@ -158,6 +194,18 @@ function Data.BindingLabel(binding)
         :gsub("ALT%-", "Alt + "):gsub("CTRL%-", "Ctrl + "):gsub("SHIFT%-", "Shift + "))
 end
 
+function Data.NormalizeCastSoundSelection(key, values)
+    local defaults = Data.defaults.profile[key]
+    local result = {}
+    for option, default in pairs(defaults) do
+        local value
+        if type(values) == "table" then value = values[option] end
+        if type(value) ~= "boolean" then value = default end
+        result[option] = value
+    end
+    return result
+end
+
 function Data.NormalizeProfile(profile)
     if type(profile) ~= "table" then profile = {} end
     FillMissing(profile, Data.defaults.profile)
@@ -205,7 +253,34 @@ function Data.NormalizeProfile(profile)
     if type(profile.chatTemplateEN) ~= "string" then
         profile.chatTemplateEN = Data.defaults.profile.chatTemplateEN
     end
+    profile.castSoundEnabled = profile.castSoundEnabled == true
+    profile.castSoundHostileOnly = profile.castSoundHostileOnly ~= false
+    profile.castSoundMuteOnInterruptCD = profile.castSoundMuteOnInterruptCD ~= false
+    -- 旧版单选 instance 对应默认两项，其他有效旧值逐项转换。
+    local scope = profile.castSoundScope
+    if scope == "all" or scope == "party" or scope == "raid" then
+        local selected = {}
+        for _, kind in ipairs(Data.castSoundScopeOrder) do
+            selected[kind] = scope == "all" or scope == kind
+        end
+        profile.castSoundScope = selected
+    end
+    for _, key in ipairs({ "castSoundTypes", "castSoundClasses", "castSoundRoles", "castSoundScope" }) do
+        profile[key] = Data.NormalizeCastSoundSelection(key, profile[key])
+    end
+    if type(profile.castSound) ~= "string" or profile.castSound == "" then
+        profile.castSound = Data.DEFAULT_CAST_SOUND
+    end
     return profile
+end
+
+function Data.GetBuiltinSoundPath(key)
+    local entry = Data.builtinSounds[key]
+    return entry and entry.path or nil
+end
+
+function Data.GetFallbackSoundPath()
+    return Data.GetBuiltinSoundPath(Data.FALLBACK_CAST_SOUND)
 end
 
 function Data.CloneProfile(profile)

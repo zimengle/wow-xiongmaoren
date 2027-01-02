@@ -11,8 +11,19 @@ local function UI() return ns._ProfUI end
 local function P() return ns.Prof end
 local function AD() return ns.ProfAssistData end
 
-local GREEN, RED, GREY, GOLD, BLUE = "|cff33ff99", "|cffff6060", "|cff888888", "|cffffd100", "|cff66ccff"
+local GREEN, RED, GREY, GOLD, BLUE = "|cff33ff99", "|cfffb7185", "|cff94a3b8", "|cfffde047", "|cff66ccff"
 local SEP = function() return ns.L("、", ", ") end
+local function stepIcon(key, st, rr)
+    if rr and rr[7] and rr[7] > 0 and C_Item and C_Item.GetItemIconByID then
+        local ok, tex = pcall(C_Item.GetItemIconByID, rr[7])
+        if ok and tex then return tex end
+    end
+    if st and st.sp and C_Spell and C_Spell.GetSpellTexture then
+        local ok, tex = pcall(C_Spell.GetSpellTexture, st.sp)
+        if ok and tex then return tex end
+    end
+    return UI() and UI().icon and UI().icon(key) or nil
+end
 
 local function matText(item, need, have)
     local s = A.ItemName(item)
@@ -59,7 +70,7 @@ local function totalRows(title, total, note, recipes)
             t = GOLD .. title .. "|r" .. (lack > 0 and (RED .. string.format(ns.L("（%d 种不够）", " (%d short)"), lack) .. "|r")
                 or (total[1].have and (GREEN .. ns.L("（背包里都够）", " (all in bags)") .. "|r") or "")) .. "  " .. t
         end
-        ui.item(first and "Interface\\Icons\\INV_Misc_Bag_08" or nil, t, table.concat(b, SEP()), tip, mlink)
+        ui.item(first and "Interface\\Icons\\INV_Misc_Bag_08" or nil, t, table.concat(b, SEP()), tip, mlink, nil, nil, { tone = "total" })
         i, first = i + 6, false
     end
 end
@@ -301,8 +312,13 @@ local function segTierRow(seg, rank)
 end
 
 local function doneRow(seg)
-    UI().item(nil, GREY .. seg.f .. "-" .. seg.t .. (seg.tier and ("  " .. ns.L(seg.tier.zh, seg.tier.en)) or "")
-        .. ns.L("  已练完", "  done") .. "|r", GREY .. ns.L("点右上「显示已练完的」展开", "Use \"Show finished\" to expand") .. "|r")
+    local t = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t " .. GREY .. seg.f .. "-" .. seg.t .. (seg.tier and ("  " .. ns.L(seg.tier.zh, seg.tier.en)) or "")
+        .. ns.L("  已练完", "  done") .. "|r"
+    local sub = ns.L("点击展开", "Click to expand")
+    UI().item(nil, t, sub, { t, ns.L("点击展开所有已练完的档位与步骤", "Click to expand finished brackets") }, nil, function()
+        showAll = true
+        if ns.RefreshProfPage then ns.RefreshProfPage() end
+    end, nil, { tone = "done", h = 23 })
 end
 
 local function coverageRow(key)
@@ -410,8 +426,9 @@ local function stepRow(key, e)
             .. ns.L(st.zh, st.en) .. "|r ×" .. rem.c .. (rem.part and (GREEN .. ns.L("（从你现在算）", " (from now)") .. "|r") or "")
             .. GREY .. where .. "|r"
     end
-    ui.item(nil, title, ns.L("材料：", "Mats: ") .. table.concat(mats, SEP()) .. GREY .. ns.L("  配方：", "  Recipe: ") .. src .. "|r", tip,
-        { spell = st.sp, mats = rem and rem.mats or st.m, recipe = rr and rr[14] ~= 1 and rr or nil, trainPin = tr })
+    ui.item(stepIcon(key, st, rr), title, ns.L("材料：", "Mats: ") .. table.concat(mats, SEP()) .. GREY .. ns.L("  配方：", "  Recipe: ") .. src .. "|r", tip,
+        { spell = st.sp, item = rr and rr[7] or nil, mats = rem and rem.mats or st.m, recipe = rr and rr[14] ~= 1 and rr or nil, trainPin = tr },
+        nil, nil, e.here and { tone = "here" } or (not rem and { tone = "done" } or nil))
 end
 
 local function DEDUCT_NOTE()
@@ -452,7 +469,7 @@ local function anchorRow()
     UI().item("Interface\\Icons\\INV_Misc_Gear_08", t, sub, { t, sub, ns.L("命令：/gi 专业提示", "Command: /gi profhint") }, nil, function()
         X.Set(not on)
         if ns.RefreshProfPage then ns.RefreshProfPage() end
-    end, on and ns.L("关闭", "Turn off") or ns.L("打开", "Turn on"))
+    end, on and ns.L("关闭", "Turn off") or ns.L("打开", "Turn on"), { tone = on and "toggle" or "off", h = 32, btnTone = on and "blue" or "green" })
 end
 
 local function renderCraft(key, s)
@@ -462,7 +479,8 @@ local function renderCraft(key, s)
     ui.head(P().Name(key) .. ns.L(" 专业助手 · 1 至 300 省材料路线", " assistant - 1 to 300, low-mat route")
         .. (plan and (GREY .. ns.L("（", " (") .. plan.priceLabel .. ns.L("）", ")") .. "|r") or "")
         .. (rank and ("   " .. GREEN .. ns.L("你现在 ", "you: ") .. rank .. (s.m and ("/" .. s.m) or "") .. "|r")
-            or ("   " .. GREY .. ns.L("还没学，先看看", "not learned - browsing") .. "|r")))
+            or ("   " .. GREY .. ns.L("还没学，先看看", "not learned - browsing") .. "|r")),
+        { hero = true, key = key, rank = rank, cap = s and s.m })
     coverageRow(key)
     if not plan then return end
     anchorRow()
@@ -473,7 +491,7 @@ local function renderCraft(key, s)
         if seg.state == "done" and not showAll then
             doneRow(seg)
         else
-            ui.head(segTitle(seg))
+            ui.head(segTitle(seg), { here = seg.state == "here" })
             if seg.state ~= "done" then segTierRow(seg, rank) end
             local recs, fsp = {}, {}
             for _, e in ipairs(seg.steps) do
@@ -652,14 +670,15 @@ local function renderGather(key, s)
     local G = P().GatherColor
     ui.head(P().Name(key) .. ns.L(" 专业助手 · 每一段去哪张图", " assistant - where to go in each bracket")
         .. (rank and ("   " .. GREEN .. ns.L("你现在 ", "you: ") .. rank .. (s.m and ("/" .. s.m) or "") .. "|r")
-            or ("   " .. GREY .. ns.L("还没学，先看看", "not learned - browsing") .. "|r")))
+            or ("   " .. GREY .. ns.L("还没学，先看看", "not learned - browsing") .. "|r")),
+        { hero = true, key = key, rank = rank, cap = s and s.m })
     coverageRow(key)
     nextTierRow(key, s)
     for _, seg in ipairs(A.GatherSegs(key, rank) or {}) do
         if seg.state == "done" and not showAll then
             doneRow(seg)
         else
-            ui.head(segTitle(seg))
+            ui.head(segTitle(seg), { here = seg.state == "here" })
             if seg.state ~= "done" then segTierRow(seg, rank) end
             for i, mp in ipairs(seg.maps) do
                 local sub, tip
@@ -705,7 +724,8 @@ local function renderFish(s)
     local rank = s and s.r
     ui.head(P().Name("fishing") .. ns.L(" 专业助手 · 技能多少去哪钓", " assistant - where to fish at each skill")
         .. (rank and ("   " .. GREEN .. ns.L("你现在 ", "you: ") .. rank .. (s.m and ("/" .. s.m) or "") .. "|r")
-            or ("   " .. GREY .. ns.L("还没学，先看看", "not learned - browsing") .. "|r")))
+            or ("   " .. GREY .. ns.L("还没学，先看看", "not learned - browsing") .. "|r")),
+        { hero = true, key = "fishing", rank = rank, cap = s and s.m })
     coverageRow("fishing")
     nextTierRow("fishing", s)
     local p = ns.ProfData.profs.fishing
@@ -755,10 +775,11 @@ end
 
 -- 页面上多一个「显示已练完的」开关（只在冲级路线子页出现）
 function ns.ProfAssistBuild(page, refresh)
-    local b = ns.Button(page, ns.L("显示已练完的", "Show finished"), 110, 20, function()
+    local b = (ns.SegButton or ns.Button)(page, ns.L("显示已练完的", "Show finished"), 110, 20, function()
         showAll = not showAll
         refresh()
     end)
+    if rawget(b, "_segFs") and b._segFs.SetFontObject then b._segFs:SetFontObject("GameFontNormalSmall") end
     b:SetPoint("TOPRIGHT", -12, -96)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -774,6 +795,13 @@ function ns.ProfAssistRefresh(page, tab)
     if not b then return end
     b:SetShown(tab == "route")
     b:SetText(showAll and ns.L("只看接下来的", "Only what's left") or ns.L("显示已练完的", "Show finished"))
+    if b.SetBackdropColor then
+        if showAll then
+            b:SetBackdropColor(0.06, 0.18, 0.14, 0.96); b:SetBackdropBorderColor(0.24, 0.84, 0.56, 0.82)
+        else
+            b:SetBackdropColor(0.068, 0.088, 0.136, 0.92); b:SetBackdropBorderColor(0.42, 0.50, 0.64, 0.28)
+        end
+    end
 end
 
 ns._ProfAssistShowAll = function(v) if v ~= nil then showAll = v end return showAll end   -- 测试用
@@ -810,8 +838,11 @@ local function slBuild()
     f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     if f.SetBackdrop then
         pcall(f.SetBackdrop, f, { bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-        f:SetBackdropColor(0.05, 0.06, 0.09, 0.96); f:SetBackdropBorderColor(1, 0.82, 0.15, 0.85)
+        f:SetBackdropColor(0.043, 0.055, 0.086, 0.97); f:SetBackdropBorderColor(0.58, 0.66, 0.78, 0.26)
     end
+    local topBar = f:CreateTexture(nil, "OVERLAY")
+    topBar:SetPoint("TOPLEFT", 1, -1); topBar:SetPoint("TOPRIGHT", -1, -1); topBar:SetHeight(2)
+    topBar:SetColorTexture(0.98, 0.80, 0.24, 0.92)
 
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.title:SetPoint("TOPLEFT", 10, -8); f.title:SetWidth(410); f.title:SetJustifyH("LEFT")
@@ -1101,7 +1132,7 @@ function ns.ProfShopListRow(key, rank)
         "Default %d-%d - pick 75/150/225/300 or custom - skips vendor mats, 1-click Auctionator / GI AH panel"), f0, t0)
     ui.item("Interface\\Icons\\INV_Misc_Coin_02", t, sub, { t, sub, ns.L("命令：/gi 购物清单（或 /gi shoplist）", "Command: /gi shoplist") }, nil, function()
         ns.ProfShopListOpen(key, rank)
-    end, ns.L("购物清单", "Shop List"))
+    end, ns.L("购物清单", "Shop List"), { tone = "shop", btnTone = "gold" })
 end
 
 ns.ExtraSlash = ns.ExtraSlash or {}

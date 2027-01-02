@@ -77,6 +77,18 @@ local function ResolveTheme()
 end
 WSkin.ResolveTheme = ResolveTheme
 
+-- A tick in the accent color: painted here, and again by RefreshLooks when the
+-- accent changes. vertex: tint the texture's own art, else a solid fill.
+local _accentTicks = setmetatable({}, { __mode = "k" })
+local function PaintAccentTick(tex, vertex)
+    if vertex then tex:SetVertexColor(Theme.accR, Theme.accG, Theme.accB, 1)
+    else tex:SetColorTexture(Theme.accR, Theme.accG, Theme.accB, 1) end
+end
+function WSkin.AccentTick(tex, vertex)
+    _accentTicks[tex] = vertex or false
+    PaintAccentTick(tex, vertex)
+end
+
 local function SolidTex(parent, layer, r, g, b, a, sublevel)
     local t = parent:CreateTexture(nil, layer, nil, sublevel)
     t:SetColorTexture(r, g, b, a)
@@ -1438,7 +1450,7 @@ function WSkin.Checkbox(cb, opts)
         AddBorder(cb, 0.25, 0.25, 0.25, 1)
     end
     if checked and not (opts and opts.stockCheck) then
-        checked:SetVertexColor(Theme.accR, Theme.accG, Theme.accB, 1)
+        WSkin.AccentTick(checked, true)
     end
     -- Rounded with the windows: the box is the border's frame; the fill sits
     -- 4 inside the checkbox, so inside a box smaller than that it spans it.
@@ -2169,8 +2181,11 @@ local function TabIsSelected(tab)
         return parent.selectedTabID == tab.tabID
     end
     if tab.isSelected ~= nil then return tab.isSelected and true or false end
-    if parent and PanelTemplates_GetSelectedTab and tab.GetID then
-        local ok, s = pcall(PanelTemplates_GetSelectedTab, parent)
+    -- The tabs' owner: the parent, or the window named by WSkin.Tab's opts.owner
+    -- where the tabs sit in a group frame that carries no selection.
+    local owner = od and od.tabOwner or parent
+    if owner and PanelTemplates_GetSelectedTab and tab.GetID then
+        local ok, s = pcall(PanelTemplates_GetSelectedTab, owner)
         if ok and s ~= nil then return s == tab:GetID() end
     end
     return false
@@ -2237,6 +2252,7 @@ function WSkin.Tab(tab, opts)
     local d = GetFFD(tab)
     if opts and opts.darkActive then d.darkActive = true end
     if opts and opts.paintSelection then d.paintSelection = opts.paintSelection end
+    if opts and opts.owner then d.tabOwner = opts.owner end
     if d.bg then
         UpdateTabVisual(tab)
         if d.label and d.blizLabel and d.blizLabel.GetText then
@@ -2714,6 +2730,13 @@ function WSkin.RefreshLooks()
     end
     for tex in pairs(_extUnderlines) do
         tex:SetColorTexture(ur, ug, ub, 1)
+    end
+    -- Only a changed accent repaints the ticks; Theme hands it to the ones
+    -- dressed later (nil: nothing dressed yet, ResolveTheme reads it then).
+    local ar, ag, ab = LiveAccent()
+    if Theme.accR and (Theme.accR ~= ar or Theme.accG ~= ag or Theme.accB ~= ab) then
+        Theme.accR, Theme.accG, Theme.accB = ar, ag, ab
+        for tex, vertex in pairs(_accentTicks) do PaintAccentTick(tex, vertex) end
     end
     local br, bgr, bb, ba = WSkin.BarFillColor()
     local path = BarTexture()

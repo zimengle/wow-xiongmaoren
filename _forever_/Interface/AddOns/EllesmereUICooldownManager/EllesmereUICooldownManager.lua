@@ -17,7 +17,7 @@ EllesmereUI._ModuleNS["EllesmereUICooldownManager"] = ns  -- LOD options files r
 -- events/scripts. No release -- throwaways use CreateFrame directly.
 do
     local pool = {}
-    local n = 56 -- keep above every shell this module takes, with spare (54 call sites)
+    local n = 58 -- keep above every shell this module takes, with spare (56 call sites)
     for i = 1, n do pool[i] = CreateFrame("Frame") end
     ns.TakeShell = function()
         if n > 0 then
@@ -609,6 +609,10 @@ if EllesmereUI.IS_FOREVER then
 
     -- Best rank first. The first ID is the key saved on bars, so it must not change.
     for _, e in ipairs({
+        -- The second line works in one battleground only, so any other bandage held is shown first.
+        -- Its cooldown is the Recently Bandaged debuff (EUI_CDM_ForeverBandage.lua).
+        { "bandage", "Bandage", 232433, 23684, 14530, 14529, 8545, 8544, 6451, 6450, 3531, 3530, 2581, 1251,
+          19307, 19066, 20066, 20234, 20243, 272058, 19067, 20065, 20232, 20237, 272057, 19068, 20067, 20235, 20244, 272056 },
         { "healing_potion", "Healing Potion", 13446, 23579, 3928, 288896, 1710, 287977, 929, 268883, 858, 287967, 268882, 118, 287966, 268881 },
         { "mana_potion", "Mana Potion", 13444, 23578, 13443, 288897, 6149, 3827, 3385, 287969, 2455, 287968 },
         { "spellblasting", "Spellblasting Potion", 250937, 250936, 250935, 250934, 250933, 250932 },
@@ -737,6 +741,13 @@ local DEFAULTS = {
             -- Off by default: opt-in, and off means the gate in StartNativeGlow
             -- is a single boolean test that never fires.
             glowsOnlyInCombat = false,
+            -- Show Immune Indicator (global): size and dim in percent.
+            immuneMarks = false,
+            immuneMarkBlocked = true,
+            immuneMarkLikely = true,
+            immuneMarkSize = 45,
+            immuneMarkDim = 20,
+            immuneMarkCorner = "TOPRIGHT",
             -- The glow type a new Bar Glow entry starts with (ns.GLOW_STYLES index).
             defaultBarGlowStyle = 1,
             -- Rotation Assist uses Blizzard's native highlight until the user

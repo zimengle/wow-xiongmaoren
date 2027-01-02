@@ -1,0 +1,25 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+
+	<Script file="retail\LibPT-Muffin.BattlePet.lua"/>
+	<Script file="retail\LibPT-Muffin.Bandages.lua"/>
+	<Script file="retail\LibPT-Muffin.Drum.lua"/>
+	<Script file="retail\LibPT-Muffin.Elixirs.lua"/>
+	<Script file="retail\LibPT-Muffin.Explosives.lua"/>
+	<Script file="retail\LibPT-Muffin.Flasks.lua"/>
+	<Script file="retail\LibPT-Muffin.Food.lua"/>
+	<Script file="retail\LibPT-Muffin.Garrison.lua"/>
+	<Script file="retail\LibPT-Muffin.Gear.lua"/>
+	<Script file="retail\LibPT-Muffin.Herbs.lua"/>
+	<Script file="retail\LibPT-Muffin.ItemEnchant.lua"/>
+	<Script file="retail\LibPT-Muffin.Misc.lua"/>
+	<Script file="retail\LibPT-Muffin.Mounts.lua"/>
+	<Script file="retail\LibPT-Muffin.OrderHall.lua"/>
+	<Script file="retail\LibPT-Muffin.Covenant.lua"/>
+	<Script file="retail\LibPT-Muffin.Potions.lua"/>
+	<Script file="retail\LibPT-Muffin.Skill.Archaeology.lua"/>
+	<Script file="retail\LibPT-Muffin.Skill.Fishing.lua"/>
+	<Script file="retail\LibPT-Muffin.Stones.lua"/>
+	<Script file="retail\LibPT-Muffin.SunsongRanch.lua"/>
+	<Script file="retail\LibPT-Muffin.Toys.lua"/>
+
+</Ui>

@@ -58,7 +58,9 @@ local function MarkerIcon(mark, size)
 end
 
 function Hub:New(module, adapter, data)
-    return setmetatable({ module = module, adapter = adapter, data = data }, self)
+    local hub = setmetatable({ module = module, adapter = adapter, data = data }, self)
+    if adapter.CreateFocusLauncher then hub.launcher = adapter:CreateFocusLauncher(hub) end
+    return hub
 end
 
 function Hub:GetFastFocus()
@@ -84,7 +86,7 @@ function Hub:IsRoleMarkerAvailable()
 end
 
 function Hub:IsButtonVisible()
-    return self:IsFastFocusAvailable() or self:IsRoleMarkerAvailable()
+    return (self.launcher and self.launcher:Available()) or self:IsFastFocusAvailable() or self:IsRoleMarkerAvailable()
 end
 
 function Hub:GetSelectedMarker()
@@ -212,6 +214,25 @@ function Hub:BuildMenuItems()
         { id = "mark", text = "焦点标记", selected = marker, span = 3,
             justifyH = "LEFT", contentInset = 10, wordWrap = false,
             onClick = toggle("SetMarkerEnabled", marker) },
+    }
+    if Call(focus.adapter, "SupportsCastSound") then
+        local hasCooldown = Call(focus.adapter, "SupportsInterruptCooldownCheck")
+        local function soundToggle(id, text, getter, setter, span)
+            local selected = Call(focus, getter) == true
+            items[#items + 1] = { id = id, text = text, selected = selected, span = span,
+                justifyH = "LEFT", contentInset = 10, wordWrap = false,
+                onClick = function()
+                    if self:SetFastFocus(setter, not selected) then
+                        Call(ns.UISystem and ns.UISystem.pages, "Refresh", "fast-focus", "hub")
+                    end
+                end }
+        end
+        soundToggle("castSound", "焦点语音", "IsCastSoundEnabled", "SetCastSoundEnabled", hasCooldown and 3 or 6)
+        if hasCooldown then
+            soundToggle("muteOnCD", "打断冷却静音", "IsCastSoundMuteOnInterruptCD", "SetCastSoundMuteOnInterruptCD", 3)
+        end
+    end
+    local options = {
         { id = "chatChannel", text = "发言频道",
             valueText = channelLabel, valueColor = channelColor, valueWidth = 40,
             valueJustifyH = "RIGHT", span = 3, closeOnClick = false,
@@ -245,6 +266,7 @@ function Hub:BuildMenuItems()
             onClick = function() self:OpenFastFocusSettings() self:HideMenu("settings") end },
         { kind = "separator" },
     }
+    for _, item in ipairs(options) do items[#items + 1] = item end
     local _, info
     for _, info in ipairs(self:GetMarkers()) do
         local id = info.id
@@ -259,6 +281,7 @@ function Hub:BuildMenuItems()
         }
     end
     if not ns.Build.HasModule("RoleMarker") then table.remove(items, 1) end
+    if self.launcher and self.launcher.record then self.launcher:AppendFocusKeys(items) end
     for _, info in ipairs(items) do
         if info.kind ~= "separator" then info.fontSize = info.fontSize or 18 end
     end
@@ -272,7 +295,7 @@ function Hub:EnsureMenu()
     local colors = self:GetClassColors()
     local ok, menu, reason = pcall(service.CreateHoverMenu, service, self.owner, {
         name = "RSFastFocusHubMenu", point = "TOP", relativePoint = "BOTTOM", y = -10,
-        columns = MENU_COLUMNS, rowHeight = 30, width = 284, fontSize = 18, closeOnClick = false,
+        columns = MENU_COLUMNS, rowHeight = 30, width = 300, fontSize = 18, closeOnClick = false,
         backgroundColor = colors.background, borderColor = colors.border,
         itemBackgroundColor = colors.itemBackground,
         itemBorderColor = colors.itemBorder, itemHoverBorderColor = colors.accent,
@@ -456,6 +479,7 @@ function Hub:ShowMenu()
 end
 
 function Hub:HideMenu(reason)
+    if self.launcher then self.launcher:Dismiss(reason) end
     self.module:CancelRefresh("topbar-fastfocus-show")
     self.module:CancelRefresh("topbar-fastfocus-hide")
     Call(self.menu, "Hide", reason or "hide")
@@ -509,6 +533,7 @@ function Hub:Bind(record)
     local frame = record.frame
     Call(frame, "SetScript", "OnEnter", function()
         if IsCombat(self.adapter) then return end
+        if self.launcher and self.launcher:Enter() then return end
         self:ConfigureSecureActions(frame)
         if self:IsFastFocusAvailable() then
             self:ShowMenu()
@@ -519,12 +544,14 @@ function Hub:Bind(record)
         end
     end)
     Call(frame, "SetScript", "OnLeave", function()
+        if self.launcher then self.launcher:Leave() end
         self.module.view:HideTooltip()
         self.module:CancelRefresh("topbar-fastfocus-show")
         self:ScheduleHide()
     end)
-    Call(frame, "SetScript", "OnHide", function() self:HideMenu("owner-hidden") end)
-    Call(frame, "SetScript", "PostClick", function(_, mouseButton)
+    Call(frame, "SetScript", "OnHide", function() self:HideMenu("hidden") end)
+    Call(frame, "SetScript", "PostClick", function(_, mouseButton, down)
+        if self.launcher and self.launcher:Click(mouseButton, down) then return end
         if mouseButton == "MiddleButton" then self:OpenFastFocusSettings() end
     end)
     return true
@@ -545,6 +572,7 @@ function Hub:Refresh()
             if self:IsFastFocusAvailable() then Call(record.stateDot, "Show") else Call(record.stateDot, "Hide") end
         end
         self:ConfigureSecureActions(record.frame)
+        if self.launcher then self.launcher:Refresh(record) end
     end
     if Call(self.menu, "IsShown") then
         Call(self.menu, "Refresh", { items = self:BuildMenuItems(), columns = MENU_COLUMNS })

@@ -540,6 +540,24 @@ end
 local function GetDropdownText(component, value)
     local values = component.options.options
     local text
+    if component.options.multiple and type(value) == "table" then
+        local count, total = 0, 0
+        for key in pairs(values or {}) do
+            total = total + 1
+            if value[key] == true then count = count + 1 end
+        end
+        if count == 0 then return "未选择" end
+        if count == total then return component.options.allText or "全部" end
+        if component.options.showSelectedNames
+            and (not component.options.maxSelectedNames or count <= component.options.maxSelectedNames) then
+            local labels = {}
+            for _, key in ipairs(component.options.order or {}) do
+                if value[key] then labels[#labels + 1] = values[key] end
+            end
+            return table.concat(labels, "、")
+        end
+        return count .. " 项已选"
+    end
     if type(values) == "table" then
         text = values[value]
     end
@@ -586,15 +604,28 @@ end
 local function OnDropdownOptionClicked(button)
     local component = button.dropdownComponent
     if not component or component.factory.openDropdown ~= component or button.dropdownValue == nil then return end
-    component:SetValue(button.dropdownValue)
-    HideDropdownMenu(component)
+    if component.options.multiple then
+        local selection = {}
+        for key, selected in pairs(component.value or {}) do selection[key] = selected end
+        selection[button.dropdownValue] = not selection[button.dropdownValue]
+        component:SetValue(selection)
+    else
+        component:SetValue(button.dropdownValue)
+        HideDropdownMenu(component)
+    end
 end
 
 local function RefreshDropdownOption(button)
     local component = button.dropdownComponent
     local theme = component and component.factory and component.factory.theme
     if theme then
-        local selected = component.value == button.dropdownValue
+        local selected
+        if component.options.multiple then
+            selected = type(component.value) == "table" and component.value[button.dropdownValue] == true
+        else
+            selected = component.value == button.dropdownValue
+        end
+        if button.dropdownCheck then SetRegionShown(button.dropdownCheck, selected) end
         local hovered = button.dropdownHovered
         ApplyColor("SetBackdropColor", button, theme:Get(hovered and "color.dropdown.hover"
             or "color.transparent"))
@@ -687,6 +718,13 @@ local function ReleaseSoundPreviewButton(button)
     button.pressedValue, button.pressInvalidated = nil, nil
 end
 
+local function AnchorDropdownLabel(button)
+    local label = button.dropdownLabel
+    label:ClearAllPoints()
+    label:SetPoint("LEFT", button, "LEFT", button.dropdownCheck and 30 or 12, 0)
+    label:SetPoint("RIGHT", button, "RIGHT", button.previewButton and -30 or -12, 0)
+end
+
 local function EnsureDropdownButton(component, index)
     local existing = component.dropdownButtons[index]
     if existing then return existing end
@@ -695,13 +733,19 @@ local function EnsureDropdownButton(component, index)
     button:SetHeight(DROPDOWN_ROW_HEIGHT)
     button:SetPoint("TOPLEFT", component.dropdownMenu, "TOPLEFT", 1, -1 - (index - 1) * DROPDOWN_ROW_HEIGHT)
     button:SetPoint("TOPRIGHT", component.dropdownMenu, "TOPRIGHT", -1, -1 - (index - 1) * DROPDOWN_ROW_HEIGHT)
+    if component.options.multiple then
+        local check = button:CreateTexture(nil, "ARTWORK")
+        check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        check:SetSize(16, 16)
+        check:SetPoint("LEFT", button, "LEFT", 10, 0)
+        button.dropdownCheck = check
+    end
     local label = button:CreateFontString(nil, "OVERLAY")
-    label:SetPoint("LEFT", button, "LEFT", 12, 0)
-    label:SetPoint("RIGHT", button, "RIGHT", -12, 0)
     if label.SetJustifyH then label:SetJustifyH("LEFT") end
     local path, size, flags = component.factory.theme:ResolveFont("body")
     if label.SetFont and path then label:SetFont(path, size, flags) end
     button.dropdownLabel = label
+    AnchorDropdownLabel(button)
     button.dropdownComponent = component
     button:SetScript("OnClick", OnDropdownOptionClicked)
     button:SetScript("OnEnter", OnDropdownOptionEntered)
@@ -729,9 +773,7 @@ local function RefreshDropdownMenu(component, order)
                 if playable and not button.previewButton then
                     button.previewButton = NewSoundPreviewButton(component, button, button)
                     button.previewButton:SetPoint("RIGHT", button, "RIGHT", -4, 0)
-                    button.dropdownLabel:ClearAllPoints()
-                    button.dropdownLabel:SetPoint("LEFT", button, "LEFT", 12, 0)
-                    button.dropdownLabel:SetPoint("RIGHT", button, "RIGHT", -30, 0)
+                    AnchorDropdownLabel(button)
                 end
                 if button.previewButton then
                     local preview = button.previewButton

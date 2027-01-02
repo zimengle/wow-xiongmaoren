@@ -8,7 +8,7 @@ if type(Adapter) ~= "table" or type(View) ~= "table" then
 end
 
 local Definition = {defaultEnabled = true, defaults = {profile = {
-    classEnabled = true, generalEnabled = false, intellect = true, frostArmor = true, hideResting = true, arcaneBlast = true,
+    classEnabled = true, generalEnabled = false, intellect = true, frostArmor = true, hideResting = true, arcaneBlast = true, flamestrike = true,
     importantAuras = true, garrote = true, arcanePower = true, powerInfusion = true, innervate = true, burstPotion = true,
     shieldTest = false, inspiration = true, ancestralFortitude = true, armorTankOnly = true,
     auraIconSize = 40, auraColumns = 5, auraRowDirection = "UP",
@@ -64,6 +64,9 @@ end
 
 local blastSpells = { [400574] = true, [1239696] = true, [1239697] = true, [1239699] = true, [1239700] = true }
 local blastDuration = 18
+-- Infinite mage Fire ranks. Ignore the periodic damage and ground aura IDs.
+local flameSpells = {[2120]=true, [2121]=true, [8422]=true, [8423]=true, [10215]=true, [10216]=true}
+local flameDuration = 8
 local blastModes = {fixed = true, smart = true, off = true}
 local blastStrata = {LOW = true, MEDIUM = true, HIGH = true, DIALOG = true, FULLSCREEN = true, FULLSCREEN_DIALOG = true}
 
@@ -94,7 +97,16 @@ local burstGroups = {
     {key = "ancestralFortitude", armor = true, label = "先祖坚韧", icon = 16177, spells = {[16177] = true}},
 }
 -- 原生按钮按固定设计尺寸初始化。只缩放普通父框，不在运行中重设受限按钮。
-local iconSize, iconGap = Definition.defaults.profile.auraIconSize, 0
+local iconSize, iconGap, borderPixels = Definition.defaults.profile.auraIconSize, 0, 1
+local flameIconSpell = 10216
+local function CropAuraIcon(texture, spellID)
+    -- 只裁掉烈焰风暴贴图自带的粗边。解锁时首格可能在不同法术间复用。
+    if spellID == flameIconSpell then
+        texture:SetTexCoord(0.10, 0.90, 0.10, 0.90)
+    else
+        texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+end
 local function ValidIconSize(size)
     return type(size) == "number" and size >= 16 and size <= 80 and size == math.floor(size)
 end
@@ -102,6 +114,35 @@ end
 local function AuraSize(module)
     local size = module.db.profile.auraIconSize
     return ValidIconSize(size) and size or iconSize
+end
+
+local function InnerSize(size)
+    return math.max(1, size - 2 * borderPixels * ns.UI.PixelBorder.OnePixel(UIParent))
+end
+
+-- 原生流整体缩放。只在脱战改尺寸时更新自建贴图，不调整按钮或读取光环状态。
+local function SizeBurstArt(module)
+    local size = AuraSize(module)
+    local width = InnerSize(size) * iconSize / size
+    if module.burstArtWidth == width and not module.burstArtPending then return end
+    module.burstArtPending = nil
+    for _, art in ipairs(module.burstArt) do
+        if not art.CanBeAccessedInContext or art:CanBeAccessedInContext() then
+            art:SetSize(width, width)
+        else
+            module.burstArtPending = true
+        end
+    end
+    module.burstArtWidth = width
+end
+
+local function RefreshBurstBorder(module)
+    if Adapter:IsInCombat() then
+        module.burstArtPending = true
+        return
+    end
+    SizeBurstArt(module)
+    if module.blastUnlocked then module:RenderBlast() end
 end
 
 local function ValidColumns(n)
@@ -154,7 +195,7 @@ end
 
 local function CanMoveBurst(module)
     local p = module.db.profile
-    return module.active and p.importantAuras and ((module.isMage and p.arcaneBlast)
+    return module.active and p.importantAuras and ((module.isMage and (p.arcaneBlast or p.flamestrike))
         or (module.watchBurst and FirstEnabledAura(module, true) ~= nil))
 end
 
@@ -171,6 +212,13 @@ function Definition:ApplyBlastLayer()
     if host then
         if host:GetFrameStrata() ~= strata then host:SetFrameStrata(strata) end
         if host:GetFrameLevel() ~= level then host:SetFrameLevel(level) end
+    end
+    local flame = self.flameIcon
+    if flame then
+        if flame:GetFrameStrata() ~= strata then flame:SetFrameStrata(strata) end
+        if flame:GetFrameLevel() ~= level then flame:SetFrameLevel(level) end
+        if flame.cooldown:GetFrameLevel() ~= level + 1 then flame.cooldown:SetFrameLevel(level + 1) end
+        if flame.labels:GetFrameLevel() ~= level + 2 then flame.labels:SetFrameLevel(level + 2) end
     end
     if not icon then return end
     -- 子框体继承图标的层级。先排好同层顺序，再让移动遮罩按最终高度定位。
@@ -207,7 +255,17 @@ local function BlastPosition(module)
     return UIParent:GetWidth() * (236 / 2560), -UIParent:GetHeight() * (32 / 1440)
 end
 
--- 奥冲由成功施法推算，独立于受保护的光环。只移动普通父框，绝不读取原生按钮显隐。
+local function AuraColumns(p)
+    return ValidColumns(p.auraColumns) and p.auraColumns or Definition.defaults.profile.auraColumns
+end
+
+-- 容器容量和解锁预览按勾选项计算，实战只为当前生效的倒计时占位。
+local function MageSlots(blast, flame)
+    return (blast and 1 or 0) + (flame and 1 or 0)
+end
+local function FlameFollowsBlast(module)
+    return module.blastIcon and (module.blastStacks or (module.blastUnlocked and module.db.profile.arcaneBlast))
+end
 local function PositionBurst(module)
     local host = module.burstHost
     if not host or not module.burstRunning then return end
@@ -228,9 +286,16 @@ local function PositionBurst(module)
             x - iconSize / 2, y + (up and -iconSize or iconSize) / 2)
         window.anchorX, window.anchorY, window.up = x, y, up
     end
-    if module.blastStacks then x = x + iconSize + iconGap end
-    if module.wrapActive and module.isMage then
-        if module.blastStacks then module.wrapContainer:Show() else module.wrapContainer:Hide() end
+    if module.isMage then
+        local p = module.db.profile
+        local columns, stride = AuraColumns(p), iconSize + iconGap
+        local slots = MageSlots(module.blastStacks, module.flameStart)
+        local offset = slots % columns
+        x = x + offset * stride
+        y = y + math.floor(slots / columns) * (up and stride or -stride)
+        if module.wrapActive then
+            if offset > 0 then module.wrapContainer:Show() else module.wrapContainer:Hide() end
+        end
     end
     if host.anchorX ~= x or host.anchorY ~= y then
         host:ClearAllPoints()
@@ -271,9 +336,10 @@ local function InitBurstButton(module, button)
     border:SetAllPoints(button)
     border:SetColorTexture(0, 0, 0, 1)
     local art = button:CreateTexture(nil, "ARTWORK")
-    art:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -1)
-    art:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1)
-    art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    art:SetPoint("CENTER", button, "CENTER", 0, 0)
+    art:SetSize(module.burstArtWidth, module.burstArtWidth)
+    module.burstArt[#module.burstArt + 1] = art
+    CropAuraIcon(art)
     button:SetIcon(art)
     local template = "DisableUntrustedLayoutScriptsTemplate"
     local sweep = NativeChild(module, button, "Cooldown", "CooldownFrameTemplate," .. template)
@@ -341,25 +407,24 @@ local function SyncAuraGroup(module, container, group, index)
     container:SetAuraGroupEnabled(group.key, AuraEnabled(module, group))
 end
 
--- 每行从同一列起排。奥冲和目标锁喉在玩家增益流之外，可能在战斗中占用第一格。
--- 原生流每行等宽，整排右移一格后，最右一格需要折到下一行最左侧。
+-- 奥冲、烈焰风暴或目标锁喉在玩家增益流之外。右移后溢出的图标折到下一行开头。
 -- 同一过滤和排序的第二个原生流向左偏移一行宽、纵向偏移一行高。
--- 裁剪窗口只留下折回的一格；无须读受限的目标宽度、按钮显隐或倒计时。
+-- 裁剪窗口只留下折回的图标；无须读受限的目标宽度、按钮显隐或倒计时。
 local function LayoutBurst(module)
     local p = module.db.profile
     local up = p.auraRowDirection ~= "DOWN"
-    local columns = ValidColumns(p.auraColumns) and p.auraColumns or Definition.defaults.profile.auraColumns
+    local columns = AuraColumns(p)
     local edge = up and "BOTTOMLEFT" or "TOPLEFT"
     local flow = AnchorUtil.FlowDirection
     local stride = iconSize + iconGap
     local width = columns * stride
     local target = module.watchTargetAuras and module.targetContainer
-    local prefix = target or (module.isMage and p.arcaneBlast)
+    local prefix = module.isMage and MageSlots(p.arcaneBlast, p.flamestrike) or (target and 1 or 0)
     local count = 0
     for _, group in ipairs(module.burstGroups) do
         if not group.target and p[group.key] then count = count + 1 end
     end
-    local rows = math.ceil((count + (prefix and 1 or 0)) / columns)
+    local rows = math.ceil((count + prefix) / columns)
     local window, host = module.burstWindow, module.burstHost
     window:SetSize(width, math.max(1, rows) * stride)
     if target then
@@ -380,7 +445,7 @@ local function LayoutBurst(module)
         end
     end
     if count > 0 then Place(module.burstContainer, 0, 0) end
-    if prefix and count >= columns then
+    if prefix > 0 and count + prefix > columns then
         local wrap = EnsureAuraContainer(module, "wrapContainer")
         for index, group in ipairs(module.burstGroups) do
             if not group.target then SyncAuraGroup(module, wrap, group, index) end
@@ -404,6 +469,7 @@ local function SetupBurst(module)
         window:SetClipsChildren(true)
         host = module:CreateFrame("Frame", nil, window, nil, nil, "Burst anchor")
         module.burstHost = host
+        module.burstArt = {}
         host:Hide()
         host:SetSize(iconSize, iconSize)
         host:EnableMouse(false)
@@ -414,6 +480,7 @@ local function SetupBurst(module)
         module:OwnFrame(module.burstWindow, nil, "Important aura bounds")
         module:OwnFrame(host, nil, "Burst anchor")
     end
+    SizeBurstArt(module)
     local p = module.db.profile
     local target, player
     for _, group in ipairs(module.burstGroups) do
@@ -442,10 +509,16 @@ local function SetupBurst(module)
     end
     module.burstWindow:Show()
     module.burstRunning = true
+    module:RegisterEvent("DISPLAY_SIZE_CHANGED", RefreshBurstBorder)
+    module:RegisterEvent("UI_SCALE_CHANGED", RefreshBurstBorder)
     PositionBurst(module)
 end
 
 local function StopBurst(module)
+    if module.burstRunning then
+        module:UnregisterEvent("DISPLAY_SIZE_CHANGED")
+        module:UnregisterEvent("UI_SCALE_CHANGED")
+    end
     module.burstRunning, module.playerAurasActive = false, false
     if module.watchTargetAuras then
         module:UnregisterEvent("PLAYER_TARGET_CHANGED")
@@ -475,6 +548,9 @@ function Definition:ApplyBlastPosition()
         if record and record.dragActive then return end
         self.blastIcon:ClearAllPoints()
         self.blastIcon:SetPoint("CENTER", UIParent, "CENTER", BlastPosition(self))
+    end
+    if self.flameIcon and not FlameFollowsBlast(self) then
+        self:RenderFlame()
     end
 end
 
@@ -556,14 +632,21 @@ local function CreateBlastGlow(icon, labels)
     icon.blastGlow, icon.blastGlowLoop = glow, loop
 end
 
+local function HidePreviewCell(texture)
+    texture:Hide()
+    texture.border:Hide()
+end
+
 -- 解锁时复用首格作为拖动手柄，其余格只画预览纹理，没有点击区域或计时。
 local function PreviewAuraRows(module, icon, blast)
     local p = module.db.profile
-    local columns = ValidColumns(p.auraColumns) and p.auraColumns or Definition.defaults.profile.auraColumns
+    local columns = AuraColumns(p)
     local size = AuraSize(module)
+    local insetSize = InnerSize(size)
     local stride = size + iconGap
     local stepY = p.auraRowDirection == "DOWN" and -stride or stride
-    local n = blast and 1 or 0
+    local prefix = module.isMage and MageSlots(blast, p.flamestrike) or 0
+    local n = prefix > 0 and 1 or 0
     icon.preview = icon.preview or {}
     for _, group in ipairs(module.burstGroups) do
         if AuraEnabled(module, group) then
@@ -571,20 +654,25 @@ local function PreviewAuraRows(module, icon, blast)
                 local texture = icon.preview[n]
                 if not texture then
                     texture = icon:CreateTexture(nil, "ARTWORK")
-                    texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                    texture.border = icon:CreateTexture(nil, "BACKGROUND")
+                    texture.border:SetColorTexture(0, 0, 0, 1)
+                    texture.border:SetPoint("CENTER", texture, "CENTER", 0, 0)
+                    CropAuraIcon(texture)
                     icon.preview[n] = texture
                 end
-                local insetSize = (iconSize - 2) * size / iconSize
+                if texture.border:GetWidth() ~= size then texture.border:SetSize(size, size) end
                 if texture:GetWidth() ~= insetSize then texture:SetSize(insetSize, insetSize) end
                 texture:ClearAllPoints()
-                texture:SetPoint("CENTER", icon, "CENTER", (n % columns) * stride, math.floor(n / columns) * stepY)
+                local slot = prefix == 2 and n + 1 or n
+                texture:SetPoint("CENTER", icon, "CENTER", (slot % columns) * stride, math.floor(slot / columns) * stepY)
                 texture:SetTexture(Adapter:GetTexture(group.icon))
+                texture.border:Show()
                 texture:Show()
             end
             n = n + 1
         end
     end
-    for i = math.max(n, 1), #icon.preview do icon.preview[i]:Hide() end
+    for i = math.max(n, 1), #icon.preview do HidePreviewCell(icon.preview[i]) end
 end
 
 local function ResizeBlastIcon(module)
@@ -600,14 +688,106 @@ local function ResizeBlastIcon(module)
     end
 end
 
+local function InitTimedIcon(module, icon, key)
+    icon:EnableMouse(false)
+    local border = icon:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints()
+    border:SetColorTexture(0, 0, 0, 1)
+    local art = icon:CreateTexture(nil, "ARTWORK")
+    ns.UI.PixelBorder:SetInset(icon, art, borderPixels)
+    icon.art = art
+    local cooldown = module:CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate", nil, key .. " sweep")
+    icon.cooldown = cooldown
+    cooldown:SetAllPoints(icon)
+    cooldown:EnableMouse(false)
+    cooldown:SetReverse(true)
+    cooldown:SetDrawEdge(false)
+    cooldown:SetDrawBling(false)
+    cooldown.noCooldownCount = true
+    cooldown:SetHideCountdownNumbers(true)
+    local labels = module:CreateFrame("Frame", nil, icon, nil, nil, key .. " labels")
+    icon.labels = labels
+    labels:SetAllPoints(icon)
+    icon.secondsText = labels:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    icon.secondsText:SetPoint("CENTER", icon, "CENTER")
+    ns.Font:ApplyFontString(icon.secondsText, ns.Font:GetDefaultFontPath(), 16, "OUTLINE")
+    icon.secondsText:SetTextColor(1, 1, 1)
+end
+
+function Definition:RenderFlame()
+    local icon, p = self.flameIcon, self.db.profile
+    -- 只开烈焰风暴时，解锁预览由首格拖动手柄代画。
+    local preview = self.blastUnlocked and self.isMage and p.flamestrike and p.arcaneBlast
+    if not preview and (self.blastUnlocked or not self.flameStart) then
+        if icon and icon:IsShown() then icon:Hide() end
+        return
+    end
+    if not icon then
+        icon = self:CreateFrame("Frame", nil, UIParent, nil, nil, "Flamestrike")
+        self.flameIcon = icon
+        icon:SetSize(iconSize, iconSize)
+        InitTimedIcon(self, icon, "Flamestrike")
+        icon.art:SetTexture(Adapter:GetTexture(flameIconSpell))
+        CropAuraIcon(icon.art, flameIconSpell)
+    elseif not self.flameOwned then
+        self:OwnFrame(icon, nil, "Flamestrike")
+        self:OwnFrame(icon.cooldown, nil, "Flamestrike sweep")
+        self:OwnFrame(icon.labels, nil, "Flamestrike labels")
+    end
+    if not self.flameOwned then self:ApplyBlastLayer() end
+    self.flameOwned = true
+    icon.labels:Show()
+    local size = AuraSize(self)
+    if icon:GetWidth() ~= size then
+        icon:SetSize(size, size)
+        icon.labels:SetScale(size / iconSize)
+    end
+    icon:ClearAllPoints()
+    if not FlameFollowsBlast(self) then
+        icon:SetPoint("CENTER", UIParent, "CENTER", BlastPosition(self))
+    elseif AuraColumns(p) > 1 then
+        icon:SetPoint("LEFT", self.blastIcon, "RIGHT", iconGap, 0)
+    else
+        local stride = size + iconGap
+        icon:SetPoint("CENTER", self.blastIcon, "CENTER", 0, p.auraRowDirection == "DOWN" and -stride or stride)
+    end
+    if self.flameStart then
+        icon.cooldown:SetCooldown(self.flameStart, flameDuration)
+        icon.secondsText:SetText(math.max(0, math.ceil(self.flameStart + flameDuration - GetTime())))
+        icon.cooldown:Show()
+    else
+        icon.cooldown:Hide()
+        icon.secondsText:SetText("")
+    end
+    icon:Show()
+end
+
+function Definition:ClearFlame()
+    Cancel(self, "flameTimer")
+    self.flameStart = nil
+    PositionBurst(self)
+    self:RenderFlame()
+end
+
+function Definition:UpdateFlameSeconds()
+    self.flameTimer = nil
+    if not self.active or not self.flameStart then return end
+    local left = self.flameStart + flameDuration - GetTime()
+    if left <= 0 then return self:ClearFlame() end
+    local seconds = math.ceil(left)
+    if self.flameIcon then self.flameIcon.secondsText:SetText(seconds) end
+    self.flameTimer = self:Schedule(math.max(0.001, left - seconds + 1), self.UpdateFlameSeconds, "Flamestrike seconds")
+end
+
 function Definition:RenderBlast()
     PositionBurst(self)
     local icon = self.blastIcon
     if not self.blastUnlocked and icon and icon.preview then
-        for _, texture in ipairs(icon.preview) do texture:Hide() end
+        for _, texture in ipairs(icon.preview) do HidePreviewCell(texture) end
     end
     if not (self.blastStacks or self.blastUnlocked) then
         if icon and icon:IsShown() then icon:Hide() end
+        self:RenderFlame()
         return
     end
     if not icon then
@@ -617,31 +797,9 @@ function Definition:RenderBlast()
         icon:SetMovable(true)
         icon:SetClampedToScreen(true)
         self:ApplyBlastPosition()
-        icon:EnableMouse(false)
-        local border = icon:CreateTexture(nil, "BACKGROUND")
-        border:SetAllPoints()
-        border:SetColorTexture(0, 0, 0, 1)
-        local art = icon:CreateTexture(nil, "ARTWORK")
-        ns.UI.PixelBorder:SetInset(icon, art, 1)
-        art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        icon.art = art
-        local cooldown = self:CreateFrame("Cooldown", nil, icon, "CooldownFrameTemplate", nil, "Arcane Blast sweep")
-        icon.cooldown = cooldown
-        cooldown:SetAllPoints(icon)
-        cooldown:EnableMouse(false)
-        cooldown:SetReverse(true)
-        cooldown:SetDrawEdge(false)
-        cooldown:SetDrawBling(false)
-        cooldown.noCooldownCount = true
-        cooldown:SetHideCountdownNumbers(true)
-        local labels = self:CreateFrame("Frame", nil, icon, nil, nil, "Arcane Blast stacks")
-        icon.labels = labels
-        labels:SetAllPoints(icon)
+        InitTimedIcon(self, icon, "Arcane Blast")
+        local labels = icon.labels
         CreateBlastGlow(icon, labels)
-        icon.secondsText = labels:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-        icon.secondsText:SetPoint("CENTER", icon, "CENTER")
-        ns.Font:ApplyFontString(icon.secondsText, ns.Font:GetDefaultFontPath(), 16, "OUTLINE")
-        icon.secondsText:SetTextColor(1, 1, 1)
         icon.stackText = labels:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
         icon.stackText:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", 1, -1)
         ns.Font:ApplyFontString(icon.stackText, ns.Font:GetDefaultFontPath(), 14, "OUTLINE")
@@ -656,12 +814,15 @@ function Definition:RenderBlast()
     self.blastOwned = true
     icon.labels:Show()
     local blast = self.isMage and self.db.profile.arcaneBlast
-    local first = blast and 400573 or FirstEnabledAura(self, true)
+    local first = blast and 400573 or (self.isMage and self.db.profile.flamestrike and flameIconSpell)
+        or FirstEnabledAura(self, true)
+    self:RenderFlame()
     if not first then
         if self.blastUnlocked then self:SetUnlocked(false) end
         return
     end
     icon.art:SetTexture(Adapter:GetTexture(first))
+    CropAuraIcon(icon.art, first)
     if self.blastUnlocked then PreviewAuraRows(self, icon, blast) end
     icon.stackText:SetText(self.blastStacks or (blast and 2 or ""))
     if self.blastStart then
@@ -745,7 +906,17 @@ end
 
 function Definition:OnBlastCast(event, unit, castGUID, spellID)
     if (issecretvalue and (issecretvalue(unit) or issecretvalue(spellID)))
-        or unit ~= "player" or not blastSpells[spellID] then return end
+        or unit ~= "player" then return end
+    local p = self.db.profile
+    if p.flamestrike and flameSpells[spellID] then
+        Cancel(self, "flameTimer")
+        self.flameStart = GetTime()
+        PositionBurst(self)
+        self:RenderFlame()
+        self:UpdateFlameSeconds()
+        return
+    end
+    if not p.arcaneBlast or not blastSpells[spellID] then return end
     local now = GetTime()
     if not self.blastStart or now >= self.blastStart + blastDuration then
         self.blastStart, self.blastStacks = now, 1
@@ -770,7 +941,7 @@ function Definition:Initialize()
     self.isRogue = class == "ROGUE"
     self.isShaman = class == "SHAMAN"
     self.weaponReminder = weaponReminders[class]
-    self.localSettings = {importantAuras = true, hideResting = true, arcaneBlast = self.isMage,
+    self.localSettings = {importantAuras = true, hideResting = true, arcaneBlast = self.isMage, flamestrike = self.isMage,
         food = true, foodDuration = true, foodOwnedOnly = true,
         poison = self.isRogue, poisonMain = self.isRogue, poisonOff = self.isRogue, poisonWarnMinutes = self.isRogue,
         shamanWeapon = self.isShaman, shamanWeaponMain = self.isShaman, shamanWeaponOff = self.isShaman,
@@ -885,10 +1056,12 @@ function Definition:SetSetting(key, value)
     if key == "auraIconSize" then
         if not ValidIconSize(value) then return false end
         self.db.profile.auraIconSize = value
+        if self.burstRunning then SizeBurstArt(self) end
         if self.blastUnlocked then
             self:RenderBlast()
         else
             ResizeBlastIcon(self)
+            self:RenderFlame()
             PositionBurst(self)
         end
         return true
@@ -909,7 +1082,7 @@ function Definition:SetSetting(key, value)
             LayoutBurst(self)
             PositionBurst(self)
         end
-        if self.blastUnlocked then self:RenderBlast() end
+        if self.blastUnlocked then self:RenderBlast() else self:RenderFlame() end
         return true
     end
     if key == "blastFrameStrata" or key == "blastFrameLevel" then
@@ -938,7 +1111,7 @@ function Definition:SetSetting(key, value)
             if not self:IsEnabled() or not p.classEnabled or not p.importantAuras then return true end
             local wanted = WantsBurst(self)
             -- 盗贼可单独开关前后两种单位，脱战切换时复用两池并重新连接锚点。
-            if self.isRogue or (wanted ~= self.watchBurst and not (self.isMage and p.arcaneBlast)) then
+            if self.isRogue or (wanted ~= self.watchBurst and not (self.isMage and (p.arcaneBlast or p.flamestrike))) then
                 self:Restart()
                 return true
             end
@@ -1249,7 +1422,11 @@ function Definition:OnContextChanged(event)
     if event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
         RefreshArmorRole(self, event == "PLAYER_ENTERING_WORLD")
     end
-    if event == "PLAYER_REGEN_ENABLED" then self:StartBurst() end
+    if event == "PLAYER_REGEN_ENABLED" then
+        self:StartBurst()
+        if self.burstRunning and self.burstArtPending then RefreshBurstBorder(self) end
+    end
+    if event == "PLAYER_DEAD" and self.flameStart then self:ClearFlame() end
     if event == "PLAYER_DEAD" and self.blastStacks then self:ClearBlast() end
     if self.blastUnlocked and event == "PLAYER_REGEN_DISABLED" then self:SetUnlocked(false) end
     if event == "PLAYER_REGEN_DISABLED" and self:CancelRefresh("talentRecheck") then self.states = nil end
@@ -1290,7 +1467,7 @@ function Definition:StartWork()
         end
     end
     local p = self.db.profile
-    local watchBlast = self.isMage and p.importantAuras and p.arcaneBlast
+    local watchBlast = self.isMage and p.importantAuras and (p.arcaneBlast or p.flamestrike)
     if p.classEnabled ~= false and p.food and not self.foodItems then
         self.foodItems, self.foodBuffs = Adapter:GetAttributeFood()
     end
@@ -1343,7 +1520,14 @@ function Definition:StopWork()
     self.active, self.watching, self.listening, self.preview = false, false, false, false
     self.states = nil
     self:SetUnlocked(false)
+    self:ClearFlame()
     self:ClearBlast()
+    if self.flameOwned then
+        self:ReleaseFrame(self.flameIcon.cooldown)
+        self:ReleaseFrame(self.flameIcon.labels)
+        self:ReleaseFrame(self.flameIcon)
+        self.flameOwned = false
+    end
     if self.blastOverlay then self:ReleaseFrame(self.blastOverlay) end
     if self.blastOwned then
         self:ReleaseFrame(self.blastIcon.cooldown)

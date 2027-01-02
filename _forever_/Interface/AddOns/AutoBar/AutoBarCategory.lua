@@ -606,6 +606,13 @@ function AB.InitializeAllCategories()
 
 	AutoBarCategoryList["Battle Pet.Favourites"] = MacroTextCategory:new( "Battle Pet.Favourites", "inv_misc_pheonixpet_01")
 
+	-- Macro texts are numbered in the order they're added, and "arrange on use" saves that number.
+	-- So this has to stay after the raid targets, or it changes which one players have picked.
+	if (ABGData.is_forever_wow) then
+		AutoBarCategoryList["Macro.Mount.SummonRandomFave"] = MacroTextCategory:new( "Macro.Mount.SummonRandomFave", "achievement_guildperk_mountup")
+		AutoBarCategoryList["Macro.Mount.SummonRandomFave"]:AddMacroText("/run C_MountJournal.SummonByID(0)",  "Interface/Icons/achievement_guildperk_mountup", L["Summon A Random Favourite Mount"])
+	end
+
 
 	AutoBarCategoryList["Misc.Hearth"] = ItemsCategory:new("Misc.Hearth", "INV_Misc_Rune_01", "Misc.Hearth")
 
@@ -637,13 +644,20 @@ function AB.InitializeAllCategories()
 
 	AutoBarCategoryList["Tradeskill.Tool.Fishing.Tool"] = ItemsCategory:new( "Tradeskill.Tool.Fishing.Tool", "INV_Fishingpole_01", "Tradeskill.Tool.Fishing.Tool")
 
-	AutoBarCategoryList["Muffin.Skill.Fishing.Bait"] = ItemsCategory:new( "Muffin.Skill.Fishing.Bait", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Bait")
-	AutoBarCategoryList["Muffin.Skill.Fishing.Bait"]:SetTargeted("WEAPON")
+	if (not ABGData.is_forever_wow) then	-- Forever has no bait
+		AutoBarCategoryList["Muffin.Skill.Fishing.Bait"] = ItemsCategory:new( "Muffin.Skill.Fishing.Bait", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Bait")
+		AutoBarCategoryList["Muffin.Skill.Fishing.Bait"]:SetTargeted("WEAPON")
+	end
 	AutoBarCategoryList["Muffin.Skill.Fishing.Lure"] = ItemsCategory:new( "Muffin.Skill.Fishing.Lure", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Lure")
 	AutoBarCategoryList["Muffin.Skill.Fishing.Lure"]:SetTargeted("WEAPON")
 	AutoBarCategoryList["Muffin.Skill.Fishing.Misc"] = ItemsCategory:new( "Muffin.Skill.Fishing.Misc", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Misc")
+	if (ABGData.is_forever_wow) then	-- The fishing line goes on the equipped pole. Items that don't need a target ignore this
+		AutoBarCategoryList["Muffin.Skill.Fishing.Misc"]:SetTargeted("WEAPON")
+	end
 	AutoBarCategoryList["Muffin.Skill.Fishing.Pole"] = ItemsCategory:new( "Muffin.Skill.Fishing.Pole", "INV_Fishingpole_01", "Muffin.Skill.Fishing.Pole")
-	AutoBarCategoryList["Muffin.Skill.Fishing.Rare Fish"] = ItemsCategory:new( "Muffin.Skill.Fishing.Rare Fish", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Rare Fish")
+	if (not ABGData.is_forever_wow) then	-- They're from Legion
+		AutoBarCategoryList["Muffin.Skill.Fishing.Rare Fish"] = ItemsCategory:new( "Muffin.Skill.Fishing.Rare Fish", "INV_Misc_Food_26", "Muffin.Skill.Fishing.Rare Fish")
+	end
 
 
 	AutoBarCategoryList["Consumable.Cooldown.Stone.Mana.Other"] = ItemsCategory:new( "Consumable.Cooldown.Stone.Mana.Other", "Spell_Shadow_SealOfKings", "Consumable.Cooldown.Stone.Mana.Other")
@@ -935,9 +949,13 @@ function AB.InitializeAllCategories()
 
 	AutoBarCategoryList["Muffin.Flask"] = ItemsCategory:new("Muffin.Flask", "INV_Potion_118", "Muffin.Flask")
 
-	AutoBarCategoryList["Muffin.Elixir.Guardian"] = ItemsCategory:new("Muffin.Elixir.Guardian", "INV_Potion_118", "Muffin.Elixir.Guardian")
+	if (ABGData.is_forever_wow) then
+		AutoBarCategoryList["Muffin.Elixir"] = ItemsCategory:new("Muffin.Elixir", "INV_Potion_118", "Muffin.Elixir")
+	else
+		AutoBarCategoryList["Muffin.Elixir.Guardian"] = ItemsCategory:new("Muffin.Elixir.Guardian", "INV_Potion_118", "Muffin.Elixir.Guardian")
 
-	AutoBarCategoryList["Muffin.Elixir.Battle"] = ItemsCategory:new("Muffin.Elixir.Battle", "INV_Potion_118", "Muffin.Elixir.Battle")
+		AutoBarCategoryList["Muffin.Elixir.Battle"] = ItemsCategory:new("Muffin.Elixir.Battle", "INV_Potion_118", "Muffin.Elixir.Battle")
+	end
 
 	AutoBarCategoryList["Muffin.Potion.Buff"] = ItemsCategory:new("Muffin.Potion.Buff", "INV_Potion_118", "Muffin.Potion.Buff")
 

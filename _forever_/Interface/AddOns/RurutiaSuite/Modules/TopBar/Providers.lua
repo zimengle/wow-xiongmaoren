@@ -65,23 +65,8 @@ if ns.Build.GetID() == "classic-infinite" then
         ptBR = true, ruRU = true, zhCN = true, zhTW = true,
     }
 
-    local function IsLoaded(name)
-        local api = _G.C_AddOns
-        if api and type(api.IsAddOnLoaded) == "function" then
-            local loadingOrLoaded, loaded = api.IsAddOnLoaded(name)
-            if loaded ~= nil then return loaded end
-            return loadingOrLoaded
-        end
-        return ns.Compat.IsAddOnLoaded(name)
-    end
-
-    local function IsInstalled(name)
-        local api = _G.C_AddOns
-        local info = api and (api.DoesAddOnExist or api.GetAddOnInfo) or _G.GetAddOnInfo
-        if type(info) ~= "function" then return false end
-        local ok, found = pcall(info, name)
-        return ok and (found == true or found == name)
-    end
+    local IsLoaded = ns.Compat.IsAddOnFullyLoaded
+    local IsInstalled = ns.Compat.DoesAddOnExist
 
     function QuestGuide:IsInstalled()
         return IsLoaded(self.addonName) or IsInstalled(self.addonName)
@@ -115,78 +100,47 @@ if ns.Build.GetID() == "classic-infinite" then
         end
     end
 
-    local function FindUnloadedDependency(api, enabledOnly, ...)
-        for index = 1, select("#", ...) do
-            local name = select(index, ...)
-            if name and not IsLoaded(name)
-                and (not enabledOnly or IsInstalled(name) and api.GetAddOnEnableState(name) > 0) then
-                return name
-            end
-        end
-    end
-
-    local function CanLoadOnDemand(api, name)
-        if not (api.LoadAddOn and api.GetAddOnDependencies and api.GetAddOnOptionalDependencies and _G.GetLocale) then
-            return false, "当前客户端无法确认能否单独加载北极星。"
-        end
-        local dependency = FindUnloadedDependency(api, false, api.GetAddOnDependencies(name))
-            or FindUnloadedDependency(api, true, api.GetAddOnOptionalDependencies(name))
-        if dependency then return false, "单独加载北极星需要先处理依赖 " .. dependency .. "。" end
-
+    local function CanLoadOnDemand(name)
         -- Polestar loads its enabled UI language pack while running its TOC.
-        local locale = GetLocale()
+        local locale = _G.GetLocale and _G.GetLocale()
         local pack = localized[locale] and (name .. "_" .. locale)
-        if pack and FindUnloadedDependency(api, true, pack) then
+        local checked, dependency = ns.Compat.CheckAddOnDependencies(name, pack)
+        if not locale or not checked then return false, "当前客户端无法确认能否单独加载北极星。" end
+        if pack and dependency == pack then
             return false, "北极星会同时加载语言包 " .. pack .. "，请通过重载界面加载。"
         end
+        if dependency then return false, "单独加载北极星需要先处理依赖 " .. dependency .. "。" end
         return true
     end
 
     function QuestGuide:TryDisable(inCombat)
         if inCombat then return false, "战斗中无法禁用北极星。" end
-        local api, character = _G.C_AddOns, _G.UnitGUID and _G.UnitGUID("player")
-        if not (character and character ~= "" and api and type(api.DisableAddOn) == "function"
-            and type(api.GetAddOnEnableState) == "function" and self:GetController()) then
-            return false, "无法为当前角色禁用北极星。"
-        end
-        local ok = pcall(api.DisableAddOn, self.addonName, character)
-        if not ok or api.GetAddOnEnableState(self.addonName, character) ~= 0 then
-            return false, "北极星禁用失败，请检查插件列表。"
-        end
+        if not self:GetController() then return false, "无法为当前角色禁用北极星。" end
+        local disabled = ns.Compat.SetCharacterAddOnEnabled(self.addonName, false)
+        if disabled == nil then return false, "无法为当前角色禁用北极星。" end
+        if not disabled then return false, "北极星禁用失败，请检查插件列表。" end
         return true
     end
 
     function QuestGuide:TryLoad(inCombat)
         if inCombat then return false, "战斗中无法加载北极星。" end
-        local name, api = self.addonName, _G.C_AddOns
+        local name = self.addonName
         if not self:IsInstalled() then return false, "未找到北极星插件。" end
         if IsLoaded(name) then return false, "北极星已加载。" end
-        if not (api and api.GetAddOnEnableState and api.IsAddOnLoadOnDemand) then
-            return false, "当前客户端无法确认北极星的加载状态。"
-        end
-        local onDemand = api.IsAddOnLoadOnDemand(name)
+        local onDemand, wasEnabled = ns.Compat.GetAddOnLoadState(name)
+        if onDemand == nil then return false, "当前客户端无法确认北极星的加载状态。" end
         if onDemand then
-            local allowed, reason = CanLoadOnDemand(api, name)
+            local allowed, reason = CanLoadOnDemand(name)
             if not allowed then return false, reason end
         end
-        local character = _G.UnitGUID and _G.UnitGUID("player")
-        local wasEnabled = api.GetAddOnEnableState(name, character) > 0
         if not wasEnabled then
-            if not (character and type(api.EnableAddOn) == "function") then
-                return false, "无法为当前角色启用北极星。"
-            end
-            local enabled = pcall(api.EnableAddOn, name, character)
-            if not enabled or api.GetAddOnEnableState(name, character) == 0 then
-                return false, "北极星启用失败，请检查插件列表。"
-            end
+            local enabled = ns.Compat.SetCharacterAddOnEnabled(name, true)
+            if enabled == nil then return false, "无法为当前角色启用北极星。" end
+            if not enabled then return false, "北极星启用失败，请检查插件列表。" end
         end
         if not onDemand then return "reload" end
-        local ok, loaded, reason = pcall(api.LoadAddOn, name)
-        if ok and loaded then return "loaded" end
-        if not wasEnabled and type(api.DisableAddOn) == "function" then
-            pcall(api.DisableAddOn, name, character)
-        end
-        local detail = ok and type(reason) == "string" and (_G["ADDON_" .. reason] or reason)
+        local loaded, detail = ns.Compat.LoadAddOnForCharacter(name, not wasEnabled)
+        if loaded then return "loaded" end
         return false, detail and ("无法加载北极星（" .. detail .. "）。") or "无法加载北极星，请检查插件列表。"
     end
 

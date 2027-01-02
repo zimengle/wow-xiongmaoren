@@ -534,7 +534,14 @@ function B.RowText(row)
         s = table.concat(p, " · ")
     end
     local far = row.far > 0 and string.format(L("  |cff9a9a9a读不到 %d|r", "  |cff9a9a9a%d out of range|r"), row.far) or ""
-    local who = "|cff8c96a6  ← " .. short(row.prov[1] or "") .. (#row.prov > 1 and ("+" .. (#row.prov - 1)) or "") .. "|r"
+    local who
+    if row.planned and row.who then
+        local bad = {}
+        for w, r in pairs(row.who) do if #(r.miss or {}) > 0 or #(r.soon or {}) > 0 then bad[#bad + 1] = short(w) end end
+        table.sort(bad)
+        if #bad > 0 then who = "|cfffb7185  ← " .. L("未刷:", "miss:") .. bad[1] .. (#bad > 1 and ("+" .. (#bad - 1)) or "") .. "|r" end
+    end
+    if not who then who = "|cff8c96a6  ← " .. short(row.prov[1] or "") .. (#row.prov > 1 and ("+" .. (#row.prov - 1)) or "") .. "|r" end
     -- 11-26 用户截图「加上图标」：行首带技能图标（内嵌贴图，不多建控件；拿不到就不带）
     local ok, tex = pcall((C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture, (row.t.ids or row.t.sub[1].ids)[1])
     -- 11-26 用户截图「UI美化」：一行拆三栏（图标+名字 / 状态 / 谁给），面板按栏对齐；第一个返回值仍是整行
@@ -613,8 +620,9 @@ function B.MenuItems(row, brief)
         for _, x in ipairs(B.OPT) do items[#items + 1] = optItem(x) end
         items[#items + 1] = { text = string.format(L("提前 %d 分钟提醒（点一下换 3 / 5 / 10）", "Warn %d min early (click: 3 / 5 / 10)"), B.Warn()), icon = IC.warn, sep = true, fn = function()
             local w = B.Warn(); d.warn = (w < 5 and 5) or (w < 10 and 10) or 3; if d.warn == 5 then d.warn = nil end; B.Update("set") end }
-        items[#items + 1] = { text = L("复位位置", "Reset position"), icon = IC.pos, fn = function() d.pos = nil; if win and not inCombat() and not B.attached then win:ClearAllPoints(); win:SetPoint("CENTER", UIParent, "CENTER", -220, -60) end end }
-        items[#items + 1] = { text = L("收起面板（/gi bc 再打开）", "Hide (/gi bc to show)"), icon = IC.hide, fn = function() B.manual = false; B.Update("set") end }
+        items[#items + 1] = { text = L("复位位置", "Reset position"), icon = IC.pos, fn = function() d.pos = nil; d.scale = nil; if win and not inCombat() then if win.SetScale then win:SetScale(1) end; if not B.attached then win:ClearAllPoints(); win:SetPoint("CENTER", UIParent, "CENTER", -220, -60) end end end }
+        items[#items + 1] = { text = L("收起面板（下次进本还会弹）", "Hide for now"), icon = IC.hide, fn = function() B.manual = false; B.Update("set") end }
+        items[#items + 1] = { text = L("不再自动弹出（永久关，/gi bc 手动开）", "Never auto-show (/gi bc to open)"), icon = IC.hide, fn = function() d.show = "never"; B.manual = false; B.Update("set"); ns.Print(L("BUFF 检查已设为不再自动弹出（输入 /gi bc 手动开，/gi bc 显示 副本 恢复自动弹）", "Buff check: manual only (/gi bc to open)")) end }
     end
     return items, L("BUFF 检查", "Buff check") .. (row and (" · " .. B.Name(row.t)) or "")
 end
@@ -712,11 +720,19 @@ local function menu(self, mb, down)
     if mb == "RightButton" then B.Pop(rawget(self, "row")) end
 end
 local WIN_SRC = [=[
-local B,ui,L,inCombat,savePos,menu=...
+local B,ui,L,inCombat,savePos,menu,ns=...
 local function rowTip(self)
  local r=rawget(self,"row")
  if not(r and not r.t.aura and GameTooltip and GameTooltip.SetOwner)then return end
  GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:AddLine("|cff33ff99GI|r "..B.Name(r.t),1,1,1)
+ if r.planned and r.who then
+  local ks={};for k in pairs(r.who) do ks[#ks+1]=k end;table.sort(ks)
+  for _,k in ipairs(ks) do
+   local w=r.who[k]
+   if w and #w.miss>0 then GameTooltip:AddLine(L("未刷 · ","Miss · ")..k.." "..string.format(L("缺%d：","-%d: "),#w.miss)..table.concat(w.miss,L("、",", ")),1,0.45,0.45,true) end
+   if w and #w.soon>0 then local sn={};for _,x in ipairs(w.soon) do sn[#sn+1]=x.name end;GameTooltip:AddLine(L("快到期 · ","Exp · ")..k.."："..table.concat(sn,L("、",", ")),1,0.82,0.25,true) end
+  end
+ end
  local mt=B.MissText(r);if mt then GameTooltip:AddLine(mt,1,0.45,0.35,true) end
  if r.prov[1] then GameTooltip:AddLine(table.concat(r.prov," · "),0.72,0.78,0.86,true) end
  GameTooltip:Show()
@@ -740,7 +756,7 @@ return function()
  win:SetSize(B.W,44);win:SetFrameStrata("MEDIUM");win:SetClampedToScreen(true);win:SetMovable(true);win:EnableMouse(true)
  if win.RegisterForDrag then win:RegisterForDrag("LeftButton") end
  win:SetScript("OnDragStart",function(self) if not inCombat() and not B.attached then self:StartMoving() end end)
- win:SetScript("OnDragStop",function(self) self:StopMovingOrSizing();savePos() end)
+ win:SetScript("OnDragStop",function(self) if not inCombat() then self:StopMovingOrSizing();savePos() end end)
  win:SetScript("OnMouseUp",menu)
  win:SetScript("OnEnter",function(self)
   if not GameTooltip then return end
@@ -757,14 +773,81 @@ return function()
  ui.ms=win:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");ui.ms:Hide()
  ui.empty=win:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");ui.empty:SetPoint("TOPLEFT",8,-28);ui.empty:SetPoint("RIGHT",-8,0);ui.empty:SetJustifyH("LEFT")
  for i=1,B.ROWS do rowButton(win,i) end
- ui.assign=CreateFrame("Button",nil,win);ui.assign:SetSize(38,16);ui.assign:SetPoint("TOPRIGHT",-6,-4)
+ ui.x=CreateFrame("Button",nil,win);ui.x:SetSize(16,16);ui.x:SetPoint("TOPRIGHT",-5,-4)
+ if ui.x.RegisterForClicks then ui.x:RegisterForClicks("LeftButtonUp","RightButtonUp") end
+ local xb=ui.x:CreateTexture(nil,"BACKGROUND",nil,-1);xb:SetAllPoints(ui.x);xb:SetColorTexture(0.75,0.28,0.32,0.55)
+ local xf=ui.x:CreateTexture(nil,"BACKGROUND");xf:SetPoint("TOPLEFT",1,-1);xf:SetPoint("BOTTOMRIGHT",-1,1);xf:SetColorTexture(0.18,0.08,0.10,0.92)
+ local xh=ui.x:CreateTexture(nil,"HIGHLIGHT");xh:SetAllPoints(ui.x);xh:SetColorTexture(1,0.35,0.35,0.25)
+ ui.x.fs=ui.x:CreateFontString(nil,"OVERLAY","GameFontNormalSmall");ui.x.fs:SetAllPoints(ui.x);ui.x.fs:SetText("|cfffca5a5x|r")
+ ui.x:SetScript("OnClick",function(_,mb)
+  local d=B.DB()
+  if mb=="RightButton" then d.off=true;B.manual=false;B.Update("set");ns.Print(L("BUFF 检查已彻底关闭（设置 -> 要 BUFF 可重开）","Buff check disabled"))
+  else d.show="never";B.manual=false;B.Update("set");ns.Print(L("BUFF 检查已设为不再自动弹出（/gi bc 手动开，/gi bc 显示 副本 恢复）","Buff check: manual only (/gi bc)")) end
+ end)
+ ui.x:SetScript("OnEnter",function(s) if GameTooltip and GameTooltip.SetOwner then GameTooltip:SetOwner(s,"ANCHOR_TOP");GameTooltip:AddLine(L("关闭 BUFF 检查面板","Close Buff Check"),1,0.82,0);GameTooltip:AddLine(L("左键：不再自动弹出（/gi bc 手动开）\n右键：彻底永久关闭此功能","Left: never auto-show (/gi bc)\nRight: disable completely"),1,1,1,true);GameTooltip:Show() end end)
+ ui.x:SetScript("OnLeave",GameTooltip_Hide)
+ ui.assign=CreateFrame("Button",nil,win);ui.assign:SetSize(38,16);ui.assign:SetPoint("TOPRIGHT",-24,-4)
  local ab=ui.assign:CreateTexture(nil,"BACKGROUND",nil,-1);ab:SetAllPoints(ui.assign);ab:SetColorTexture(0.85,0.68,0.25,0.45)
  local af=ui.assign:CreateTexture(nil,"BACKGROUND");af:SetPoint("TOPLEFT",1,-1);af:SetPoint("BOTTOMRIGHT",-1,1);af:SetColorTexture(0.13,0.12,0.18,0.92)
  local ah=ui.assign:CreateTexture(nil,"HIGHLIGHT");ah:SetAllPoints(ui.assign);ah:SetColorTexture(1,0.82,0,0.22)
  ui.assign.fs=ui.assign:CreateFontString(nil,"OVERLAY","GameFontNormalSmall");ui.assign.fs:SetAllPoints(ui.assign);ui.assign.fs:SetText("|cff88d8ff"..L("分配","Assign").."|r")
  ui.assign:SetScript("OnClick",function() B.OpenAssign("") end)
+ ui.miss=CreateFrame("Button",nil,win);ui.miss:SetSize(48,16);ui.miss:SetPoint("RIGHT",ui.assign,"LEFT",-4,0)
+ ui.miss.bd=ui.miss:CreateTexture(nil,"BACKGROUND",nil,-1);ui.miss.bd:SetAllPoints(ui.miss);ui.miss.bd:SetColorTexture(0.98,0.44,0.52,0.65)
+ local mf=ui.miss:CreateTexture(nil,"BACKGROUND");mf:SetPoint("TOPLEFT",1,-1);mf:SetPoint("BOTTOMRIGHT",-1,1);mf:SetColorTexture(0.16,0.08,0.11,0.92)
+ local mh=ui.miss:CreateTexture(nil,"HIGHLIGHT");mh:SetAllPoints(ui.miss);mh:SetColorTexture(1,0.82,0,0.22)
+ ui.miss.fs=ui.miss:CreateFontString(nil,"OVERLAY","GameFontNormalSmall");ui.miss.fs:SetAllPoints(ui.miss)
+ ui.miss:SetScript("OnClick",function() B.OpenAssign("miss") end)
+ ui.miss:SetScript("OnEnter",function(self)
+  local PP=ns.PartyPlan
+  if not(PP and PP.MissTip and GameTooltip and GameTooltip.SetOwner) then return end
+  local ok,ls=pcall(PP.MissTip,B.rows);if not(ok and ls and #ls>0) then return end
+  GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:ClearLines()
+  for _,l in ipairs(ls) do GameTooltip:AddLine(l[1],l[2],l[3],l[4],true) end
+  GameTooltip:Show()
+ end)
+ ui.miss:SetScript("OnLeave",GameTooltip_Hide)
+ ui.miss:Hide()
  ui.mine=win:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");ui.mine:SetPoint("BOTTOMLEFT",8,5);ui.mine:SetPoint("RIGHT",-8,0);ui.mine:SetJustifyH("LEFT")
  if ui.mine.SetWordWrap then ui.mine:SetWordWrap(true) end
+ local g,sg,sz=CreateFrame("Button",nil,win),"Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-"
+ g:SetSize(14,14);g:SetPoint("BOTTOMRIGHT",-1,1)
+ if g.SetFrameLevel and win.GetFrameLevel then g:SetFrameLevel((tonumber(win:GetFrameLevel()) or 1)+15) end
+ if g.SetNormalTexture then g:SetNormalTexture(sg.."Up");local nt=g.GetNormalTexture and g:GetNormalTexture();if nt and nt.SetVertexColor then nt:SetVertexColor(0.95,0.80,0.35,0.85) end end
+ if g.SetPushedTexture then g:SetPushedTexture(sg.."Down") end
+ if g.SetHighlightTexture then g:SetHighlightTexture(sg.."Highlight") end
+ if g.EnableMouseWheel then g:EnableMouseWheel(true) end
+ local function gSc() local s=tonumber(B.DB().scale);return s and s>=0.7 and s<=1.6 and s or 1 end
+ local function sSc(v)
+  v=math.floor(math.max(0.7,math.min(1.6,tonumber(v) or 1))*100+0.5)/100
+  if math.abs(v-1)<0.005 then B.DB().scale=nil else B.DB().scale=v end
+  if not win.SetScale or inCombat() then return gSc() end
+  local os,ns_=tonumber(win.GetScale and win:GetScale()) or 1,gSc()
+  local l,t=not B.attached and tonumber(win.GetLeft and win:GetLeft()),not B.attached and tonumber(win.GetTop and win:GetTop())
+  local ut=l and t and UIParent and tonumber(UIParent.GetTop and UIParent:GetTop())
+  win:SetScale(ns_);if l and t and ut then win:ClearAllPoints();win:SetPoint("TOPLEFT",UIParent,"TOPLEFT",l*os/ns_,(t*os-ut)/ns_);savePos() end
+  return ns_
+ end
+ local function gTip(s,o)
+  if not GameTooltip or (o and not(GameTooltip.IsOwned and GameTooltip:IsOwned(s))) then return end
+  GameTooltip:SetOwner(s,"ANCHOR_RIGHT");GameTooltip:SetText(string.format(L("缩放窗口 (%d%%)","Scale (%d%%)"),math.floor(gSc()*100+0.5)),1,0.82,0)
+  GameTooltip:AddLine(L("左键拖动：放大/缩小 (70%-160%)\n滚轮：微调5% · 右键：恢复100%","Drag: scale (70%-160%)\nWheel: +/-5% · Right: 100%"),1,1,1,true);GameTooltip:Show()
+ end
+ g:SetScript("OnMouseDown",function(_,b)
+  if (b and b~="LeftButton") or inCombat() or not GetCursorPosition then return end
+  local x0,y0=GetCursorPosition();local s0,w0,es=gSc(),math.max(tonumber(win.GetWidth and win:GetWidth()) or B.W,120),tonumber(win.GetEffectiveScale and win:GetEffectiveScale()) or 1
+  if es<=0 then es=1 end;sz={x=x0,y=y0,s=s0,w=w0,es=es}
+  local function tick()
+   if not sz or inCombat() then sz=nil;return end
+   local x,y=GetCursorPosition();if x and y then sSc(sz.s*(sz.w+((x-sz.x)+(sz.y-y))*0.5/sz.es)/sz.w) end
+   if C_Timer and C_Timer.After then C_Timer.After(0.03,tick) end
+  end
+  if C_Timer and C_Timer.After then C_Timer.After(0.03,tick) end
+ end)
+ g:SetScript("OnMouseUp",function(s,b) sz=nil;if b=="RightButton" and not inCombat() then sSc(1) end;gTip(s,1) end)
+ g:SetScript("OnMouseWheel",function(s,d) if not inCombat() then sSc(gSc()+(d>0 and 0.05 or -0.05));gTip(s,1) end end)
+ g:SetScript("OnHide",function() sz=nil end);g:SetScript("OnEnter",gTip);g:SetScript("OnLeave",GameTooltip_Hide)
+ ui.grip=g
  win:Hide();B.win=win
  return win
 end
@@ -772,7 +855,7 @@ end
 local function build()
     local fn = WIN_SRC and (loadstring or load)(WIN_SRC, "=BuffCheckWin")
     WIN_SRC = nil
-    local mk = fn and fn(B, ui, L, inCombat, savePos, menu)
+    local mk = fn and fn(B, ui, L, inCombat, savePos, menu, ns)
     if mk then win = mk() end
 end
 -- 全队灵魂石框显示着 → 贴在它下面；否则自己的位置
@@ -781,6 +864,7 @@ local function anchor()
     local host = SP and SP.win
     local att = host ~= nil and host:IsShown() and true or false
     if att then local w = host:GetWidth(); win:SetWidth(type(w) == "number" and w > 0 and w or B.W) end
+    if win.SetScale then local sc = tonumber(B.DB().scale); win:SetScale(sc and sc >= 0.7 and sc <= 1.6 and sc or 1) end
     if att == B.attached and rawget(win, "_placed") then return end
     win:ClearAllPoints()
     if att then win:SetPoint("TOPLEFT", host, "BOTTOMLEFT", 0, 0)
@@ -849,6 +933,17 @@ function B.Draw(rows)
     local PP, mine = ns.PartyPlan, nil
     if PP and PP.MineLine then local ok, v = pcall(PP.MineLine, rows); mine = ok and v or nil end
     ui.mine:SetText(mine or "")
+    if ui.miss then
+        local ok, cnt
+        if PP and PP.MissCount then ok, cnt = pcall(PP.MissCount, rows) end
+        if ok and cnt ~= nil then
+            ui.miss.fs:SetText(cnt > 0 and ("|cfffb7185" .. L("未刷", "Miss") .. " " .. cnt .. "|r") or ("|cff4ade80" .. L("全齐", "OK") .. "|r"))
+            ui.miss.bd:SetColorTexture(cnt > 0 and 0.98 or 0.29, cnt > 0 and 0.44 or 0.87, cnt > 0 and 0.52 or 0.50, cnt > 0 and 0.72 or 0.45)
+            if not fight then ui.miss:Show() end
+        elseif not fight then
+            ui.miss:Hide()
+        end
+    end
     if not fight then
         -- 11-30 用户截图：「我的任务」太长折成两行往上压住光环行 → 改成接在最后一行下面往下折，窗口跟着加高
         ui.mine:ClearAllPoints(); ui.mine:SetPoint("TOPLEFT", 8, -28 - math.max(n, 1) * 20); ui.mine:SetPoint("RIGHT", -8, 0)
@@ -990,6 +1085,11 @@ elseif RegisterAddonMessagePrefix then pcall(RegisterAddonMessagePrefix, PS_PREF
 function B.Slash(rest)
     rest = type(rest) == "string" and rest:gsub("^%s+", ""):gsub("%s+$", "") or ""
     local d = B.DB()
+    if rest == "off" or rest == "关" or rest == "关闭" then
+        d.show = "never"; B.manual = false
+        ns.Print(L("BUFF 检查：已设为不再自动弹出（/gi bc 手动开，/gi bc 显示 副本 恢复）", "Buff check: manual only (/gi bc to open)"))
+        return B.Update("set")
+    end
     local w = rest:match("^提前%s*(%d+)") or rest:match("^warn%s*(%d+)")
     if w then d.warn = tonumber(w); if d.warn == 5 then d.warn = nil end
         ns.Print(string.format(L("BUFF 检查：提前 %d 分钟提醒", "Buff check: warn %d min early"), B.Warn())); return B.Update("set") end

@@ -166,8 +166,8 @@ local function BuildPage(context, module)
     end
     local function FilterVisible() return tabs:GetSelected() == "items" end
     groups:EditBox("search", {
-        text = "", placeholder = "搜索名称或物品ID…", width = 240, clearable = true,
-        alignRight = true, getVisible = FilterVisible,
+        text = "", placeholder = "搜索名称或物品ID…", width = 240,
+        clearable = true, alignRight = true, getVisible = FilterVisible,
         tooltip = "搜索物品名称或物品 ID",
         onChange = function(_, value)
             local panel = context.consumableBarItemWindow
@@ -276,7 +276,7 @@ local function BuildPage(context, module)
             AppendSettingSpec("slider", "menuItemsPerLine", {
                 text = "菜单每行个数", min = 1, max = 12, step = 1,
                 getValue = function() return module:GetMenuItemsPerLine(group) end,
-                onChange = function(_, value) module:SetGroupOverrideValue(group.key, "menuItemsPerLine", value, 6); module:QueueSecureRefresh() end,
+                onChange = function(_, value) module:SetGroupOverrideValue(group.key, "menuItemsPerLine", value, module.MENU_ITEMS_PER_LINE_DEFAULT); module:QueueSecureRefresh() end,
             })
         end
         if group.screenAnchorConfigurable then

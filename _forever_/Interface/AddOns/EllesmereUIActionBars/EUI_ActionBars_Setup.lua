@@ -178,7 +178,7 @@ function EAB:FinishSetup()
             RestoreBarPositions()
         else
             -- Combat reload: non-protected setup only; secure handler does the rest.
-            -- Stock bar disposal (including ActionBarParent) already happened at
+            -- Stock bar disposal already happened at
             -- file load time. OverrideActionBar is fully Blizzard-owned.
             EllesmereUI.SetCVar("SHOW_MULTI_ACTIONBAR_1", "1", "EllesmereUIActionBars")
             EllesmereUI.SetCVar("SHOW_MULTI_ACTIONBAR_2", "1", "EllesmereUIActionBars")
@@ -568,23 +568,23 @@ function EAB:FinishSetup()
     -- Mode's Always Show Buttons bit, by InitShowGridMonitor above.
 
     -- Suppress action bar tooltips per-bar when the setting is enabled.
-    -- Hooks GameTooltip:SetAction/SetPetAction which Blizzard action
-    -- buttons call on hover. Zero per-frame cost.
+    -- Hooks the GameTooltip calls the action, pet and stance buttons make on
+    -- hover. Zero per-frame cost.
+    local HideDisabledTooltip
     if GameTooltip then
-        local function ShouldHideTooltip(tip)
+        HideDisabledTooltip = function(tip)
             local owner = tip:GetOwner()
-            if not owner then return false end
-            local info = buttonToBar[owner]
-            if not info then return false end
-            local s = EAB.db and EAB.db.profile.bars[info.barKey]
-            return s and s.disableTooltips
+            if not owner then return end
+            -- Blizzard's own pet and stance buttons are not in buttonToBar:
+            -- the bar the layout stamped on them.
+            local info = buttonToBar[owner] or ns._eabFD[owner]
+            local key = info and info.barKey
+            local s = key and EAB.db and EAB.db.profile.bars[key]
+            if s and s.disableTooltips then tip:Hide() end
         end
-        hooksecurefunc(GameTooltip, "SetAction", function(self)
-            if ShouldHideTooltip(self) then self:Hide() end
-        end)
-        hooksecurefunc(GameTooltip, "SetPetAction", function(self)
-            if ShouldHideTooltip(self) then self:Hide() end
-        end)
+        hooksecurefunc(GameTooltip, "SetAction", HideDisabledTooltip)
+        hooksecurefunc(GameTooltip, "SetPetAction", HideDisabledTooltip)
+        hooksecurefunc(GameTooltip, "SetShapeshift", HideDisabledTooltip)
     end
 
     -- Attach hover hooks for mouseover -- DEFERRED one tick: ~290 HookScript
@@ -595,6 +595,15 @@ function EAB:FinishSetup()
     C_Timer_After(0, function()
         for _, info in ipairs(BAR_CONFIG) do
             AttachHoverHooks(info.key)
+        end
+        -- With Detailed Tooltips off a pet button writes its ability's name as
+        -- plain text, through none of the calls above.
+        if HideDisabledTooltip then
+            local function PetEnter() HideDisabledTooltip(GameTooltip) end
+            for i = 1, NUM_PET_ACTION_SLOTS or 10 do
+                local btn = _G["PetActionButton" .. i]
+                if btn then btn:HookScript("OnEnter", PetEnter) end
+            end
         end
     end)
 
@@ -1470,7 +1479,11 @@ function EAB:FinishSetup()
             for i = 1, NUM_PET_ACTION_SLOTS do
                 sig = sig .. (GetPetActionInfo(i) and "1" or "0")
             end
-            if sig ~= ns._eabPetLayoutSig then
+            -- A hidden bar whose pet reports no action at all keeps its buttons:
+            -- a fight that shows the bar could not bring them back.
+            local petFrame = barFrames["PetBar"]
+            if sig ~= ns._eabPetLayoutSig
+               and (sig ~= "p0000000000" or not petFrame or petFrame:IsVisible()) then
                 LayoutBar("PetBar")
                 self:ApplyAlwaysShowButtons("PetBar")
                 ns._eabPetLayoutSig = sig
@@ -1479,7 +1492,6 @@ function EAB:FinishSetup()
             -- Re-register the state driver so the [pet] condition is always
             -- current after a pet summon, swap, or dismissal.
             local petInfo = BAR_LOOKUP["PetBar"]
-            local petFrame = barFrames["PetBar"]
             local petS = self.db.profile.bars["PetBar"]
             -- Not while a runtime rule owns the driver (a surfacing override from
             -- the toggle keybind or the spellbook, or Hide Bar When Using
@@ -1500,9 +1512,15 @@ function EAB:FinishSetup()
             or event == "PLAYER_ENTERING_WORLD" then petAttackStopped = false end
         -- Hidden pet bar: skip entirely. The [pet] visibility driver
         -- evaluates engine-side regardless, and the show edge runs a full
-        -- reconcile pass, so nothing here can be missed.
+        -- reconcile pass. Only that pass in combat cannot show a button the
+        -- last pet left empty: with Always Show Buttons off a changed pet bar
+        -- gets its pass out of combat although the bar is hidden.
         local pf = barFrames["PetBar"]
-        if pf and not pf:IsVisible() then return end
+        if pf and not pf:IsVisible() then
+            local ps = self.db.profile.bars["PetBar"]
+            if event ~= "PET_BAR_UPDATE" or not ps or ps.alwaysShowButtons ~= false
+                or EAB.VisibilityCompat.IsNever(ps) or InCombatLockdown() then return end
+        end
         local kind = (event == "PET_BAR_UPDATE_COOLDOWN") and "cd" or "full"
         local prev = _petPendingKind
         _petPendingKind = (kind == "full" or prev == "full") and "full" or "cd"

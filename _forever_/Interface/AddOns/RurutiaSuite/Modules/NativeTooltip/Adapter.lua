@@ -469,7 +469,7 @@ end
 -- One physical callback, no subscribers and no work after release.
 local subscriber, installed
 local colorSubscriber, colorInstalled
-Adapter.supportsItemLevel = _G.WOW_PROJECT_CAMELOT ~= nil and _G.WOW_PROJECT_ID == _G.WOW_PROJECT_CAMELOT
+Adapter.supportsItemLevel = ns.Build.IsCamelot()
 local itemLevelInstalled
 function Adapter:InstallItemLevel()
     if not self.supportsItemLevel or itemLevelInstalled then return end

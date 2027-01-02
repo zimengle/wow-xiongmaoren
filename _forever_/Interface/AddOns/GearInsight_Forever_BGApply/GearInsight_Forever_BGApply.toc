@@ -1,0 +1,9 @@
+## Interface: 16001, 11508, 11507, 11506, 11505
+## Title: |cff00ccffGearInsight|r 无限版 · 战场快速求职
+## Notes: 编辑战场求职模板，实时同步/扫描集合石战场队伍，一键逐队发送密语（按需加载，登录 0 内存）
+## Author: GearInsight
+## Version: 1.15.20
+## Dependencies: GearInsight_Forever
+## LoadOnDemand: 1
+
+BGApply.lua

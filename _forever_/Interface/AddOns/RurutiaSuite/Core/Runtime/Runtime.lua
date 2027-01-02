@@ -89,6 +89,10 @@ Module.__index = function(self, key)
     return self._definition[key]
 end
 
+function Runtime:CanHookSecureFunction()
+    return self._environment.HookSecureFunc ~= defaultHookSecureFunc or type(_G.hooksecurefunc) == "function"
+end
+
 function Runtime:Configure(environment)
     if type(environment) ~= "table" then
         error("Runtime:Configure expects an environment table", 2)

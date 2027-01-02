@@ -253,6 +253,8 @@ local PRIVATE_ADDON_KEYS = {
     ["EllesmereUIDataBars"] = { "characters" },  -- gold record -> EllesmereUIDB.goldLedger
     ["EllesmereUIQoL"]      = { "chars" },       -- upgrade calc -> EllesmereUIDB.chars[guid].upgradeCalc
 }
+-- Read-only; Compare Profiles leaves these keys out of its counts.
+EllesmereUI._PrivateAddonKeys = PRIVATE_ADDON_KEYS
 
 -- Settings a shared string never carries, though the player's own backups
 -- keep them (BackupExport): switches that act on the importer's items. A
@@ -261,6 +263,8 @@ local PRIVATE_ADDON_KEYS = {
 local SHARE_STRIPPED_ADDON_KEYS = {
     -- WoW Forever: Delete Extra Shards (and its Keep, Delete When Bags Open), Old Conjured Items
     ["EllesmereUIBags"] = { "bagShardTrim", "bagShardKeep", "bagShardOnOpen", "bagConjuredCleanup" },
+    -- Split Compare's records: an import keeps the player's own (KeepOwnSplits)
+    ["EllesmereUIMythicTimer"] = { "bestObjectiveSplits", "fastestRunSplits", "_activeRunSplits" },
 }
 
 -- Strip a key list's settings from an addons table, in place. Accepts either
@@ -276,6 +280,19 @@ local function StripAddonKeys(addons, list)
     end
 end
 local function StripPrivateAddonData(addons) StripAddonKeys(addons, PRIVATE_ADDON_KEYS) end
+
+-- The boss split records of the profile in use go into the settings an import brings for
+-- the Mythic+ Timer, which carry none of their own.
+local function KeepOwnSplits(addons)
+    local folder = "EllesmereUIMythicTimer"
+    local blob = type(addons) == "table" and (addons[folder] or addons[FOLDER_TO_CANON[folder] or folder])
+    local now = EllesmereUIDB and EllesmereUIDB.profiles and EllesmereUIDB.profiles[EllesmereUIDB.activeProfile or "Default"]
+    local own = type(now) == "table" and type(now.addons) == "table" and now.addons[folder]
+    if type(blob) ~= "table" or type(own) ~= "table" then return end
+    for _, key in ipairs({ "bestObjectiveSplits", "fastestRunSplits" }) do
+        if blob[key] == nil and type(own[key]) == "table" then blob[key] = EllesmereUI.Lite.DeepCopy(own[key]) end
+    end
+end
 
 -- On-screen Quality of Life elements: the account-wide values a profile without
 -- its own reads (EllesmereUI.QoLExtrasGet).
@@ -963,6 +980,8 @@ local function SnapshotUnlockLayout()
     end
     return snap
 end
+-- Read-only; Compare Profiles counts the active profile's live links with it.
+EllesmereUI._SnapshotUnlockLayout = SnapshotUnlockLayout
 
 --- The default links of a new install, where none is set: each unit frame cast bar
 --- under its frame, at the frame's width. Given the anchor and the width match table.
@@ -2552,7 +2571,7 @@ do
     -- Tooltips, Menus & Popups tab
     add({
         "customTooltips", "tooltipFontScale", "tooltipPlayerTitles",
-        "tooltipItemLevel", "tooltipItemLevelItems", "tooltipMythicScore", "tooltipShowMount",
+        "tooltipItemLevel", "tooltipGearScore", "tooltipItemLevelItems", "tooltipMythicScore", "tooltipShowMount",
         "tooltipShowGuildRank", "tooltipShowTarget", "tooltipShowMode",
         "tooltipShowModifier", "tooltipGrowthDirection",
         "tooltipLevelColor", "tooltipClassLineColor", "tooltipFactionColor",
@@ -2577,7 +2596,11 @@ do
         "reskinQueueButton", "queueButtonSize", "queueButtonIconSize",
         "queueButtonBorderSize", "queueButtonCornerRadius", "queueButtonPulse",
         "queueButtonBgColor", "queueButtonBorderColor",
-        "reskinWidgetBars", "widgetBarMinSize", "reskinExtraActionButton",
+        "reskinLossOfControl", "locHideBg", "locHideGlow", "locHideSeconds",
+        "locCroppedIcon", "locLayout", "locSpacing", "locTimerOnIcon",
+        "reskinGhostFrame", "reskinCaptureBars",
+        "reskinWidgetBars", "widgetBarMinSize", "widgetBarRounded",
+        "reskinExtraActionButton",
         "reskinTimerBars", "timerBarsTexture", "timerBarsFillMode",
         "timerBarsFillColor", "timerBarsFillOpacity", "timerBarsBgColor",
         "timerBarsBgOpacity", "timerBarsTypeColors", "timerBarsBreathColor",
@@ -2585,7 +2608,7 @@ do
         "timerBarsTextSize", "timerBarsTextColor", "timerBarsTextX",
         "timerBarsTextY", "timerBarsWidth", "timerBarsHeight",
         "timerBarsCornerRadius", "timerBarsCornerMask",
-        "popupMenuButtonBackgroundColor", "popupMenuButtonTextColorMode",
+        "popupMenuBackgroundColor", "popupMenuButtonBackgroundColor", "popupMenuButtonTextColorMode",
         "popupMenuButtonTextColor",
         -- Rounded Buttons (unset = on): the window skins' and Blizzard popups' buttons
         "roundedButtons",
@@ -2634,7 +2657,7 @@ do
         "gossipQuestTextScale", "questBlizzardStyling", "mapQuestLogBlizzardStyling",
         "reskinDelves", "reskinSocialUI",
         "reskinQueueStatus", "reskinDelvePicker", "reskinPlayerChoice",
-        "reskinTrade", "reskinFlagCarriers", "reskinItemText", "reskinFlightMap",
+        "reskinTrade", "reskinFlagCarriers", "reskinPVPScoreboard", "reskinItemText", "reskinFlightMap",
         -- The per-look window slots ride with the enables they describe.
         "windowSkinStyleSlots",
         "blizzWindowSkinStyles", "blizzWindowModernDefault", "blizzWindowBackground",
@@ -2654,7 +2677,7 @@ do
         "flyoutItemStatsTertiary", "charSheetItemStatsTertiary", "charSheetSocketPanelStats",
         "showCharSheetDurability", "charSheetDurabilityLocation",
         "charSheetDurabilityShowLabel", "charSheetItemLevelPos", "charSheetShowItemStats",
-        "charSheetShowAvgIlvl",
+        "charSheetShowAvgIlvl", "charSheetGearScore",
         "showSecondaryRaw", "showSecondaryBoth",
         "showTertiaryRaw", "showTertiaryBoth", "showAdjustedStats",
         "showManaStat", "highlightSecondaryItems", "highlightTertiaryItems",
@@ -3262,6 +3285,10 @@ local FULL_EXPORT_EXCLUDED = {
     lootSparklesSoftWas   = true, -- the game's soft interact CVars before Sparkles' hold
     lootSparklesSoftOff   = true, -- the soft interact CVars the player changed since a Sparkles kind was turned on
     lootSparklesPlateWas  = true, -- the game's object nameplate distance before Sparkles raised it while moving
+    -- Compare & Import: its two tours stay for the importer, the map window stays where it was dragged
+    compareTourSeen       = true,
+    compareMapTourSeen    = true,
+    compareMapPos         = true,
     -- Opened inline cogs: their notification dots stay for the importer
     cogSeen               = true,
     -- A retired Quest Tracker development switch an account may still hold
@@ -3388,6 +3415,7 @@ do
         "optionsShortcuts", "optionsShortcutSearch", "optionsShortcutUndo", "searchPicksOn",
         "hideSyncIcons", "hideSyncIconsOnlyFull", "hideGameMenuButton", "hideReloadMenuButton",
         "hideUnlockMenuButton", "showMinimapButton", "patchDotDisabled",
+        "confirmButtonOnLeft",
         "unlockOverlapMethod", "unlockPointHandles", "unlockPointColors",
         "brightenSwiftmend", "timerSecondsDown", "suppressErrors", "crosshairSize",
     })
@@ -3408,7 +3436,7 @@ do
         "fpsToggleKey", "envPingKey", "disableRightClickTarget", "disableRightClickTargetAllyCombat",
         "guildChatPrivacy", "mapCoords", "mapCoordsTextSize",
         "mapSidebarsClear", "mapSidebarsOpacity", "mapSidebarsClickThrough",
-        "autoAcceptRes", "autoAcceptResCombat", "hideTransforms", "hideTransformItems",
+        "autoAcceptRes", "autoAcceptResCombat", "autoReleaseBG", "hideTransforms", "hideTransformItems",
         "keystonePopup", "teleportPrompt", "waypointCmd", "pasteCommands", "autoLogging",
         "hideErrorMessages", "hideTutorials", "hideLootHistory", "lootHistoryMode", "lootHistoryDelay",
         "hideBanners", "hideAlertToasts", "hideAlertToastsLoot", "hideAlertToastsAchievements",
@@ -3721,7 +3749,10 @@ function EllesmereUI.ImportFullAccountData(payload, ownBackup)
             -- Legacy per-profile homes of the excluded blobs (see the export
             -- side): refused on the way in too.
             StripPrivateAddonData(copy.addons)
-            if not ownBackup then StripAddonKeys(copy.addons, SHARE_STRIPPED_ADDON_KEYS) end
+            if not ownBackup then
+                StripAddonKeys(copy.addons, SHARE_STRIPPED_ADDON_KEYS)
+                KeepOwnSplits(copy.addons)
+            end
             -- Without bag filings of its own the string leaves the recipient's.
             if data.bagItemAssignments == nil then OwnBagCategoryKeys(copy.addons) end
             -- Action bar spells: the profile's own by the profile import's
@@ -5126,7 +5157,10 @@ function EllesmereUI.ImportProfile(importStr, profileName, ownBackup)
         local bringsSkins = BringsSkins(payload)
         -- On the payload for the same reason: bag categories get their keys here.
         OwnBagCategoryKeys(payload.data.addons, ownBackup and payload)
-        if not ownBackup then StripAddonKeys(payload.data.addons, SHARE_STRIPPED_ADDON_KEYS) end
+        if not ownBackup then
+            StripAddonKeys(payload.data.addons, SHARE_STRIPPED_ADDON_KEYS)
+            KeepOwnSplits(payload.data.addons)
+        end
         -- Merge import: start from the current profile and overlay imported
         -- addon data on top. This preserves settings for addons not present
         -- in the import (e.g. importing from a standalone install).
@@ -5958,8 +5992,8 @@ do
         EllesmereUI:ShowConfirmPopup({
             title       = "Go Back to Your Last Profile?",
             message     = EllesmereUI.IS_FOREVER
-                and EllesmereUI.Lf("This class has no assigned profile. Go back to \"%1$s\", or stay on \"%2$s\"? Your answer counts for all characters. You can change it on the Profiles page.", fallback, current)
-                or EllesmereUI.Lf("This spec has no assigned profile. Go back to \"%1$s\", or stay on \"%2$s\"? Your answer counts for all characters. You can change it on the Profiles page.", fallback, current),
+                and EllesmereUI.Lf("This class has no assigned profile. Go back to \"%1$s\", or stay on \"%2$s\"? Your answer counts for all characters. You can change it in Global Settings.", fallback, current)
+                or EllesmereUI.Lf("This spec has no assigned profile. Go back to \"%1$s\", or stay on \"%2$s\"? Your answer counts for all characters. You can change it in Global Settings.", fallback, current),
             confirmText = "Go Back",
             cancelText  = "Stay",
             outsidePanel = true,
@@ -6608,7 +6642,6 @@ local function BuildStringPopup(title, subtitle, readOnly, onConfirm, confirmLab
     if onConfirm then
         local confirmBtn = CreateFrame("Button", nil, popup)
         confirmBtn:SetSize(120, 26)
-        confirmBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 14)
         confirmBtn:SetFrameLevel(popup:GetFrameLevel() + 2)
         EllesmereUI.MakeStyledButton(confirmBtn, confirmLabel or "Import", 11,
             EllesmereUI.WB_COLOURS, function()
@@ -6621,10 +6654,10 @@ local function BuildStringPopup(title, subtitle, readOnly, onConfirm, confirmLab
 
         local cancelBtn = CreateFrame("Button", nil, popup)
         cancelBtn:SetSize(120, 26)
-        cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 14)
         cancelBtn:SetFrameLevel(popup:GetFrameLevel() + 2)
         EllesmereUI.MakeStyledButton(cancelBtn, "Cancel", 11,
             EllesmereUI.RB_COLOURS, function() dimmer:Hide() end)
+        EllesmereUI.PlacePopupButtons(popup, cancelBtn, confirmBtn, 8, 14)
     else
         local closeBtn = CreateFrame("Button", nil, popup)
         closeBtn:SetSize(120, 26)

@@ -12,6 +12,36 @@ local BUTTON_LABELS = {
     automark = "标T奶按钮",
 }
 
+local function AddLockoutSettings(page, module)
+    local row = page:Section("爆本监控"):ToggleRow({ columns = 3, preserveColumns = true, responsive = false })
+    local function option(key, text, tooltip, min, max)
+        local function get() return module:GetProfile().lockout[key] end
+        local spec = {
+            text = text, tooltip = tooltip, getValue = get,
+            onChange = function(control, value)
+                local previous = get()
+                if not module:SetComponentSetting("lockout", key, value) then control:SetValue(previous, true) end
+            end,
+        }
+        if min then
+            spec.kind, spec.key, spec.min, spec.max, spec.step = "slider", key, min, max, 1
+            return spec
+        end
+        spec.value = get()
+        row:Checkbox("lockout." .. key, spec)
+    end
+    option("showPanel", "显示爆本浮窗", "脱战后悬停荔枝按钮时显示。关闭不影响点击和焦点菜单。")
+    row:Popover("lockout.layoutDetails", {
+        attachTo = "lockout.showPanel", title = "爆本浮窗", tooltip = "调整浮窗字号和背景不透明度。",
+        rows = {
+            option("textSize", "浮窗字号", "标题比正文大一号，次数角标保持原大小。", 14, 20),
+            option("opacity", "背景不透明度（%）", "只调整浮窗黑色背景，默认 80%。", 0, 100),
+        },
+    })
+    option("showBadge", "显示次数角标", "在荔枝按钮旁显示剩余进本次数。")
+    option("showHistory", "显示最近副本", "最多显示最近 3 个进度，反复进入同一进度合并显示。")
+end
+
 local function BuildPage(context, module, microOnly)
     local layout = module.topBarData.settingsLayout
     local page, reason = ns.UI:CreateSettingsPage(context, {
@@ -269,6 +299,9 @@ local function BuildPage(context, module, microOnly)
         end
 
     end
+    if not microOnly and module.adapter.buildId == "classic-infinite" then
+        AddLockoutSettings(page, module)
+    end
     if not microOnly and module.adapter.family == "retail" then
         local hearth = page:Section("随机炉石")
         local fields = hearth:FieldRow()
@@ -376,6 +409,9 @@ function Settings:Register(module)
         onThemeChanged = function() return module.view and module.view:RefreshTheme() or false end,
     }
     ns.TopBarPageDefinition = definition
+    if module.adapter.buildId == "classic-infinite" then
+        table.insert(definition.searchKeywords, "荔枝 爆本监控 爆本浮窗 最近副本 次数角标 浮窗字号 背景不透明度")
+    end
     self.registered = system:RegisterPage(layout.pageId, definition) and true or false
     if self.registered then
         self.microRegistered = system:RegisterPage("micro-menu", {

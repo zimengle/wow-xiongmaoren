@@ -50,6 +50,8 @@ ns.Build.Register({
         ellesmereui = true,
     },
     capabilities = {
+        topBarTimeDetails = true,
+        topBarTimeVault = true,
         -- 当前 12.x 中 SetRaidTarget 已受保护；保留模块数据/升级入口，但功能不启用。
         autoMark = false,
         worldMarkers = true,
@@ -57,5 +59,7 @@ ns.Build.Register({
         moveAllCommandMode = "unlock-only",
         secureClickMode = "modern",
         consumableData = "retail",
+        fastFocusCastSound = true,
+        fastFocusInterruptCatalog = "retail",
     },
 })

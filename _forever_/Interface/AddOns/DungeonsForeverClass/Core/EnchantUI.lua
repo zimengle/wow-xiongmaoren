@@ -252,14 +252,15 @@ end
 
 local function ItemTip(owner, id)
     if not (GameTooltip and id) then return end
-    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:ClearLines()
-    local ok = pcall(GameTooltip.SetItemByID, GameTooltip, id)
-    if not ok then
-        local _, link = GetInfo(id)
-        if link then pcall(GameTooltip.SetHyperlink, GameTooltip, link) end
-    end
-    GameTooltip:Show()
+    local T = ns.Tip
+    if not T or not T.ShowItem then return end
+    T.ShowItem(owner, id, {
+        fillMode = "pcallOnly",
+        fallback = function(tt, itemId)
+            local _, link = GetInfo(itemId)
+            if link and tt.SetHyperlink then pcall(tt.SetHyperlink, tt, link) end
+        end,
+    })
 end
 
 local function Chip(parent)
@@ -490,7 +491,42 @@ local function WProject(uiMap, x, y, disp)
     return nil
 end
 
+local deferWmPinRegen
+local scheduleWmPins
+do
+    local regenFrame
+    local pinDefer = false
+    local schedPending = false
+    local function flushWmPinRegen(self)
+        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        if not pinDefer then return end
+        pinDefer = false
+        if RefreshWorldPins then RefreshWorldPins() end
+    end
+    deferWmPinRegen = function()
+        pinDefer = true
+        if not regenFrame then
+            regenFrame = CreateFrame("Frame")
+            regenFrame:SetScript("OnEvent", flushWmPinRegen)
+        end
+        regenFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    end
+    scheduleWmPins = function()
+        if schedPending then return end
+        schedPending = true
+        local function run()
+            schedPending = false
+            if RefreshWorldPins then RefreshWorldPins() end
+        end
+        if C_Timer and C_Timer.After then C_Timer.After(0, run) else run() end
+    end
+end
+
 RefreshWorldPins = function()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        deferWmPinRegen()
+        return
+    end
     if not E.worldPins then E.worldPins = {} end
     if not E.shown then ClearWorldPins() return end
     if not (E.pinOn and WorldMapFrame and WorldMapFrame.IsShown and WorldMapFrame:IsShown()) then ClearWorldPins() return end
@@ -1727,9 +1763,8 @@ if ns.ForeverSkin then
 end
 
 local watcher = CreateFrame("Frame")
-watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 watcher:RegisterEvent("BAG_UPDATE")
-watcher:SetScript("OnEvent", function()
+local function scheduleEnchantRender()
     if not PageLive() then return end
     if E.__pend then return end
     E.__pend = true
@@ -1742,14 +1777,20 @@ watcher:SetScript("OnEvent", function()
         E.__pend = false
         E.Render()
     end
-end)
+end
+watcher:SetScript("OnEvent", function() scheduleEnchantRender() end)
+if ns.BagBus and type(ns.BagBus.OnItemData) == "function" then
+    ns.BagBus.OnItemData("EnchantUI.itemdata", scheduleEnchantRender)
+else
+    watcher:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+end
 
 if WorldMapFrame then
-    if WorldMapFrame.HookScript then
-        pcall(WorldMapFrame.HookScript, WorldMapFrame, "OnShow", function() RefreshWorldPins() end)
+    if type(hooksecurefunc) == "function" then
+        pcall(hooksecurefunc, WorldMapFrame, "Show", function() scheduleWmPins() end)
     end
     if hooksecurefunc then
-        pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", function() RefreshWorldPins() end)
+        pcall(hooksecurefunc, WorldMapFrame, "OnMapChanged", function() scheduleWmPins() end)
     end
 end
 

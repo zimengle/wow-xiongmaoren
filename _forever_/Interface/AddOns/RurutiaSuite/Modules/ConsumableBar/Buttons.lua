@@ -247,6 +247,7 @@ end
 
 function Definition:ApplyFonts()
     local font = self:ResolveFontPath()
+    if Adapter.SyncNativeAuraTexts then Adapter:SyncNativeAuraTexts(self, font) end
     local cooldownSize = self:GetCooldownFontSize()
     local function ApplyFrameFonts(frame)
         for _, button in NextDisplayButton, frame, 0 do
@@ -313,6 +314,7 @@ function Definition:CreateGroups()
 end
 
 local POISON_ORDER = { "instant", "deadly", "wound", "crippling", "mindnumbing" }
+Definition.MENU_ITEMS_PER_LINE_DEFAULT = Adapter.defaultMenuItemsPerLine or 6
 
 Definition.CATEGORIES = Adapter.supportsCategoryEffects and {
     {key="flask", name="合剂", icon="Interface\\Icons\\INV_Potion_41"},
@@ -609,7 +611,7 @@ local function TrackCategoryClick(button, mouseButton, down)
         category = info.category
         itemID = left and button.rememberedLeft or not left and button.rememberedRight
         local hand = WeaponHand(category, mouseButton)
-        if not left and not hand then return end
+        if not left and not hand and not (category == "scroll" and itemID) then return end
         local saved = module:GetRememberedItemID(category, hand)
         local empty = saved and Adapter:GetItemCount(saved) == 0
         local index = left and 1 or 2
@@ -631,7 +633,7 @@ local function TrackCategoryClick(button, mouseButton, down)
         category = module:GetCategoryKey(info)
         if info.kind == "weaponConsumable" then
             itemID = info.itemID
-        elseif left then
+        elseif left or (info.selfUseOnRightClick and button:GetAttribute("type2")) then
             local click = info.clicks and info.clicks.left
             if click and click.type == "item" then itemID = click.id end
         end
@@ -668,6 +670,12 @@ function Definition:BindRememberedCategory(button, category)
             end
         end
         SetRememberedAction(button, index, itemID, macro, targetSlot)
+        if category == "scroll" then
+            -- Both clicks share the same confirmed scroll and availability checks.
+            local selfMacro = macro and item.selfUseOnRightClick and ("/use [@player] item:" .. itemID)
+            SetRememberedAction(button, 2, itemID, selfMacro)
+            return
+        end
     end
 end
 
@@ -683,6 +691,9 @@ function Definition:AddRememberedCategoryTooltip(button)
             local bound = index == 1 and button.rememberedLeft or index == 2 and button.rememberedRight
             local label = hand == "off" and "副手：" or hand and "主手：" or "上次使用："
             Call(tooltip, "AddLine", label .. name .. (bound == id and "" or "（从菜单重选）"), 1, 0.8, 0.4)
+            if category == "scroll" and button.rememberedRight == id then
+                Call(tooltip, "AddLine", "右键：对自己使用", 1, 1, 1)
+            end
         end
     end
     Adapter:PresentTooltip(tooltip)
@@ -725,7 +736,9 @@ function Definition:BindButton(button, info, previewOnly, categoryItem)
         leftMacro = "/use item:" .. info.itemID
         rightMacro = "/use [@player] item:" .. info.itemID
     end
-    if categoryItem and info.kind ~= "weaponConsumable" then rightMacro = nil end
+    if categoryItem and info.kind ~= "weaponConsumable" then
+        rightMacro = info.selfUseOnRightClick and ("/use [@player] item:" .. info.itemID) or nil
+    end
     if self:GetItemEffectExpiration(info) and not self:HasOwnedItem(info) then leftMacro, rightMacro = nil, nil end
     if leftMacro then
         Call(button, "SetAttribute", "type1", "macro")
@@ -1152,7 +1165,8 @@ function Definition:FinishCategoryMenus(frame, active)
 end
 
 function Definition:GetMenuItemsPerLine(group)
-    return math.max(1, math.min(12, math.floor(tonumber(self:GetGroupValue(group, "menuItemsPerLine", 6)) or 6)))
+    local default = self.MENU_ITEMS_PER_LINE_DEFAULT
+    return math.max(1, math.min(12, math.floor(tonumber(self:GetGroupValue(group, "menuItemsPerLine", default)) or default)))
 end
 
 ns.ConsumableBarButtons = true

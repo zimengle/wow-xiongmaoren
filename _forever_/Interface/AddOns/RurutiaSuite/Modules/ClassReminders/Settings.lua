@@ -91,7 +91,7 @@ local function AddInfiniteOptions(row, module, key)
         local function Monitor(option, label, spellID)
             local icon = module.adapter:GetTexture(spellID) or 134400
             local entry = Option("checkbox", option, "|T" .. icon .. ":18:18:0:0:64:64:5:59:5:59|t " .. label)
-            entry.height = 28
+            entry.compact = true
             rows[#rows + 1] = entry
             return entry
         end
@@ -103,7 +103,10 @@ local function AddInfiniteOptions(row, module, key)
                 return true
             end
         end
-        if module.isMage then RefreshOnChange(Monitor("arcaneBlast", "奥冲层数", 400573)) end
+        if module.isMage then
+            RefreshOnChange(Monitor("arcaneBlast", "奥冲层数", 400573))
+            Monitor("flamestrike", "烈焰风暴", 10216).tooltip = "成功施放后显示 8 秒倒计时，再次施放会重新计时。奥冲显示时排在它后面，否则排在首位。"
+        end
         for _, group in ipairs(module.burstGroups) do
             local entry = Monitor(group.key, group.label, group.icon)
             if group.key == "garrote" then entry.tooltip = "只显示你施加在当前目标上的锁喉，切换目标时同步更新。" end
@@ -116,7 +119,7 @@ local function AddInfiniteOptions(row, module, key)
             return entry
         end
         local tank = FullRow("checkbox", "armorTankOnly", "灵感、先祖坚韧仅坦克显示")
-        tank.height = 28
+        tank.compact = true
         tank.tooltip = "优先使用队伍职责，未分配时按当前天赋判断。关闭后所有职责都可显示这两项。"
         if module.isMage then
             local mode = FullRow("dropdown", "blastHighlightMode", "奥冲剩余时间高亮")
@@ -152,7 +155,7 @@ local function AddInfiniteOptions(row, module, key)
         level.min, level.max, level.step = 1, 100, 1
         level.tooltip = "显示层级相同时，数字越大越靠前。默认 20。"
         row:Popover("importantAuraOptions", {
-            attachTo = key, title = "重要光环", columns = 2, rowGap = 4, rows = rows,
+            attachTo = key, title = "重要光环", columns = 2, preset = "iconChoices", rows = rows,
             tooltip = "从当前位置向右排列，满行后默认向上换行，空位自动补齐。",
             getTitle = function()
                 local p = module.db.profile
@@ -280,6 +283,7 @@ function Settings:Register(module)
     }
     if module.settingGroups then
         local keywords = classDefinition.searchKeywords
+        keywords[#keywords + 1] = "烈焰风暴"
         keywords[#keywords + 1] = "奥冲层数"
         keywords[#keywords + 1] = "奥术冲击"
         for _, keyword in ipairs({"重要光环", "图标大小", "每行图标数", "换行方向", "锁喉", "绞喉", "奥术强化", "能量灌注", "激活", "爆发药水", "真言术：盾",

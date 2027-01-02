@@ -1,0 +1,13 @@
+## Interface: 16001, 11507
+## Title: GearInsight |cff33ff99Forever|r - Zone Biomes
+## Title-zhCN: GearInsight |cff33ff99无限版|r · 区域类型与地形装提示
+## Notes: Shows your current Forever zone biome types (10 official DB2 biomes) and highlights whether biome-conditional gear is active here
+## Notes-zhCN: 显示当前所处的无限服区域类型（1.60.1 DB2 10 大地形分类），装备提示实时标注地形特效是否生效，并提醒背包可用地形装
+## Author: GearInsight
+## Version: 1.15.20
+## Dependencies: GearInsight_Forever
+## LoadOnDemand: 1
+## IconTexture: Interface\Icons\Spell_Nature_Regeneration
+
+BiomeData.lua
+Biome.lua

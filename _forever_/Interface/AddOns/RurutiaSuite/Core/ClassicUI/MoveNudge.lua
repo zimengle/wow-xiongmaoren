@@ -718,13 +718,13 @@ function MoveOverlay:ClearInteraction(r)
 end
 
 function MoveOverlay:HideTemporarily(r)
-    if not r.hideHooked and _G.hooksecurefunc then
+    local owner = RS.MoveManagerModule
+    if not r.hideHook and owner and owner:IsEnabled() and RS.Runtime:CanHookSecureFunction() then
         -- OnHide does not run when the module locks an already hidden overlay.
-        _G.hooksecurefunc(r.overlay,"Hide",function()
-            local manager=RS.MoveManager
+        r.hideHook = owner:HookSecureFunction(r.overlay, "Hide", function()
+            local manager = RS.MoveManager
             if r.hidden and manager then manager:OnOverlayHidden(r) end
-        end)
-        r.hideHooked=true
+        end, "Temporary overlay hide")
     end
     r.hidingTemporarily=true
     r.overlay:Hide()
